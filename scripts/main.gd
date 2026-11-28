@@ -81,6 +81,7 @@ const MATTIJUANA_HEALTH_BAR := preload("res://scripts/davy_boss_health_bar.gd")
 const DAVY_INTRO_VOICE := preload("res://images/Davy Jones.mp3")
 const DAVY_INTRO_DIALOGUE := "Johnny Redeye, you little bitch! You think you can just waltz in my neighbourhood and use the secret path leading to Woodlawn Park? I don't think so. Not on my watch. You think this octopus is for show? I'm gonna send you to Davy Jones's locker, bitch!"
 const DAVY_BOSS_MUSIC_VOLUME_DB := -11.0
+const DAVY_DIALOGUE_MUSIC_VOLUME_DB := -23.0
 const SAVE_PATH := "user://dorval_save.cfg"
 const MUSIC_RATE := 22050
 const BRIEFING_DISPLAY_SECONDS := 4.5
