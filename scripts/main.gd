@@ -1973,6 +1973,11 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 
 
 func _show_stage_two_mission_one_briefing() -> void:
+	if music_player != null:
+		music_player.stop()
+	if is_instance_valid(map_layer):
+		map_layer.queue_free()
+		map_layer = null
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 	splash_layer = CanvasLayer.new()
@@ -1985,38 +1990,21 @@ func _show_stage_two_mission_one_briefing() -> void:
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material()
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(art)
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.48)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	splash_layer.add_child(shade)
-	var heading := Label.new()
-	heading.name = "StageHeading"
-	heading.text = "STAGE 2  —  DEATH DRIVE"
-	heading.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	heading.offset_left = -420
-	heading.offset_right = 420
-	heading.offset_top = 34
-	heading.offset_bottom = 92
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 30)
-	heading.add_theme_color_override("font_color", Color.WHITE)
-	splash_layer.add_child(heading)
-	var objective := Label.new()
-	objective.name = "StageObjective"
-	objective.text = "Make your way down Woodlawn Road to meet with Al at Toke Cannabis."
-	objective.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	objective.offset_left = -420
-	objective.offset_right = 420
-	objective.offset_top = -35
-	objective.offset_bottom = 65
-	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	objective.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	objective.add_theme_font_size_override("font_size", 25)
-	objective.add_theme_color_override("font_color", Color.WHITE)
-	splash_layer.add_child(objective)
+
+	# Restore the exact approved Stage One-style briefing panel and button.
+	# The temporary start action launches the Stage Two cinematic only;
+	# Stage Two gameplay has not been designed or implemented yet.
+	_create_transition_briefing_panel(
+		splash_layer,
+		"STAGE 2  —  DEATH DRIVE",
+		"Make your way from Woodlawn Park to meet with Al at Toke Cannabis.",
+		"CLICK HERE TO BEGIN MISSION",
+		_start_stage_two_opening_cinematic
+	)
 
 
 
