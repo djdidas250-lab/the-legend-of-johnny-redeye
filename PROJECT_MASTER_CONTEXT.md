@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-11-26 (America/Toronto). Repository API timestamps may appear on 2026-11-26 UTC.
+> **Last handoff update:** 2026-11-28 (America/Toronto). The authoritative current checkpoint is Build #475 below; older checkpoint notes remain as history unless explicitly superseded.
 
 ## 1. Project identity and repository
 
@@ -157,18 +157,17 @@ Do not invent that a screenshot was seen. Do not tell the user the fog looks imp
 
 ## 9. Current immediate task list (ordered)
 
-1. Preserve the user-tested Build #295 checkpoint recorded in section 16. Do not make gameplay, asset, audio, dialogue-panel or visual changes unless the user explicitly asks.
-2. The only visual refinement the user has identified for later work is removing the grey/dark vertical side bars from the Woodlawn Park boss-defeat artwork so it reaches the full left and right screen edges. The user explicitly said the dialogue popup must remain exactly as it appears in the verified checkpoint. Do not start this visual refinement until the user asks to resume it.
-3. Before future code changes, verify the current source branch head, latest Android workflow run and APK release asset.
-4. Preserve all working Stage One gameplay, boss phases, audio handoffs, cutscenes, maps and mission progression.
-5. Do not begin Stage Two prematurely. When the user says Stage One is complete, reuse the established systems for Stage Two's map, mission select and unlockable streets.
-6. Update this handoff document after meaningful milestones, including commit SHA, workflow run/status, test outcomes and APK details.
+1. **No gameplay or visual work is currently pending.** On 2026-11-28, the user explicitly confirmed that the current game is “absolutely perfect.”
+2. Preserve the exact user-tested Stage Two Mission 1 screen order documented in section 25. Do not change the briefing, cinematic, map, red X marker, soundtrack, dialogue, artwork, headlights, transitions, or return destination unless the user explicitly requests a change.
+3. Preserve all previously working Stage One gameplay, route progression, pickups, save slots, boss phases, audio handoffs, cutscenes, maps, navigation shortcuts and title-music return behavior.
+4. For any future code change, verify the current branch head, relevant workflow run, tests and APK release asset before reporting status. Make only the smallest requested change.
+5. Keep the master handoff current after meaningful milestones. The latest authoritative checkpoint is Build #475 / commit `1b37f2e96a6e0fe9504481b43d9bda9e3ad52b1d` on `build/stage2-mission1`.
 
 ## 10. How to resume in a new conversation
 
 User can say:
 
-> Continue The Legend of Johnny Redeye. Read `PROJECT_MASTER_CONTEXT.md` in the private GitHub repository `djdidas250-lab/the-legend-of-johnny-redeye` on `main`. The current user-tested checkpoint is Build #295, commit `b3447f4e65c5daa241a62ba2dba4cd782d43f931`, workflow run `45931009594`. Start from branch `rollback/verified-boss-defeat-cutscene-build-295`. The Matt-ijuana boss fight and boss-defeat cutscene were confirmed working by the user on a fresh New Game. Do not change the dialogue popup; the only later visual request is to remove the side bars from the ending artwork, but wait until I ask to do that. Verify live GitHub state before any edits.
+> Continue The Legend of Johnny Redeye. Read `PROJECT_MASTER_CONTEXT.md` in the private GitHub repository `djdidas250-lab/the-legend-of-johnny-redeye` on branch `build/stage2-mission1`. The latest user-tested checkpoint is Build #475, commit `1b37f2e96a6e0fe9504481b43d9bda9e3ad52b1d`, workflow run `46179917984`. The user has confirmed that everything is currently perfect. Preserve the Stage Two flow: Stage Two map → first red X → Mission 1 briefing → Start Mission → existing Gil truck cinematic → return to Stage Two Mission Select map when the cinematic audio finishes. Do not change anything unless I explicitly request it. Read the full master file and verify live GitHub state before making changes.
 
 Start by fetching this document and checking live GitHub state. Never ask the user to restate the project history or send screenshots.
 
@@ -383,17 +382,17 @@ The original next-feature note after build #271 was to create a post-final-boss 
 - **Safe exits:** All in-game destinations route through the shared deferred gameplay teardown. The active save slot is persisted before leaving; if saving fails, gameplay remains active. The teardown stops music, clears regular enemies, Matt-ijuana and attached phase/fire visuals, projectiles/pickups/touch controls and atmosphere, and then opens the requested destination.
 - **Regression coverage:** `tests/gameplay_smoke_test.gd` checks the reused Stage 1 click-audio path, Mission Select's text-only pulsing shortcut, exact hamburger option order, and the existing Mission Select save/cleanup behavior.
 - **Do not deliver an APK until:** the latest GitHub Actions Android build completes successfully, the APK is signed/verified, and the actual downloadable release asset URL is confirmed.
-## 14. Title soundtrack restart on every title return — implementation pending build verification (2026-11-27)
+## 14. Title soundtrack restart on every title return — implemented; later checkpoint verified (2026-11-27)
 
 - **Cause confirmed:** the shared _complete_game_return() teardown stops music_player before switching screens. Its destination == "title" branch previously called _show_title() without restarting the title theme. The save-slot picker cancel route also called _show_title() without restarting the soundtrack.
 - **Code fix:** scripts/main.gd now has _restart_title_music(). It reuses the existing AudioStreamPlayer (preserving its finished/loop callback), restores the original TITLE_MUSIC stream and TITLE_MUSIC_VOLUME_DB (-18 dB), and calls play() from the beginning. If the player is no longer valid, it falls back to _start_title_music(). Both the in-game return-to-title branch and _cancel_save_slot_picker() invoke this helper immediately after _show_title(). The death-screen return path already frees its old player and starts a fresh title player, so it remains unchanged.
 - **Regression tests:** tests/gameplay_smoke_test.gd exercises returning to title from gameplay and cancelling the save-slot picker. Both checks verify that the title layer is restored and the original res://images/02 - Title Theme.wav is actively playing at -18 dB.
 - **Scope:** no music assets, title artwork, title-screen layout, gameplay, boss logic, or other audio paths were changed.
 - **Implementation commits:** gameplay return fix 7e455577098a93cd9db68362c3cbf5b4ed0a1649; save-picker return fix 888c9feb2edde5250e367df14fc39f58fe9e4e0f; smoke test f7c46abb360352deb6ca601d48edaab0cf59c738.
-- **Verification:** awaiting the Android GitHub Actions run for the final handoff-file commit. Do not provide an APK until that run is green and its release asset is verified.
+- **Verification at the time of this entry:** pending. This status is superseded by the later successful Build #475 checkpoint in section 25; do not treat this historical note as the current build status.
 
 
-## 18. Stage Two Mission 1 opening sequence — implementation in progress (2026-11-28)
+## 18. Stage Two Mission 1 opening sequence — initial implementation (2026-11-28; superseded by section 25)
 
 - User explicitly requested the first X marker on the Stage Two / Death Drive mission-select map, the supplied Stage Two cinematic image with its matching audio, then the Stage Two Mission 1 briefing.
 - Supplied archive: `images/Stage 2.zip`. Workflow extraction inventory confirms:
@@ -402,9 +401,10 @@ The original next-feature note after build #271 was to create a post-final-boss 
   - `Stage 2 mission brief .jpg`
 - Approved Mission 1 objective copy: “Make your way down Woodlawn Road to meet with Al at Toke Cannabis.”
 - Implementation branch: `build/stage2-mission1`, starting from commit `b29926f31f2ece7549b6a96d3d0a82cd000503fd` (Build #413 asset inventory).
-- Current implementation adds the first pulsing X marker and hitbox to the Stage Two map; marker launches the supplied image/audio cinematic; audio completion fades to the supplied Mission 1 briefing artwork and shared briefing panel. The briefing's action currently returns to the Stage Two mission-select map because no Stage Two gameplay route has yet been specified.
-- Regression checks added for all three extracted assets, marker wiring, cinematic image/audio, and exact objective text.
-- Do not call this complete until GDScript validation, gameplay smoke tests, Android export, APK signature/package checks, and workflow success are verified.
+- Initial implementation added the first pulsing X marker and hitbox to the Stage Two map; at that point the marker launched the supplied image/audio cinematic, followed by the Mission 1 briefing.
+- That original order was subsequently changed at the user's explicit request. The current, tested order and final map return are documented in section 25.
+- Regression checks cover the supplied assets, marker wiring, cinematic image/audio, objective text, and the revised screen order.
+- This section is historical; section 25 is authoritative for current behavior and verification.
 
 
 ## 24. Recovery note — correct Stage Two source and APK mismatch (2026-11-28)
@@ -415,3 +415,59 @@ The original next-feature note after build #271 was to create a post-final-boss 
 - The Stage Two implementation branch remains available and contains the game source plus the Stage Two cinematic/briefing implementation. The user's game source has not been erased by the wrong APK; the error was distributing the wrong build artifact.
 - Current PR #2 targets `main`, but GitHub reports it as dirty because main and the feature branch diverged. Do NOT force-merge or reset main. Reconcile from the correct Build #408/Stage Two lineage, preserving all newer gameplay features and testing before promotion.
 - Recovery action: trigger a fresh Android build from the latest corrected `build/stage2-mission1` branch, verify the exact head SHA in the run, and confirm the APK release asset is produced from that SHA before sharing it. Never reuse the mutable `android-latest` link without checking the asset's source commit and timestamp.
+
+
+## 25. Current user-approved checkpoint — Stage Two briefing/cinematic order (Build #475, 2026-11-28)
+
+**This is the latest authoritative project checkpoint. It supersedes the older “implementation in progress” and recovery instructions in sections 9, 10, 14, 18 and 24 where they conflict. The user has tested the APK and explicitly confirmed: “everything is absolutely perfect.” No further game changes are currently requested.**
+
+### Exact source and build verification
+
+- **Repository:** `djdidas250-lab/the-legend-of-johnny-redeye`.
+- **Active development branch:** `build/stage2-mission1`.
+- **Latest source commit:** `1b37f2e96a6e0fe9504481b43d9bda9e3ad52b1d`.
+- **Commit message:** `Test Stage Two briefing cinematic map order`.
+- **Android build:** #475.
+- **GitHub Actions run ID:** `46179917984`.
+- **Workflow:** `.github/workflows/build-android.yml`.
+- **Run status/conclusion:** completed / success.
+- **Run URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/46179917984
+- The run's head branch and head SHA were checked against the current branch commit. The run completed successfully.
+- The rolling GitHub Release contains `TheLegendOfJohnnyRedeye.apk`, size **156,771,403 bytes**, with asset updated at **2026-11-28 19:17:05 UTC**, matching the successful Build #475 publication.
+- Direct APK URL (rolling asset; re-check its source and timestamp before future reuse): https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+
+### User-confirmed Stage Two flow
+
+The first Stage Two mission now plays in this exact order:
+
+1. From Stage Select, choose Stage Two; the Stage Two Mission Select map appears.
+2. Select the first red X marker on Woodlawn Road.
+3. The Stage Two Mission 1 briefing appears first, using the existing approved artwork, panel design, objective and Start Mission button.
+4. Press **CLICK HERE TO BEGIN MISSION**.
+5. The existing Gil truck opening cinematic then plays with its existing artwork, dialogue, audio, and pulsing headlights.
+6. When the cinematic audio actually finishes, the game returns to the Stage Two Mission Select map. Stage Two gameplay has not yet been implemented, so do not route into a gameplay scene.
+
+### Exact implementation scope
+
+- In `scripts/main.gd`, the first Stage Two X hitbox now opens the existing Mission 1 briefing instead of starting the cinematic immediately.
+- Starting the briefing's mission action launches the existing Gil opening cinematic.
+- The cinematic's audio-finished callback now returns to the Stage Two map instead of opening the briefing after the cinematic.
+- `tests/gameplay_smoke_test.gd` was updated to assert the revised screen order and return destination.
+- Main gameplay change commit: `1b37f2e96a6e0fe9504481b43d9bda9e3ad52b1d`.
+- Regression-test update commit: `64de9690602d6471cc13cd0bce6abc2199931075`.
+
+### Preservation requirements
+
+The user explicitly requested only a screen-order change. All other working content was to remain intact. Preserve:
+- Stage Two map artwork and the existing first red X marker placement on Woodlawn Road.
+- The Mission 1 briefing artwork, panel, text, objective and button styling.
+- Gil's existing truck cinematic artwork, dialogue, voice/audio, soundtrack, timing and pulsing headlight effect.
+- All Stage One gameplay, maps, mission progression, boss encounters, artwork, animations, pickups, collision, save behavior, UI and audio.
+- No unrelated source, asset, scene, or project-configuration edits.
+
+### Current project status and next action
+
+- The user has installed/tested the Build #475 APK and says everything is perfect.
+- **There are no pending gameplay changes.** Stop here unless the user gives a new, explicit task.
+- Do not start Stage Two gameplay, adjust visuals/audio, reposition markers, refactor code, or “clean up” unrelated files without a specific request.
+- For future work, begin from `build/stage2-mission1` at the latest verified source and inspect live GitHub state before editing.
