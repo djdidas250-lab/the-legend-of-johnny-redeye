@@ -1957,7 +1957,7 @@ func _start_stage_two_opening_cinematic() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true)
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true, 1.0, true)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_two_cutscene_layer.add_child(art)
 	var fade := ColorRect.new()
@@ -2009,7 +2009,7 @@ func _show_stage_two_mission_one_briefing() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material()
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(false, 0.45)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(art)
 
