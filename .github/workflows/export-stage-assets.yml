@@ -1,4 +1,5 @@
 name: Export Stage Artwork for Local Assembly
+# Inspection pass: package the committed source artwork for visual review.
 on:
   push:
     paths:
