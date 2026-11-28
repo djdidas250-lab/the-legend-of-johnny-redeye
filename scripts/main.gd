@@ -1991,6 +1991,7 @@ func _start_stage_two_opening_cinematic() -> void:
 	margin.add_child(content)
 
 	var heading := _make_hud_label("STAGE 2 — OPENING SCENE  |  GIL", Vector2.ZERO, 17)
+	heading.name = "StageTwoCutsceneHeading"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_color_override("font_color", Color("#ffffff"))
 	content.add_child(heading)
