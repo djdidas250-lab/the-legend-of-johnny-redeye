@@ -431,3 +431,11 @@ The original next-feature note after build #271 was to create a post-final-boss 
 - **Verification status:** source and smoke-test changes are committed. Android workflow must complete green, the exported APK must pass signature/package checks, and the updated `android-latest` release asset must be verified before an APK is handed to the user. Do not call the work finished or provide a download link until those checks pass.
 
 - **Build #425 failure diagnosis and correction (2026-11-28):** Godot reported `Parse Error: Unexpected "(" in class body` at `scripts/main.gd:2029`, caused by a stray orphaned `(stage_return, "modulate:a", 1.0, 1.15)...` tween call after the briefing function. Removed the malformed line in commit `308762c498d595e4c1e4986f5e5150a00f01cc01`. This correction does not change marker placement, cinematic playback, or briefing content. **Build #426** is now running against the corrected commit; APK delivery remains blocked pending successful parse, gameplay smoke test, Android export, and artifact checks.
+
+
+## Stage Two Mission One presentation and placeholder flow
+- Stage Two Mission Select retains the shared Mission Select atmosphere overlay and header treatment.
+- Mission One X is compacted to the Stage One checkpoint-marker footprint while preserving the reference-image centre (0.908, 0.2325) and the existing clickable hitbox.
+- Correct temporary flow while Stage Two gameplay is not yet implemented: click Mission One X → atmospheric Stage Two briefing using the exact shared Stage One popup/button builder → click “CLICK HERE TO BEGIN MISSION” → atmospheric cinematic with supplied audio → when audio finishes, return directly to Stage Two Mission Select.
+- Approved briefing copy: “STAGE 2 — DEATH DRIVE” and “Make your way from Woodlawn Park to meet with Al at Toke Cannabis.”
+- The temporary start button launches the cinematic only; it does not enter Stage One or start nonexistent Stage Two gameplay.
