@@ -3104,10 +3104,10 @@ func _on_davy_voice_finished() -> void:
 		if is_instance_valid(music_player):
 			# Keep the boss theme running continuously; only restore its mix level.
 			music_player.volume_db = DAVY_BOSS_MUSIC_VOLUME_DB
+		if is_instance_valid(davy_boss_dialogue_layer):
+			davy_boss_dialogue_layer.queue_free()
+		davy_boss_dialogue_layer = null
 		if davy_boss_state == "dialogue":
-			if is_instance_valid(davy_boss_dialogue_layer):
-				davy_boss_dialogue_layer.queue_free()
-			davy_boss_dialogue_layer = null
 			davy_boss_state = "fight"
 
 
