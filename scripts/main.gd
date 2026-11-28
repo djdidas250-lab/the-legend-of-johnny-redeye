@@ -41,6 +41,7 @@ const STAGE_ONE_IMAGE := preload("res://images/image_a06e5bc7.jpg")
 const STAGE_ONE_CUTSCENE_IMAGE := preload("res://images/stage1_cutscene/cutscene stage 1.jpeg")
 const STAGE_ONE_CUTSCENE_AUDIO := preload("res://images/stage1_cutscene/John game intro.mp3")
 const STAGE_ONE_CUTSCENE_DIALOGUE := "Welland's a sweaty demon orgy and the big top's burning—so clench up, cocksuckers, because I'm turning this whole circus into a fucking bloodbath."
+const STAGE_TWO_OPENING_DIALOGUE := "Alright listen up, Johnny, strap your fuckin' tits down tight and grab a handle 'cause this piece-of-shit rig ain't gonna drive itself—and neither am I when I'm this fuckin' blazed! We're barrel-rollin' straight toward Toke Cannabis to link up with Al, and if you think the road's gonna be smooth, you're out of your goddamn mind. Hold onto your balls, hold onto your beer, and lock those man-tits in place before I send us airborne over every pothole in town—this ride's about to get fuckin' bumpy!"
 const POST_BOSS_PHONE_SCENE_JOHNNY := preload("res://images/john_gil_cinematic/scene 1.jpeg")
 const MATTIJUANA_VICTORY_IMAGE := preload("res://images/Gemini_Generated_Image_p5koerp5koerp5ko.jpeg")
 const MATTIJUANA_VICTORY_AUDIO := preload("res://images/junkie bitch.mp3")
@@ -1960,6 +1961,46 @@ func _start_stage_two_opening_cinematic() -> void:
 	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true, 1.0, true)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_two_cutscene_layer.add_child(art)
+
+	# Match the Stage One cinematic's top dialogue panel and styling.
+	var panel := PanelContainer.new()
+	panel.name = "StageTwoCutsceneDialoguePanel"
+	panel.anchor_left = 0.06
+	panel.anchor_right = 0.94
+	panel.anchor_top = 0.025
+	panel.anchor_bottom = 0.225
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#07060b")
+	style.border_color = Color("#b10e2d")
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(4)
+	style.shadow_color = Color(0.82, 0.0, 0.12, 0.72)
+	style.shadow_size = 16
+	panel.add_theme_stylebox_override("panel", style)
+	stage_two_cutscene_layer.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 5)
+	margin.add_child(content)
+
+	var heading := _make_hud_label("STAGE 2 — OPENING SCENE  |  GIL", Vector2.ZERO, 17)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#ffffff"))
+	content.add_child(heading)
+
+	var dialogue := _make_hud_label(STAGE_TWO_OPENING_DIALOGUE, Vector2.ZERO, 13)
+	dialogue.name = "StageTwoCutsceneDialogue"
+	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(dialogue)
+
 	var fade := ColorRect.new()
 	fade.name = "StageTwoCinematicFade"
 	fade.color = Color.BLACK
