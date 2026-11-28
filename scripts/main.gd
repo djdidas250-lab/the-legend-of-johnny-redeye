@@ -1934,7 +1934,7 @@ func _add_stage_two_mission_one_marker() -> void:
 	hitbox.add_theme_stylebox_override("hover", clear_style)
 	hitbox.add_theme_stylebox_override("pressed", clear_style)
 	hitbox.add_theme_stylebox_override("focus", clear_style)
-	hitbox.pressed.connect(_start_stage_two_opening_cinematic)
+	hitbox.pressed.connect(_show_stage_two_mission_one_briefing)
 	map_layer.add_child(hitbox)
 
 
