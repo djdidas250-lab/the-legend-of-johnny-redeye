@@ -439,3 +439,54 @@ The original next-feature note after build #271 was to create a post-final-boss 
 - Correct temporary flow while Stage Two gameplay is not yet implemented: click Mission One X → atmospheric Stage Two briefing using the exact shared Stage One popup/button builder → click “CLICK HERE TO BEGIN MISSION” → atmospheric cinematic with supplied audio → when audio finishes, return directly to Stage Two Mission Select.
 - Approved briefing copy: “STAGE 2 — DEATH DRIVE” and “Make your way from Woodlawn Park to meet with Al at Toke Cannabis.”
 - The temporary start button launches the cinematic only; it does not enter Stage One or start nonexistent Stage Two gameplay.
+
+
+## 25. Stage Two Mission One flow — user-tested and approved (2026-11-28)
+
+**This is the latest user-tested project checkpoint and supersedes the earlier Stage Two “implementation in progress” / pending-verification notes above wherever they conflict.**
+
+### User's test result
+
+- The user installed and tested the latest Android APK and explicitly confirmed: **“everything ... flows in the way that it's supposed to.”**
+- The Stage Two Mission One sequence is therefore confirmed working in the user's hands:
+  1. Stage Two Mission Select displays the first red X at the upper-right Woodlawn Road location immediately above Woodlawn Park.
+  2. Selecting that X opens the Stage Two Mission One briefing.
+  3. The briefing uses the shared Stage One briefing presentation and button treatment.
+  4. Selecting the briefing's start button plays the supplied Stage Two cinematic with its soundtrack.
+  5. When the cinematic soundtrack/sequence finishes, the game returns directly to Stage Two Mission Select.
+- Stage Two gameplay has **not** been designed or implemented yet. Do not route this temporary opening sequence into gameplay or Stage One.
+- Approved briefing heading: **STAGE TWO: DEATH DRIVE**.
+- Approved objective: **“Make your way from Woodlawn Park to meet with Al at Toke Cannabis.”**
+- Keep the Stage Two map, supplied cinematic artwork/audio, briefing artwork/copy, and the established Stage One-style briefing presentation intact.
+- Only the first Stage Two mission marker is visible at this point. Future markers remain hidden until their corresponding progression milestones are implemented/unlocked.
+- Do not reposition the first marker; the user previously confirmed its placement is correct. Preserve the compact marker sizing and existing clickable hit target in the tested build.
+
+### Exact successful Android build
+
+- **Build:** #437.
+- **GitHub Actions run ID:** `46157748537`.
+- **Branch:** `build/stage2-mission1-sequence`.
+- **Exact source commit:** `859eff4debf945ae7651f706798737635a9c03ae`.
+- **Workflow status/conclusion:** completed / success.
+- **Workflow run:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/46157748537
+- **APK release asset:** `TheLegendOfJohnnyRedeye.apk`, 156,451,711 bytes.
+- **Release tag:** `android-latest`.
+- **APK verification:** release metadata identifies the exact commit above and states the APK was exported, package-checked, and signature-verified by the workflow.
+- **Direct APK URL at the time of verification:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- The rolling release URL may be overwritten by a later workflow. Always verify its commit and timestamp before sharing it again.
+
+### Build #437 failure correction
+
+- Build #436 failed in smoke-test cleanup, not in the Stage Two game flow or Android export.
+- The test attempted to call `queue_free()` on the briefing layer after the cinematic transition had already freed it.
+- Build #437 changed the test cleanup to call `queue_free()` only when `is_instance_valid(stage_two_briefing)` is true.
+- This was a test-cleanup guard; it did not alter runtime game behavior.
+- Build #437 completed successfully and its APK was verified as described above.
+
+### Resume instructions
+
+1. Read this master file and verify live GitHub state before any further work.
+2. Use `build/stage2-mission1-sequence` and commit `859eff4debf945ae7651f706798737635a9c03ae` as the latest user-tested Stage Two checkpoint.
+3. Preserve the tested Stage Two Mission One briefing → cinematic/audio → return-to-map flow.
+4. Do not design or implement Stage Two gameplay, add future X markers, or change the approved map/briefing/cinematic visuals unless the user explicitly requests it.
+5. Make the smallest scoped change for the next request, run the Android workflow, and verify the exact APK asset before delivery.
