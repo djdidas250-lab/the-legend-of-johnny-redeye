@@ -1933,11 +1933,16 @@ func _add_stage_two_mission_one_marker() -> void:
 	hitbox.add_theme_stylebox_override("hover", clear_style)
 	hitbox.add_theme_stylebox_override("pressed", clear_style)
 	hitbox.add_theme_stylebox_override("focus", clear_style)
-	hitbox.pressed.connect(_start_stage_two_opening_cinematic)
+	hitbox.pressed.connect(_show_stage_two_mission_one_briefing)
 	map_layer.add_child(hitbox)
 
 
 func _start_stage_two_opening_cinematic() -> void:
+	# The briefing is the screen immediately before this cinematic; remove it
+	# before showing the existing cutscene artwork and dialogue.
+	if is_instance_valid(splash_layer):
+		splash_layer.queue_free()
+		splash_layer = null
 	if is_instance_valid(map_layer):
 		map_layer.queue_free()
 		map_layer = null
@@ -2020,7 +2025,9 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 	if is_instance_valid(stage_two_cutscene_layer):
 		stage_two_cutscene_layer.queue_free()
 	stage_two_cutscene_layer = null
-	_show_stage_two_mission_one_briefing()
+	# Stage Two gameplay is not implemented yet, so the finished opening scene
+	# returns to the Stage Two Mission Select map for now.
+	_show_map_screen()
 
 
 func _show_stage_two_mission_one_briefing() -> void:
