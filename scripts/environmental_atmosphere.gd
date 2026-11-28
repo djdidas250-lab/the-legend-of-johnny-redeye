@@ -106,7 +106,7 @@ static func create_background_grade_material() -> ShaderMaterial:
     return grade
 
 
-static func create_cutscene_atmosphere_material(sword_glow: bool = false) -> ShaderMaterial:
+static func create_cutscene_atmosphere_material(sword_glow: bool = false, grade_strength: float = 1.0, truck_headlights_glow: bool = false) -> ShaderMaterial:
     # Apply the same cool night grade and low drifting mist to transition artwork.
     # The material is attached only to the full-screen background TextureRect;
     # briefing panels and all gameplay actors remain unaffected.
@@ -115,6 +115,8 @@ static func create_cutscene_atmosphere_material(sword_glow: bool = false) -> Sha
 shader_type canvas_item;
 render_mode unshaded;
 uniform bool sword_glow_enabled = false;
+uniform float grade_strength = 1.0;
+uniform bool truck_headlights_glow_enabled = false;
 float luma(vec3 c) {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
@@ -148,6 +150,8 @@ void fragment() {
         fog_alpha *= 0.55;
     }
     graded = mix(graded, vec3(0.39, 0.45, 0.56), fog_alpha);
+    // Later-stage briefings can retain their mist while using a gentler night grade.
+    graded = mix(source, graded, clamp(grade_strength, 0.0, 1.0));
 
     // The sword's fiery blade runs diagonally from the protagonist's hands
     // toward the upper-right corner of the supplied 1584x672 artwork.
@@ -167,12 +171,39 @@ void fragment() {
         graded += vec3(1.0, 0.40, 0.075) * halo * pulse * 0.34;
         graded = mix(graded, max(graded, source * vec3(1.22, 1.08, 0.88)), halo * flame_detail * 0.22);
     }
+    if (truck_headlights_glow_enabled) {
+        // Coordinates are measured from the supplied 1584x672 source artwork.
+        // Each elliptical glow is centered on one of the two truck headlamp lenses.
+        float source_aspect = 2.3571429;
+        vec2 artwork_point = vec2(UV.x * source_aspect, UV.y);
+        vec2 left_lamp_center = vec2(0.552 * source_aspect, 0.610);
+        vec2 right_lamp_center = vec2(0.709 * source_aspect, 0.584);
+        float left_distance = length(vec2(
+            (artwork_point.x - left_lamp_center.x) / (0.016 * source_aspect),
+            (artwork_point.y - left_lamp_center.y) / 0.030
+        ));
+        float right_distance = length(vec2(
+            (artwork_point.x - right_lamp_center.x) / (0.014 * source_aspect),
+            (artwork_point.y - right_lamp_center.y) / 0.027
+        ));
+        float left_halo = 1.0 - smoothstep(1.0, 4.0, left_distance);
+        float right_halo = 1.0 - smoothstep(1.0, 4.0, right_distance);
+        float left_lens = 1.0 - smoothstep(0.72, 1.12, left_distance);
+        float right_lens = 1.0 - smoothstep(0.72, 1.12, right_distance);
+        float pulse = 0.60 + 0.40 * sin(TIME * 2.35);
+        float glow = max(left_halo, right_halo);
+        float lens = max(left_lens, right_lens);
+        graded += vec3(1.0, 0.66, 0.30) * glow * pulse * 0.30;
+        graded = mix(graded, max(graded, vec3(1.0, 0.94, 0.78)), lens * pulse * 0.24);
+    }
     COLOR = vec4(graded, texel.a);
 }
 """
     var material := ShaderMaterial.new()
     material.shader = shader
     material.set_shader_parameter("sword_glow_enabled", sword_glow)
+    material.set_shader_parameter("grade_strength", grade_strength)
+    material.set_shader_parameter("truck_headlights_glow_enabled", truck_headlights_glow)
     return material
 
 var _world_width := 960.0
