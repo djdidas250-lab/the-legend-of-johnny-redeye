@@ -499,3 +499,12 @@ The original next-feature note after build #271 was to create a post-final-boss 
 - The existing victory artwork, full-screen cover fit, night grade, drifting fog, ember/smoke particles, dialogue panel, voice audio, post-boss phone cinematic, and mission-select return are intentionally unchanged.
 - Regression smoke test checks that the defeat handler awaits the transition helper and that both fade tween timings are present.
 - Verification is pending: wait for GitHub Actions to complete GDScript validation, gameplay smoke tests, Android export, APK package/signature checks, and release publication. Do not provide an APK until the run is green and the release asset is verified.
+
+
+## 27. Stage One Matt-ijuana victory audio handoff — implementation in progress (2026-11-28)
+
+- Follow-up user test found that the John-and-Gil phone cinematic began while the Matt-ijuana victory voice was still playing.
+- Root cause: `_show_mattijuana_victory_cutscene()` yielded at its internal audio-finished await, but its caller did not await that function; the caller immediately advanced to `_play_post_boss_phone_cinematic()`.
+- Fix: create and return the victory layer while starting its voice, finish the longer fade-in, then explicitly wait for the victory voice's `finished` signal while it is still playing. Only after that wait does the victory layer close and the phone cinematic begin. This avoids awaiting an already-emitted signal.
+- Fade durations are now 0.8 seconds to black and 1.1 seconds back into the victory briefing. Preserve all existing dialogue, art, audio assets, and phone-cinematic sequence.
+- Regression smoke test now checks both fade durations and the explicit victory-audio wait. Verify the next GitHub Actions run and APK before user testing.
