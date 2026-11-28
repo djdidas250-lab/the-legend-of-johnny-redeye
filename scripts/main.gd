@@ -3161,7 +3161,7 @@ func _update_davy_boss(delta: float) -> void:
 			visual.set("flip_h", true)
 			visual.call("play_animation", "side_walk", 7.0, true)
 			davy_boss_state = "dialogue"
-				_show_davy_boss_intro()
+			_show_davy_boss_intro()
 		return
 	if davy_boss_state == "dialogue":
 		# Remain safely idle until the Davy intro voice emits finished.
