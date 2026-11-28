@@ -139,21 +139,32 @@ func _ready() -> void:
 	var stage_two_marker := stage_two_map_layer.find_child("StageTwoMissionOneMarker", true, false) as TextureRect
 	var stage_two_hitbox := stage_two_map_layer.find_child("StageTwoMissionOneHitbox", true, false) as Button
 	if not _check(stage_two_marker != null and stage_two_hitbox != null and stage_two_hitbox.is_connected("pressed", game._start_stage_two_opening_cinematic), "Stage 2 Mission 1 must have a pulsing first X marker with a working hit target."): return
-	if not _check(is_equal_approx(stage_two_marker.anchor_left, 0.848) and is_equal_approx(stage_two_marker.anchor_right, 0.968) and is_equal_approx(stage_two_marker.anchor_top, 0.154) and is_equal_approx(stage_two_marker.anchor_bottom, 0.311) and stage_two_marker.stretch_mode == TextureRect.STRETCH_SCALE, "The first Stage 2 X must match the upper-right Woodlawn Road position above Woodlawn Park in the supplied reference image."): return
+	if not _check(is_equal_approx(stage_two_marker.anchor_left, 0.873) and is_equal_approx(stage_two_marker.anchor_right, 0.943) and is_equal_approx(stage_two_marker.anchor_top, 0.1625) and is_equal_approx(stage_two_marker.anchor_bottom, 0.3025) and is_equal_approx((stage_two_marker.anchor_left + stage_two_marker.anchor_right) * 0.5, 0.908) and is_equal_approx((stage_two_marker.anchor_top + stage_two_marker.anchor_bottom) * 0.5, 0.2325) and stage_two_marker.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "The first Stage 2 X must retain its supplied reference-image centre while matching the compact Stage One marker sizing."): return
 	if not _check(stage_two_map_layer.find_child("StageTwoMissionTwoMarker", true, false) == null and stage_two_map_layer.find_child("StageTwoMissionThreeMarker", true, false) == null and stage_two_map_layer.find_child("StageTwoMissionFourMarker", true, false) == null, "Future Stage 2 checkpoint markers must remain hidden until their progression milestones are unlocked."): return
 	for stage_two_asset in ["Stage 2 cinematic cutscene.jpg", "Stage 2 mission brief .jpg", "stage 2 cutscene cinematic.mp3"]:
 		if not _check(ResourceLoader.exists("res://images/stage2_mission1_assets/" + stage_two_asset), "Stage 2 Mission 1 supplied asset missing: " + stage_two_asset): return
-	if not _check(davy_script_text.contains("func _start_stage_two_opening_cinematic") and davy_script_text.contains("func _on_stage_two_cinematic_audio_finished") and davy_script_text.contains("func _show_stage_two_mission_one_briefing") and davy_script_text.contains("Make your way down Woodlawn Road to meet with Al at Toke Cannabis.") and davy_script_text.contains("STAGE 2  —  DEATH DRIVE"), "Stage 2 cinematic-to-briefing sequence or approved objective text is missing."): return
+	if not _check(davy_script_text.contains("func _start_stage_two_opening_cinematic") and davy_script_text.contains("func _on_stage_two_cinematic_audio_finished") and davy_script_text.contains("func _show_stage_two_mission_one_briefing") and davy_script_text.contains("Make your way from Woodlawn Park to meet with Al at Toke Cannabis.") and davy_script_text.contains("STAGE 2  —  DEATH DRIVE"), "Stage 2 cinematic-to-briefing sequence or approved objective text is missing."): return
 	stage_two_hitbox.emit_signal("pressed")
+	await get_tree().process_frame
+	var stage_two_briefing := game.get("splash_layer") as CanvasLayer
+	var stage_two_objective := stage_two_briefing.find_child("StageObjective", true, false) as Label if stage_two_briefing != null else null
+	var stage_two_panel := stage_two_briefing.find_child("StageBriefingPanel", true, false) as PanelContainer if stage_two_briefing != null else null
+	var stage_two_heading := stage_two_panel.find_child("StageHeading", true, false) as Label if stage_two_panel != null else null
+	var stage_two_begin := stage_two_panel.find_child("StageBeginButton", true, false) as Button if stage_two_panel != null else null
+	var stage_two_art := stage_two_briefing.find_child("StageTwoBriefingArtwork", true, false) as TextureRect if stage_two_briefing != null else null
+	if not _check(stage_two_briefing != null and stage_two_briefing.name == "StageTwoMissionOneBriefing" and stage_two_art != null and stage_two_art.material != null and stage_two_panel != null and stage_two_heading != null and stage_two_heading.text == "STAGE 2  —  DEATH DRIVE" and stage_two_objective != null and stage_two_objective.text == "Make your way from Woodlawn Park to meet with Al at Toke Cannabis." and stage_two_begin != null and stage_two_begin.text == "CLICK HERE TO BEGIN MISSION", "Stage 2 briefing must use the atmospheric artwork and the same shared popup, approved mission text and start button as Stage One."): return
+	stage_two_begin.emit_signal("pressed")
 	await get_tree().process_frame
 	var stage_two_cinematic := game.get("stage_two_cutscene_layer") as CanvasLayer
 	var stage_two_audio := game.get("stage_two_cutscene_audio_player") as AudioStreamPlayer
-	if not _check(stage_two_cinematic != null and stage_two_cinematic.name == "StageTwoOpeningCinematic" and stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) != null and stage_two_audio != null and stage_two_audio.stream.resource_path == "res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3", "Stage 2 opening cinematic must show the supplied image and play its supplied soundtrack."): return
+	var stage_two_cinematic_art := stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) as TextureRect if stage_two_cinematic != null else null
+	if not _check(stage_two_cinematic != null and stage_two_cinematic.name == "StageTwoOpeningCinematic" and stage_two_cinematic_art != null and stage_two_cinematic_art.material != null and stage_two_audio != null and stage_two_audio.stream.resource_path == "res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3", "Stage 2 cinematic must use the atmospheric artwork and play its supplied soundtrack after the briefing button is clicked."): return
 	game.call("_on_stage_two_cinematic_audio_finished")
-	await get_tree().create_timer(1.0).timeout
-	var stage_two_briefing := game.get("splash_layer") as CanvasLayer
-	var stage_two_objective := stage_two_briefing.find_child("StageObjective", true, false) as Label if stage_two_briefing != null else null
-	if not _check(stage_two_briefing != null and stage_two_briefing.name == "StageTwoMissionOneBriefing" and stage_two_briefing.find_child("StageTwoBriefingArtwork", true, false) != null and stage_two_objective != null and stage_two_objective.text == "Make your way down Woodlawn Road to meet with Al at Toke Cannabis.", "Stage 2 Mission 1 briefing must follow the cinematic with the approved objective."): return
+	await get_tree().process_frame
+	var returned_stage_two_map := game.get("map_layer") as CanvasLayer
+	if not _check(returned_stage_two_map != null and returned_stage_two_map.find_child("StageTwoMapArtwork", true, false) != null and returned_stage_two_map.find_child("StageTwoMissionOneMarker", true, false) != null and game.get("splash_layer") == null, "When Stage 2 cinematic audio ends, return directly to the Stage 2 Mission Select map."): return
+	returned_stage_two_map.queue_free()
+	game.set("map_layer", null)
 	stage_two_briefing.queue_free()
 	game.set("splash_layer", null)
 	game.set("active_stage_id", "woodlawn_suburbs")
