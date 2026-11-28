@@ -41,6 +41,7 @@ const STAGE_ONE_IMAGE := preload("res://images/image_a06e5bc7.jpg")
 const STAGE_ONE_CUTSCENE_IMAGE := preload("res://images/stage1_cutscene/cutscene stage 1.jpeg")
 const STAGE_ONE_CUTSCENE_AUDIO := preload("res://images/stage1_cutscene/John game intro.mp3")
 const STAGE_ONE_CUTSCENE_DIALOGUE := "Welland's a sweaty demon orgy and the big top's burning—so clench up, cocksuckers, because I'm turning this whole circus into a fucking bloodbath."
+const STAGE_TWO_OPENING_CUTSCENE_DIALOGUE := "Alright listen up, Johnny, strap your fuckin' tits down tight and grab a handle 'cause this piece-of-shit rig ain't gonna drive itself—and neither am I when I'm this fuckin' blazed! We're barrel-rollin' straight toward Toke Cannabis to link up with Al, and if you think the road's gonna be smooth, you're out of your goddamn mind. Hold onto your balls, hold onto your beer, and lock those man-tits in place before I send us airborne over every pothole in town—this ride's about to get fuckin' bumpy!"
 const POST_BOSS_PHONE_SCENE_JOHNNY := preload("res://images/john_gil_cinematic/scene 1.jpeg")
 const MATTIJUANA_VICTORY_IMAGE := preload("res://images/Gemini_Generated_Image_p5koerp5koerp5ko.jpeg")
 const MATTIJUANA_VICTORY_AUDIO := preload("res://images/junkie bitch.mp3")
@@ -1955,6 +1956,46 @@ func _start_stage_two_opening_cinematic() -> void:
 	stage_two_cutscene_layer.add_child(fade)
 	var fade_tween := create_tween()
 	fade_tween.tween_property(fade, "color:a", 0.0, 0.9)
+
+	# Restore Gil's approved top-of-screen dialogue panel for the Stage Two opening.
+	var dialogue_panel := PanelContainer.new()
+	dialogue_panel.name = "StageTwoCutsceneDialoguePanel"
+	dialogue_panel.anchor_left = 0.06
+	dialogue_panel.anchor_right = 0.94
+	dialogue_panel.anchor_top = 0.025
+	dialogue_panel.anchor_bottom = 0.225
+	var dialogue_style := StyleBoxFlat.new()
+	dialogue_style.bg_color = Color("#07060b")
+	dialogue_style.border_color = Color("#b10e2d")
+	dialogue_style.set_border_width_all(3)
+	dialogue_style.set_corner_radius_all(4)
+	dialogue_style.shadow_color = Color(0.82, 0.0, 0.12, 0.72)
+	dialogue_style.shadow_size = 16
+	dialogue_panel.add_theme_stylebox_override("panel", dialogue_style)
+	stage_two_cutscene_layer.add_child(dialogue_panel)
+
+	var dialogue_margin := MarginContainer.new()
+	dialogue_margin.add_theme_constant_override("margin_left", 14)
+	dialogue_margin.add_theme_constant_override("margin_right", 14)
+	dialogue_margin.add_theme_constant_override("margin_top", 8)
+	dialogue_margin.add_theme_constant_override("margin_bottom", 8)
+	dialogue_panel.add_child(dialogue_margin)
+
+	var dialogue_content := VBoxContainer.new()
+	dialogue_content.add_theme_constant_override("separation", 5)
+	dialogue_margin.add_child(dialogue_content)
+
+	var dialogue_heading := _make_hud_label("STAGE 2 — OPENING SCENE | GIL", Vector2.ZERO, 17)
+	dialogue_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_heading.add_theme_color_override("font_color", Color("#ffffff"))
+	dialogue_content.add_child(dialogue_heading)
+
+	var dialogue_text := _make_hud_label(STAGE_TWO_OPENING_CUTSCENE_DIALOGUE, Vector2.ZERO, 13)
+	dialogue_text.name = "StageTwoCutsceneDialogue"
+	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_content.add_child(dialogue_text)
+
 	stage_two_cutscene_audio_player = AudioStreamPlayer.new()
 	stage_two_cutscene_audio_player.stream = load("res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3") as AudioStream
 	stage_two_cutscene_audio_player.finished.connect(_on_stage_two_cinematic_audio_finished)
@@ -1991,7 +2032,7 @@ func _show_stage_two_mission_one_briefing() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material()
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(art)
 
