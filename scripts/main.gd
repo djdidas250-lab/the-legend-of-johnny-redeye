@@ -1908,9 +1908,10 @@ func _add_stage_two_mission_one_marker() -> void:
 	# Reference-image placement: Woodlawn Road immediately above Woodlawn Park.
 	# The source map is shown edge-to-edge; these anchors map the red X in the
 	# supplied 1079x458 placement reference to the upper-right road position.
-	var marker := _make_checkpoint_marker(0.848, 0.154, 0.968, 0.311, false)
+	# Keep the reference-image centre fixed while matching the compact
+	# 7% x 14% marker footprint used by Stage One checkpoints.
+	var marker := _make_checkpoint_marker(0.873, 0.1625, 0.943, 0.3025, false)
 	marker.name = "StageTwoMissionOneMarker"
-	marker.stretch_mode = TextureRect.STRETCH_SCALE
 	map_layer.add_child(marker)
 	var pulse := create_tween().set_loops()
 	pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -1955,11 +1956,15 @@ func _start_stage_two_opening_cinematic() -> void:
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_two_cutscene_layer.add_child(art)
 	var fade := ColorRect.new()
 	fade.name = "StageTwoCinematicFade"
 	fade.color = Color.BLACK
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_two_cutscene_layer.add_child(fade)
 	var fade_tween := create_tween()
 	fade_tween.tween_property(fade, "color:a", 0.0, 0.9)
@@ -1977,7 +1982,12 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 	if is_instance_valid(stage_two_cutscene_layer):
 		stage_two_cutscene_layer.queue_free()
 	stage_two_cutscene_layer = null
-	_show_stage_two_mission_one_briefing()
+	# Stage Two gameplay is not implemented yet. Return to its own Mission
+	# Select map after the cinematic soundtrack has fully finished.
+	if is_instance_valid(splash_layer):
+		splash_layer.queue_free()
+		splash_layer = null
+	_show_map_screen()
 
 
 func _show_stage_two_mission_one_briefing() -> void:
@@ -1993,40 +2003,20 @@ func _show_stage_two_mission_one_briefing() -> void:
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material()
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(art)
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.48)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	splash_layer.add_child(shade)
-	var heading := Label.new()
-	heading.name = "StageHeading"
-	heading.text = "STAGE 2  —  DEATH DRIVE"
-	heading.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	heading.offset_left = -420
-	heading.offset_right = 420
-	heading.offset_top = 34
-	heading.offset_bottom = 92
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 30)
-	heading.add_theme_color_override("font_color", Color.WHITE)
-	splash_layer.add_child(heading)
-	var objective := Label.new()
-	objective.name = "StageObjective"
-	objective.text = "Make your way down Woodlawn Road to meet with Al at Toke Cannabis."
-	objective.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	objective.offset_left = -420
-	objective.offset_right = 420
-	objective.offset_top = -35
-	objective.offset_bottom = 65
-	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	objective.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	objective.add_theme_font_size_override("font_size", 25)
-	objective.add_theme_color_override("font_color", Color.WHITE)
-	splash_layer.add_child(objective)
 
-
+	# Reuse Stage One's exact popup, typography, button styling and click path.
+	# The Stage Two cinematic starts only after the player activates this prompt.
+	_create_transition_briefing_panel(
+		splash_layer,
+		"STAGE 2  —  DEATH DRIVE",
+		"Make your way from Woodlawn Park to meet with Al at Toke Cannabis.",
+		"CLICK HERE TO BEGIN MISSION",
+		_start_stage_two_opening_cinematic
+	)
 
 func _create_mission_select_header(stage_title: String, location_title: String, screen_title: String) -> Control:
 	var header := Control.new()
