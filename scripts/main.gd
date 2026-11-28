@@ -2018,7 +2018,6 @@ func _show_stage_two_mission_one_briefing() -> void:
 	objective.add_theme_color_override("font_color", Color.WHITE)
 	splash_layer.add_child(objective)
 
-(stage_return, "modulate:a", 1.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _create_mission_select_header(stage_title: String, location_title: String, screen_title: String) -> Control:
