@@ -166,7 +166,11 @@ func _ready() -> void:
 	var stage_two_cinematic := game.get("stage_two_cutscene_layer") as CanvasLayer
 	var stage_two_audio := game.get("stage_two_cutscene_audio_player") as AudioStreamPlayer
 	var stage_two_cinematic_art := stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) as TextureRect if stage_two_cinematic != null else null
+	var stage_two_dialogue := stage_two_cinematic.find_child("StageTwoCutsceneDialogue", true, false) as Label if stage_two_cinematic != null else null
+	var stage_two_dialogue_panel := stage_two_cinematic.get_node_or_null("StageTwoCutsceneDialoguePanel") as PanelContainer if stage_two_cinematic != null else null
+	var stage_two_dialogue_heading := stage_two_dialogue_panel.find_child("Label", true, false) as Label if stage_two_dialogue_panel != null else null
 	if not _check(stage_two_cinematic != null and stage_two_cinematic.name == "StageTwoOpeningCinematic" and stage_two_cinematic_art != null and stage_two_cinematic_art.material != null and stage_two_audio != null and stage_two_audio.stream.resource_path == "res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3", "Stage 2 cinematic must use the atmospheric artwork and play its supplied soundtrack after the briefing button is clicked."): return
+	if not _check(stage_two_dialogue_panel != null and stage_two_dialogue != null and stage_two_dialogue.text == "Alright listen up, Johnny, strap your fuckin' tits down tight and grab a handle 'cause this piece-of-shit rig ain't gonna drive itself—and neither am I when I'm this fuckin' blazed! We're barrel-rollin' straight toward Toke Cannabis to link up with Al, and if you think the road's gonna be smooth, you're out of your goddamn mind. Hold onto your balls, hold onto your beer, and lock those man-tits in place before I send us airborne over every pothole in town—this ride's about to get fuckin' bumpy!" and stage_two_dialogue_panel.anchor_top == 0.025 and stage_two_dialogue_panel.anchor_bottom == 0.225, "Stage 2 opening cinematic must show Gil's exact dialogue in the matching top-of-screen cinematic panel."): return
 	game.call("_on_stage_two_cinematic_audio_finished")
 	await get_tree().process_frame
 	var returned_stage_two_map := game.get("map_layer") as CanvasLayer
