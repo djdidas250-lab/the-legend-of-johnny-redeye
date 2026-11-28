@@ -1991,6 +1991,11 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 
 
 func _show_stage_two_mission_one_briefing() -> void:
+	if music_player != null:
+		music_player.stop()
+	if is_instance_valid(map_layer):
+		map_layer.queue_free()
+		map_layer = null
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 	splash_layer = CanvasLayer.new()
