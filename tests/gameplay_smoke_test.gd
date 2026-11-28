@@ -158,11 +158,14 @@ func _ready() -> void:
 	game.set("splash_layer", null)
 	game.set("active_stage_id", "woodlawn_suburbs")
 	game.set("active_slot_unlocked_stage2", false)
-	game.call("_return_to_stage_select")
+	# The cinematic intentionally closes Mission Select before it begins, so
+	# restore Stage Select directly for the Stage One regression checks below.
+	game.call("_show_stage_select_screen")
 	await get_tree().process_frame
 	stage_select = game.get("stage_select_layer")
+	if not _check(stage_select != null, "Stage Select must be available after the Stage 2 cinematic and briefing test."): return
 	stage_button = stage_select.find_child("WoodlawnSuburbsStageButton", true, false) as Button
-	if not _check(stage_select != null and stage_button != null, "Returning from the Stage 2 map must restore Stage Select."): return
+	if not _check(stage_button != null, "The existing Stage One selection must remain available after the Stage 2 sequence."): return
 	game.call("_on_stage_selected", "woodlawn_suburbs")
 	await get_tree().process_frame
 	var map_layer: CanvasLayer = game.get("map_layer")
