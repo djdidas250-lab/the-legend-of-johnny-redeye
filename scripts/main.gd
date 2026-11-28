@@ -3099,8 +3099,15 @@ func _show_davy_boss_intro() -> void:
 
 
 func _on_davy_voice_finished() -> void:
-	if davy_boss_active and not davy_boss_defeated and is_instance_valid(music_player):
-		music_player.volume_db = DAVY_BOSS_MUSIC_VOLUME_DB
+	if davy_boss_active and not davy_boss_defeated:
+		if is_instance_valid(music_player):
+			# Keep the boss theme running continuously; only restore its mix level.
+			music_player.volume_db = DAVY_BOSS_MUSIC_VOLUME_DB
+		if davy_boss_state == "dialogue":
+			if is_instance_valid(davy_boss_dialogue_layer):
+				davy_boss_dialogue_layer.queue_free()
+			davy_boss_dialogue_layer = null
+			davy_boss_state = "fight"
 
 
 func _update_davy_boss(delta: float) -> void:
@@ -3118,13 +3125,8 @@ func _update_davy_boss(delta: float) -> void:
 			_show_davy_boss_intro()
 		return
 	if davy_boss_state == "dialogue":
-		davy_boss_intro_timer = maxf(0.0, davy_boss_intro_timer - delta)
-		if davy_boss_intro_timer <= 0.0:
-			if is_instance_valid(davy_boss_dialogue_layer):
-				davy_boss_dialogue_layer.queue_free()
-				davy_boss_dialogue_layer = null
-			davy_boss_state = "fight"
-			_start_davy_boss_music(1)
+		# Dialogue completion is driven by the voice player's finished signal,
+		# not a guessed timer, so the music stays ducked for the full spoken line.
 		return
 	if davy_boss_state == "transform":
 		if visual.call("is_animation_finished"):
