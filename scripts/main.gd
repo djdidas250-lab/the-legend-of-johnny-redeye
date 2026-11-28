@@ -1906,21 +1906,28 @@ func _show_map_screen() -> void:
 
 
 func _add_stage_two_mission_one_marker() -> void:
-	var marker := _make_checkpoint_marker(0.465, 0.42, 0.535, 0.58, false)
+	# Restored from commit 1c923e8: the annotated 1079x458 reference places
+	# Mission One on Woodlawn Road immediately above the Woodlawn Park label.
+	# Keep the compact marker footprint from the later approved refinement.
+	var marker := _make_checkpoint_marker(0.873, 0.1625, 0.943, 0.3025, false)
 	marker.name = "StageTwoMissionOneMarker"
 	map_layer.add_child(marker)
-	var pulse := create_tween().set_loops(2)
-	pulse.tween_property(marker, "modulate:a", 0.48, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	pulse.tween_property(marker, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var pulse := create_tween().set_loops()
+	pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var hitbox := Button.new()
 	hitbox.name = "StageTwoMissionOneHitbox"
-	hitbox.anchor_left = 0.445
-	hitbox.anchor_right = 0.555
-	hitbox.anchor_top = 0.395
-	hitbox.anchor_bottom = 0.605
+	hitbox.anchor_left = 0.83
+	hitbox.anchor_right = 0.99
+	hitbox.anchor_top = 0.12
+	hitbox.anchor_bottom = 0.35
+	hitbox.offset_left = 0
+	hitbox.offset_right = 0
+	hitbox.offset_top = 0
+	hitbox.offset_bottom = 0
 	hitbox.focus_mode = Control.FOCUS_NONE
 	hitbox.text = ""
-	hitbox.modulate = Color(1, 1, 1, 0.02)
+	hitbox.modulate = Color(1, 1, 1, 0.0)
 	var clear_style := StyleBoxEmpty.new()
 	hitbox.add_theme_stylebox_override("normal", clear_style)
 	hitbox.add_theme_stylebox_override("hover", clear_style)
@@ -1948,6 +1955,9 @@ func _start_stage_two_opening_cinematic() -> void:
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true, 1.0, true)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_two_cutscene_layer.add_child(art)
 	var fade := ColorRect.new()
 	fade.name = "StageTwoCinematicFade"
