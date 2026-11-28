@@ -4665,12 +4665,46 @@ func _finish_mattijuana_encounter() -> void:
 	mattijuana_health_bar = null
 	# Preserve the original full victory presentation and wait for Johnny's
 	# complete spoken taunt before transitioning into the phone conversation.
-	await _show_mattijuana_victory_cutscene()
+	await _fade_into_mattijuana_victory_cutscene()
 	if not is_inside_tree() or not game_started:
 		return
 	await _play_post_boss_phone_cinematic()
 	if is_inside_tree() and game_started:
 		_return_to_mission_select()
+
+
+func _fade_into_mattijuana_victory_cutscene() -> void:
+	# Fade the Woodlawn Park fight fully to black before revealing the existing
+	# victory presentation, avoiding an abrupt gameplay-to-briefing cut.
+	var transition_layer := CanvasLayer.new()
+	transition_layer.name = "MattijuanaVictoryTransition"
+	transition_layer.layer = 111
+	add_child(transition_layer)
+
+	var fade := ColorRect.new()
+	fade.name = "MattijuanaVictoryFade"
+	fade.color = Color(0.0, 0.0, 0.0, 0.0)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	transition_layer.add_child(fade)
+
+	var fade_out := create_tween()
+	fade_out.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	fade_out.tween_property(fade, "color", Color(0.0, 0.0, 0.0, 1.0), 0.55)
+	await fade_out.finished
+	if not is_inside_tree() or not game_started:
+		transition_layer.queue_free()
+		return
+
+	# The victory artwork, atmosphere, dialogue and voice remain untouched.
+	# Reveal that existing layer from black with a second gentle fade.
+	_show_mattijuana_victory_cutscene()
+	var fade_in := create_tween()
+	fade_in.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	fade_in.tween_property(fade, "color", Color(0.0, 0.0, 0.0, 0.0), 0.85)
+	await fade_in.finished
+	if is_instance_valid(transition_layer):
+		transition_layer.queue_free()
 
 
 func _show_mattijuana_victory_cutscene() -> void:
