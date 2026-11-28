@@ -4690,24 +4690,30 @@ func _fade_into_mattijuana_victory_cutscene() -> void:
 
 	var fade_out := create_tween()
 	fade_out.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	fade_out.tween_property(fade, "color", Color(0.0, 0.0, 0.0, 1.0), 0.55)
+	fade_out.tween_property(fade, "color", Color(0.0, 0.0, 0.0, 1.0), 0.8)
 	await fade_out.finished
 	if not is_inside_tree() or not game_started:
 		transition_layer.queue_free()
 		return
 
-	# The victory artwork, atmosphere, dialogue and voice remain untouched.
-	# Reveal that existing layer from black with a second gentle fade.
-	_show_mattijuana_victory_cutscene()
+	# Start the victory voice with its presentation, but keep the phone scene
+	# blocked until the complete victory recording has finished playing.
+	var victory_layer := _show_mattijuana_victory_cutscene()
 	var fade_in := create_tween()
 	fade_in.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	fade_in.tween_property(fade, "color", Color(0.0, 0.0, 0.0, 0.0), 0.85)
+	fade_in.tween_property(fade, "color", Color(0.0, 0.0, 0.0, 0.0), 1.1)
 	await fade_in.finished
 	if is_instance_valid(transition_layer):
 		transition_layer.queue_free()
 
+	var victory_voice := victory_layer.get_node_or_null("MattijuanaVictoryVoice") as AudioStreamPlayer
+	if is_instance_valid(victory_voice) and victory_voice.is_playing():
+		await victory_voice.finished
+	if is_instance_valid(victory_layer):
+		victory_layer.queue_free()
 
-func _show_mattijuana_victory_cutscene() -> void:
+
+func _show_mattijuana_victory_cutscene() -> CanvasLayer:
 	var viewport_size := get_viewport_rect().size
 	var victory_layer := CanvasLayer.new()
 	victory_layer.name = "MattijuanaVictoryCutscene"
@@ -4856,9 +4862,7 @@ void fragment() {
 	victory_voice.volume_db = 0.0
 	victory_layer.add_child(victory_voice)
 	victory_voice.play()
-	await victory_voice.finished
-	if is_instance_valid(victory_layer):
-		victory_layer.queue_free()
+	return victory_layer
 
 
 
