@@ -174,7 +174,6 @@ var davy_boss_defeated := false
 var davy_boss_state := "inactive"
 var davy_boss_health := 20
 var davy_boss_phase := 1
-var davy_boss_intro_timer := 0.0
 var davy_boss_handoff_timer := 0.0
 var davy_boss_attack_cooldown := 1.1
 var davy_boss_attack_timer := 0.0
@@ -3162,8 +3161,7 @@ func _update_davy_boss(delta: float) -> void:
 			visual.set("flip_h", true)
 			visual.call("play_animation", "side_walk", 7.0, true)
 			davy_boss_state = "dialogue"
-			davy_boss_intro_timer = 12.0
-			_show_davy_boss_intro()
+				_show_davy_boss_intro()
 		return
 	if davy_boss_state == "dialogue":
 		# Remain safely idle until the Davy intro voice emits finished.
@@ -3254,7 +3252,6 @@ func _reset_davy_boss_state() -> void:
 	davy_boss_state = "inactive"
 	davy_boss_health = 20
 	davy_boss_phase = 1
-	davy_boss_intro_timer = 0.0
 	davy_boss_handoff_timer = 0.0
 	davy_boss_attack_timer = 0.0
 	davy_boss_attack_cooldown = 1.1
