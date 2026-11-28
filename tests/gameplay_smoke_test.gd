@@ -155,7 +155,14 @@ func _ready() -> void:
 	var stage_two_art := stage_two_briefing.find_child("StageTwoBriefingArtwork", true, false) as TextureRect if stage_two_briefing != null else null
 	if not _check(stage_two_briefing != null and stage_two_briefing.name == "StageTwoMissionOneBriefing" and stage_two_art != null and stage_two_art.material != null and stage_two_panel != null and stage_two_heading != null and stage_two_heading.text == "STAGE 2  —  DEATH DRIVE" and stage_two_objective != null and stage_two_objective.text == "Make your way from Woodlawn Park to meet with Al at Toke Cannabis." and stage_two_begin != null and stage_two_begin.text == "CLICK HERE TO BEGIN MISSION" and game.get("map_layer") == null, "Stage 2 briefing must use the atmospheric artwork and the same shared popup, approved mission text and start button as Stage One."): return
 	stage_two_begin.emit_signal("pressed")
-	await get_tree().process_frame
+	var stage_two_click_sfx := game.get("sfx_player") as AudioStreamPlayer
+	if stage_two_click_sfx != null and stage_two_click_sfx.playing:
+		await stage_two_click_sfx.finished
+	for _frame in range(10):
+		await get_tree().process_frame
+		var pending_stage_two_audio := game.get("stage_two_cutscene_audio_player") as AudioStreamPlayer
+		if is_instance_valid(pending_stage_two_audio) and pending_stage_two_audio.playing:
+			break
 	var stage_two_cinematic := game.get("stage_two_cutscene_layer") as CanvasLayer
 	var stage_two_audio := game.get("stage_two_cutscene_audio_player") as AudioStreamPlayer
 	var stage_two_cinematic_art := stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) as TextureRect if stage_two_cinematic != null else null
