@@ -521,5 +521,5 @@ The original next-feature note after build #271 was to create a post-final-boss 
   - The existing Davy defeat restoration resumes the original street music at the saved playback position.
 - Boss visuals, animation, phase/health logic, attacks, and victory behavior are otherwise unchanged.
 - Updated the gameplay smoke test to require the new audio asset and verify the exact audio-finished handoff and replacement dialogue wiring.
-- Branch: `build/stage2-mission1-sequence`; starting checkpoint: `c49f620df357ab5ef4b81b7489e98c2be5e38ba0`.
+- Branch: `build/stage2-mission1-sequence`; starting checkpoint: `c49f620df357ab5ef4b81b7489e98c2be5e38ba0`; implementation commits: `4bd5f0632a42c6da325615b3cdaaa773fbed42a0` (audio, dialogue, logic, tests and initial handoff update) and `e4672300700b34a3b938c10208ad5f2c248b0db3` (removes the obsolete fixed-timer variable and assignments).
 - **Verification:** implementation commit has been pushed; GitHub Actions Android build and smoke-test result are pending. Do not provide an APK until the run is green and its release asset is verified.
