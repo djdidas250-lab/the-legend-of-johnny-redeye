@@ -490,3 +490,12 @@ The original next-feature note after build #271 was to create a post-final-boss 
 3. Preserve the tested Stage Two Mission One briefing → cinematic/audio → return-to-map flow.
 4. Do not design or implement Stage Two gameplay, add future X markers, or change the approved map/briefing/cinematic visuals unless the user explicitly requests it.
 5. Make the smallest scoped change for the next request, run the Android workflow, and verify the exact APK asset before delivery.
+
+
+## 26. Stage One Matt-ijuana defeat-to-victory fade — implementation pending verification (2026-11-28)
+
+- User requested a smooth transition after Matt-ijuana's final defeat in Woodlawn Park, replacing the immediate hard cut to the victory briefing.
+- Implementation on `build/stage2-mission1-sequence`: after the existing boss defeat cleanup/save/music stop, a full-screen black overlay fades in over 0.55 seconds, the existing victory cutscene is created underneath it, and the overlay fades away over 0.85 seconds.
+- The existing victory artwork, full-screen cover fit, night grade, drifting fog, ember/smoke particles, dialogue panel, voice audio, post-boss phone cinematic, and mission-select return are intentionally unchanged.
+- Regression smoke test checks that the defeat handler awaits the transition helper and that both fade tween timings are present.
+- Verification is pending: wait for GitHub Actions to complete GDScript validation, gameplay smoke tests, Android export, APK package/signature checks, and release publication. Do not provide an APK until the run is green and the release asset is verified.
