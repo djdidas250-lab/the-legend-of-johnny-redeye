@@ -141,7 +141,7 @@ func _ready() -> void:
 	if not _check(stage_two_marker != null and stage_two_hitbox != null and stage_two_hitbox.is_connected("pressed", game._start_stage_two_opening_cinematic), "Stage 2 Mission 1 must have a pulsing first X marker with a working hit target."): return
 	for stage_two_asset in ["Stage 2 cinematic cutscene.jpg", "Stage 2 mission brief .jpg", "stage 2 cutscene cinematic.mp3"]:
 		if not _check(ResourceLoader.exists("res://images/stage2_mission1_assets/" + stage_two_asset), "Stage 2 Mission 1 supplied asset missing: " + stage_two_asset): return
-	if not _check(davy_script_text.contains("func _start_stage_two_opening_cinematic") and davy_script_text.contains("func _on_stage_two_cinematic_audio_finished") and davy_script_text.contains("func _show_stage_two_mission_one_briefing") and davy_script_text.contains("Make your way down Woodlawn Road to meet with Al at Toke Cannabis.") and davy_script_text.contains("STAGE 2  —  DEATH DRIVE"), "Stage 2 cinematic-to-briefing sequence or approved objective text is missing."): return
+	if not _check(davy_script_text.contains("func _start_stage_two_opening_cinematic") and davy_script_text.contains("func _on_stage_two_cinematic_audio_finished") and davy_script_text.contains("func _show_stage_two_mission_one_briefing") and davy_script_text.contains("Make your way from Woodlawn Park to meet with Al at Toke Cannabis.") and davy_script_text.contains("STAGE 2  —  DEATH DRIVE") and davy_script_text.contains("CLICK HERE TO BEGIN MISSION") and davy_script_text.contains("_create_transition_briefing_panel(") and davy_script_text.contains("_start_stage_two_opening_cinematic"), "Stage 2 cinematic-to-briefing sequence, shared popup/button template, or approved copy is missing."): return
 	game.call("_start_stage_two_opening_cinematic")
 	await get_tree().process_frame
 	var stage_two_cinematic := game.get("stage_two_cutscene_layer") as CanvasLayer
@@ -151,7 +151,8 @@ func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var stage_two_briefing := game.get("splash_layer") as CanvasLayer
 	var stage_two_objective := stage_two_briefing.find_child("StageObjective", true, false) as Label if stage_two_briefing != null else null
-	if not _check(stage_two_briefing != null and stage_two_briefing.name == "StageTwoMissionOneBriefing" and stage_two_briefing.find_child("StageTwoBriefingArtwork", true, false) != null and stage_two_objective != null and stage_two_objective.text == "Make your way down Woodlawn Road to meet with Al at Toke Cannabis.", "Stage 2 Mission 1 briefing must follow the cinematic with the approved objective."): return
+	var stage_two_start_button := stage_two_briefing.find_child("StageBeginButton", true, false) as Button if stage_two_briefing != null else null
+	if not _check(stage_two_briefing != null and stage_two_briefing.name == "StageTwoMissionOneBriefing" and stage_two_briefing.find_child("StageTwoBriefingArtwork", true, false) != null and stage_two_objective != null and stage_two_objective.text == "Make your way from Woodlawn Park to meet with Al at Toke Cannabis." and stage_two_start_button != null and stage_two_start_button.text == "CLICK HERE TO BEGIN MISSION", "Stage 2 Mission 1 briefing must show the approved objective and shared start-button template after the cinematic."): return
 	stage_two_briefing.queue_free()
 	game.set("splash_layer", null)
 	game.set("active_stage_id", "woodlawn_suburbs")
