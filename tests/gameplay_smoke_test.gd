@@ -173,7 +173,10 @@ func _ready() -> void:
 	if not _check(returned_stage_two_map != null and returned_stage_two_map.find_child("StageTwoMapArtwork", true, false) != null and returned_stage_two_map.find_child("StageTwoMissionOneMarker", true, false) != null and game.get("splash_layer") == null, "When Stage 2 cinematic audio ends, return directly to the Stage 2 Mission Select map."): return
 	returned_stage_two_map.queue_free()
 	game.set("map_layer", null)
-	stage_two_briefing.queue_free()
+	# The cinematic transition already frees the briefing layer. Only
+	# clean it up here if a live instance remains after the return-to-map test.
+	if is_instance_valid(stage_two_briefing):
+		stage_two_briefing.queue_free()
 	game.set("splash_layer", null)
 	game.set("active_stage_id", "woodlawn_suburbs")
 	game.set("active_slot_unlocked_stage2", false)
