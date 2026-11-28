@@ -508,3 +508,18 @@ The original next-feature note after build #271 was to create a post-final-boss 
 - Fix: create and return the victory layer while starting its voice, finish the longer fade-in, then explicitly wait for the victory voice's `finished` signal while it is still playing. Only after that wait does the victory layer close and the phone cinematic begin. This avoids awaiting an already-emitted signal.
 - Fade durations are now 0.8 seconds to black and 1.1 seconds back into the victory briefing. Preserve all existing dialogue, art, audio assets, and phone-cinematic sequence.
 - Regression smoke test now checks both fade durations and the explicit victory-audio wait. Verify the next GitHub Actions run and APK before user testing.
+
+
+## 28. Davy Jones mini-boss intro audio and dialogue handoff — implementation in progress (2026-11-28)
+
+- User supplied the exact replacement Davy Jones dialogue: “Johnny Redeye, you little bitch! You think you can just waltz in my neighbourhood and use the secret path leading to Woodlawn Park? I don't think so. Not on my watch. You think this octopus is for show? I'm gonna send you to Davy Jones's locker, bitch!”
+- User uploaded the replacement spoken intro as `images/Davy Jones.mp3` on `main`; the asset is copied unchanged into the active development branch.
+- Only the Davy Jones mini-boss intro sequence is changed:
+  - The existing Newleaf street music is saved with its playback position and stopped at encounter start.
+  - The existing dialogue panel displays the user's exact replacement text while `Davy Jones.mp3` plays.
+  - The fixed 12-second dialogue timer is removed. The `davy_voice_player.finished` signal now removes the dialogue panel, starts the existing Davy boss theme, and changes the boss state to `fight`. The fight cannot begin before the full recording completes.
+  - The existing Davy defeat restoration resumes the original street music at the saved playback position.
+- Boss visuals, animation, phase/health logic, attacks, and victory behavior are otherwise unchanged.
+- Updated the gameplay smoke test to require the new audio asset and verify the exact audio-finished handoff and replacement dialogue wiring.
+- Branch: `build/stage2-mission1-sequence`; starting checkpoint: `c49f620df357ab5ef4b81b7489e98c2be5e38ba0`.
+- **Verification:** implementation commit has been pushed; GitHub Actions Android build and smoke-test result are pending. Do not provide an APK until the run is green and its release asset is verified.

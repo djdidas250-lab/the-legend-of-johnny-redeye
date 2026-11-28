@@ -78,9 +78,9 @@ const MATTIJUANA_MONSTER_VISUAL := preload("res://scripts/mattijuana_monster_vis
 const MATTIJUANA_MONSTER_FIRE_VISUAL := preload("res://scripts/mattijuana_monster_fire_visual.gd")
 const MATTIJUANA_MONSTER_TRANSFORM_VISUAL := preload("res://scripts/mattijuana_monster_transform_visual.gd")
 const MATTIJUANA_HEALTH_BAR := preload("res://scripts/davy_boss_health_bar.gd")
-const DAVY_INTRO_VOICE := preload("res://images/heygen-speech.wav")
+const DAVY_INTRO_VOICE := preload("res://images/Davy Jones.mp3")
+const DAVY_INTRO_DIALOGUE := "Johnny Redeye, you little bitch! You think you can just waltz in my neighbourhood and use the secret path leading to Woodlawn Park? I don't think so. Not on my watch. You think this octopus is for show? I'm gonna send you to Davy Jones's locker, bitch!"
 const DAVY_BOSS_MUSIC_VOLUME_DB := -11.0
-const DAVY_DIALOGUE_MUSIC_VOLUME_DB := -23.0
 const SAVE_PATH := "user://dorval_save.cfg"
 const MUSIC_RATE := 22050
 const BRIEFING_DISPLAY_SECONDS := 4.5
@@ -3050,10 +3050,9 @@ func _begin_davy_boss_encounter() -> void:
 		davy_saved_music_stream = music_player.stream
 		davy_saved_music_position = music_player.get_playback_position()
 		davy_saved_music_volume_db = music_player.volume_db
+		# Suspend the street track at its exact playback position. The Davy
+		# boss theme begins only after the intro recording has fully finished.
 		music_player.stop()
-		music_player.stream = DAVY_BOSS_MUSIC
-		music_player.volume_db = DAVY_BOSS_MUSIC_VOLUME_DB
-		music_player.play()
 	_clear_touch_directions()
 	player.velocity = Vector2.ZERO
 	var boss := CharacterBody2D.new()
@@ -3131,20 +3130,25 @@ func _show_davy_boss_intro() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_color_override("font_color", Color("#ffffff"))
 	content.add_child(heading)
-	var dialogue := _make_hud_label("Ha ha ha, did you really think you could just come into my neighborhood and come and go as you please? You'll have to defeat me first before you can access the secret pathway", Vector2.ZERO, 12)
+	var dialogue := _make_hud_label(DAVY_INTRO_DIALOGUE, Vector2.ZERO, 12)
 	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialogue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(dialogue)
-	await get_tree().create_timer(0.45).timeout
+	# Show the dialogue and begin the supplied recording together.
 	if is_instance_valid(davy_voice_player):
-		if is_instance_valid(music_player) and music_player.playing:
-			music_player.volume_db = DAVY_DIALOGUE_MUSIC_VOLUME_DB
 		davy_voice_player.play()
 
 
 func _on_davy_voice_finished() -> void:
-	if davy_boss_active and not davy_boss_defeated and is_instance_valid(music_player):
-		music_player.volume_db = DAVY_BOSS_MUSIC_VOLUME_DB
+	# The recording's finished signal is the sole handoff into combat. This
+	# prevents the boss fight from starting early if the voice track is longer.
+	if not davy_boss_active or davy_boss_defeated or davy_boss_state != "dialogue":
+		return
+	if is_instance_valid(davy_boss_dialogue_layer):
+		davy_boss_dialogue_layer.queue_free()
+		davy_boss_dialogue_layer = null
+	davy_boss_state = "fight"
+	_start_davy_boss_music(1)
 
 
 func _update_davy_boss(delta: float) -> void:
@@ -3162,13 +3166,7 @@ func _update_davy_boss(delta: float) -> void:
 			_show_davy_boss_intro()
 		return
 	if davy_boss_state == "dialogue":
-		davy_boss_intro_timer = maxf(0.0, davy_boss_intro_timer - delta)
-		if davy_boss_intro_timer <= 0.0:
-			if is_instance_valid(davy_boss_dialogue_layer):
-				davy_boss_dialogue_layer.queue_free()
-				davy_boss_dialogue_layer = null
-			davy_boss_state = "fight"
-			_start_davy_boss_music(1)
+		# Remain safely idle until the Davy intro voice emits finished.
 		return
 	if davy_boss_state == "transform":
 		if visual.call("is_animation_finished"):
