@@ -1,0 +1,25 @@
+name: Export original Gil and Johnny source artwork
+on:
+  push:
+    branches: [work/truck-character-source-extract]
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract original character references
+        run: |
+          test -s "images/John and Gil.zip"
+          mkdir -p build/john-gil-source
+          unzip -o "images/John and Gil.zip" -d build/john-gil-source
+          find build/john-gil-source -type f -printf '%P %s bytes\n'
+          test -s "build/john-gil-source/scene 1.jpeg"
+          test -s "build/john-gil-source/scene 2.jpeg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-gil-johnny-source-artwork
+          path: build/john-gil-source/
+          retention-days: 3
+          if-no-files-found: error
