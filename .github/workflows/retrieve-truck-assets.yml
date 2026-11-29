@@ -1,0 +1,28 @@
+name: Temporary Truck Sprite Archive Transfer
+on:
+  push:
+    branches:
+      - temp/retrieve-truck-assets
+permissions:
+  contents: read
+  actions: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify source archive
+        run: |
+          test -s images/carnival_of_carnage_truck_sprite_pack.zip
+          unzip -t images/carnival_of_carnage_truck_sprite_pack.zip
+          sha256sum images/carnival_of_carnage_truck_sprite_pack.zip
+      - name: Upload temporary archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: truck-sprite-source-archive
+          path: images/carnival_of_carnage_truck_sprite_pack.zip
+          if-no-files-found: error
+          retention-days: 1
