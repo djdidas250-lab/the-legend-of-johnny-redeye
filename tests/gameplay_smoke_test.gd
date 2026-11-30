@@ -690,6 +690,9 @@ func _ready() -> void:
 	player.position = final_pickup.position
 	game.call("_update_slingshot_pickup")
 	if not _check(bool(game.get("has_slingshot")) and game.get("slingshot_pickup") == null and game.get("slingshot_notice") != null, "Collecting the restored pickup must enable the slingshot and show its original notification."): return
+	if not _check(bool(get_tree().paused), "Collecting the slingshot must pause gameplay while its notification is visible."): return
+	game.call("_dismiss_slingshot_notification")
+	if not _check(not get_tree().paused and game.get("slingshot_notice") == null, "Dismissing the slingshot notification must resume gameplay."): return
 	if not _check(game_script.source_code.contains('const WOODLAWN_BRIEFING_IMAGE := preload("res://images/Gemini_Generated_Image_hk86sthk86sthk86.jpeg")') and game_script.source_code.contains('const WOODLAWN_PARK_IMAGE := preload("res://images/image_4e2da26f.jpg")') and game_script.source_code.contains('street_title.text = "SECRET SHORTCUT PATH TO LEASIDE DRIVE"') and game_script.source_code.contains('objective.text = "Make your way to Woodlawn Park."'), "Woodlawn briefing must use both supplied assets and the exact heading/objective."): return
 	if not _check(game_script.source_code.contains('if current_street == "NEWLEAF CRESCENT" and player.position.x >= world_end - 45.0:') and game_script.source_code.contains("func _begin_woodlawn_park_transition() -> void:"), "Reaching the far-right edge of Newleaf must trigger the Woodlawn transition."): return
 	var viewport_before_woodlawn := game.get_viewport()
