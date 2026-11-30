@@ -1,0 +1,26 @@
+name: Export Truck Sprite Source Archive
+on:
+  push:
+    paths:
+      - '.github/workflows/export-truck-sprite-pack.yml'
+  workflow_dispatch:
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify and stage original truck sprite archive
+        run: |
+          test -s images/carnival_of_carnage_truck_sprite_pack.zip
+          unzip -t images/carnival_of_carnage_truck_sprite_pack.zip
+          mkdir -p /tmp/truck-source
+          cp images/carnival_of_carnage_truck_sprite_pack.zip /tmp/truck-source/
+          if [ -f "images/John and Gil truck.zip" ]; then cp "images/John and Gil truck.zip" /tmp/truck-source/; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: truck-sprite-source-archive
+          path: /tmp/truck-source/*
+          if-no-files-found: error
+          retention-days: 3
