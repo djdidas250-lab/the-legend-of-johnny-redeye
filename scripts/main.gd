@@ -1117,19 +1117,22 @@ func _show_stage_select_screen() -> void:
 		music_player.play()
 
 	var viewport_size := get_viewport_rect().size
-	# Fill the complete device viewport. KEEP_ASPECT_COVERED preserves the
-	# artwork's proportions while cropping only the excess dimension, so no
-	# dark side bars appear on wider Android screens.
+	var source_ratio := float(STAGE_SELECT_IMAGE.get_width()) / maxf(float(STAGE_SELECT_IMAGE.get_height()), 1.0)
+	var viewport_ratio := viewport_size.x / maxf(viewport_size.y, 1.0)
 	var art_size := viewport_size
-	var art_position := Vector2.ZERO
+	if viewport_ratio < source_ratio:
+		art_size.y = viewport_size.x / source_ratio
+	else:
+		art_size.x = viewport_size.y * source_ratio
+	var art_position := (viewport_size - art_size) * 0.5
 
 	var artwork := TextureRect.new()
 	artwork.name = "StageSelectArtwork"
 	artwork.texture = STAGE_SELECT_IMAGE
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	artwork.position = Vector2.ZERO
-	artwork.size = viewport_size
+	artwork.stretch_mode = TextureRect.STRETCH_SCALE
+	artwork.position = art_position
+	artwork.size = art_size
 	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_select_layer.add_child(artwork)
 
