@@ -24,3 +24,5 @@ jobs:
           path: /tmp/dorval-stage-assets.zip
           if-no-files-found: error
           retention-days: 3
+
+# Triggered to export the repository artwork into a downloadable workflow artifact.
