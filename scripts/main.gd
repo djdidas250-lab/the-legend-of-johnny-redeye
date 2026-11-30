@@ -1126,11 +1126,10 @@ func _show_stage_select_screen() -> void:
 	var artwork := TextureRect.new()
 	artwork.name = "StageSelectArtwork"
 	artwork.texture = STAGE_SELECT_IMAGE
-	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	artwork.position = art_position
-	artwork.size = art_size
+	artwork.position = Vector2.ZERO
+	artwork.size = viewport_size
 	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_select_layer.add_child(artwork)
 
