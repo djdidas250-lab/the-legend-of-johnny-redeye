@@ -662,3 +662,64 @@ Read this master file first. **Start all future implementation from Build #354 s
 - The fix is committed on `build/stage2-mission1`. This is a descendant of Build #408 and preserves the Build #408 recovery checkpoint.
 - **CI is not yet verified for the fix commit.** Do not claim an APK is ready or that the build is green until the GitHub Actions run for commit `d613f5f33758bae9ae65d0f156b3a920192b4183` completes successfully and the APK/release is verified. If it fails again, inspect the exact failing workflow step and logs, then make the smallest targeted correction.
 - Resume by checking the latest Actions run for `build/stage2-mission1` / commit `d613f5f33758bae9ae65d0f156b3a920192b4183`. Do not ask the user to paste logs or re-explain the project. Preserve all Build #408 gameplay, art, audio, progression and Stage One behaviour.
+
+
+
+## 24. Truck animation workstream — source assets uploaded; preparation only (2026-12-01)
+
+**User's current instruction:** Work exclusively on the truck animations for now. The user is still preparing the panoramic street view; do not wait for it, generate a replacement for it, or modify any street/panorama assets as part of this workstream.
+
+### Scope and visual source
+
+- The user supplied an original reference image showing the red-and-cream vintage pickup with two characters: the long-haired, bearded driver wearing dark sunglasses, and the bald, bearded passenger wearing round glasses riding in the truck bed.
+- Preserve the exact truck design, paint scheme, proportions, wheels, trim, and both characters' recognizable appearances and clothing. Do not substitute characters or invent a different vehicle.
+- The user expects the truck sequence to suit the game's arcade style and look smooth and polished, not like disconnected still images.
+- The user described the intended in-game roles as Gil driving and Johnny riding in the truck bed. Preserve those role assignments when implementing the sequence.
+- The original street panorama is not available yet and is explicitly out of scope. Truck animation work must be designed so it can later be placed over the user's completed street panorama without needing to redraw or rebuild the animation frames.
+
+### Uploaded source files (verified on main)
+
+All files below are present in `images/truck_animation_source/` on `main`:
+
+1. `Gemini_Generated_Image_tuufontuufontuuf.jpg` — original truck reference image (18,453 bytes; blob `2a89bdebf9f8977ee0f09de95d1f3e8b858eaf6a`).
+2. `file_0000000006f8822f8195f320160546d4.png` — generated animation atlas source 1 (2,798,690 bytes; blob `533b9e0a4eb0509426d12b41a52c0af0aea3cc32`).
+3. `file_0000000035e8822f9b917096be1ea2d2.png` — generated animation atlas source 2 (2,861,379 bytes; blob `fefc6b6103af57ba533d75b758c50704f6b855c8`).
+4. `file_00000000a5b0822fa10af0c43f416371.png` — generated animation atlas source 3 (2,811,891 bytes; blob `5b590cd79dd9b92cd4543d141f81d9b851fd8edf`).
+5. `README.md` — folder note.
+
+The three generated atlases are source/reference artwork only at this stage. Do not assume they are correctly gridded, transparent, evenly scaled, or directly usable as runtime sprite sheets. Inspect the actual image bytes and dimensions before extracting or committing derived assets. Check cell boundaries, character/vehicle consistency, transparency, cropping, and whether each proposed frame is genuinely distinct and animation-continuous.
+
+### Desired animation coverage
+
+Prepare a complete, practical animation set, prioritizing the actions the game will actually use:
+
+- Idle / engine vibration.
+- Forward driving at slow, normal, and fast speeds; acceleration and deceleration.
+- Reverse driving.
+- Directional street movement (up/down lane movement and diagonal/turning transitions as appropriate to the game's camera and movement model).
+- Wheel rotation, suspension travel, chassis bounce, and body lean.
+- Braking, hard stop, tire skid, and recovery.
+- Road bumps / potholes, suspension compression and rebound, small jumps and landings where appropriate.
+- Front, rear, and side impact reactions; collision jolt, recoil, and settling.
+- Dust, tire smoke, exhaust smoke, sparks, and debris as separate effects where practical.
+- Headlights / brake lights / horn visual response if supported by the current game design.
+- Driver and passenger movement/reactions that remain consistent with their reference designs.
+- Damage/breakdown states only if they are appropriate to the planned gameplay; do not add destructive or explosive actions merely because an atlas depicts them.
+
+Use separate, logically named sprite sheets or animation resources for the vehicle, characters, and effects where that produces cleaner frame timing and reuse. Keep cell dimensions, pivot/origin, baseline, frame order, and playback rates documented. Avoid baking street scenery into the truck sprites.
+
+### Safe workflow and change boundaries
+
+1. This update records the starting reference only. **No game code, scene, runtime asset, animation, panorama, or gameplay files have been changed by this handoff update.**
+2. Before implementation, inspect the live repository state and identify the correct source branch/checkpoint. The existing master file records Build #408 as the verified Stage Two map checkpoint and separately records the Stage Two Mission One branch/fix commit `d613f5f33758bae9ae65d0f156b3a920192b4183` as awaiting CI verification. Do not silently assume that branch is green or that it has been merged. Verify live refs and Actions before creating a truck-work branch.
+3. Create a dedicated truck-animation feature branch from the appropriate verified project source checkpoint. Keep the user's existing working game and recovery checkpoints untouched.
+4. First inspect and document the source atlases; then extract/clean frames and create game-ready animation resources. Do not replace the supplied source images.
+5. Keep the truck animation work isolated. Do not modify the street panorama, Stage Select, Mission Select, cinematics, bosses, player/enemy gameplay, music, sound effects, saves, collision systems, or unrelated UI.
+6. Integrate only after the derived frames have been inspected for visual continuity and compatibility with the actual game scene/camera. Preserve existing gameplay and performance.
+7. Run relevant tests and the Android build. Do not call the feature complete or provide a test APK until the relevant GitHub Actions run is green and the APK artifact/release is verified.
+8. Update this master file again after meaningful milestones, including the feature branch, source commit, generated asset paths, test results, workflow run, and APK details.
+
+### Current status / next action
+
+- **Status:** source images uploaded and recorded; no truck animation implementation has started.
+- **Next action:** inspect the three atlas files and original reference image at full resolution, measure their actual dimensions and alpha channels, assess frame/cell usability, and prepare an extraction plan. Do not ask the user to upload the street panorama for this task.
