@@ -2048,31 +2048,90 @@ func _start_stage2_test_drive() -> void:
 	stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
 	stage2_truck_root.position = Vector2(viewport.x * 0.34, stage2_drive_base_y)
 
-	# Simple temporary pickup silhouette only; no standalone character sprite.
-	_add_stage2_truck_panel(Vector2(8, 38), Vector2(194, 64), Color("#9f1c2d"), 5)
-	_add_stage2_truck_panel(Vector2(18, 46), Vector2(150, 42), Color("#25232a"), 2)
-	_add_stage2_truck_panel(Vector2(188, 12), Vector2(108, 92), Color("#a51e30"), 6)
-	_add_stage2_truck_panel(Vector2(202, 22), Vector2(77, 37), Color("#829ba5"), 3)
-	_add_stage2_truck_panel(Vector2(282, 54), Vector2(38, 42), Color("#b32636"), 4)
-	_add_stage2_truck_panel(Vector2(18, 34), Vector2(175, 8), Color("#e04b50"), 2)
-	_add_stage2_truck_panel(Vector2(36, 91), Vector2(48, 48), Color("#101014"), 22)
-	_add_stage2_truck_panel(Vector2(45, 100), Vector2(30, 30), Color("#85858a"), 15)
-	_add_stage2_truck_panel(Vector2(226, 91), Vector2(48, 48), Color("#101014"), 22)
-	_add_stage2_truck_panel(Vector2(235, 100), Vector2(30, 30), Color("#85858a"), 15)
-	_add_stage2_truck_panel(Vector2(294, 69), Vector2(16, 10), Color("#ffe3a1"), 2)
+	# Use the actual supplied pickup artwork as a static placeholder. The
+	# white studio background is removed with an edge-connected flood fill,
+	# preserving enclosed white paint and highlights on the truck itself.
+	var truck_texture := _make_stage2_truck_texture()
+	if truck_texture != null:
+		var truck_art := TextureRect.new()
+		truck_art.name = "ActualPickupTruckPlaceholder"
+		truck_art.texture = truck_texture
+		truck_art.position = Vector2(26, 0)
+		truck_art.size = Vector2(278, 139)
+		truck_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		truck_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		truck_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stage2_truck_root.add_child(truck_art)
 
-func _add_stage2_truck_panel(at: Vector2, dimensions: Vector2, tint: Color, corner_radius: int) -> void:
-	var panel := Panel.new()
-	panel.position = at
-	panel.size = dimensions
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = tint
-	style.set_corner_radius_all(corner_radius)
-	style.set_border_width_all(1)
-	style.border_color = tint.lightened(0.16)
-	panel.add_theme_stylebox_override("panel", style)
-	stage2_truck_root.add_child(panel)
+func _make_stage2_truck_texture() -> Texture2D:
+	var source_texture := load("res://images/stage2_truck_placeholder.jpg") as Texture2D
+	if source_texture == null:
+		push_warning("Stage 2 truck placeholder image could not be loaded.")
+		return null
+	var truck_image := source_texture.get_image()
+	if truck_image == null:
+		return null
+	if truck_image.is_compressed() and truck_image.decompress() != OK:
+		return null
+	truck_image.convert(Image.FORMAT_RGBA8)
+	var image_width := truck_image.get_width()
+	var image_height := truck_image.get_height()
+	var visited := PackedByteArray()
+	visited.resize(image_width * image_height)
+	var queue := PackedInt32Array()
+	# Seed only near-white pixels touching the outer image border. White paint
+	# and highlights enclosed by the truck's dark outlines remain opaque.
+	for x in range(image_width):
+		for y in [0, image_height - 1]:
+			var index := y * image_width + x
+			if _is_stage2_truck_background(truck_image.get_pixel(x, y)) and visited[index] == 0:
+				visited[index] = 1
+				queue.append(index)
+	for y in range(image_height):
+		for x in [0, image_width - 1]:
+			var index := y * image_width + x
+			if _is_stage2_truck_background(truck_image.get_pixel(x, y)) and visited[index] == 0:
+				visited[index] = 1
+				queue.append(index)
+	var cursor := 0
+	while cursor < queue.size():
+		var index := queue[cursor]
+		cursor += 1
+		var pixel_x := index % image_width
+		var pixel_y := int(index / image_width)
+		truck_image.set_pixel(pixel_x, pixel_y, Color(0, 0, 0, 0))
+		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next_x := pixel_x + offset.x
+			var next_y := pixel_y + offset.y
+			if next_x < 0 or next_x >= image_width or next_y < 0 or next_y >= image_height:
+				continue
+			var next_index := next_y * image_width + next_x
+			if visited[next_index] != 0:
+				continue
+			if _is_stage2_truck_background(truck_image.get_pixel(next_x, next_y)):
+				visited[next_index] = 1
+				queue.append(next_index)
+	# Crop transparent margins so the truck occupies its intended road footprint.
+	var min_x := image_width
+	var min_y := image_height
+	var max_x := -1
+	var max_y := -1
+	for y in range(image_height):
+		for x in range(image_width):
+			if truck_image.get_pixel(x, y).a > 0.01:
+				min_x = mini(min_x, x)
+				min_y = mini(min_y, y)
+				max_x = maxi(max_x, x)
+				max_y = maxi(max_y, y)
+	if max_x < min_x or max_y < min_y:
+		return null
+	var cropped_image := truck_image.get_region(Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1))
+	return ImageTexture.create_from_image(cropped_image)
+
+func _is_stage2_truck_background(pixel: Color) -> bool:
+	var darkest := minf(pixel.r, minf(pixel.g, pixel.b))
+	var brightest := maxf(pixel.r, maxf(pixel.g, pixel.b))
+	return darkest > 0.88 and brightest - darkest < 0.12 and pixel.a > 0.0
 
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String) -> void:
 	var button := Button.new()
