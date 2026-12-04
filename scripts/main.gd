@@ -40,6 +40,9 @@ const STAGE_ONE_CUTSCENE_IMAGE := preload("res://images/stage1_cutscene/cutscene
 const STAGE_ONE_CUTSCENE_AUDIO := preload("res://images/stage1_cutscene/John game intro.mp3")
 const STAGE_ONE_CUTSCENE_DIALOGUE := "Welland's a sweaty demon orgy and the big top's burning—so clench up, cocksuckers, because I'm turning this whole circus into a fucking bloodbath."
 const STREET_PANORAMA_IMAGE := preload("res://images/image_54ce9940.jpg")
+const STAGE2_STREET_1 := preload("res://images/Street 1.jpg")
+const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
+const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
 const MCRAE_FORWARD_IMAGE := preload("res://images/Gemini_Generated_Image_q2lkc6q2lkc6q2lk.jpeg")
 const NEWLEAF_FORWARD_IMAGE := preload("res://images/Gemini_Generated_Image_qkfscoqkfscoqkfs.jpeg")
 const MCRAE_PANORAMA_IMAGE := preload("res://images/Gemini_Generated_Image_sa7xzcsa7xzcsa7x.jpeg")
@@ -75,6 +78,11 @@ const BRIEFING_DISPLAY_SECONDS := 4.5
 const PLAYER_DEPTH_MIN := 420.0
 const PLAYER_DEPTH_MAX := 540.0
 var world_end := 0.0
+var stage2_test_drive_active := false
+var stage2_drive_scroll := 0.0
+var stage2_drive_lane := 0.0
+var stage2_drive_speed := 185.0
+var stage2_drive_hud: CanvasLayer
 var current_street := "NEWLEAF CRESCENT"
 var street_transition_active := false
 var awaiting_leaside_briefing := false
@@ -1561,6 +1569,140 @@ func _show_map_screen() -> void:
 		park_hitbox.pressed.connect(_show_woodlawn_park_checkpoint_from_map)
 		map_layer.add_child(park_hitbox)
 
+	# Temporary playable Stage 2 road preview. This is deliberately separate
+	# from the Stage 1 checkpoints and does not alter saved progression.
+	var test_drive_button := _make_menu_button("STAGE 2 TEST DRIVE")
+	test_drive_button.name = "Stage2TestDriveButton"
+	test_drive_button.custom_minimum_size = Vector2(300, 58)
+	test_drive_button.anchor_left = 0.5
+	test_drive_button.anchor_right = 0.5
+	test_drive_button.anchor_top = 1.0
+	test_drive_button.anchor_bottom = 1.0
+	test_drive_button.position = Vector2(-150, -78)
+	test_drive_button.z_index = 30
+	test_drive_button.pressed.connect(_start_stage2_test_drive)
+	map_layer.add_child(test_drive_button)
+
+func _start_stage2_test_drive() -> void:
+	if music_player != null:
+		music_player.stop()
+	if map_layer != null:
+		map_layer.queue_free()
+		map_layer = null
+	if title_layer != null:
+		title_layer.queue_free()
+		title_layer = null
+	stage2_test_drive_active = true
+	stage2_drive_scroll = 0.0
+	stage2_drive_lane = 0.0
+	stage2_drive_speed = 185.0
+	game_started = true
+	player = null
+	street_panorama = null
+	queue_redraw()
+	stage2_drive_hud = CanvasLayer.new()
+	stage2_drive_hud.layer = 20
+	add_child(stage2_drive_hud)
+	var heading := Label.new()
+	heading.text = "STAGE 2 — DEATH DRIVE TEST"
+	heading.position = Vector2(24, 18)
+	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_color_override("font_color", Color("#fff0d0"))
+	stage2_drive_hud.add_child(heading)
+	var hint := Label.new()
+	hint.text = "UP / DOWN: CHANGE LANES     LEFT / RIGHT: SPEED"
+	hint.position = Vector2(24, 48)
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color("#ffd1a0"))
+	stage2_drive_hud.add_child(hint)
+	var exit_button := _make_menu_button("EXIT TEST")
+	exit_button.position = Vector2(24, 82)
+	exit_button.custom_minimum_size = Vector2(150, 42)
+	exit_button.pressed.connect(_end_stage2_test_drive)
+	stage2_drive_hud.add_child(exit_button)
+	_add_stage2_drive_touch_button("▲", Vector2(78, -190), "move_up")
+	_add_stage2_drive_touch_button("▼", Vector2(78, -70), "move_down")
+	_add_stage2_drive_touch_button("−", Vector2(18, -130), "move_left")
+	_add_stage2_drive_touch_button("+", Vector2(138, -130), "move_right")
+
+func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.size = Vector2(58, 58)
+	button.position = at
+	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	button.focus_mode = Control.FOCUS_NONE
+	button.keep_pressed_outside = true
+	button.add_theme_font_size_override("font_size", 24)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.06, 0.08, 0.78)
+	style.border_color = Color("#d52b43")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	button.add_theme_stylebox_override("normal", style)
+	button.add_theme_stylebox_override("pressed", style)
+	stage2_drive_hud.add_child(button)
+	direction_touch_buttons[action] = button
+
+func _end_stage2_test_drive() -> void:
+	stage2_test_drive_active = false
+	game_started = false
+	_clear_touch_directions()
+	direction_touch_buttons.clear()
+	if stage2_drive_hud != null:
+		stage2_drive_hud.queue_free()
+		stage2_drive_hud = null
+	_show_map_screen()
+
+func _draw_stage2_test_drive() -> void:
+	var viewport := get_viewport_rect().size
+	var textures: Array[Texture2D] = [STAGE2_STREET_1, STAGE2_STREET_2, STAGE2_STREET_3]
+	var max_height := 1.0
+	for texture in textures:
+		max_height = maxf(max_height, float(texture.get_height()))
+	# Preserve each source image's aspect ratio. All three are rendered at the
+	# same scale and in sequence; the scrolling preview never stretches them.
+	var scale_factor := viewport.y / max_height
+	var widths: Array[float] = []
+	var total_width := 0.0
+	for texture in textures:
+		var w := float(texture.get_width()) * scale_factor
+		widths.append(w)
+		total_width += w
+	var scroll := fposmod(stage2_drive_scroll, total_width)
+	var x := -scroll
+	for i in range(textures.size()):
+		var draw_width := widths[i]
+		if x + draw_width >= 0.0 and x <= viewport.x:
+			draw_texture_rect(textures[i], Rect2(x, 0.0, draw_width, viewport.y), false)
+		x += draw_width
+	if x < viewport.x:
+		x = -scroll + total_width
+		for i in range(textures.size()):
+			var draw_width := widths[i]
+			if x + draw_width >= 0.0 and x <= viewport.x:
+				draw_texture_rect(textures[i], Rect2(x, 0.0, draw_width, viewport.y), false)
+			x += draw_width
+	# Temporary pickup-bed truck silhouette, fixed in the player's view while
+	# the street moves behind it. The cab is forward; open bed is behind it.
+	var truck_x := viewport.x * 0.29
+	var truck_y := viewport.y * 0.69 + stage2_drive_lane
+	draw_rect(Rect2(truck_x + 22, truck_y + 34, 250, 72), Color("#17171c"))
+	draw_rect(Rect2(truck_x + 174, truck_y + 3, 112, 94), Color("#252a30"))
+	draw_rect(Rect2(truck_x + 184, truck_y + 12, 82, 38), Color("#86a0a8"))
+	draw_rect(Rect2(truck_x + 30, truck_y + 18, 142, 16), Color("#a91b2e"))
+	draw_rect(Rect2(truck_x + 30, truck_y + 18, 142, 5), Color("#e64b4d"))
+	draw_rect(Rect2(truck_x + 8, truck_y + 34, 20, 54), Color("#b52a37"))
+	draw_rect(Rect2(truck_x + 286, truck_y + 47, 10, 20), Color("#ffe1a0"))
+	draw_circle(Vector2(truck_x + 76, truck_y + 105), 25, Color("#09090b"))
+	draw_circle(Vector2(truck_x + 76, truck_y + 105), 12, Color("#85858a"))
+	draw_circle(Vector2(truck_x + 238, truck_y + 105), 25, Color("#09090b"))
+	draw_circle(Vector2(truck_x + 238, truck_y + 105), 12, Color("#85858a"))
+	draw_rect(Rect2(truck_x + 42, truck_y + 47, 120, 5), Color("#d7a0a0"))
+	draw_rect(Rect2(truck_x + 174, truck_y + 3, 8, 94), Color("#09090b"))
+	draw_string(ThemeDB.fallback_font, Vector2(truck_x + 82, truck_y + 77), "JOHNNY", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f4d4c1"))
+	draw_string(ThemeDB.fallback_font, Vector2(24, viewport.y - 22), "ROAD SPEED  %d" % int(stage2_drive_speed), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#fff0d0"))
+
 func _make_checkpoint_marker(left: float, top: float, right: float, bottom: float, should_pulse: bool = true) -> TextureRect:
 	var marker := TextureRect.new()
 	marker.texture = MAP_CHECKPOINT_MARKER
@@ -2871,6 +3013,16 @@ func _resolve_player_direction(raw_direction: Vector2) -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	if stage2_test_drive_active:
+		var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
+		var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
+		var faster := maxf(Input.get_action_strength("move_right"), _touch_direction_strength("move_right"))
+		var slower := maxf(Input.get_action_strength("move_left"), _touch_direction_strength("move_left"))
+		stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 190.0 * delta, -105.0, 105.0)
+		stage2_drive_speed = clampf(stage2_drive_speed + (faster - slower) * 150.0 * delta, 80.0, 360.0)
+		stage2_drive_scroll += stage2_drive_speed * delta
+		queue_redraw()
+		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
 		return
 	if mattijuana_boss_active and mattijuana_boss_state in ["entrance", "dialogue"]:
@@ -5089,6 +5241,9 @@ func _build_street_panorama() -> void:
 func _draw_world() -> void:
 	# The actual Street View captures provide the route scenery and road.
 	# Never draw generated houses, trees, sidewalks or pavement over them.
+	if stage2_test_drive_active:
+		_draw_stage2_test_drive()
+		return
 	if street_panorama != null:
 		draw_texture_rect(street_panorama, Rect2(0.0, 0.0, float(world_end), float(street_panorama.get_height())), false)
 		# Continue the asphalt below the 512px panorama using an actual
