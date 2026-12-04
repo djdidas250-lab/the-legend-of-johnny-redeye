@@ -83,6 +83,7 @@ var stage2_drive_scroll := 0.0
 var stage2_drive_lane := 0.0
 var stage2_drive_speed := 185.0
 var stage2_drive_hud: CanvasLayer
+var stage2_test_drive_menu_layer: CanvasLayer
 var current_street := "NEWLEAF CRESCENT"
 var street_transition_active := false
 var awaiting_leaside_briefing := false
@@ -1571,6 +1572,14 @@ func _show_map_screen() -> void:
 
 	# Temporary playable Stage 2 road preview. This is deliberately separate
 	# from the Stage 1 checkpoints and does not alter saved progression.
+	# Keep the temporary test entry on its own overlay so mission-map
+	# checkpoint child ordering and save-slot regression tests remain unchanged.
+	if stage2_test_drive_menu_layer != null:
+		stage2_test_drive_menu_layer.queue_free()
+	stage2_test_drive_menu_layer = CanvasLayer.new()
+	stage2_test_drive_menu_layer.name = "Stage2TestDriveOverlay"
+	stage2_test_drive_menu_layer.layer = 8
+	add_child(stage2_test_drive_menu_layer)
 	var test_drive_button := _make_menu_button("STAGE 2 TEST DRIVE")
 	test_drive_button.name = "Stage2TestDriveButton"
 	test_drive_button.custom_minimum_size = Vector2(300, 58)
@@ -1581,7 +1590,7 @@ func _show_map_screen() -> void:
 	test_drive_button.position = Vector2(-150, -78)
 	test_drive_button.z_index = 30
 	test_drive_button.pressed.connect(_start_stage2_test_drive)
-	map_layer.add_child(test_drive_button)
+	stage2_test_drive_menu_layer.add_child(test_drive_button)
 
 func _start_stage2_test_drive() -> void:
 	if music_player != null:
@@ -1589,6 +1598,9 @@ func _start_stage2_test_drive() -> void:
 	if map_layer != null:
 		map_layer.queue_free()
 		map_layer = null
+	if stage2_test_drive_menu_layer != null:
+		stage2_test_drive_menu_layer.queue_free()
+		stage2_test_drive_menu_layer = null
 	if title_layer != null:
 		title_layer.queue_free()
 		title_layer = null
