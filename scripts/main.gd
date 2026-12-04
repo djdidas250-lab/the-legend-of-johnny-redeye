@@ -95,6 +95,7 @@ var stage2_drive_scroll := 0.0
 var stage2_drive_lane := 0.0
 var stage2_drive_speed := 185.0
 var stage2_drive_hud: CanvasLayer
+var stage2_test_drive_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_drive_base_y := 0.0
@@ -1915,8 +1916,14 @@ func _show_map_screen() -> void:
 	stage_return_pulse.tween_property(stage_return, "modulate:a", 0.70, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	stage_return_pulse.tween_property(stage_return, "modulate:a", 1.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	# Temporary Stage 2 driving test entry. It is deliberately available on
-	# every Mission Select map during development and does not alter progression.
+	# Temporary Stage 2 driving test entry. Keep it on a separate overlay so
+	# it cannot change the Mission Select map's checkpoint child structure.
+	if is_instance_valid(stage2_test_drive_menu_layer):
+		stage2_test_drive_menu_layer.queue_free()
+	stage2_test_drive_menu_layer = CanvasLayer.new()
+	stage2_test_drive_menu_layer.name = "Stage2TestDriveOverlay"
+	stage2_test_drive_menu_layer.layer = 8
+	add_child(stage2_test_drive_menu_layer)
 	var drive_test_button := _make_menu_button("STAGE 2 TEST DRIVE")
 	drive_test_button.name = "Stage2TestDriveButton"
 	drive_test_button.custom_minimum_size = Vector2(300, 58)
@@ -1927,7 +1934,7 @@ func _show_map_screen() -> void:
 	drive_test_button.position = Vector2(-150, -78)
 	drive_test_button.z_index = 40
 	drive_test_button.pressed.connect(_start_stage2_test_drive)
-	map_layer.add_child(drive_test_button)
+	stage2_test_drive_menu_layer.add_child(drive_test_button)
 
 
 func _add_stage_two_mission_one_marker() -> void:
@@ -1970,6 +1977,9 @@ func _start_stage2_test_drive() -> void:
 	if is_instance_valid(map_layer):
 		map_layer.queue_free()
 		map_layer = null
+	if is_instance_valid(stage2_test_drive_menu_layer):
+		stage2_test_drive_menu_layer.queue_free()
+		stage2_test_drive_menu_layer = null
 	if is_instance_valid(horror_atmosphere):
 		remove_child(horror_atmosphere)
 		horror_atmosphere.free()
