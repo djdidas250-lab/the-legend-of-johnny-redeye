@@ -1970,8 +1970,6 @@ func _start_stage2_test_drive() -> void:
 	if is_instance_valid(map_layer):
 		map_layer.queue_free()
 		map_layer = null
-	if is_instance_valid(stage2_test_drive_active):
-		pass
 	if is_instance_valid(horror_atmosphere):
 		remove_child(horror_atmosphere)
 		horror_atmosphere.free()
