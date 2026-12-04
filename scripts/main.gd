@@ -100,6 +100,10 @@ var stage2_test_drive_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_drive_base_y := 0.0
+const STAGE2_ROAD_TOP_RATIO := 0.925
+const STAGE2_ROAD_BOTTOM_RATIO := 0.995
+const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
+const STAGE2_ROAD_EDGE_MARGIN := 6.0
 var current_street := "NEWLEAF CRESCENT"
 var street_transition_active := false
 var awaiting_leaside_briefing := false
@@ -2033,11 +2037,16 @@ func _start_stage2_test_drive() -> void:
 	var viewport := get_viewport_rect().size
 	stage2_truck_root = Control.new()
 	stage2_truck_root.name = "TemporaryPickupTruck"
-	stage2_truck_root.position = Vector2(viewport.x * 0.34, viewport.y * 0.43)
 	stage2_truck_root.size = Vector2(330, 150)
 	stage2_truck_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_truck_layer.add_child(stage2_truck_root)
-	stage2_drive_base_y = stage2_truck_root.position.y
+	# The panorama is fitted to the viewport height. Its asphalt begins at
+	# roughly 92.5% of the image height; place the truck by its wheel contact
+	# line (not its top edge) at the centre of that road band.
+	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
+	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
+	stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
+	stage2_truck_root.position = Vector2(viewport.x * 0.34, stage2_drive_base_y)
 
 	# Simple temporary pickup silhouette only; no standalone character sprite.
 	_add_stage2_truck_panel(Vector2(8, 38), Vector2(194, 64), Color("#9f1c2d"), 5)
@@ -3767,7 +3776,11 @@ func _physics_process(delta: float) -> void:
 		var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
 		var faster := maxf(Input.get_action_strength("move_right"), _touch_direction_strength("move_right"))
 		var slower := maxf(Input.get_action_strength("move_left"), _touch_direction_strength("move_left"))
-		stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 190.0 * delta, -82.0, 82.0)
+		# Keep the truck's wheel contact line inside the asphalt band only.
+		# The limit scales with viewport height so the truck cannot enter the sidewalk.
+		var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * get_viewport_rect().size.y * 0.5
+		var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
+		stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 190.0 * delta, -lane_limit, lane_limit)
 		stage2_drive_speed = clampf(stage2_drive_speed + (faster - slower) * 150.0 * delta, 0.0, 360.0)
 		stage2_drive_scroll += stage2_drive_speed * delta
 		if is_instance_valid(stage2_truck_root):
