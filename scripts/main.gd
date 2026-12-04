@@ -1134,13 +1134,12 @@ func _show_stage_select_screen() -> void:
 		music_player.play()
 
 	var viewport_size := get_viewport_rect().size
-	var source_ratio := float(STAGE_SELECT_IMAGE.get_width()) / maxf(float(STAGE_SELECT_IMAGE.get_height()), 1.0)
-	var viewport_ratio := viewport_size.x / maxf(viewport_size.y, 1.0)
-	var art_size := viewport_size
-	if viewport_ratio < source_ratio:
-		art_size.y = viewport_size.x / source_ratio
-	else:
-		art_size.x = viewport_size.y * source_ratio
+	# Fill the complete viewport while preserving the artwork's aspect ratio.
+	# Scale to cover (rather than contain) so no black bars or underlying
+	# gameplay pixels can show at the left/right edges on wider phone screens.
+	var source_size := Vector2(float(STAGE_SELECT_IMAGE.get_width()), float(STAGE_SELECT_IMAGE.get_height()))
+	var cover_scale := maxf(viewport_size.x / maxf(source_size.x, 1.0), viewport_size.y / maxf(source_size.y, 1.0))
+	var art_size := source_size * cover_scale
 	var art_position := (viewport_size - art_size) * 0.5
 
 	var artwork := TextureRect.new()
