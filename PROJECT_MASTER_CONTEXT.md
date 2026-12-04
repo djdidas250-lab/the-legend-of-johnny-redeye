@@ -723,3 +723,44 @@ Use separate, logically named sprite sheets or animation resources for the vehic
 
 - **Status:** source images uploaded and recorded; no truck animation implementation has started.
 - **Next action:** inspect the three atlas files and original reference image at full resolution, measure their actual dimensions and alpha channels, assess frame/cell usability, and prepare an extraction plan. Do not ask the user to upload the street panorama for this task.
+
+
+## 26. User-supplied phone APK — authoritative pre-driving baseline (2026-12-03)
+
+**This section supersedes the earlier Build #475 current-checkpoint and resume instructions wherever they conflict.** The user uploaded the APK currently installed on their phone and explicitly identified it as the most up-to-date game version from before the Stage Two driving-sequence changes began. Treat that exact uploaded APK as the definitive functional baseline for all subsequent work.
+
+### Best-supported GitHub build match
+
+- **Matched GitHub Actions build:** **Build #483**.
+- **Workflow run ID:** `46506433005`.
+- **Run result:** completed / success.
+- **Source branch:** `build/stage2-mission1`.
+- **Exact source commit:** `898b2e4e0fef6fa5d51edb870bc03df11e078b4b`.
+- **Commit message:** `Update gameplay smoke test for paused slingshot pickup`.
+- **Run started:** 2026-11-30 20:28:08 UTC.
+- **Run completed:** 2026-11-30 20:36:46 UTC.
+- **Run URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/46506433005
+- GitHub's live Actions record confirms the exact branch, head SHA, build number and successful conclusion above.
+- The uploaded APK's embedded file timestamps were inspected in the conversation and showed **2026-11-30 20:36**, which closely matches Build #483's completion time. The APK's recorded SHA-256 fingerprint is `3fdc33c1f3662b82fe967634648d059695ad00987b9064ff57ff040526428eb6`.
+- **Identification confidence:** Build #483 is the strongest supported match based on the APK's embedded timestamps and the successful Actions run. A byte-for-byte comparison against the original Build #483 artifact was not possible, so this is not cryptographic proof that the uploaded APK is identical to that run's exported APK. The user's uploaded file itself remains the authoritative baseline regardless.
+
+### Required baseline content to preserve
+
+Build #483's source inspection confirms these expected assets and Stage Two flow:
+
+1. Stage Select uses `images/stage select screen.jpeg`.
+2. Stage One Mission Select uses `images/stage 1 map.jpeg`.
+3. Stage Two Mission Select uses `images/Stage 2 map.jpg`.
+4. Stage Two first-X selection opens the Mission 1 briefing first.
+5. Starting the mission launches the existing Gil and Johnny opening cinematic, including its existing dialogue/audio and pulsing headlights.
+6. When the cinematic audio finishes, the game returns to the Stage Two Mission Select map because driving gameplay had not yet been implemented in this baseline.
+7. Preserve all Stage One gameplay, artwork, maps, bosses, animations, pickups, audio, save behavior, and UI.
+
+### Development rules from this checkpoint
+
+- Use the uploaded phone APK as the functional reference, not Build #496 and not the rolling `android-latest` release without checking its source.
+- Build #483 / commit `898b2e4e0fef6fa5d51edb870bc03df11e078b4b` is the best-supported GitHub source match and the correct starting point for the driving-sequence work.
+- Build #496 was produced from `main` at a different commit and is not the correct foundation. Do not port its whole project state or overwrite this baseline with it.
+- Implement new driving-sequence work on a separate feature branch descended from the verified Build #483 source. Port only the requested driving work and assets; do not regress existing screens or behavior.
+- Before delivering another APK, verify the build's exact source branch and SHA, confirm a green Actions result, verify the APK artifact/release, and regression-check the established Stage One and Stage Two flows.
+- The user has not asked to replace this baseline. Keep the original APK fingerprint and Build #483 reference intact as the recovery checkpoint.
