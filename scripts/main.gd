@@ -2128,7 +2128,10 @@ func _build_stage2_blended_panorama() -> void:
 	# while softening both joins. This is image-to-image blending, not a filter.
 	for i in range(1, source_images.size()):
 		var available_width := mini(source_images[i - 1].get_width(), source_images[i].get_width())
-		blend_widths.append(mini(240, maxi(1, int(round(float(available_width) * 0.117)))))
+		# Keep the proven first join broad, but use a short handoff at Street 2 -> Street 3
+		# so mismatched trees and utility poles do not ghost over one another.
+		var desired_blend_width := 240 if i == 1 else 48
+		blend_widths.append(mini(desired_blend_width, maxi(1, int(round(float(available_width) * 0.117)))))
 
 	var output_width := source_images[0].get_width()
 	for i in range(1, source_images.size()):
