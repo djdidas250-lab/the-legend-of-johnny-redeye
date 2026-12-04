@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-11-28 (America/Toronto). The authoritative current checkpoint is Build #475 below; older checkpoint notes remain as history unless explicitly superseded.
+> **Last handoff update:** 2026-12-03 (America/Toronto). Read the latest addendum at the end of this file first: it records the protected Build #483 baseline and the separate Stage 2 driving development branch.
 
 ## 1. Project identity and repository
 
@@ -471,3 +471,84 @@ The user explicitly requested only a screen-order change. All other working cont
 - **There are no pending gameplay changes.** Stop here unless the user gives a new, explicit task.
 - Do not start Stage Two gameplay, adjust visuals/audio, reposition markers, refactor code, or “clean up” unrelated files without a specific request.
 - For future work, begin from `build/stage2-mission1` at the latest verified source and inspect live GitHub state before editing.
+
+
+---
+
+## 26. User-supplied APK baseline identified and preserved — Build #483 (2026-12-03)
+
+**This addendum supersedes older checkpoint and branch instructions above wherever they conflict. The user's uploaded phone APK is the authoritative polished pre-driving baseline.**
+
+### APK identification
+
+- The user uploaded `TheLegendOfJohnnyRedeye.apk`, describing it as the most up-to-date version installed on their phone before the Stage 2 driving changes began.
+- Uploaded APK SHA-256: `3fdc33c1f3662b82fe967634648d059695ad00987b9064ff57ff040526428eb6`.
+- APK embedded timestamps correspond to **2026-11-30 20:36**.
+- Best-supported GitHub Actions source match: **Build #483**.
+- Workflow run ID: `46506433005`; run URL: https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/46506433005
+- Branch: `build/stage2-mission1`.
+- Source commit: `898b2e4e0fef6fa5d51edb870bc03df11e078b4b`.
+- Commit message: `Update gameplay smoke test for paused slingshot pickup`.
+- Run completed successfully at `2026-11-30T20:36:46Z`.
+- **Qualification:** Build #483 is the best-supported source match based on the embedded APK timestamps and workflow completion time. The original Build #483 APK binary was not available for a byte-for-byte comparison. The uploaded phone APK itself—not the inferred build label—is the definitive functional baseline and recovery copy.
+
+### Required baseline contents to preserve
+
+The uploaded APK is the known-good state immediately before the Stage 2 driving prototype work. Preserve its existing behaviour and assets, including:
+
+1. Stage Select artwork: `images/stage select screen.jpeg`.
+2. Stage One Mission Select artwork: `images/stage 1 map.jpeg`.
+3. Stage Two Mission Select artwork: `images/Stage 2 map.jpg`.
+4. Stage Two first red X opens the Mission 1 briefing.
+5. The briefing's existing approved artwork, panel, objective, and Start Mission button.
+6. Starting the mission launches the existing Gil truck opening cinematic with its dialogue/audio and pulsing headlights.
+7. When the cinematic audio finishes, return to the Stage Two Mission Select map; Stage Two driving gameplay is not part of this baseline.
+8. Preserve all Stage One gameplay, artwork, maps, bosses, animations, pickups, audio, collision, progression, save behaviour, UI and transitions.
+
+## 27. Protected baseline and separate Stage 2 driving development branches (2026-12-03)
+
+The user explicitly requested that the phone-APK version remain preserved and that all future Stage 2 driving work be developed separately until it is polished and approved.
+
+### Branches created and verified
+
+Both branches were created directly from the exact Build #483 source commit and their refs were checked:
+
+- **Preserved baseline branch:** `master/protected-apk-build-483`
+- **Active Stage 2 development branch:** `development/stage2-driving`
+- **Shared starting commit:** `898b2e4e0fef6fa5d51edb870bc03df11e078b4b`
+
+The protected baseline branch is to remain unchanged by the development workflow. It is a separate Git ref for recovery; no GitHub branch-protection/ruleset permission lock has been configured. Do not describe it as technically read-only or permission-locked. The original APK uploaded by the user remains the definitive binary recovery copy.
+
+### Mandatory branch workflow
+
+1. All new Stage 2 driving implementation and experiments happen on `development/stage2-driving` only.
+2. Do not commit experimental driving work to `master/protected-apk-build-483`.
+3. Do not use `main` as the development base for this task.
+4. Do not use Build #496 or its `main`-branch project state as the foundation. Build #496 used a different Stage One map/project state and is not the user's approved baseline.
+5. Do not cherry-pick the entirety of Build #496's `scripts/main.gd`. If any prototype logic or assets from it are useful, inspect and port only the necessary isolated driving code onto the Build #483-derived development branch, then run regression tests.
+6. Do not merge or promote development to the preserved baseline merely because CI passes. Promotion requires the user to install/test the APK, explicitly approve it, and the project to be polished.
+7. Before delivering any test APK, verify the exact development branch head SHA, the matching successful Android Actions run, and the APK release/artifact source. A green check alone is not proof that the correct baseline was used.
+
+### Stage 2 driving concept and current assets
+
+- The planned sequence is a side-scrolling truck-driving beat-'em-up segment after the existing Stage 2 cinematic.
+- The street/background scrolls beneath the truck; the truck can move up and down the road; planned interactions include running down enemies and avoiding shopping carts/road obstacles.
+- The user uploaded three prototype street images to the repository: `images/Street 1.jpg`, `images/Street 2.jpg`, and `images/Street 3.jpg`. They are intended to be used in left-to-right order for the initial street prototype.
+- The user is separately developing a longer panoramic Stage 2 street background. The three-image prototype must not be mistaken for the completed panorama.
+- Truck appearance requirements remain: Gil is driving in the front cab and smoking a large joint with smoke drifting out the window; Johnny is riding in the pickup bed, not in the cab. Use the user's truck references rather than substituting a generic truck design.
+- The user wants the driving prototype implemented so they can test the gameplay, but preserve the original Build #483 experience on the separate baseline branch.
+
+### Build #496 caution / recovery
+
+- Build #496 was a green Actions run on `main`, run ID `47264700159`, based on commit `05d5a775eeac51593adcdd5ae8e8a5b2c01ae69f`.
+- It included an early Stage 2 scrolling street test-drive prototype and the three Street images, but it was built from the wrong project lineage and showed the wrong Stage One Mission Select artwork compared with the user's phone APK.
+- The user rejected that APK. **Do not use Build #496 as the baseline, do not share its rolling APK link as a valid test build, and do not treat its green check as validation of the correct project.**
+- The earlier prototype changes may be inspected as a reference only. Reimplement/port selectively on `development/stage2-driving` from the exact Build #483 starting point.
+
+## 28. Current branch/file status and next-work rules (2026-12-03)
+
+- This master-file update is being committed to `development/stage2-driving`, not to `master/protected-apk-build-483`.
+- The two development branches were verified at creation to share Build #483 commit `898b2e4e0fef6fa5d51edb870bc03df11e078b4b`. The development branch now receives this documentation update; the protected baseline branch remains at the original source commit.
+- The root `PROJECT_MASTER_CONTEXT.md` on `main` was also updated separately to document the uploaded APK baseline. The active working handoff is this file on `development/stage2-driving`.
+- Before further coding, verify the live head of `development/stage2-driving`, inspect the Build #483-derived code/assets, and compare any proposed changes against the preserved baseline. Do not assume that an old build or rolling release asset belongs to this branch.
+- No claim is made here that a new Stage 2 driving APK has been built or tested. The current action is a documentation/checkpoint update only.
