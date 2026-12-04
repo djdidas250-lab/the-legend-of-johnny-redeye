@@ -94,6 +94,7 @@ var stage2_test_drive_active := false
 var stage2_drive_scroll := 0.0
 var stage2_drive_lane := 0.0
 var stage2_drive_speed := 185.0
+var stage2_blended_panorama: Texture2D
 var stage2_drive_hud: CanvasLayer
 var stage2_test_drive_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
@@ -2097,31 +2098,87 @@ func _end_stage2_test_drive() -> void:
 	stage2_truck_root = null
 	_show_map_screen()
 
-func _draw_stage2_test_drive() -> void:
-	# Raw, ungraded image stitch. Each source is independently scaled to the
-	# viewport height while preserving its own aspect ratio, so differing
-	# source heights cannot expose gaps between image edges.
-	var viewport := get_viewport_rect().size
-	var textures: Array[Texture2D] = [STAGE2_STREET_1, STAGE2_STREET_2, STAGE2_STREET_3]
-	var widths: Array[float] = []
-	var total_width := 0.0
-	for texture in textures:
-		var draw_width := viewport.y * float(texture.get_width()) / float(texture.get_height())
-		widths.append(draw_width)
-		total_width += draw_width
-	if total_width <= 0.0:
+func _build_stage2_blended_panorama() -> void:
+	# Build one raw panorama from the three supplied street images. The source
+	# images remain untouched; only their joins are feather-blended to remove
+	# the hard vertical cuts seen during the first driving test.
+	var source_textures: Array[Texture2D] = [STAGE2_STREET_1, STAGE2_STREET_2, STAGE2_STREET_3]
+	var target_height := 0
+	for texture in source_textures:
+		target_height = maxi(target_height, texture.get_height())
+	if target_height <= 0:
 		return
-	var scroll := fposmod(stage2_drive_scroll, total_width)
-	# Draw two consecutive copies so the right edge is always filled while
-	# the left-to-right source order repeats seamlessly after the third image.
+
+	var source_images: Array[Image] = []
+	var blend_widths: Array[int] = []
+	for texture in source_textures:
+		var source_image := texture.get_image()
+		if source_image == null:
+			return
+		if source_image.is_compressed():
+			if source_image.decompress() != OK:
+				return
+		source_image.convert(Image.FORMAT_RGBA8)
+		if source_image.get_height() != target_height:
+			var resized_width := maxi(1, int(round(float(source_image.get_width()) * float(target_height) / float(source_image.get_height()))))
+			source_image.resize(resized_width, target_height, Image.INTERPOLATE_LANCZOS)
+		source_images.append(source_image)
+
+	# A broad, gradual dissolve keeps the raw artwork and its colors intact
+	# while softening both joins. This is image-to-image blending, not a filter.
+	for i in range(1, source_images.size()):
+		var available_width := mini(source_images[i - 1].get_width(), source_images[i].get_width())
+		blend_widths.append(mini(240, maxi(1, int(round(float(available_width) * 0.117)))))
+
+	var output_width := source_images[0].get_width()
+	for i in range(1, source_images.size()):
+		output_width += source_images[i].get_width() - blend_widths[i - 1]
+	var panorama := Image.create(output_width, target_height, false, Image.FORMAT_RGBA8)
+	panorama.blit_rect(source_images[0], Rect2i(0, 0, source_images[0].get_width(), target_height), Vector2i.ZERO)
+
+	var cursor_x := source_images[0].get_width()
+	for i in range(1, source_images.size()):
+		var incoming := source_images[i]
+		var overlap := blend_widths[i - 1]
+		var seam_start := cursor_x - overlap
+		# Blend every row so the curb, road, sidewalk, buildings, trees, sky
+		# and overhead wires all transition over the same smooth horizontal span.
+		for y in range(target_height):
+			for x in range(overlap):
+				var amount := float(x + 1) / float(overlap + 1)
+				var existing_color := panorama.get_pixel(seam_start + x, y)
+				var incoming_color := incoming.get_pixel(x, y)
+				var blended_color := existing_color.lerp(incoming_color, amount)
+				blended_color.a = 1.0
+				panorama.set_pixel(seam_start + x, y, blended_color)
+		var remaining_width := incoming.get_width() - overlap
+		panorama.blit_rect(
+			incoming,
+			Rect2i(overlap, 0, remaining_width, target_height),
+			Vector2i(cursor_x, 0)
+		)
+		cursor_x += remaining_width
+
+	stage2_blended_panorama = ImageTexture.create_from_image(panorama)
+
+
+func _draw_stage2_test_drive() -> void:
+	# Draw the pre-composited raw panorama as one continuous surface. The two
+	# feathered joins are baked once at test-drive startup, not recalculated
+	# every frame, so scrolling stays smooth on Android.
+	if stage2_blended_panorama == null:
+		_build_stage2_blended_panorama()
+	if stage2_blended_panorama == null:
+		return
+	var viewport := get_viewport_rect().size
+	var draw_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
+	if draw_width <= 0.0:
+		return
+	var scroll := fposmod(stage2_drive_scroll, draw_width)
+	# Keep the existing continuous scrolling/repeat behavior unchanged.
 	for copy_index in range(2):
-		var x := -scroll + float(copy_index) * total_width
-		for i in range(textures.size()):
-			var destination_width := widths[i]
-			# A one-pixel overlap prevents subpixel rasterization from revealing
-			# the default canvas colour at an otherwise exact image boundary.
-			draw_texture_rect(textures[i], Rect2(x, 0.0, destination_width + 1.0, viewport.y), false)
-			x += destination_width
+		var x := -scroll + float(copy_index) * draw_width
+		draw_texture_rect(stage2_blended_panorama, Rect2(x, 0.0, draw_width, viewport.y), false)
 
 func _start_stage_two_opening_cinematic() -> void:
 	# The briefing is the screen immediately before this cinematic; remove it
