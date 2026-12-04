@@ -2083,13 +2083,13 @@ func _make_stage2_truck_texture() -> Texture2D:
 	# and highlights enclosed by the truck's dark outlines remain opaque.
 	for x in range(image_width):
 		for y in [0, image_height - 1]:
-			var index := y * image_width + x
+			var index: int = y * image_width + x
 			if _is_stage2_truck_background(truck_image.get_pixel(x, y)) and visited[index] == 0:
 				visited[index] = 1
 				queue.append(index)
 	for y in range(image_height):
 		for x in [0, image_width - 1]:
-			var index := y * image_width + x
+			var index: int = y * image_width + x
 			if _is_stage2_truck_background(truck_image.get_pixel(x, y)) and visited[index] == 0:
 				visited[index] = 1
 				queue.append(index)
@@ -2101,11 +2101,11 @@ func _make_stage2_truck_texture() -> Texture2D:
 		var pixel_y := int(index / image_width)
 		truck_image.set_pixel(pixel_x, pixel_y, Color(0, 0, 0, 0))
 		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var next_x := pixel_x + offset.x
-			var next_y := pixel_y + offset.y
+			var next_x: int = pixel_x + offset.x
+			var next_y: int = pixel_y + offset.y
 			if next_x < 0 or next_x >= image_width or next_y < 0 or next_y >= image_height:
 				continue
-			var next_index := next_y * image_width + next_x
+			var next_index: int = next_y * image_width + next_x
 			if visited[next_index] != 0:
 				continue
 			if _is_stage2_truck_background(truck_image.get_pixel(next_x, next_y)):
