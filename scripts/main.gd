@@ -1673,15 +1673,19 @@ func _draw_stage2_test_drive() -> void:
 	var x := -scroll
 	for i in range(textures.size()):
 		var draw_width := widths[i]
+		var draw_height := float(textures[i].get_height()) * scale_factor
+		var draw_y := (viewport.y - draw_height) * 0.5
 		if x + draw_width >= 0.0 and x <= viewport.x:
-			draw_texture_rect(textures[i], Rect2(x, 0.0, draw_width, viewport.y), false)
+			draw_texture_rect(textures[i], Rect2(x, draw_y, draw_width, draw_height), false)
 		x += draw_width
 	if x < viewport.x:
 		x = -scroll + total_width
 		for i in range(textures.size()):
 			var draw_width := widths[i]
+			var draw_height := float(textures[i].get_height()) * scale_factor
+			var draw_y := (viewport.y - draw_height) * 0.5
 			if x + draw_width >= 0.0 and x <= viewport.x:
-				draw_texture_rect(textures[i], Rect2(x, 0.0, draw_width, viewport.y), false)
+				draw_texture_rect(textures[i], Rect2(x, draw_y, draw_width, draw_height), false)
 			x += draw_width
 	# Temporary pickup-bed truck silhouette, fixed in the player's view while
 	# the street moves behind it. The cab is forward; open bed is behind it.
