@@ -84,6 +84,9 @@ func _ready() -> void:
 		var expected_bottom_right: Vector2 = game.call("_title_art_anchor", art_rect, viewport_size, float(expected[3]), float(expected[4]))
 		if not _check(hitbox != null and is_equal_approx(hitbox.anchor_left, expected_top_left.x) and is_equal_approx(hitbox.anchor_top, expected_top_left.y) and is_equal_approx(hitbox.anchor_right, expected_bottom_right.x) and is_equal_approx(hitbox.anchor_bottom, expected_bottom_right.y) and hitbox.modulate.a == 0.0, "Invisible title hitbox must remain aligned to the corresponding artwork label: " + str(expected[0])): return
 
+	var title_voice := game.get("title_sting_player") as AudioStreamPlayer
+	if not _check(ResourceLoader.exists("res://images/title_screen_voice.mp3") and title_voice != null and title_voice.stream != null and title_voice.stream.resource_path == "res://images/title_screen_voice.mp3" and title_voice.playing and title_voice.name == "TitleScreenVoiceoverPlayer", "The title-screen voiceover must start automatically as a one-shot when the title screen first loads."): return
+	if not _check(game.get_script().source_code.contains("func _play_title_screen_voice_once()") and game.get_script().source_code.contains("_play_title_screen_voice_once()") and not game.get_script().source_code.contains("title_sting_player.finished.connect"), "The title-screen voiceover must not loop or be re-triggered by title-screen return routes."): return
 	var title_music := game.get("music_player") as AudioStreamPlayer
 	if not _check(title_music != null and title_music.stream != null, "Title music missing."): return
 	var title_script := game.get_script() as GDScript

@@ -552,3 +552,11 @@ The protected baseline branch is to remain unchanged by the development workflow
 - The root `PROJECT_MASTER_CONTEXT.md` on `main` was also updated separately to document the uploaded APK baseline. The active working handoff is this file on `development/stage2-driving`.
 - Before further coding, verify the live head of `development/stage2-driving`, inspect the Build #483-derived code/assets, and compare any proposed changes against the preserved baseline. Do not assume that an old build or rolling release asset belongs to this branch.
 - No claim is made here that a new Stage 2 driving APK has been built or tested. The current action is a documentation/checkpoint update only.
+
+
+## 26. One-shot title-screen voiceover — implementation pending Android verification (2026-12-05)
+- Added the approved dark theatrical Joker-meets-Pennywise title voiceover as `images/title_screen_voice.mp3` (6.742 seconds).
+- `scripts/main.gd` starts a dedicated `AudioStreamPlayer` immediately after the initial title screen is created in `_ready()`. The voiceover is independent of the looping title theme and plays once per app launch only; returning to the title screen during the same app session does not replay it.
+- Added smoke-test assertions for the bundled voiceover asset, automatic initial playback, and one-shot/non-looping behavior.
+- No title artwork, menu hitboxes, title theme, gameplay, mission flow, or other sound effects were changed.
+- This is not a verified APK checkpoint until the GitHub Android workflow completes successfully and the user tests the APK.

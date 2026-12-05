@@ -3,6 +3,7 @@ extends Node2D
 const TITLE_IMAGE := preload("res://images/Gemini_Generated_Image_p080dtp080dtp080.jpeg")
 const TITLE_MUSIC := preload("res://images/02 - Title Theme.wav")
 const TITLE_CLICK_SOUND := preload("res://images/freesound_community-game-start-6104.mp3")
+const TITLE_SCREEN_VOICE := preload("res://images/title_screen_voice.mp3")
 const DEATH_SCREEN_IMAGE := preload("res://images/image_df287ed.jpg")
 const DEATH_SOUND := preload("res://images/death.mp3")
 const DEATH_SCREEN_MUSIC := preload("res://images/18. 'Till I Collapse.mp3")
@@ -232,6 +233,7 @@ var player_recovery_active := false
 var player_recovery_timer := 0.0
 var player_recovery_pulse_timer := 0.0
 var title_layer: CanvasLayer
+var title_sting_player: AudioStreamPlayer
 var intro_layer: CanvasLayer
 var intro_audio_player: AudioStreamPlayer
 var intro_image_current: TextureRect
@@ -297,6 +299,7 @@ func _ready() -> void:
 	baggy_close_player.finished.connect(_on_baggy_close_sound_finished)
 	_start_title_music()
 	_show_title()
+	_play_title_screen_voice_once()
 
 func _setup_inputs() -> void:
 	var keys := {
@@ -355,6 +358,19 @@ func _start_title_music() -> void:
 			music_player.play()
 	)
 	music_player.play()
+
+func _play_title_screen_voice_once() -> void:
+	# The title sting is a one-shot intro, independent of the looping title theme.
+	# It is started only from _ready(), so returning to the title screen later
+	# in the same app session does not replay the voiceover.
+	if is_instance_valid(title_sting_player):
+		return
+	title_sting_player = AudioStreamPlayer.new()
+	title_sting_player.name = "TitleScreenVoiceoverPlayer"
+	title_sting_player.stream = TITLE_SCREEN_VOICE
+	title_sting_player.volume_db = 0.0
+	add_child(title_sting_player)
+	title_sting_player.play()
 
 func _restart_title_music() -> void:
 	# Reuse the existing player so the title loop's finished callback remains
