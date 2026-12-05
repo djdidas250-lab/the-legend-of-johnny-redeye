@@ -559,4 +559,5 @@ The protected baseline branch is to remain unchanged by the development workflow
 - `scripts/main.gd` starts a dedicated `AudioStreamPlayer` immediately after the initial title screen is created in `_ready()`. The voiceover is independent of the looping title theme and plays once per app launch only; returning to the title screen during the same app session does not replay it.
 - Added smoke-test assertions for the bundled voiceover asset, automatic initial playback, and one-shot/non-looping behavior.
 - No title artwork, menu hitboxes, title theme, gameplay, mission flow, or other sound effects were changed.
+- Implementation commit: `d1d8e137d885da4b81d868dec8003641b54f5ce0`.
 - This is not a verified APK checkpoint until the GitHub Android workflow completes successfully and the user tests the APK.
