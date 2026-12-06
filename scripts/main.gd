@@ -25,6 +25,7 @@ const STAGE_TWO_MAP_IMAGE := preload("res://images/Stage 2 map.jpg")
 const STAGE2_STREET_1 := preload("res://images/Street 1.jpg")
 const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
 const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
+const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
 const MAP_MUSIC := preload("res://images/28. Holy Sanctuary.wav")
@@ -100,6 +101,7 @@ var stage2_drive_hud: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_drive_base_y := 0.0
+var stage2_street3_cinematic_layer: CanvasLayer
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
@@ -2142,21 +2144,60 @@ func _finish_stage2_driving_sequence() -> void:
 		stage2_truck_layer.queue_free()
 	stage2_truck_layer = null
 	stage2_truck_root = null
-	# The next cinematic is not uploaded yet. Fade out and return to Mission Select
-	# with only the existing Mission One marker visible.
-	var fade_layer := CanvasLayer.new()
-	fade_layer.name = "Stage2RoadEndFade"
-	fade_layer.layer = 50
-	add_child(fade_layer)
+	# Street 3 ends at Golden Variety. Fade directly into the supplied cinematic;
+	# the map is shown only after that video has completely finished.
+	await _play_stage2_street3_cinematic()
+
+
+func _play_stage2_street3_cinematic() -> void:
+	if is_instance_valid(stage2_street3_cinematic_layer):
+		stage2_street3_cinematic_layer.queue_free()
+	stage2_street3_cinematic_layer = CanvasLayer.new()
+	stage2_street3_cinematic_layer.name = "StageTwoStreetThreeCinematic"
+	stage2_street3_cinematic_layer.layer = 50
+	add_child(stage2_street3_cinematic_layer)
+
+	var video := VideoStreamPlayer.new()
+	video.name = "StageTwoStreetThreeVideo"
+	video.stream = STAGE2_STREET3_CINEMATIC
+	video.expand = true
+	video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	video.size = get_viewport_rect().size
+	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	video.finished.connect(_on_stage2_street3_cinematic_finished)
+	stage2_street3_cinematic_layer.add_child(video)
+
 	var fade := ColorRect.new()
+	fade.name = "StageTwoStreetThreeVideoFade"
+	fade.color = Color.BLACK
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage2_street3_cinematic_layer.add_child(fade)
+	video.play()
+	var fade_tween := create_tween()
+	fade_tween.tween_property(fade, "color:a", 0.0, 1.0)
+	await fade_tween.finished
+	if is_instance_valid(fade):
+		fade.queue_free()
+
+
+func _on_stage2_street3_cinematic_finished() -> void:
+	if not is_instance_valid(stage2_street3_cinematic_layer):
+		return
+	var fade := ColorRect.new()
+	fade.name = "StageTwoStreetThreeVideoEndFade"
 	fade.color = Color(0, 0, 0, 0)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fade_layer.add_child(fade)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage2_street3_cinematic_layer.add_child(fade)
 	var tween := create_tween()
-	tween.tween_property(fade, "color:a", 1.0, 1.1)
+	tween.tween_property(fade, "color:a", 1.0, 0.9)
 	await tween.finished
+	if is_instance_valid(stage2_street3_cinematic_layer):
+		stage2_street3_cinematic_layer.queue_free()
+	stage2_street3_cinematic_layer = null
 	_show_map_screen()
-	fade_layer.queue_free()
+
 
 func _build_stage2_blended_panorama() -> void:
 	# Build one raw panorama from the three supplied street images. The source
