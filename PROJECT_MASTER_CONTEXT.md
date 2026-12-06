@@ -561,3 +561,36 @@ The protected baseline branch is to remain unchanged by the development workflow
 - No title artwork, menu hitboxes, title theme, gameplay, mission flow, or other sound effects were changed.
 - Implementation commit: `d1d8e137d885da4b81d868dec8003641b54f5ce0`.
 - This is not a verified APK checkpoint until the GitHub Android workflow completes successfully and the user tests the APK.
+
+
+## 29. Stage 2 driving audio checkpoint — Build #555 (2026-12-06)
+
+**Latest verified source/build checkpoint on the active Stage 2 driving development branch.** This records the user's requested cinematic music adjustment. The user has confirmed the GitHub Actions green check and received the APK download link; user gameplay testing of this exact build is not yet reported.
+
+### Source and build verification
+- **Repository:** `djdidas250-lab/the-legend-of-johnny-redeye`.
+- **Branch:** `development/stage2-driving`.
+- **Source commit:** `789d636817a8b1679fc886065ed5e21339694036`.
+- **Commit message:** `Adjust Stage 2 cinematic music volume and cutoff`.
+- **Android build:** #555.
+- **GitHub Actions run ID:** `47705241609`.
+- **Run URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/47705241609
+- **Workflow result:** completed / success.
+- **Release:** `android-latest` contains `TheLegendOfJohnnyRedeye.apk`, uploaded by the successful workflow at 2026-12-06 21:47 UTC; size 229,493,201 bytes.
+- The release notes confirm the APK was exported, package-checked and signature-verified.
+- **APK URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- The APK URL is a rolling release asset. Verify its current source commit and upload timestamp before reusing it for any later build.
+
+### Exact change in Build #555
+Only the two Stage 2 driving soundtrack constants in `scripts/main.gd` were changed:
+- `STAGE2_DRIVING_MUSIC_DURATION := 82.0` — soundtrack cutoff is 1 minute 22 seconds from the start of the driving sequence.
+- `STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0` — soundtrack level during the cinematic dialogue is lowered to −17 dB.
+
+The existing timer/use-sites remain connected to these constants. No assets, gameplay, truck positioning, cinematic sequence, dialogue, other audio, UI, or unrelated systems were intentionally changed.
+
+### Testing status and next-work rules
+- The user has received the Build #555 APK and is expected to test the driving-to-cinematic audio transition.
+- Do not describe Build #555 as user-tested until the user reports the result.
+- Preserve Build #554 (successful immediately preceding checkpoint) and Build #550 as historical fallback references; Build #554 had −15 dB / 80 seconds, while Build #550 had −18 dB / 90 seconds.
+- Continue all Stage 2 driving work only on `development/stage2-driving`. Keep `master/protected-apk-build-483` unchanged.
+- No further work is requested at this checkpoint. Make no additional gameplay or audio changes unless the user explicitly asks.
