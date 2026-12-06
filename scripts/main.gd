@@ -2160,7 +2160,7 @@ func _play_stage2_street3_cinematic() -> void:
 	var video := VideoStreamPlayer.new()
 	video.name = "StageTwoStreetThreeVideo"
 	video.stream = STAGE2_STREET3_CINEMATIC
-	video.expand = false
+	video.expand = true
 	video.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	video.finished.connect(_on_stage2_street3_cinematic_finished)
@@ -3878,7 +3878,7 @@ func _physics_process(delta: float) -> void:
 			stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 			var viewport := get_viewport_rect().size
 			var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
-			var road_end_scroll := maxf(0.0, panorama_width - (stage2_truck_root.position.x + stage2_truck_root.size.x))
+			var road_end_scroll := maxf(0.0, panorama_width - viewport.x)
 			if stage2_drive_scroll >= road_end_scroll:
 				stage2_drive_scroll = road_end_scroll
 				queue_redraw()
