@@ -91,13 +91,12 @@ const BRIEFING_DISPLAY_SECONDS := 4.5
 const PLAYER_DEPTH_MIN := 420.0
 const PLAYER_DEPTH_MAX := 540.0
 var world_end := 0.0
-var stage2_test_drive_active := false
+var stage2_driving_active := false
 var stage2_drive_scroll := 0.0
 var stage2_drive_lane := 0.0
 var stage2_drive_speed := 185.0
 var stage2_blended_panorama: Texture2D
 var stage2_drive_hud: CanvasLayer
-var stage2_test_drive_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_drive_base_y := 0.0
@@ -1936,25 +1935,6 @@ func _show_map_screen() -> void:
 	stage_return_pulse.tween_property(stage_return, "modulate:a", 0.70, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	stage_return_pulse.tween_property(stage_return, "modulate:a", 1.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	# Temporary Stage 2 driving test entry. Keep it on a separate overlay so
-	# it cannot change the Mission Select map's checkpoint child structure.
-	if is_instance_valid(stage2_test_drive_menu_layer):
-		stage2_test_drive_menu_layer.queue_free()
-	stage2_test_drive_menu_layer = CanvasLayer.new()
-	stage2_test_drive_menu_layer.name = "Stage2TestDriveOverlay"
-	stage2_test_drive_menu_layer.layer = 8
-	add_child(stage2_test_drive_menu_layer)
-	var drive_test_button := _make_menu_button("STAGE 2 TEST DRIVE")
-	drive_test_button.name = "Stage2TestDriveButton"
-	drive_test_button.custom_minimum_size = Vector2(300, 58)
-	drive_test_button.anchor_left = 0.5
-	drive_test_button.anchor_right = 0.5
-	drive_test_button.anchor_top = 1.0
-	drive_test_button.anchor_bottom = 1.0
-	drive_test_button.position = Vector2(-150, -78)
-	drive_test_button.z_index = 40
-	drive_test_button.pressed.connect(_start_stage2_test_drive)
-	stage2_test_drive_menu_layer.add_child(drive_test_button)
 
 
 func _add_stage_two_mission_one_marker() -> void:
@@ -1990,22 +1970,19 @@ func _add_stage_two_mission_one_marker() -> void:
 
 
 
-func _start_stage2_test_drive() -> void:
-	# Enter a clean test scene: no inherited Johnny/player node, enemies,
-	# bosses, pickups, gameplay HUD, atmosphere material or background grading.
+func _start_stage2_driving() -> void:
+	# Enter Stage 2 driving from the normal Mission One cinematic.
+	# Clear the previous scene while preserving the active save slot.
 	_clear_gameplay_for_menu()
 	if is_instance_valid(map_layer):
 		map_layer.queue_free()
 		map_layer = null
-	if is_instance_valid(stage2_test_drive_menu_layer):
-		stage2_test_drive_menu_layer.queue_free()
-		stage2_test_drive_menu_layer = null
 	if is_instance_valid(horror_atmosphere):
 		remove_child(horror_atmosphere)
 		horror_atmosphere.free()
 	horror_atmosphere = null
 	material = null
-	stage2_test_drive_active = true
+	stage2_driving_active = true
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
 	stage2_drive_speed = 185.0
@@ -2016,32 +1993,13 @@ func _start_stage2_test_drive() -> void:
 	_clear_touch_directions()
 	queue_redraw()
 
-	# Controls are created first on their own canvas layer.
+	# Retain the lane controls; remove test labels, speed toggles and the exit shortcut.
 	stage2_drive_hud = CanvasLayer.new()
-	stage2_drive_hud.name = "Stage2DrivingTestControls"
+	stage2_drive_hud.name = "Stage2DrivingControls"
 	stage2_drive_hud.layer = 20
 	add_child(stage2_drive_hud)
-	var heading := Label.new()
-	heading.text = "STAGE 2 — DEATH DRIVE TEST"
-	heading.position = Vector2(22, 16)
-	heading.add_theme_font_size_override("font_size", 21)
-	heading.add_theme_color_override("font_color", Color("#fff0d0"))
-	stage2_drive_hud.add_child(heading)
-	var hint := Label.new()
-	hint.text = "UP / DOWN: MOVE TRUCK     − / +: CHANGE SPEED"
-	hint.position = Vector2(22, 44)
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color("#fff0d0"))
-	stage2_drive_hud.add_child(hint)
-	var exit_button := _make_menu_button("EXIT TEST")
-	exit_button.position = Vector2(22, 74)
-	exit_button.custom_minimum_size = Vector2(142, 40)
-	exit_button.pressed.connect(_end_stage2_test_drive)
-	stage2_drive_hud.add_child(exit_button)
-	_add_stage2_drive_touch_button("▲", Vector2(78, -190), "move_up")
-	_add_stage2_drive_touch_button("▼", Vector2(78, -70), "move_down")
-	_add_stage2_drive_touch_button("−", Vector2(18, -130), "move_left")
-	_add_stage2_drive_touch_button("+", Vector2(138, -130), "move_right")
+	_add_stage2_drive_touch_button("▲", Vector2(78, -130), "move_up")
+	_add_stage2_drive_touch_button("▼", Vector2(78, -60), "move_down")
 
 	# The temporary truck is created AFTER the controls on a higher canvas
 	# layer, so it cannot be hidden behind the touch-control layer.
@@ -2167,8 +2125,10 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	stage2_drive_hud.add_child(button)
 	direction_touch_buttons[action] = button
 
-func _end_stage2_test_drive() -> void:
-	stage2_test_drive_active = false
+func _finish_stage2_driving_sequence() -> void:
+	if not stage2_driving_active:
+		return
+	stage2_driving_active = false
 	game_started = false
 	_clear_touch_directions()
 	direction_touch_buttons.clear()
@@ -2179,7 +2139,21 @@ func _end_stage2_test_drive() -> void:
 		stage2_truck_layer.queue_free()
 	stage2_truck_layer = null
 	stage2_truck_root = null
+	# The next cinematic is not uploaded yet. Fade out and return to Mission Select
+	# with only the existing Mission One marker visible.
+	var fade_layer := CanvasLayer.new()
+	fade_layer.name = "Stage2RoadEndFade"
+	fade_layer.layer = 50
+	add_child(fade_layer)
+	var fade := ColorRect.new()
+	fade.color = Color(0, 0, 0, 0)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_layer.add_child(fade)
+	var tween := create_tween()
+	tween.tween_property(fade, "color:a", 1.0, 1.1)
+	await tween.finished
 	_show_map_screen()
+	fade_layer.queue_free()
 
 func _build_stage2_blended_panorama() -> void:
 	# Build one raw panorama from the three supplied street images. The source
@@ -2248,10 +2222,8 @@ func _build_stage2_blended_panorama() -> void:
 	stage2_blended_panorama = ImageTexture.create_from_image(panorama)
 
 
-func _draw_stage2_test_drive() -> void:
-	# Draw the pre-composited raw panorama as one continuous surface. The two
-	# feathered joins are baked once at test-drive startup, not recalculated
-	# every frame, so scrolling stays smooth on Android.
+func _draw_stage2_driving() -> void:
+	# Draw one finite panorama; Street 3 never wraps back to Street 1.
 	if stage2_blended_panorama == null:
 		_build_stage2_blended_panorama()
 	if stage2_blended_panorama == null:
@@ -2260,11 +2232,7 @@ func _draw_stage2_test_drive() -> void:
 	var draw_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	if draw_width <= 0.0:
 		return
-	var scroll := fposmod(stage2_drive_scroll, draw_width)
-	# Keep the existing continuous scrolling/repeat behavior unchanged.
-	for copy_index in range(2):
-		var x := -scroll + float(copy_index) * draw_width
-		draw_texture_rect(stage2_blended_panorama, Rect2(x, 0.0, draw_width, viewport.y), false)
+	draw_texture_rect(stage2_blended_panorama, Rect2(-stage2_drive_scroll, 0.0, draw_width, viewport.y), false)
 
 func _start_stage_two_opening_cinematic() -> void:
 	# The briefing is the screen immediately before this cinematic; remove it
@@ -2354,9 +2322,7 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 	if is_instance_valid(stage_two_cutscene_layer):
 		stage_two_cutscene_layer.queue_free()
 	stage_two_cutscene_layer = null
-	# Stage Two gameplay is not implemented yet, so the finished opening scene
-	# returns to the Stage Two Mission Select map for now.
-	_show_map_screen()
+	_start_stage2_driving()
 
 
 func _show_stage_two_mission_one_briefing() -> void:
@@ -2382,9 +2348,7 @@ func _show_stage_two_mission_one_briefing() -> void:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(art)
 
-	# Restore the exact approved Stage One-style briefing panel and button.
-	# The temporary start action launches the Stage Two cinematic only;
-	# Stage Two gameplay has not been designed or implemented yet.
+	# The approved briefing leads into Gil's cinematic, then the driving sequence.
 	_create_transition_briefing_panel(
 		splash_layer,
 		"STAGE 2  —  DEATH DRIVE",
@@ -3845,20 +3809,23 @@ func _resolve_player_direction(raw_direction: Vector2) -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
-	if stage2_test_drive_active:
+	if stage2_driving_active:
 		var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
 		var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
-		var faster := maxf(Input.get_action_strength("move_right"), _touch_direction_strength("move_right"))
-		var slower := maxf(Input.get_action_strength("move_left"), _touch_direction_strength("move_left"))
-		# Keep the truck's wheel contact line inside the asphalt band only.
-		# The limit scales with viewport height so the truck cannot enter the sidewalk.
 		var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * get_viewport_rect().size.y * 0.5
 		var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
 		stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 190.0 * delta, -lane_limit, lane_limit)
-		stage2_drive_speed = clampf(stage2_drive_speed + (faster - slower) * 150.0 * delta, 0.0, 360.0)
 		stage2_drive_scroll += stage2_drive_speed * delta
 		if is_instance_valid(stage2_truck_root):
 			stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
+			var viewport := get_viewport_rect().size
+			var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
+			var road_end_scroll := maxf(0.0, panorama_width - (stage2_truck_root.position.x + stage2_truck_root.size.x))
+			if stage2_drive_scroll >= road_end_scroll:
+				stage2_drive_scroll = road_end_scroll
+				queue_redraw()
+				_finish_stage2_driving_sequence()
+				return
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
@@ -6452,8 +6419,8 @@ func _build_street_panorama() -> void:
 
 
 func _draw_world() -> void:
-	if stage2_test_drive_active:
-		_draw_stage2_test_drive()
+	if stage2_driving_active:
+		_draw_stage2_driving()
 		return
 	# The actual Street View captures provide the route scenery and road.
 	# Never draw generated houses, trees, sidewalks or pavement over them.
