@@ -101,6 +101,7 @@ var stage2_drive_hud: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_drive_base_y := 0.0
+var stage2_drive_exit_started := false
 var stage2_street3_cinematic_layer: CanvasLayer
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
@@ -1991,6 +1992,7 @@ func _start_stage2_driving() -> void:
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
 	stage2_drive_speed = 185.0
+	stage2_drive_exit_started = false
 	game_started = true
 	player = null
 	street_panorama = null
@@ -2024,7 +2026,8 @@ func _start_stage2_driving() -> void:
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
 	stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
-	stage2_truck_root.position = Vector2(viewport.x * 0.34, stage2_drive_base_y)
+	# Keep the truck left of centre, with clear space from the on-screen controls.
+	stage2_truck_root.position = Vector2(viewport.x * 0.24, stage2_drive_base_y)
 
 	# Use the actual supplied pickup artwork as a static placeholder. The
 	# white studio background is removed with an edge-connected flood fill,
@@ -3868,22 +3871,30 @@ func _resolve_player_direction(raw_direction: Vector2) -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	if stage2_driving_active:
-		var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
-		var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
-		var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * get_viewport_rect().size.y * 0.5
-		var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
-		stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 190.0 * delta, -lane_limit, lane_limit)
-		stage2_drive_scroll += stage2_drive_speed * delta
+		var viewport := get_viewport_rect().size
 		if is_instance_valid(stage2_truck_root):
-			stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
-			var viewport := get_viewport_rect().size
-			var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
-			var road_end_scroll := maxf(0.0, panorama_width - viewport.x)
-			if stage2_drive_scroll >= road_end_scroll:
-				stage2_drive_scroll = road_end_scroll
-				queue_redraw()
-				_finish_stage2_driving_sequence()
-				return
+			if stage2_drive_exit_started:
+				# The panorama is now fixed at its final edge; let the truck carry
+				# on under its own momentum until almost all of it has left screen.
+				stage2_truck_root.position.x += 560.0 * delta
+				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
+				if stage2_truck_root.position.x + 26.0 >= viewport.x - 35.0:
+					queue_redraw()
+					_finish_stage2_driving_sequence()
+					return
+			else:
+				var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
+				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
+				var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * viewport.y * 0.5
+				var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
+				stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 190.0 * delta, -lane_limit, lane_limit)
+				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
+				stage2_drive_scroll += stage2_drive_speed * delta
+				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
+				var road_end_scroll := maxf(0.0, panorama_width - viewport.x)
+				if stage2_drive_scroll >= road_end_scroll:
+					stage2_drive_scroll = road_end_scroll
+					stage2_drive_exit_started = true
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
