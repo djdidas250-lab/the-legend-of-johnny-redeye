@@ -26,6 +26,9 @@ const STAGE2_STREET_1 := preload("res://images/Street 1.jpg")
 const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
 const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
 const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
+const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
+const STAGE2_DRIVING_MUSIC_DURATION := 102.0
+const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -6.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
 const MAP_MUSIC := preload("res://images/28. Holy Sanctuary.wav")
@@ -102,6 +105,9 @@ var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
+var stage2_driving_music_player: AudioStreamPlayer
+var stage2_driving_music_elapsed := 0.0
+var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
@@ -1993,6 +1999,7 @@ func _start_stage2_driving() -> void:
 	stage2_drive_lane = 0.0
 	stage2_drive_speed = 185.0
 	stage2_drive_exit_started = false
+	_start_stage2_driving_music()
 	game_started = true
 	player = null
 	street_panorama = null
@@ -2153,6 +2160,10 @@ func _finish_stage2_driving_sequence() -> void:
 
 
 func _play_stage2_street3_cinematic() -> void:
+	# Duck the continuous driving soundtrack as the cinematic begins; its
+	# elapsed-time clock is intentionally not reset at this transition.
+	if stage2_driving_music_active and is_instance_valid(stage2_driving_music_player):
+		stage2_driving_music_player.volume_db = STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB
 	if is_instance_valid(stage2_street3_cinematic_layer):
 		stage2_street3_cinematic_layer.queue_free()
 	stage2_street3_cinematic_layer = CanvasLayer.new()
@@ -3867,6 +3878,33 @@ func _resolve_player_direction(raw_direction: Vector2) -> Vector2:
 	if absf(raw_direction.x) >= absf(raw_direction.y):
 		return Vector2(signf(raw_direction.x), 0.0)
 	return Vector2(0.0, signf(raw_direction.y))
+
+
+func _start_stage2_driving_music() -> void:
+	if is_instance_valid(stage2_driving_music_player):
+		stage2_driving_music_player.stop()
+		stage2_driving_music_player.queue_free()
+	stage2_driving_music_player = AudioStreamPlayer.new()
+	stage2_driving_music_player.name = "Stage2DrivingSoundtrack"
+	stage2_driving_music_player.stream = STAGE2_DRIVING_MUSIC
+	stage2_driving_music_player.volume_db = 0.0
+	stage2_driving_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(stage2_driving_music_player)
+	stage2_driving_music_elapsed = 0.0
+	stage2_driving_music_active = true
+	stage2_driving_music_player.play()
+
+
+func _process(delta: float) -> void:
+	if not stage2_driving_music_active:
+		return
+	stage2_driving_music_elapsed += delta
+	if stage2_driving_music_elapsed >= STAGE2_DRIVING_MUSIC_DURATION:
+		stage2_driving_music_active = false
+		if is_instance_valid(stage2_driving_music_player):
+			stage2_driving_music_player.stop()
+			stage2_driving_music_player.queue_free()
+		stage2_driving_music_player = null
 
 
 func _physics_process(delta: float) -> void:
