@@ -159,10 +159,16 @@ func _ready() -> void:
 	game.call("_on_stage_two_cinematic_audio_finished")
 	await get_tree().process_frame
 	if not _check(game.get("stage_two_cutscene_layer") == null and game.get("splash_layer") == null and bool(game.get("stage2_driving_active")) and game.get("stage2_drive_hud") != null and game.get("stage2_truck_layer") != null and not davy_script_text.contains("STAGE 2 TEST DRIVE") and not davy_script_text.contains("EXIT TEST"), "Finishing Gil's cinematic must enter normal truck driving with no test shortcuts."): return
+	if not _check(ResourceLoader.exists("res://videos/stage2_street3_cinematic.ogv") and davy_script_text.contains("STAGE2_STREET3_CINEMATIC") and davy_script_text.contains("_play_stage2_street3_cinematic()") and davy_script_text.contains("_on_stage2_street3_cinematic_finished"), "The uploaded Street 3 cinematic must be converted, packaged, and connected to the end of the driving sequence."): return
 	game.call("_finish_stage2_driving_sequence")
 	await get_tree().create_timer(1.2).timeout
+	var street_three_cinematic := game.get("stage2_street3_cinematic_layer") as CanvasLayer
+	var street_three_video := street_three_cinematic.find_child("StageTwoStreetThreeVideo", true, false) as VideoStreamPlayer if street_three_cinematic != null else null
+	if not _check(not bool(game.get("stage2_driving_active")) and street_three_cinematic != null and street_three_cinematic.name == "StageTwoStreetThreeCinematic" and street_three_video != null and street_three_video.stream != null and street_three_video.stream.resource_path == "res://videos/stage2_street3_cinematic.ogv" and game.get("map_layer") == null, "Reaching Golden Variety at the end of Street 3 must play the uploaded cinematic before returning to Mission Select."): return
+	game.call("_on_stage2_street3_cinematic_finished")
+	await get_tree().create_timer(1.2).timeout
 	var stage_two_return_map := game.get("map_layer") as CanvasLayer
-	if not _check(not bool(game.get("stage2_driving_active")) and stage_two_return_map != null and stage_two_return_map.find_child("StageTwoMapArtwork", true, false) != null and stage_two_return_map.find_child("StageTwoMissionOneMarker", true, false) != null and stage_two_return_map.find_child("StageTwoMissionTwoMarker", true, false) == null, "Ending Street 3 must return to Mission Select with only the first X unlocked."): return
+	if not _check(game.get("stage2_street3_cinematic_layer") == null and stage_two_return_map != null and stage_two_return_map.find_child("StageTwoMapArtwork", true, false) != null and stage_two_return_map.find_child("StageTwoMissionOneMarker", true, false) != null and stage_two_return_map.find_child("StageTwoMissionTwoMarker", true, false) == null, "After the Street 3 cinematic ends, return to Mission Select with only the first X unlocked."): return
 	stage_two_return_map.queue_free()
 	game.set("map_layer", null)
 	game.set("active_stage_id", "woodlawn_suburbs")
