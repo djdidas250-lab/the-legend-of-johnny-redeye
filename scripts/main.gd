@@ -2167,6 +2167,17 @@ func _play_stage2_street3_cinematic() -> void:
 	video.finished.connect(_on_stage2_street3_cinematic_finished)
 	stage2_street3_cinematic_layer.add_child(video)
 
+	# Draw the decoder's live texture explicitly. This keeps audio playback on
+	# VideoStreamPlayer while ensuring the decoded video frames are presented
+	# by a regular Godot TextureRect on Android.
+	var video_display := TextureRect.new()
+	video_display.name = "StageTwoStreetThreeVideoDisplay"
+	video_display.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	video_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	video_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	video_display.stretch_mode = TextureRect.STRETCH_SCALE
+	stage2_street3_cinematic_layer.add_child(video_display)
+
 	var fade := ColorRect.new()
 	fade.name = "StageTwoStreetThreeVideoFade"
 	fade.color = Color.BLACK
@@ -2179,13 +2190,16 @@ func _play_stage2_street3_cinematic() -> void:
 		await get_tree().process_frame
 		var playback: VideoStreamPlayback = video.get_stream_playback()
 		if playback != null and playback.get_texture() != null:
-			var source_texture: Texture2D = playback.get_texture()
+			var source_texture: Texture2D = video.get_video_texture()
 			var source_size: Vector2 = source_texture.get_size()
 			if source_size.x > 0.0 and source_size.y > 0.0:
 				var viewport_size := get_viewport_rect().size
 				var fit_scale := minf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
 				video.size = source_size * fit_scale
 				video.position = (viewport_size - video.size) * 0.5
+				video_display.texture = source_texture
+				video_display.position = video.position
+				video_display.size = video.size
 				break
 	var fade_tween := create_tween()
 	fade_tween.tween_property(fade, "color:a", 0.0, 1.0)
