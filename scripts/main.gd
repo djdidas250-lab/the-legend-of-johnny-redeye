@@ -2160,9 +2160,8 @@ func _play_stage2_street3_cinematic() -> void:
 	var video := VideoStreamPlayer.new()
 	video.name = "StageTwoStreetThreeVideo"
 	video.stream = STAGE2_STREET3_CINEMATIC
-	video.expand = true
-	video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	video.size = get_viewport_rect().size
+	video.expand = false
+	video.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	video.finished.connect(_on_stage2_street3_cinematic_finished)
 	stage2_street3_cinematic_layer.add_child(video)
@@ -2173,7 +2172,22 @@ func _play_stage2_street3_cinematic() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_street3_cinematic_layer.add_child(fade)
+
 	video.play()
+	# Wait for the decoder to expose the source texture, then fit its native
+	# dimensions inside the viewport without changing its original aspect ratio.
+	for frame_wait in range(30):
+		await get_tree().process_frame
+		var source_texture: Texture2D = video.get_video_texture()
+		if source_texture != null:
+			var source_size := source_texture.get_size()
+			if source_size.x > 0.0 and source_size.y > 0.0:
+				var viewport_size := get_viewport_rect().size
+				var fit_scale := minf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
+				video.size = source_size * fit_scale
+				video.position = (viewport_size - video.size) * 0.5
+				break
+
 	var fade_tween := create_tween()
 	fade_tween.tween_property(fade, "color:a", 0.0, 1.0)
 	await fade_tween.finished
