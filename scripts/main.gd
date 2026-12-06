@@ -25,7 +25,7 @@ const STAGE_TWO_MAP_IMAGE := preload("res://images/Stage 2 map.jpg")
 const STAGE2_STREET_1 := preload("res://images/Street 1.jpg")
 const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
 const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
-const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
+const STAGE2_STREET3_AUDIO := preload("res://videos/stage2_street3_cinematic.mp3")
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
 const MAP_MUSIC := preload("res://images/28. Holy Sanctuary.wav")
@@ -102,6 +102,7 @@ var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_drive_base_y := 0.0
 var stage2_street3_cinematic_layer: CanvasLayer
+var stage2_street3_audio_finished := false
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
@@ -2156,57 +2157,60 @@ func _play_stage2_street3_cinematic() -> void:
 	stage2_street3_cinematic_layer.name = "StageTwoStreetThreeCinematic"
 	stage2_street3_cinematic_layer.layer = 50
 	add_child(stage2_street3_cinematic_layer)
-
-	var video := VideoStreamPlayer.new()
-	video.name = "StageTwoStreetThreeVideo"
-	video.stream = STAGE2_STREET3_CINEMATIC
-	video.expand = true
-	video.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	video.size = get_viewport_rect().size
-	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	video.finished.connect(_on_stage2_street3_cinematic_finished)
-	stage2_street3_cinematic_layer.add_child(video)
-
-	# Draw the decoder's live texture explicitly. This keeps audio playback on
-	# VideoStreamPlayer while ensuring the decoded video frames are presented
-	# by a regular Godot TextureRect on Android.
-	var video_display := TextureRect.new()
-	video_display.name = "StageTwoStreetThreeVideoDisplay"
-	video_display.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	video_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	video_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	video_display.stretch_mode = TextureRect.STRETCH_SCALE
-	stage2_street3_cinematic_layer.add_child(video_display)
-
+	var frame_files := DirAccess.get_files_at("res://videos/street3_frames")
+	frame_files = frame_files.filter(func(path: String) -> bool: return path.get_extension().to_lower() == "jpg")
+	frame_files.sort()
+	if frame_files.is_empty():
+		push_error("Street 3 cinematic frame sequence is missing.")
+		_on_stage2_street3_cinematic_finished()
+		return
+	var display := TextureRect.new()
+	display.name = "StageTwoStreetThreeVideoDisplay"
+	display.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	display.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	stage2_street3_cinematic_layer.add_child(display)
+	var first := load("res://videos/street3_frames/" + frame_files[0]) as Texture2D
+	if first == null:
+		_on_stage2_street3_cinematic_finished()
+		return
+	var viewport_size := get_viewport_rect().size
+	var source_size := Vector2(first.get_width(), first.get_height())
+	var fit_scale := minf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
+	display.texture = first
+	display.size = source_size * fit_scale
+	display.position = (viewport_size - display.size) * 0.5
 	var fade := ColorRect.new()
-	fade.name = "StageTwoStreetThreeVideoFade"
 	fade.color = Color.BLACK
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_street3_cinematic_layer.add_child(fade)
-	video.play()
-	# Wait for the first decoded frame so its untouched source dimensions are known.
-	for frame_wait in range(8):
-		await get_tree().process_frame
-		var playback: VideoStreamPlayback = video.get_stream_playback()
-		if playback != null and playback.get_texture() != null:
-			var source_texture: Texture2D = video.get_video_texture()
-			var source_size: Vector2 = source_texture.get_size()
-			if source_size.x > 0.0 and source_size.y > 0.0:
-				var viewport_size := get_viewport_rect().size
-				var fit_scale := minf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
-				video.size = source_size * fit_scale
-				video.position = (viewport_size - video.size) * 0.5
-				video_display.texture = source_texture
-				video_display.position = video.position
-				video_display.size = video.size
-				break
+	var audio := AudioStreamPlayer.new()
+	audio.stream = STAGE2_STREET3_AUDIO
+	audio.finished.connect(_on_stage2_street3_audio_finished)
+	stage2_street3_cinematic_layer.add_child(audio)
+	stage2_street3_audio_finished = false
+	audio.play()
 	var fade_tween := create_tween()
 	fade_tween.tween_property(fade, "color:a", 0.0, 1.0)
 	await fade_tween.finished
 	if is_instance_valid(fade):
 		fade.queue_free()
+	for frame_path in frame_files:
+		if stage2_street3_audio_finished or not is_instance_valid(stage2_street3_cinematic_layer):
+			break
+		var texture := load("res://videos/street3_frames/" + frame_path) as Texture2D
+		if texture != null:
+			display.texture = texture
+		await get_tree().create_timer(1.0 / 15.0).timeout
+	if not stage2_street3_audio_finished:
+		await audio.finished
+	_on_stage2_street3_cinematic_finished()
 
+
+func _on_stage2_street3_audio_finished() -> void:
+	stage2_street3_audio_finished = true
 
 func _on_stage2_street3_cinematic_finished() -> void:
 	if not is_instance_valid(stage2_street3_cinematic_layer):
