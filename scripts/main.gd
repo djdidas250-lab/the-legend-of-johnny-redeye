@@ -2177,9 +2177,10 @@ func _play_stage2_street3_cinematic() -> void:
 	# Wait for the first decoded frame so its untouched source dimensions are known.
 	for frame_wait in range(8):
 		await get_tree().process_frame
-		var playback := video.get_stream_playback()
+		var playback: VideoStreamPlayback = video.get_stream_playback()
 		if playback != null and playback.get_texture() != null:
-			var source_size := playback.get_texture().get_size()
+			var source_texture: Texture2D = playback.get_texture()
+			var source_size: Vector2 = source_texture.get_size()
 			if source_size.x > 0.0 and source_size.y > 0.0:
 				var viewport_size := get_viewport_rect().size
 				var fit_scale := minf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
