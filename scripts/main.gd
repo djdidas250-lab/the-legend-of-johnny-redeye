@@ -1982,6 +1982,9 @@ func _start_stage2_driving() -> void:
 		horror_atmosphere.free()
 	horror_atmosphere = null
 	material = null
+	# Prepare the finite Street 1–3 panorama before physics begins so the
+	# end-of-road distance is valid on the very first driving frame.
+	_build_stage2_blended_panorama()
 	stage2_driving_active = true
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
