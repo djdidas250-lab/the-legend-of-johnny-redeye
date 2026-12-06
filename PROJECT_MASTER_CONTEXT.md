@@ -594,3 +594,46 @@ The existing timer/use-sites remain connected to these constants. No assets, gam
 - Preserve Build #554 (successful immediately preceding checkpoint) and Build #550 as historical fallback references; Build #554 had −15 dB / 80 seconds, while Build #550 had −18 dB / 90 seconds.
 - Continue all Stage 2 driving work only on `development/stage2-driving`. Keep `master/protected-apk-build-483` unchanged.
 - No further work is requested at this checkpoint. Make no additional gameplay or audio changes unless the user explicitly asks.
+
+
+## 30. Character-speech dialogue panels hidden — Build #557 (2026-12-06)
+
+**User-tested and approved presentation checkpoint.** The user installed/tested Build #557 and confirmed they prefer the scenes without the character-speech pop-up panels. Keep the speech panels hidden in the current presentation unless the user explicitly asks to restore or change them.
+
+### Source and build verification
+- **Repository:** `djdidas250-lab/the-legend-of-johnny-redeye`.
+- **Branch:** `development/stage2-driving`.
+- **Source commit:** `dbdb2c1bbe4e96417245e5a103284ac368aaac26`.
+- **Commit message:** `Hide character speech dialogue panels`.
+- **Android build:** #557.
+- **GitHub Actions run ID:** `47716033810`.
+- **Run URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/47716033810
+- **Workflow result:** completed / success; run head SHA matched the source commit.
+- **Release:** the `android-latest` release contained `TheLegendOfJohnnyRedeye.apk`, uploaded at 2026-12-06 23:32:17 UTC; size 229,607,889 bytes.
+- **APK URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- The URL is a rolling release asset. Verify its source commit and upload timestamp before reusing it for a later build.
+
+### Exact implementation
+In `scripts/main.gd`, the five character-speech dialogue panels are hidden at creation:
+1. Stage 1 opening cutscene.
+2. Davy Jones mini-boss introduction.
+3. Mattijuana boss introduction.
+4. Mattijuana victory dialogue.
+5. Stage 2 opening Gil cinematic.
+
+The speech-panel UI is hidden; the underlying voice/audio playback and its callbacks remain in place. Existing music playback/ducking, cutscene timing, encounter logic and gameplay transitions were not changed by this edit.
+
+### Panels and systems intentionally preserved
+- Mission briefing panels and their objective text/buttons.
+- Street-entry and checkpoint information panels.
+- Other non-character informational UI.
+- Post-Mattijuana John/Gil phone conversation presentation and audio.
+- Title-screen one-shot voiceover.
+- All existing dialogue audio assets and playback logic.
+
+### User feedback and next-work rules
+- The user has tested Build #557 and explicitly said they like the presentation much better without the dialogue pop-up boxes and want to keep it this way.
+- Treat hidden character-speech panels as the approved current design.
+- Do not remove, mute, shorten, retime, or otherwise alter the speech audio as part of this presentation choice.
+- Keep all Stage 2 driving development on `development/stage2-driving`; leave `master/protected-apk-build-483` unchanged.
+- Make no further changes unless the user explicitly requests them.
