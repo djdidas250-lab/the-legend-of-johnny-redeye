@@ -3297,6 +3297,15 @@ func _setup_horror_atmosphere() -> void:
 	add_child(horror_atmosphere)
 
 func _process(delta: float) -> void:
+	# Keep the driving soundtrack timer running through the cinematic transition.
+	if stage2_driving_music_active:
+		stage2_driving_music_elapsed += delta
+		if stage2_driving_music_elapsed >= STAGE2_DRIVING_MUSIC_DURATION:
+			stage2_driving_music_active = false
+			if is_instance_valid(stage2_driving_music_player):
+				stage2_driving_music_player.stop()
+				stage2_driving_music_player.queue_free()
+				stage2_driving_music_player = null
 	if intro_active:
 		_update_intro_sequence()
 	if not is_instance_valid(horror_atmosphere):
@@ -3893,18 +3902,6 @@ func _start_stage2_driving_music() -> void:
 	stage2_driving_music_elapsed = 0.0
 	stage2_driving_music_active = true
 	stage2_driving_music_player.play()
-
-
-func _process(delta: float) -> void:
-	if not stage2_driving_music_active:
-		return
-	stage2_driving_music_elapsed += delta
-	if stage2_driving_music_elapsed >= STAGE2_DRIVING_MUSIC_DURATION:
-		stage2_driving_music_active = false
-		if is_instance_valid(stage2_driving_music_player):
-			stage2_driving_music_player.stop()
-			stage2_driving_music_player.queue_free()
-		stage2_driving_music_player = null
 
 
 func _physics_process(delta: float) -> void:
