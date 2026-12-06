@@ -3876,12 +3876,23 @@ func _physics_process(delta: float) -> void:
 			stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 			var viewport := get_viewport_rect().size
 			var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
-			var road_end_scroll := maxf(0.0, panorama_width - (stage2_truck_root.position.x + stage2_truck_root.size.x))
-			if stage2_drive_scroll >= road_end_scroll:
-				stage2_drive_scroll = road_end_scroll
-				queue_redraw()
-				_finish_stage2_driving_sequence()
-				return
+			# Keep the panorama covering the entire screen. Once its far edge
+			# reaches the right edge of the viewport, the truck completes the
+			# final short approach instead of exposing the empty canvas beyond
+			# the finite background (the large gray block seen in the test).
+			var full_screen_end_scroll := maxf(0.0, panorama_width - viewport.x)
+			if stage2_drive_scroll < full_screen_end_scroll:
+				stage2_drive_scroll = minf(stage2_drive_scroll + stage2_drive_speed * delta, full_screen_end_scroll)
+			else:
+				stage2_drive_scroll = full_screen_end_scroll
+				stage2_truck_root.position.x = minf(
+					stage2_truck_root.position.x + stage2_drive_speed * delta,
+					viewport.x - stage2_truck_root.size.x
+				)
+				if stage2_truck_root.position.x + stage2_truck_root.size.x >= viewport.x - 0.5:
+					queue_redraw()
+					_finish_stage2_driving_sequence()
+					return
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
