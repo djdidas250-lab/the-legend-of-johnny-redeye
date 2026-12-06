@@ -2343,6 +2343,7 @@ func _start_stage_two_opening_cinematic() -> void:
 
 	# Restore Gil's approved top-of-screen dialogue panel for the Stage Two opening.
 	var dialogue_panel := PanelContainer.new()
+	dialogue_panel.visible = false
 	dialogue_panel.name = "StageTwoCutsceneDialoguePanel"
 	dialogue_panel.anchor_left = 0.06
 	dialogue_panel.anchor_right = 0.94
@@ -2812,6 +2813,7 @@ func _start_stage_one_cutscene() -> void:
 
 	# Match the top-of-screen dialogue treatment used by the boss encounters.
 	var panel := PanelContainer.new()
+	panel.visible = false
 	panel.name = "StageOneCutsceneDialoguePanel"
 	panel.anchor_left = 0.06
 	panel.anchor_right = 0.94
@@ -3483,6 +3485,7 @@ func _show_davy_boss_intro() -> void:
 	davy_boss_dialogue_layer.layer = 30
 	add_child(davy_boss_dialogue_layer)
 	var panel := PanelContainer.new()
+	panel.visible = false
 	panel.anchor_left = 0.10
 	panel.anchor_right = 0.90
 	panel.anchor_top = 0.035
@@ -5202,6 +5205,7 @@ void fragment() {
 
 	# Match the established boss-dialogue popup treatment at the top of the frame.
 	var panel := PanelContainer.new()
+	panel.visible = false
 	panel.name = "MattijuanaVictoryDialoguePanel"
 	panel.anchor_left = 0.055
 	panel.anchor_right = 0.945
@@ -5456,6 +5460,7 @@ func _show_mattijuana_intro() -> void:
 	mattijuana_dialogue_layer.layer = 30
 	add_child(mattijuana_dialogue_layer)
 	var panel := PanelContainer.new()
+	panel.visible = false
 	panel.anchor_left = 0.06
 	panel.anchor_right = 0.94
 	panel.anchor_top = 0.035
