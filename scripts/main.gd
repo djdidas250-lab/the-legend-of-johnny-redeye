@@ -2161,7 +2161,7 @@ func _play_stage2_street3_cinematic() -> void:
 	video.name = "StageTwoStreetThreeVideo"
 	video.stream = STAGE2_STREET3_CINEMATIC
 	video.expand = true
-	video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	video.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	video.size = get_viewport_rect().size
 	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	video.finished.connect(_on_stage2_street3_cinematic_finished)
@@ -2174,6 +2174,18 @@ func _play_stage2_street3_cinematic() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_street3_cinematic_layer.add_child(fade)
 	video.play()
+	# Wait for the first decoded frame so its untouched source dimensions are known.
+	for frame_wait in range(8):
+		await get_tree().process_frame
+		var playback := video.get_stream_playback()
+		if playback != null and playback.get_texture() != null:
+			var source_size := playback.get_texture().get_size()
+			if source_size.x > 0.0 and source_size.y > 0.0:
+				var viewport_size := get_viewport_rect().size
+				var fit_scale := minf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
+				video.size = source_size * fit_scale
+				video.position = (viewport_size - video.size) * 0.5
+				break
 	var fade_tween := create_tween()
 	fade_tween.tween_property(fade, "color:a", 0.0, 1.0)
 	await fade_tween.finished
