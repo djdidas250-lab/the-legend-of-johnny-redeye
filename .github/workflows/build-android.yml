@@ -282,17 +282,23 @@ jobs:
           test -s build/stage2_street3_cinematic_source.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_type \
             -of csv=p=0 build/stage2_street3_cinematic_source.mp4 | grep -Fx video
+          SOURCE_SIZE=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 build/stage2_street3_cinematic_source.mp4)
+          test -n "$SOURCE_SIZE"
+          echo "STAGE2_STREET3_SOURCE_DIMENSIONS=$SOURCE_SIZE"
           ffmpeg -hide_banner -y -i build/stage2_street3_cinematic_source.mp4 \
             -map 0:v:0 -map 0:a? \
-            -vf "scale=1280:720:flags=lanczos,fps=30" \
+            -vf "fps=30" \
             -c:v libtheora -q:v 7 -g 60 -pix_fmt yuv420p \
             -c:a libvorbis -q:a 5 -ar 48000 -ac 2 -threads 2 \
             -f ogv videos/stage2_street3_cinematic.ogv
           test -s videos/stage2_street3_cinematic.ogv
+          OUTPUT_SIZE=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 videos/stage2_street3_cinematic.ogv)
+          echo "STAGE2_STREET3_OUTPUT_DIMENSIONS=$OUTPUT_SIZE"
+          test "$OUTPUT_SIZE" = "$SOURCE_SIZE"
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name \
             -of csv=p=0 videos/stage2_street3_cinematic.ogv | grep -Fx theora
           echo "STAGE2_STREET3_CINEMATIC_BYTES=$(stat -c%s videos/stage2_street3_cinematic.ogv)"
-          echo "Verified Street 3 cinematic converted to 720p Ogg Theora for Android."
+          echo "Verified Street 3 cinematic converted without changing its original resolution or aspect ratio."
 
       - name: Import project resources
         run: godot --headless --editor --path . --quit
