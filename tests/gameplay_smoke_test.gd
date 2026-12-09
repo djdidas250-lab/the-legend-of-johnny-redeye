@@ -166,7 +166,7 @@ func _ready() -> void:
 	var first_drive_clown_visual := first_drive_clown.get("visual") as Sprite2D
 	var driving_truck := game.get("stage2_truck_root") as Control
 	game.call("_update_stage2_drive_clowns", 0.016)
-	var road_contact_y := float(game.get("stage2_drive_base_y")) + float(game.get("STAGE2_TRUCK_WHEEL_CONTACT_Y"))
+	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + 45.0) - (road_contact_y + float(first_drive_clown["lane_offset"]))) < 1.0, "Stage 2 clown sprites must render visibly on the road with their feet aligned to the road contact plane during ordinary driving."): return
 	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
 	first_drive_clown["lane_offset"] = float(game.get("stage2_drive_lane"))
