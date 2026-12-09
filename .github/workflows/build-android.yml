@@ -175,6 +175,16 @@ jobs:
             test -s "images/sprites/${asset}.png"
           done
 
+      - name: Extract clown enemy animation assets
+        run: |
+          test -s images/clown_enemy_animation_assets.zip
+          mkdir -p images/sprites/clown_enemy
+          unzip -o images/clown_enemy_animation_assets.zip -d images/sprites/clown_enemy
+          echo "CLOWN_ENEMY_ASSET_INVENTORY_BEGIN"
+          find images/sprites/clown_enemy -type f -printf "%P\\t%s bytes\\n" | sort
+          echo "CLOWN_ENEMY_ASSET_INVENTORY_END"
+          test "$(find images/sprites/clown_enemy -type f -iname '*.png' | wc -l)" -gt 0
+
       - name: Publish Matt-ijuana frame review images to workflow log
         run: |
           python3 - <<'PY'
