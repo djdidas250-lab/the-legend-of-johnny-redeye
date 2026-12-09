@@ -10,6 +10,93 @@ const JOHN_PUNCH := preload("res://images/sprites/john_punch.png")
 const JOHN_HURT_RECOVERY := preload("res://images/sprites/john_hurt_recovery.png")
 const JOHN_SLINGSHOT := preload("res://images/sprites/john_slingshot.png")
 const ENEMY_UPDATED_SHEET := preload("res://images/sprites/enemy_updated.png")
+const CLOWN_IDLE := [
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_01.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_02.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_03.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_04.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_05.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_06.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_07.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_08.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_09.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_10.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_11.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_12.png")
+]
+const CLOWN_WALK := [
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_01.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_02.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_03.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_04.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_05.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_06.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_07.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_08.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_09.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_10.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_11.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_12.png")
+]
+const CLOWN_ATTACKS := [
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_01.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_02.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_03.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_04.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_05.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_06.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_07.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_08.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_09.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_10.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_11.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_12.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_13.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_14.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_15.png")
+]
+const CLOWN_HIT := [
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_01.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_02.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_03.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_04.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_05.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_06.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_07.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_08.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_09.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_10.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_11.png")
+]
+const CLOWN_DEATH := [
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_01.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_02.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_03.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_04.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_05.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_06.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_07.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_08.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_09.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_10.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_11.png")
+]
+const CLOWN_TRUCK_IMPACT := [
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_01.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_02.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_03.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_04.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_05.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_06.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_07.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_08.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_09.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_10.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_11.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_12.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_13.png"),
+	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_14.png")
+]
 const SIDE_WALK_FRAME_COUNT := 6
 const SIDE_WALK_FPS := 10.0
 # At the player's 76 px/s walk speed, one six-frame cycle spans 0.6 seconds.
@@ -34,6 +121,7 @@ var action_duration := 0.26
 var action_kind := ""
 var current_frame_key := ""
 var frame_cache: Dictionary = {}
+var clown_idle_elapsed := 0.0
 var base_position := Vector2.ZERO
 
 func _ready() -> void:
@@ -65,6 +153,20 @@ func _apply_frame(sheet: Texture2D, frame_index: int, key_prefix: String, flip: 
 	current_frame_key = key
 	region_enabled = false
 	flip_h = flip and facing < 0.0
+	scale = Vector2(0.5, 0.5)
+
+func _apply_clown_frame(frames: Array, frame_index: int, key_prefix: String) -> void:
+	if frames.is_empty():
+		return
+	var safe_index := clampi(frame_index, 0, frames.size() - 1)
+	var frame_texture := frames[safe_index] as Texture2D
+	var key := "%s:%d:%s" % [key_prefix, safe_index, str(facing < 0.0)]
+	if current_frame_key == key:
+		return
+	texture = frame_texture
+	current_frame_key = key
+	region_enabled = false
+	flip_h = facing < 0.0
 	scale = Vector2(0.5, 0.5)
 
 func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool) -> void:
@@ -99,6 +201,8 @@ func _process(delta: float) -> void:
 		# Depth walking advances on elapsed time. Side walking is advanced only
 		# by measured horizontal travel in set_side_walk_motion(), never both.
 		frame_timer += delta
+	if is_rival and action_kind == "" and not walking:
+		clown_idle_elapsed += delta
 	if walking:
 		side_walk_frame_index = posmod(int(floor(frame_timer * SIDE_WALK_FPS)), SIDE_WALK_FRAME_COUNT)
 	position = base_position
@@ -117,15 +221,28 @@ func _update_locomotion_pose() -> void:
 
 func _update_pose() -> void:
 	if is_rival:
-		var frame := 0
 		if action_kind == "attack":
-			frame = 5 if action_timer > action_duration * 0.48 else 6
+			var attack_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
+			var attack_frame := clampi(int(attack_progress * CLOWN_ATTACKS.size()), 0, CLOWN_ATTACKS.size() - 1)
+			_apply_clown_frame(CLOWN_ATTACKS, attack_frame, "clown_attack")
 		elif action_kind == "hurt":
-			var progress := 1.0 - action_timer / maxf(action_duration, 0.001)
-			frame = 8 + mini(3, int(progress * 4.0))
+			var hit_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
+			var hit_frame := clampi(int(hit_progress * CLOWN_HIT.size()), 0, CLOWN_HIT.size() - 1)
+			_apply_clown_frame(CLOWN_HIT, hit_frame, "clown_hit")
+		elif action_kind == "death":
+			var death_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
+			var death_frame := clampi(int(death_progress * CLOWN_DEATH.size()), 0, CLOWN_DEATH.size() - 1)
+			_apply_clown_frame(CLOWN_DEATH, death_frame, "clown_death")
+		elif action_kind == "truck_impact":
+			var impact_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
+			var impact_frame := clampi(int(impact_progress * CLOWN_TRUCK_IMPACT.size()), 0, CLOWN_TRUCK_IMPACT.size() - 1)
+			_apply_clown_frame(CLOWN_TRUCK_IMPACT, impact_frame, "clown_truck_impact")
 		elif walking:
-			frame = int(frame_timer * 10.5) % 4
-		_apply_frame(ENEMY_UPDATED_SHEET, frame, "enemy", true)
+			var walk_frame := posmod(int(floor(frame_timer * 10.5)), CLOWN_WALK.size())
+			_apply_clown_frame(CLOWN_WALK, walk_frame, "clown_walk")
+		else:
+			var idle_frame := posmod(int(floor(clown_idle_elapsed * 4.0)), CLOWN_IDLE.size())
+			_apply_clown_frame(CLOWN_IDLE, idle_frame, "clown_idle")
 		return
 
 	if action_kind == "attack":
@@ -162,10 +279,36 @@ func play_punch() -> void:
 
 # Keep the previous method name as a compatibility alias for existing callers.
 func play_headbutt() -> void:
-	play_punch()
+	if is_rival:
+		action_duration = 0.35
+		action_timer = action_duration
+		action_kind = "attack"
+		_update_pose()
+	else:
+		play_punch()
+
+func play_death() -> void:
+	if not is_rival:
+		return
+	action_duration = 0.78
+	action_timer = action_duration
+	action_kind = "death"
+	walking = false
+	depth_direction = 0.0
+	_update_pose()
+
+func play_truck_impact() -> void:
+	if not is_rival:
+		return
+	action_duration = 0.64
+	action_timer = action_duration
+	action_kind = "truck_impact"
+	walking = false
+	depth_direction = 0.0
+	_update_pose()
 
 func play_hurt() -> void:
-	action_duration = 0.48
+	action_duration = 0.18 if is_rival else 0.48
 	action_timer = action_duration
 	action_kind = "hurt"
 	walking = false
