@@ -2121,7 +2121,11 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 		# at source y=186. Sprite2D is centred, so its origin sits 45px above
 		# the road contact line rather than directly on the road.
 		var clown_ground_y := wheel_y + float(encounter["lane_offset"])
-		clown_visual.position = Vector2(screen_x, clown_ground_y - 45.0)
+		# CharacterVisual._process() restores its base_position every frame.
+		# Keep that anchor synchronized with the driving position or the clown
+		# snaps back to the origin immediately after the first render tick.
+		clown_visual.base_position = Vector2(screen_x, clown_ground_y - 45.0)
+		clown_visual.position = clown_visual.base_position
 		# If the truck passes in another lane, this clown is missed and leaves
 		# behind the vehicle. A successful bumper contact plays all 14 impact
 		# cells once, then removes the character after the animation completes.
