@@ -178,7 +178,7 @@ func _ready() -> void:
 	first_drive_clown["lane_offset"] = float(game.get("stage2_drive_lane"))
 	stage_two_clowns[0] = first_drive_clown
 	game.call("_update_stage2_drive_clowns", 0.016)
-	if not _check(bool(stage_two_clowns[0].get("hit", false)) and first_drive_clown_visual != null and str(first_drive_clown_visual.get("action_kind")) == "truck_impact" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_truck_impact:"), "A clown in the truck's lane must play the dedicated truck-impact cell sequence on bumper contact."): return
+	if not _check(bool(stage_two_clowns[0].get("hit", false)) and first_drive_clown_visual != null and str(first_drive_clown_visual.get("action_kind")) == "truck_impact" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_truck_impact:") and float(first_drive_clown_visual.get("facing")) < 0.0 and is_equal_approx(first_drive_clown_visual.scale.x, 0.76), "A truck collision must trigger the larger, left-facing clown impact animation."): return
 	if not _check(ResourceLoader.exists("res://videos/stage2_street3_cinematic.ogv") and davy_script_text.contains("STAGE2_STREET3_CINEMATIC") and davy_script_text.contains("_play_stage2_street3_cinematic()") and davy_script_text.contains("_on_stage2_street3_cinematic_finished"), "The uploaded Street 3 cinematic must be converted, packaged, and connected to the end of the driving sequence."): return
 	game.call("_finish_stage2_driving_sequence")
 	await get_tree().create_timer(1.2).timeout
