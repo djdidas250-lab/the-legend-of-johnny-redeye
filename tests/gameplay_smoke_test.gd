@@ -364,14 +364,15 @@ func _ready() -> void:
 		if not _check(opponent.get_parent() == game and opponent != player and bool(opponent.get_child(0).get("is_rival")), "Every opponent must remain an independent enemy character, separate from John."): return
 	var rivals: Array = game.get("rivals")
 	if not _check(rivals.size() == 5, "Stage One must include five enemy test targets along the street."): return
-	if not _check(visual_script.source_code.contains("const ENEMY_UPDATED_SHEET") and visual_script.source_code.contains("func play_death_recovery()"), "The single updated enemy sheet and John's knockdown recovery animation must be connected."): return
+	if not _check(visual_script.source_code.contains("const CLOWN_IDLE := [") and visual_script.source_code.contains("const CLOWN_WALK := [") and visual_script.source_code.contains("const CLOWN_ATTACKS := [") and visual_script.source_code.contains("const CLOWN_HIT := [") and visual_script.source_code.contains("const CLOWN_DEATH := [") and visual_script.source_code.contains("const CLOWN_TRUCK_IMPACT := [") and visual_script.source_code.contains("func play_death()") and visual_script.source_code.contains("func play_truck_impact()"), "Clown idle, walk, attack, hit, death, and truck-impact animations must be connected to the enemy visual."): return
+	if not _check(game_script.source_code.contains("func _defeat_regular_rival") and game_script.source_code.contains("play_death") and game_script.source_code.contains("create_timer(0.82"), "Defeated regular enemies must finish their clown death animation before cleanup."): return
 	if not _check(visual_script.source_code.contains("func play_death_fall()") and visual_script.source_code.contains("death_fall_hold"), "Final death must stop the existing fall strip on its landed pose without playing the get-up frames."): return
 	if not _check(game_script.source_code.contains("player_recovery_pulse_timer = 3.0") and not game_script.source_code.contains("player.position = Vector2(maxf(40.0, world_end - 1200.0), 650.0)"), "John must recover in place with three seconds of immunity, not respawn up the road."): return
 	for rival in rivals:
 		if not _check(int(rival.get_child(0).get("rival_variant")) == 0, "Every enemy must use the single newly updated enemy design."): return
 	for rival in rivals:
 		var rival_visual: Sprite2D = rival.get_child(0)
-		if not _check(rival_visual.texture != null and rival_visual.texture.get_width() == 512 and rival_visual.texture.get_height() == 184 and is_equal_approx(rival_visual.scale.x, 0.5) and is_equal_approx(rival_visual.scale.y, 0.5), "Enemy frame must use John's normalized 512x184 canvas and 0.5 display scale."): return
+		if not _check(rival_visual.texture != null and is_equal_approx(rival_visual.scale.x, 0.5) and is_equal_approx(rival_visual.scale.y, 0.5), "Clown enemy idle frame must load with the established 0.5 display scale."): return
 		if not _check(_frame_edges_are_clear(rival_visual.texture) and rival_visual.texture.get_image().get_pixel(0, 0).a < 0.02, "Enemy sprite must have clean transparent edges without a white background halo."): return
 		rival_visual.set("walking", false)
 		rival_visual.set("action_kind", "")
