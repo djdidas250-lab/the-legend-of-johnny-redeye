@@ -637,3 +637,31 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Do not remove, mute, shorten, retime, or otherwise alter the speech audio as part of this presentation choice.
 - Keep all Stage 2 driving development on `development/stage2-driving`; leave `master/protected-apk-build-483` unchanged.
 - Make no further changes unless the user explicitly requests them.
+
+
+
+## 31. Clown enemy animation work — current handoff (2026-12-09)
+
+**This section supersedes any earlier conversational claim that the clown animations have already been integrated.**
+
+### Current source and assets
+- Active development branch: `development/stage2-driving`.
+- Protected baseline: `master/protected-apk-build-483` — do not modify or promote changes to it.
+- User uploaded `clown_enemy_animation_assets.zip` into the repository's `images/` folder on the active development branch.
+- ZIP contents were prepared from a generated composite sprite sheet. The extracted sheet frame counts are: idle 12, walk 12, attacks 15, hit reactions 11, normal death 11, truck impact 14. These are extracted visible frames, not the originally targeted 84 complete distinct poses. The sheets are review/prototype assets and must not be represented as fully polished final animation art.
+- The user approved moving forward with the selected generated composite and isolating the action animations rather than waiting for another image-generation cycle.
+- Preserve the original clown source/reference artwork and all existing player, boss, Davy Jones, and Mattijuana assets.
+
+### Current implementation status — NOT YET INTEGRATED
+- No verified commit has yet connected the clown animation sheets to the in-game enemy animation state machine.
+- No verified game-code change has yet connected idle, walking, attack, hit, death, or truck-impact animations.
+- The user wants the regular clown enemy implemented in the game; do not ask the user to repeat this request or upload more files.
+- Inspect the actual ZIP on the branch, extract its PNGs into the appropriate game asset directory, verify transparency/cell geometry/frame ordering, and integrate with the existing enemy animation code. Use actual code paths and existing state logic; do not invent paths or claim integration before a commit exists.
+- Do not change Davy Jones or Mattijuana, player animation, unrelated gameplay, existing audio, UI, route logic, or Stage 2 cinematic behavior.
+- Truck-impact animation should be connected only to the Stage 2 driving collision behavior if that behavior exists and is ready; otherwise retain the asset without destabilizing current driving code.
+- Run relevant smoke tests and the Android workflow. Verify the workflow head SHA matches the integration commit and verify the APK artifact/release before reporting a test build.
+- The user wants minimal narration: do the work and report only meaningful verified results.
+
+### Recent build note
+- The user reported a green check for Build #561. This run was associated with the asset-upload/build-workflow extraction change, not a verified enemy animation integration. Do not describe Build #561 as containing the integrated clown enemy animations.
+- The next genuine development checkpoint must include actual asset extraction and animation-code integration, followed by a matching successful Android build.
