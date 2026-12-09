@@ -360,6 +360,8 @@ jobs:
           grep -q "ATMOSPHERE_VISUAL_CAPTURE_COMPLETE" atmosphere-capture.log
           grep -q "CUTSCENE_CAPTURE_COUNT=5" atmosphere-capture.log
           grep -q "STREET_ATMOSPHERE_HANDOFF_COUNT=4" atmosphere-capture.log
+          grep -q "STAGE2_DRIVING_CLOWN_CAPTURE_COMPLETE" atmosphere-capture.log
+          test -s build/atmosphere-captures/stage2_clown_truck_impact.png
           test "$(find build/atmosphere-captures -maxdepth 1 -type f -name 'cutscene_*.png' | wc -l)" -eq 5
           for frame in build/atmosphere-captures/cutscene_stage_one_intro.png build/atmosphere-captures/cutscene_mcrae.png build/atmosphere-captures/cutscene_newleaf.png build/atmosphere-captures/cutscene_woodlawn_road.png build/atmosphere-captures/cutscene_woodlawn_park.png; do
             test -s "$frame"
@@ -370,6 +372,14 @@ jobs:
         with:
           name: stage-one-cutscene-visual-qa
           path: build/atmosphere-captures/*.png
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Upload Stage 2 driving clown impact preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage2-driving-clown-impact-review
+          path: build/atmosphere-captures/stage2_clown_truck_impact.png
           retention-days: 3
           if-no-files-found: error
 
