@@ -180,6 +180,7 @@ jobs:
           test -s images/clown_enemy_animation_assets.zip
           mkdir -p images/sprites/clown_enemy
           unzip -o images/clown_enemy_animation_assets.zip -d images/sprites/clown_enemy
+          python3 tools/normalize_clown_frames.py
           echo "CLOWN_ENEMY_ASSET_INVENTORY_BEGIN"
           find images/sprites/clown_enemy -type f -printf "%P\\t%s bytes\\n" | sort
           echo "CLOWN_ENEMY_ASSET_INVENTORY_END"
