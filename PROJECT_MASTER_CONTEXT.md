@@ -767,3 +767,11 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Regression test now requires the first enemy texture key to begin with `clown_idle:`, requires the enemy to be ahead of the truck and within the visible viewport, and checks the road contact alignment.
 - Visual capture now fails unless a clown idle animation cell is present before saving the ordinary road-spawn screenshot.
 - Protected baseline Build #483 remains untouched. Do not call complete until Android workflow succeeds and the road-spawn screenshot visibly shows the clown(s).
+
+
+## 36. Stage 2 clown spawn compile correction (2026-12-09)
+
+- Build #592 failed in the core gameplay test because Godot could not infer the type of `initial_ground_y` in `scripts/main.gd` (line 2095 at that revision).
+- Corrected by explicitly declaring `initial_ground_y: float` and converting the lane offset to `float(...)`.
+- Fix commit: `7973000c79cf6afa1e623eb0bae0bf4ee591ad12`.
+- Verification is pending: no successful workflow or verified APK for this commit has been established yet. Continue with compile/test logs, then inspect the normal road-spawn capture before calling the enemy implementation complete.
