@@ -190,13 +190,16 @@ jobs:
           test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_hit_[0-9][0-9].png' | wc -l)" -eq 11
           test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_death_[0-9][0-9].png' | wc -l)" -eq 11
           test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_truck_impact_[0-9][0-9].png' | wc -l)" -eq 14
+          for sheet in idle walk attacks hit death truck_impact; do
+            test -s "$CLOWN_DIR/clown_${sheet}_sheet.png"
+          done
           python3 - <<'PY'
           from pathlib import Path
           import struct
           root = Path("images/sprites/clown_enemy/clown_enemy_animation_assets")
           for path in sorted(root.glob("*.png")):
               data = path.read_bytes()
-              if data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+              if data[:8] != bytes([137, 80, 78, 71, 13, 10, 26, 10]):
                   raise SystemExit(f"Invalid PNG: {path}")
               width, height = struct.unpack(">II", data[16:24])
               print(f"CLOWN_FRAME_DIMENSION {path.name} {width}x{height}")
@@ -209,11 +212,6 @@ jobs:
           path: images/sprites/clown_enemy/clown_enemy_animation_assets/
           if-no-files-found: error
           retention-days: 3
-          test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_death_[0-9][0-9].png' | wc -l)" -eq 11
-          test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_truck_impact_[0-9][0-9].png' | wc -l)" -eq 14
-          for sheet in idle walk attacks hit death truck_impact; do
-            test -s "$CLOWN_DIR/clown_${sheet}_sheet.png"
-          done
 
       - name: Publish Matt-ijuana frame review images to workflow log
         run: |
