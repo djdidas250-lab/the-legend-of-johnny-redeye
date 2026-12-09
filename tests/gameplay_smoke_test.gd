@@ -168,7 +168,6 @@ func _ready() -> void:
 	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
 	first_drive_clown["lane_offset"] = float(game.get("stage2_drive_lane"))
 	stage_two_clowns[0] = first_drive_clown
-	game.set("stage2_drive_clowns", stage_two_clowns)
 	game.call("_update_stage2_drive_clowns", 0.016)
 	if not _check(bool(stage_two_clowns[0].get("hit", false)) and first_drive_clown_visual != null and str(first_drive_clown_visual.get("action_kind")) == "truck_impact" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_truck_impact:"), "A clown in the truck's lane must play the dedicated truck-impact cell sequence on bumper contact."): return
 	if not _check(ResourceLoader.exists("res://videos/stage2_street3_cinematic.ogv") and davy_script_text.contains("STAGE2_STREET3_CINEMATIC") and davy_script_text.contains("_play_stage2_street3_cinematic()") and davy_script_text.contains("_on_stage2_street3_cinematic_finished"), "The uploaded Street 3 cinematic must be converted, packaged, and connected to the end of the driving sequence."): return
