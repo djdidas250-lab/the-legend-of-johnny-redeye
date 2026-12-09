@@ -147,6 +147,23 @@ func _run_visual_capture() -> void:
 		push_error("Stage 2 driving did not create its clown enemies and truck.")
 		quit(1)
 		return
+	# Capture ordinary driving before forcing a bumper hit. This verifies that
+	# the clowns stay on the road during normal frames, not only in a test pose.
+	game.call("_update_stage2_drive_clowns", 0.016)
+	for _frame in range(2):
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var road_spawn_frame := root.get_texture().get_image()
+	if road_spawn_frame == null or road_spawn_frame.is_empty():
+		push_error("Rendered Stage 2 road-spawn frame was empty.")
+		quit(1)
+		return
+	var road_spawn_path := output_dir.path_join("stage2_clown_road_spawn.png")
+	if road_spawn_frame.save_png(road_spawn_path) != OK or not FileAccess.file_exists(road_spawn_path) or FileAccess.get_file_as_bytes(road_spawn_path).is_empty():
+		push_error("Could not save the ordinary Stage 2 clown road-spawn capture.")
+		quit(1)
+		return
+	print("STAGE2_CLOWN_ROAD_SPAWN_CAPTURE_SAVED=", road_spawn_path)
 	var impact_encounter: Dictionary = driving_clowns[0]
 	var impact_visual := impact_encounter.get("visual") as Sprite2D
 	impact_encounter["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
