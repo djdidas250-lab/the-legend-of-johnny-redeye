@@ -196,7 +196,7 @@ func _process(delta: float) -> void:
 	if action_timer > 0.0:
 		action_timer = maxf(0.0, action_timer - delta)
 		if action_timer <= 0.0:
-			action_kind = "death_fall_hold" if action_kind == "death_fall" else ""
+			action_kind = "death_fall_hold" if action_kind == "death_fall" else ("death_hold" if action_kind == "death" else "")
 	if walking and not side_walk_active:
 		# Depth walking advances on elapsed time. Side walking is advanced only
 		# by measured horizontal travel in set_side_walk_motion(), never both.
@@ -229,9 +229,8 @@ func _update_pose() -> void:
 			var hit_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
 			var hit_frame := clampi(int(hit_progress * CLOWN_HIT.size()), 0, CLOWN_HIT.size() - 1)
 			_apply_clown_frame(CLOWN_HIT, hit_frame, "clown_hit")
-		elif action_kind == "death":
-			var death_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
-			var death_frame := clampi(int(death_progress * CLOWN_DEATH.size()), 0, CLOWN_DEATH.size() - 1)
+		elif action_kind == "death" or action_kind == "death_hold":
+			var death_frame := CLOWN_DEATH.size() - 1 if action_kind == "death_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * CLOWN_DEATH.size()), 0, CLOWN_DEATH.size() - 1)
 			_apply_clown_frame(CLOWN_DEATH, death_frame, "clown_death")
 		elif action_kind == "truck_impact":
 			var impact_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
