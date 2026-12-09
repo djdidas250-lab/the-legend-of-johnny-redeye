@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-12-03 (America/Toronto). Read the latest addendum at the end of this file first: it records the protected Build #483 baseline and the separate Stage 2 driving development branch.
+> **Last handoff update:** 2026-12-09 (America/Toronto). Read the latest addendum at the end of this file first: it records the protected Build #483 baseline and the separate Stage 2 driving development branch.
 
 ## 1. Project identity and repository
 
@@ -665,3 +665,51 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 ### Recent build note
 - The user reported a green check for Build #561. This run was associated with the asset-upload/build-workflow extraction change, not a verified enemy animation integration. Do not describe Build #561 as containing the integrated clown enemy animations.
 - The next genuine development checkpoint must include actual asset extraction and animation-code integration, followed by a matching successful Android build.
+
+
+
+## 32. Clown enemy animations integrated — Android Build #572 (2026-12-09)
+
+**This section supersedes section 31's "NOT YET INTEGRATED" status.** The regular clown enemy animations are now connected to the existing enemy state machine, and the matching Android APK workflow completed successfully. The user has not yet reported on-device testing of this build.
+
+### Source and build verification
+- **Repository:** `djdidas250-lab/the-legend-of-johnny-redeye`.
+- **Active branch:** `development/stage2-driving`.
+- **Source commit:** `89e7cab025520d38a5fffbcdace1496544f47238`.
+- **Commit message:** `Verify every clown animation sequence in gameplay smoke test`.
+- **Android build:** #572.
+- **GitHub Actions run ID:** `48248767723`.
+- **Run URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/48248767723
+- **Workflow result:** completed / success. The run head SHA matched the active branch head.
+- The workflow passed resource import, Godot script validation, game startup smoke test, core gameplay smoke test, Android export, APK package/launcher verification, and signature verification.
+- **Release:** `android-latest` contains `TheLegendOfJohnnyRedeye.apk`, size **232,397,974 bytes**, uploaded at **2026-12-09 07:12:26 UTC**.
+- Release notes identify source commit `89e7cab025520d38a5fffbcdace1496544f47238` and confirm APK export, package check and signature verification.
+- **Direct APK URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- This is a rolling release asset. Re-check its source commit and timestamp before reusing the URL for any later build.
+
+### Exact implementation
+- The source archive remains preserved at `images/clown_enemy_animation_assets.zip`. CI extracts its frames into `images/sprites/clown_enemy/clown_enemy_animation_assets/`; the original archive and source/reference artwork are not overwritten.
+- `tools/normalize_clown_frames.py` pads each extracted frame to the original **192×192** sprite-cell canvas, with the shared ground baseline at source-cell y=186. It removes a 138-pixel detached matte fragment from `clown_walk_02.png`.
+- The workflow verified all **75** extracted frames and all six sheet images. Every individual frame was confirmed to be 192×192 with transparent corners:
+  - Idle: 12 frames.
+  - Walk: 12 frames.
+  - Attack: 15 frames.
+  - Hit reaction: 11 frames.
+  - Death: 11 frames.
+  - Truck impact: 14 frames.
+- `scripts/character_visual.gd` now preloads the six animation sequences and displays the corresponding idle, walking, attack, hit, death, and truck-impact states for regular enemies.
+- `scripts/main.gd` routes regular-enemy defeat through `_defeat_regular_rival()`, plays the clown death sequence, disables further collision, and delays node cleanup long enough for the animation to finish.
+- Truck-impact animation is available as a visual action, but is **not wired to Stage 2 driving collisions** because that gameplay collision behavior is not yet ready. Do not invent or add a new driving collision system as part of this checkpoint.
+- Regression tests now check the normalized frame canvas and exercise the attack, hit, death, truck-impact, and walking animation states.
+- CI publishes a short-retention `clown-enemy-animation-review` artifact for future inspection. The assistant retrieved and visually inspected the normalized frame sets.
+
+### Scope and preservation
+- All five regular rivals now use the supplied clown visual animation sequences while retaining the existing rival movement, combat, health, and encounter logic.
+- Player animation, bosses, Davy Jones, Matt-ijuana, audio, UI, maps, route boundaries, pickups, collision balance, save progression, and Stage 2 cinematic behavior were not intentionally changed.
+- The source animation pack was prepared from a generated composite sprite sheet. The extracted 75 frames are prototype/review assets, not 84 fully distinct polished poses. Do not describe them as final AAA animation art.
+- The existing Build #483 protected baseline branch remains unchanged at commit `898b2e4e0fef6fa5d51edb870bc03df11e078b4b`. All work remains on `development/stage2-driving`.
+
+### Testing and next action
+- Build #572 is a verified successful Android test APK, but do not describe it as user-tested until the user installs it and reports the result.
+- The earlier Build #563 and #569 failures were validation/test-assumption failures during integration; the normalized-frame pipeline and updated smoke tests resolved them in Build #572.
+- The next step is for the user to install/test the verified APK. Preserve this checkpoint and make no additional gameplay, art, or audio changes unless explicitly requested.
