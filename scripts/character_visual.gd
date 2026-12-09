@@ -108,6 +108,7 @@ const HURT_FRAME_COUNT := 8
 const SLINGSHOT_FRAME_COUNT := 8
 
 var is_rival := false
+var rival_display_scale := 0.5
 var rival_variant := 0
 var facing := 1.0
 var depth_direction := 0.0
@@ -167,7 +168,7 @@ func _apply_clown_frame(frames: Array, frame_index: int, key_prefix: String) -> 
 	current_frame_key = key
 	region_enabled = false
 	flip_h = facing < 0.0
-	scale = Vector2(0.5, 0.5)
+	scale = Vector2(rival_display_scale, rival_display_scale) if is_rival else Vector2(0.5, 0.5)
 
 func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool) -> void:
 	if not moving_side:
