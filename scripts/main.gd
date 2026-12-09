@@ -103,6 +103,8 @@ var stage2_blended_panorama: Texture2D
 var stage2_drive_hud: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
+var stage2_drive_clown_layer: CanvasLayer
+var stage2_drive_clowns: Array[Dictionary] = []
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
 var stage2_driving_music_player: AudioStreamPlayer
@@ -2050,6 +2052,94 @@ func _start_stage2_driving() -> void:
 		truck_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		truck_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage2_truck_root.add_child(truck_art)
+	_create_stage2_drive_clowns()
+
+
+func _create_stage2_drive_clowns() -> void:
+	_clear_stage2_drive_clowns()
+	if stage2_blended_panorama == null or not is_instance_valid(stage2_truck_root):
+		return
+	stage2_drive_clown_layer = CanvasLayer.new()
+	stage2_drive_clown_layer.name = "Stage2DrivingClownEnemies"
+	# Clowns are on the road in front of the scenery, but the truck remains
+	# the foreground object and naturally occludes them during the impact.
+	stage2_drive_clown_layer.layer = 24
+	add_child(stage2_drive_clown_layer)
+
+	var viewport := get_viewport_rect().size
+	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
+	var road_scroll_limit := maxf(0.0, panorama_width - viewport.x)
+	var encounter_count := clampi(int(floor(road_scroll_limit / 280.0)), 3, 6)
+	var first_hit_scroll := minf(210.0, road_scroll_limit * 0.16)
+	var last_hit_scroll := maxf(first_hit_scroll, road_scroll_limit - 170.0)
+	var truck_front_x := stage2_truck_root.position.x + 304.0
+	var lane_offsets := [-11.0, 0.0, 11.0, 0.0, -11.0, 11.0]
+
+	for i in range(encounter_count):
+		var progress := float(i + 1) / float(encounter_count + 1)
+		var hit_scroll := lerpf(first_hit_scroll, last_hit_scroll, progress)
+		var clown_visual := CHARACTER_VISUAL.new() as Sprite2D
+		clown_visual.name = "Stage2DrivingClown_%02d" % (i + 1)
+		clown_visual.set("is_rival", true)
+		clown_visual.z_index = 1
+		stage2_drive_clown_layer.add_child(clown_visual)
+		stage2_drive_clowns.append({
+			"visual": clown_visual,
+			"world_x": truck_front_x + hit_scroll,
+			"lane_offset": lane_offsets[i % lane_offsets.size()],
+			"hit": false,
+			"elapsed": 0.0
+		})
+
+
+func _update_stage2_drive_clowns(delta: float) -> void:
+	if not is_instance_valid(stage2_drive_clown_layer) or not is_instance_valid(stage2_truck_root):
+		return
+	var wheel_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y
+	var truck_front_x := stage2_truck_root.position.x + 304.0
+	var truck_rear_x := stage2_truck_root.position.x + 26.0
+	var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y
+
+	for i in range(stage2_drive_clowns.size() - 1, -1, -1):
+		var encounter: Dictionary = stage2_drive_clowns[i]
+		var clown_visual := encounter.get("visual") as Sprite2D
+		if not is_instance_valid(clown_visual):
+			stage2_drive_clowns.remove_at(i)
+			continue
+
+		if bool(encounter.get("hit", false)):
+			encounter["elapsed"] = float(encounter.get("elapsed", 0.0)) + delta
+			if float(encounter["elapsed"]) >= 0.70:
+				clown_visual.queue_free()
+				stage2_drive_clowns.remove_at(i)
+			else:
+				stage2_drive_clowns[i] = encounter
+			continue
+
+		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
+		clown_visual.position = Vector2(screen_x, wheel_y + float(encounter["lane_offset"]))
+		# If the truck passes in another lane, this clown is missed and leaves
+		# behind the vehicle. A successful bumper contact plays all 14 impact
+		# cells once, then removes the character after the animation completes.
+		if screen_x < truck_rear_x - 34.0:
+			clown_visual.queue_free()
+			stage2_drive_clowns.remove_at(i)
+			continue
+		var same_lane := absf(clown_visual.position.y - truck_wheel_y) <= 8.5
+		var inside_bumper_span := screen_x <= truck_front_x + 12.0 and screen_x >= truck_rear_x - 34.0
+		if same_lane and inside_bumper_span:
+			encounter["hit"] = true
+			encounter["elapsed"] = 0.0
+			clown_visual.call("play_truck_impact")
+			stage2_drive_clowns[i] = encounter
+
+
+func _clear_stage2_drive_clowns() -> void:
+	stage2_drive_clowns.clear()
+	if is_instance_valid(stage2_drive_clown_layer):
+		stage2_drive_clown_layer.queue_free()
+	stage2_drive_clown_layer = null
+
 
 func _make_stage2_truck_texture() -> Texture2D:
 	var source_texture := load("res://images/stage2_truck_placeholder.jpg") as Texture2D
@@ -2143,6 +2233,7 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 func _finish_stage2_driving_sequence() -> void:
 	if not stage2_driving_active:
 		return
+	_clear_stage2_drive_clowns()
 	stage2_driving_active = false
 	game_started = false
 	_clear_touch_directions()
@@ -3950,6 +4041,7 @@ func _physics_process(delta: float) -> void:
 				if stage2_drive_scroll >= road_end_scroll:
 					stage2_drive_scroll = road_end_scroll
 					stage2_drive_exit_started = true
+		_update_stage2_drive_clowns(delta)
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
