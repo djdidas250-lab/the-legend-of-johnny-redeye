@@ -167,7 +167,7 @@ func _ready() -> void:
 	var driving_truck := game.get("stage2_truck_root") as Control
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
-	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + 45.0) - (road_contact_y + float(first_drive_clown["lane_offset"]))) < 1.0, "Stage 2 clown sprites must render visibly on the road with their feet aligned to the road contact plane during ordinary driving."): return
+	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_idle:") and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + 45.0) - (road_contact_y + float(first_drive_clown["lane_offset"]))) < 1.0, "Stage 2 must visibly spawn an actual clown idle animation cell ahead of the truck on the road."): return
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
