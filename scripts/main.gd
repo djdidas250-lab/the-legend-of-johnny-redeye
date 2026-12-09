@@ -3415,6 +3415,23 @@ func _spawn_level_enemies() -> void:
 
 
 
+func _defeat_regular_rival(rival: CharacterBody2D) -> void:
+	if not is_instance_valid(rival):
+		return
+	rivals.erase(rival)
+	rival.collision_layer = 0
+	rival.collision_mask = 0
+	rival.velocity = Vector2.ZERO
+	if rival.get_child_count() > 0:
+		rival.get_child(0).call("play_death")
+	_maybe_begin_mattijuana_entrance()
+	# Let the full clown death strip finish before removing its character body.
+	var removal_timer := get_tree().create_timer(0.82, true, false, true)
+	removal_timer.timeout.connect(func() -> void:
+		if is_instance_valid(rival):
+			rival.queue_free()
+	)
+
 func _begin_davy_boss_encounter() -> void:
 	if davy_boss_active or davy_boss_defeated or current_street != "NEWLEAF CRESCENT" or not rivals.is_empty():
 		return
@@ -4277,9 +4294,7 @@ func _resolve_player_attack() -> void:
 			_play_sfx(245.0 if finisher else 190.0, 0.06, 0.18)
 			_trigger_hitstop()
 			if hp <= 0:
-				rivals.erase(rival)
-				rival.queue_free()
-				_maybe_begin_mattijuana_entrance()
+				_defeat_regular_rival(rival)
 			else:
 				_show_notice("HEAVY HIT!" if finisher else "BONK!  Keep moving!")
 			break
@@ -6441,9 +6456,7 @@ func _update_slingshot_projectiles(delta: float) -> void:
 				var hp := int(rival.get_meta("health", 2)) - 1
 				rival.set_meta("health", hp)
 				if hp <= 0:
-					rivals.erase(rival)
-					rival.queue_free()
-					_maybe_begin_mattijuana_entrance()
+					_defeat_regular_rival(rival)
 				hit = true
 				break
 		if hit or float(shot["life"]) <= 0.0 or projectile.position.x < 0.0 or projectile.position.x > world_end:
