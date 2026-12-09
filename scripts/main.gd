@@ -2129,8 +2129,8 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 			clown_visual.queue_free()
 			stage2_drive_clowns.remove_at(i)
 			continue
-		var clown_ground_y := clown_visual.position.y + 45.0
-		var same_lane := absf(clown_ground_y - truck_wheel_y) <= 8.5
+		var clown_contact_y := clown_visual.position.y + 45.0
+		var same_lane := absf(clown_contact_y - truck_wheel_y) <= 8.5
 		var inside_bumper_span := screen_x <= truck_front_x + 12.0 and screen_x >= truck_rear_x - 34.0
 		if same_lane and inside_bumper_span:
 			encounter["hit"] = true
