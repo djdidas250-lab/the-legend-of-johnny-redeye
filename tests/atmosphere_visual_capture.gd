@@ -171,8 +171,8 @@ func _run_visual_capture() -> void:
 		return
 	print("STAGE2_CLOWN_ROAD_SPAWN_CAPTURE_SAVED=", road_spawn_path)
 	var impact_encounter: Dictionary = driving_clowns[0]
-	var impact_visual := impact_encounter.get("visual") as Sprite2D
-	if impact_visual == null or float(impact_visual.get("facing")) >= 0.0 or not is_equal_approx(impact_visual.scale.x, 0.76):
+	var orientation_visual := impact_encounter.get("visual") as Sprite2D
+	if orientation_visual == null or float(orientation_visual.get("facing")) >= 0.0 or not is_equal_approx(orientation_visual.scale.x, 0.76):
 		push_error("Stage 2 clown must face the truck and use the larger driving scale.")
 		quit(1)
 		return
