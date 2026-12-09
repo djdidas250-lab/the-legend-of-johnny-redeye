@@ -746,3 +746,14 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The protected baseline `master/protected-apk-build-483` remains unchanged at `898b2e4e0fef6fa5d51edb870bc03df11e078b4b`.
 - Continue all Stage 2 driving development on `development/stage2-driving`; do not promote to the protected baseline without explicit user approval.
 - No further gameplay, art, or audio changes are authorized by this checkpoint. Wait for the user's next requested task.
+
+
+## 34. Stage 2 driving clown visibility regression — fix in progress (2026-12-09)
+
+- The user reported that the Stage 2 road-driving sequence still showed no clown enemies, despite the Build #573 animation integration checkpoint.
+- Root cause found in the live code: `CharacterVisual._process()` restores each sprite's `base_position` every frame, while `_update_stage2_drive_clowns()` was changing only `position`. The clowns could pass the immediate smoke-test position assertion, then snap back to the origin on the next process frame and disappear from the road.
+- Corrective change: synchronize each driving clown's `base_position` and `position` to its computed road position on every driving update.
+- Regression test added: wait through a real process frame and assert the clown remains visible at its expected road position. The previous test checked only the immediate position before `CharacterVisual._process()` could reset it.
+- Visual QA strengthened: capture a normal Stage 2 road-spawn frame before forcing a truck impact, and include both the road-spawn and impact images in the short-retention Actions artifact.
+- Scope: only Stage 2 driving clown positioning and its regression/visual tests. Do not alter the protected Build #483 branch or unrelated gameplay, audio, artwork, boss systems, or UI.
+- Verification status: source changes are being committed; do not call the fix complete or provide an APK until the matching Android workflow succeeds and the road-spawn capture has been inspected.
