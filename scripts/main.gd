@@ -2117,7 +2117,11 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 			continue
 
 		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
-		clown_visual.position = Vector2(screen_x, wheel_y + float(encounter["lane_offset"]))
+		# Clown cells are 192px tall, scaled to 0.5, with the shared foot baseline
+		# at source y=186. Sprite2D is centred, so its origin sits 45px above
+		# the road contact line rather than directly on the road.
+		var clown_ground_y := wheel_y + float(encounter["lane_offset"])
+		clown_visual.position = Vector2(screen_x, clown_ground_y - 45.0)
 		# If the truck passes in another lane, this clown is missed and leaves
 		# behind the vehicle. A successful bumper contact plays all 14 impact
 		# cells once, then removes the character after the animation completes.
@@ -2125,7 +2129,8 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 			clown_visual.queue_free()
 			stage2_drive_clowns.remove_at(i)
 			continue
-		var same_lane := absf(clown_visual.position.y - truck_wheel_y) <= 8.5
+		var clown_ground_y := clown_visual.position.y + 45.0
+		var same_lane := absf(clown_ground_y - truck_wheel_y) <= 8.5
 		var inside_bumper_span := screen_x <= truck_front_x + 12.0 and screen_x >= truck_rear_x - 34.0
 		if same_lane and inside_bumper_span:
 			encounter["hit"] = true
