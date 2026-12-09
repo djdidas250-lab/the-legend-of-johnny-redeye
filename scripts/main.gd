@@ -2090,6 +2090,8 @@ func _create_stage2_drive_clowns() -> void:
 		# This guarantees the first visible texture is a clown idle cell, not
 		# the default John/player locomotion pose.
 		clown_visual.set("is_rival", true)
+		clown_visual.set("facing", -1.0)
+		clown_visual.set("rival_display_scale", 0.76)
 		clown_visual.call("_update_pose")
 		var initial_screen_x := truck_front_x + hit_scroll
 		var initial_ground_y: float = stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + float(lane_offsets[i % lane_offsets.size()])
@@ -2146,8 +2148,10 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 			stage2_drive_clowns.remove_at(i)
 			continue
 		var clown_contact_y := clown_visual.position.y + 45.0
-		var same_lane := absf(clown_contact_y - truck_wheel_y) <= 8.5
-		var inside_bumper_span := screen_x <= truck_front_x + 12.0 and screen_x >= truck_rear_x - 34.0
+		var same_lane := absf(clown_contact_y - truck_wheel_y) <= 22.0
+		# The pickup bumper and clown art both have transparent margins. Use a
+		# generous physical contact window so lane overlap cannot tunnel through.
+		var inside_bumper_span := screen_x <= truck_front_x + 34.0 and screen_x >= truck_rear_x - 58.0
 		if same_lane and inside_bumper_span:
 			encounter["hit"] = true
 			encounter["elapsed"] = 0.0
