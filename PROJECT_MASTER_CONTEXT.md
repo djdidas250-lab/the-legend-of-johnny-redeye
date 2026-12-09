@@ -775,3 +775,14 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Corrected by explicitly declaring `initial_ground_y: float` and converting the lane offset to `float(...)`.
 - Fix commit: `7973000c79cf6afa1e623eb0bae0bf4ee591ad12`.
 - Verification is pending: no successful workflow or verified APK for this commit has been established yet. Continue with compile/test logs, then inspect the normal road-spawn capture before calling the enemy implementation complete.
+
+
+## 37. Stage 2 driving clown facing, scale, and collision impact pass (2026-12-09)
+
+- User verified that clowns now appear on the road, but reported they face the wrong direction, are too small, and the truck passes through without impact animation.
+- Driving clowns now face left toward the approaching pickup (facing = -1.0) and use a dedicated configurable rival display scale of 0.76; normal Stage 1 enemy scale remains 0.5.
+- CharacterVisual applies the configurable rival scale to both sprite-sheet and individual clown frame textures, preventing each animation tick from resetting the larger scale.
+- Driving collision lane tolerance increased to 22 px and bumper contact span expanded to account for transparent margins in the pickup/clown artwork, reducing missed collisions while preserving the visible lane movement.
+- On contact, the existing 14-frame clown truck-impact action is played and held for its animation duration before removal.
+- Regression checks require left-facing orientation, 0.76 display scale, and the dedicated truck-impact animation state after bumper contact. Visual capture also checks direction and size.
+- Only Stage 2 driving and its tests/documentation changed. Protected Build #483 and Stage 1 remain untouched. Verify green Android build and inspect collision capture before sending an APK.
