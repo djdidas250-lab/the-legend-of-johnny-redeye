@@ -2092,7 +2092,7 @@ func _create_stage2_drive_clowns() -> void:
 		clown_visual.set("is_rival", true)
 		clown_visual.call("_update_pose")
 		var initial_screen_x := truck_front_x + hit_scroll
-		var initial_ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offsets[i % lane_offsets.size()]
+		var initial_ground_y: float = stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + float(lane_offsets[i % lane_offsets.size()])
 		clown_visual.set("base_position", Vector2(initial_screen_x, initial_ground_y - 45.0))
 		clown_visual.position = Vector2(initial_screen_x, initial_ground_y - 45.0)
 		stage2_drive_clowns.append({
