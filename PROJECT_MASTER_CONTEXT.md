@@ -757,3 +757,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Visual QA strengthened: capture a normal Stage 2 road-spawn frame before forcing a truck impact, and include both the road-spawn and impact images in the short-retention Actions artifact.
 - Scope: only Stage 2 driving clown positioning and its regression/visual tests. Do not alter the protected Build #483 branch or unrelated gameplay, audio, artwork, boss systems, or UI.
 - Verification status: source changes are being committed; do not call the fix complete or provide an APK until the matching Android workflow succeeds and the road-spawn capture has been inspected.
+
+
+## 35. Stage 2 clown actual spawn/pose initialization correction (2026-12-09)
+
+- The user reviewed Build #588 and the captured ordinary-driving frame; the road remained empty of clown enemies.
+- Screenshot inspection confirmed the capture did not show a clown enemy ahead of the truck. The previous checks were too weak: they accepted any non-null sprite texture and did not require a clown idle animation cell or an enemy inside the visible viewport.
+- Corrective implementation: explicitly initialize the rival pose after the clown node enters the scene tree; seed its base position and visible position at creation; place the first clown 112 px ahead of the truck front in the visible viewport and distribute the remaining encounters along the road.
+- Regression test now requires the first enemy texture key to begin with `clown_idle:`, requires the enemy to be ahead of the truck and within the visible viewport, and checks the road contact alignment.
+- Visual capture now fails unless a clown idle animation cell is present before saving the ordinary road-spawn screenshot.
+- Protected baseline Build #483 remains untouched. Do not call complete until Android workflow succeeds and the road-spawn screenshot visibly shows the clown(s).
