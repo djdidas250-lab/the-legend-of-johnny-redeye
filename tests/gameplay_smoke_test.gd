@@ -372,12 +372,28 @@ func _ready() -> void:
 		if not _check(int(rival.get_child(0).get("rival_variant")) == 0, "Every enemy must use the single newly updated enemy design."): return
 	for rival in rivals:
 		var rival_visual: Sprite2D = rival.get_child(0)
-		if not _check(rival_visual.texture != null and is_equal_approx(rival_visual.scale.x, 0.5) and is_equal_approx(rival_visual.scale.y, 0.5), "Clown enemy idle frame must load with the established 0.5 display scale."): return
+		if not _check(rival_visual.texture != null and rival_visual.texture.get_width() == 192 and rival_visual.texture.get_height() == 192 and is_equal_approx(rival_visual.scale.x, 0.5) and is_equal_approx(rival_visual.scale.y, 0.5), "Clown enemy frame must use the normalized 192x192 sprite-cell canvas and 0.5 display scale."): return
 		if not _check(_frame_edges_are_clear(rival_visual.texture) and rival_visual.texture.get_image().get_pixel(0, 0).a < 0.02, "Enemy sprite must have clean transparent edges without a white background halo."): return
 		rival_visual.set("walking", false)
 		rival_visual.set("action_kind", "")
 		rival_visual.call("_update_pose")
-		if not _check(str(rival_visual.get("current_frame_key")).contains(":0:"), "Enemy idle must use a neutral pose, not the fist-forward attack-looking frame."): return
+		if not _check(str(rival_visual.get("current_frame_key")).contains(":0:"), "Clown idle must begin on its neutral first frame."): return
+		rival_visual.call("play_headbutt")
+		if not _check(str(rival_visual.get("current_frame_key")).begins_with("clown_attack:"), "Clown attack animation must play its dedicated frame sequence."): return
+		rival_visual.call("play_hurt")
+		if not _check(str(rival_visual.get("current_frame_key")).begins_with("clown_hit:"), "Clown hit reaction must play its dedicated frame sequence."): return
+		rival_visual.call("play_death")
+		if not _check(str(rival_visual.get("current_frame_key")).begins_with("clown_death:"), "Clown death must play its dedicated frame sequence."): return
+		rival_visual.call("play_truck_impact")
+		if not _check(str(rival_visual.get("current_frame_key")).begins_with("clown_truck_impact:"), "Clown truck-impact animation must load its dedicated frame sequence."): return
+		rival_visual.set("walking", true)
+		rival_visual.set("frame_timer", 0.1)
+		rival_visual.set("action_kind", "")
+		rival_visual.call("_update_pose")
+		if not _check(str(rival_visual.get("current_frame_key")).begins_with("clown_walk:"), "Clown walking must use its dedicated locomotion frames."): return
+		rival_visual.set("walking", false)
+		rival_visual.set("frame_timer", 0.0)
+		rival_visual.call("_update_pose")
 	# Off-screen enemies stay idle; they begin pursuing only after entering view.
 	var chasing_enemy: CharacterBody2D = rivals[0]
 	var saved_player_position: Vector2 = player.position
