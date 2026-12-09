@@ -154,6 +154,12 @@ func _run_visual_capture() -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var road_spawn_frame := root.get_texture().get_image()
+	var first_spawn: Dictionary = driving_clowns[0]
+	var first_spawn_visual := first_spawn.get("visual") as Sprite2D
+	if first_spawn_visual == null or not str(first_spawn_visual.get("current_frame_key")).begins_with("clown_idle:"):
+		push_error("Stage 2 road-spawn capture did not contain a clown idle animation cell.")
+		quit(1)
+		return
 	if road_spawn_frame == null or road_spawn_frame.is_empty():
 		push_error("Rendered Stage 2 road-spawn frame was empty.")
 		quit(1)
