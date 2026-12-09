@@ -183,7 +183,16 @@ jobs:
           echo "CLOWN_ENEMY_ASSET_INVENTORY_BEGIN"
           find images/sprites/clown_enemy -type f -printf "%P\\t%s bytes\\n" | sort
           echo "CLOWN_ENEMY_ASSET_INVENTORY_END"
-          test "$(find images/sprites/clown_enemy -type f -iname '*.png' | wc -l)" -gt 0
+          CLOWN_DIR="images/sprites/clown_enemy/clown_enemy_animation_assets"
+          test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_idle_[0-9][0-9].png' | wc -l)" -eq 12
+          test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_walk_[0-9][0-9].png' | wc -l)" -eq 12
+          test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_attacks_[0-9][0-9].png' | wc -l)" -eq 15
+          test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_hit_[0-9][0-9].png' | wc -l)" -eq 11
+          test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_death_[0-9][0-9].png' | wc -l)" -eq 11
+          test "$(find "$CLOWN_DIR" -maxdepth 1 -type f -name 'clown_truck_impact_[0-9][0-9].png' | wc -l)" -eq 14
+          for sheet in idle walk attacks hit death truck_impact; do
+            test -s "$CLOWN_DIR/clown_${sheet}_sheet.png"
+          done
 
       - name: Publish Matt-ijuana frame review images to workflow log
         run: |
