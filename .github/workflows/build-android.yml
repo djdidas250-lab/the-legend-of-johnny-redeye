@@ -379,7 +379,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: stage2-driving-clown-impact-review
-          path: build/atmosphere-captures/stage2_clown_truck_impact.png
+          path: |
+            build/atmosphere-captures/stage2_clown_road_spawn.png
+            build/atmosphere-captures/stage2_clown_truck_impact.png
           retention-days: 3
           if-no-files-found: error
 
