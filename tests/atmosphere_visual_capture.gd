@@ -136,6 +136,45 @@ func _run_visual_capture() -> void:
 				return
 		print("ATMOSPHERE_FULL_WIDTH_VERIFIED=", transition["street"], " width=", game.get("world_end"))
 
+	# Render a real Stage 2 road encounter and capture the supplied clown's
+	# truck-impact animation while it overlaps the pickup's front bumper.
+	game.call("_start_stage2_driving")
+	for _frame in range(6):
+		await process_frame
+	var driving_clowns: Array = game.get("stage2_drive_clowns")
+	var driving_truck := game.get("stage2_truck_root") as Control
+	if driving_clowns.size() < 3 or driving_truck == null:
+		push_error("Stage 2 driving did not create its clown enemies and truck.")
+		quit(1)
+		return
+	var impact_encounter: Dictionary = driving_clowns[0]
+	var impact_visual := impact_encounter.get("visual") as Sprite2D
+	impact_encounter["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
+	impact_encounter["lane_offset"] = float(game.get("stage2_drive_lane"))
+	driving_clowns[0] = impact_encounter
+	game.set("stage2_drive_clowns", driving_clowns)
+	game.call("_update_stage2_drive_clowns", 0.016)
+	for _frame in range(3):
+		await process_frame
+	await RenderingServer.frame_post_draw
+	if impact_visual == null or str(impact_visual.get("action_kind")) != "truck_impact" or not str(impact_visual.get("current_frame_key")).begins_with("clown_truck_impact:"):
+		push_error("Stage 2 bumper contact did not activate the clown truck-impact animation.")
+		quit(1)
+		return
+	var driving_frame := root.get_texture().get_image()
+	if driving_frame == null or driving_frame.is_empty():
+		push_error("Rendered Stage 2 driving impact frame was empty.")
+		quit(1)
+		return
+	var driving_capture_path := output_dir.path_join("stage2_clown_truck_impact.png")
+	var driving_save_error := driving_frame.save_png(driving_capture_path)
+	if driving_save_error != OK or not FileAccess.file_exists(driving_capture_path) or FileAccess.get_file_as_bytes(driving_capture_path).is_empty():
+		push_error("Could not save the Stage 2 clown truck-impact capture.")
+		quit(1)
+		return
+	print("STAGE2_DRIVING_CLOWN_CAPTURE_SAVED=", driving_capture_path, " bytes=", FileAccess.get_file_as_bytes(driving_capture_path).size())
+	print("STAGE2_DRIVING_CLOWN_CAPTURE_COMPLETE")
+
 	print("CUTSCENE_CAPTURE_COUNT=5")
 	print("STREET_ATMOSPHERE_HANDOFF_COUNT=4")
 	print("ATMOSPHERE_VISUAL_CAPTURE_COMPLETE")
