@@ -176,6 +176,7 @@ func _run_visual_capture() -> void:
 		push_error("Stage 2 clown must face the truck and use the larger driving scale.")
 		quit(1)
 		return
+	var impact_visual := impact_encounter.get("visual") as Sprite2D
 	impact_encounter["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
 	impact_encounter["lane_offset"] = float(game.get("stage2_drive_lane"))
 	driving_clowns[0] = impact_encounter
