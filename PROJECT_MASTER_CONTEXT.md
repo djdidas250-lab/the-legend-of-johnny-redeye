@@ -713,3 +713,36 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Build #572 is a verified successful Android test APK, but do not describe it as user-tested until the user installs it and reports the result.
 - The earlier Build #563 and #569 failures were validation/test-assumption failures during integration; the normalized-frame pipeline and updated smoke tests resolved them in Build #572.
 - The next step is for the user to install/test the verified APK. Preserve this checkpoint and make no additional gameplay, art, or audio changes unless explicitly requested.
+
+## 33. Clown enemy animations — Build #573 user-tested and accepted (2026-12-09)
+
+**User-tested checkpoint.** The user installed and tested the latest Android APK (Build #573) and reported: “I've tested it and everything seems to look okay.” Treat the clown enemy integration as accepted for the current development checkpoint. This is the user's visual/gameplay acceptance; do not overstate it as exhaustive device or gameplay QA.
+
+### Source, build, and APK verification
+- **Repository:** `djdidas250-lab/the-legend-of-johnny-redeye`.
+- **Active branch:** `development/stage2-driving`.
+- **Branch head/source commit:** `fbc722651fce6de4baaa88ccb6e469da45e82393`.
+- **Commit message:** `Record verified clown enemy animation integration checkpoint`.
+- **Android build:** #573.
+- **GitHub Actions run ID:** `48250099069`.
+- **Run URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/48250099069
+- **Workflow result:** completed / success; run head SHA matched the active branch head.
+- **Android export job:** completed / success.
+- **Release:** the rolling `android-latest` release contains `TheLegendOfJohnnyRedeye.apk`, size **232,397,974 bytes**, uploaded at **2026-12-09 07:20:39 UTC**.
+- Release notes identify source commit `fbc722651fce6de4baaa88ccb6e469da45e82393` and confirm APK export, package check, and signature verification.
+- **Direct APK URL:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- This is a rolling release asset. Re-check its source commit and timestamp before reusing the URL for any later build.
+
+### Accepted implementation
+- The regular clown enemy animations were integrated and verified in Build #572, section 32.
+- Build #573 is the latest successful Android APK and was subsequently installed/tested by the user; the user reported that everything seemed to look okay.
+- The six available animation states remain idle (12 frames), walk (12), attack (15), hit reaction (11), death (11), and truck impact (14).
+- The truck-impact animation remains an available visual action and is **not connected to Stage 2 driving collisions**, because that collision gameplay is not yet ready.
+- Preserve the source archive, normalized frames, original artwork, and all previously working gameplay/audio/UI systems.
+
+### Current project status and next-work rules
+- **Latest user-tested and accepted checkpoint: Build #573**, branch `development/stage2-driving`, commit `fbc722651fce6de4baaa88ccb6e469da45e82393`.
+- Clown enemy integration is complete for the current scope. Do not reopen or rework it unless the user requests changes or reports a defect.
+- The protected baseline `master/protected-apk-build-483` remains unchanged at `898b2e4e0fef6fa5d51edb870bc03df11e078b4b`.
+- Continue all Stage 2 driving development on `development/stage2-driving`; do not promote to the protected baseline without explicit user approval.
+- No further gameplay, art, or audio changes are authorized by this checkpoint. Wait for the user's next requested task.
