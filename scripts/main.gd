@@ -2070,19 +2070,31 @@ func _create_stage2_drive_clowns() -> void:
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	var road_scroll_limit := maxf(0.0, panorama_width - viewport.x)
 	var encounter_count := clampi(int(floor(road_scroll_limit / 280.0)), 3, 6)
-	var first_hit_scroll := minf(210.0, road_scroll_limit * 0.16)
-	var last_hit_scroll := maxf(first_hit_scroll, road_scroll_limit - 170.0)
+	# Put the first enemy clearly ahead of the truck in the visible viewport.
+	# The remaining enemies are spaced along the road so the player encounters
+	# them throughout the drive rather than all spawning beyond the camera.
+	var first_hit_scroll := 112.0
+	var last_hit_scroll := maxf(first_hit_scroll + 120.0, road_scroll_limit - 150.0)
 	var truck_front_x := stage2_truck_root.position.x + 304.0
 	var lane_offsets := [-11.0, 0.0, 11.0, 0.0, -11.0, 11.0]
 
 	for i in range(encounter_count):
-		var progress := float(i + 1) / float(encounter_count + 1)
+		var progress := float(i) / float(maxi(encounter_count - 1, 1))
 		var hit_scroll := lerpf(first_hit_scroll, last_hit_scroll, progress)
 		var clown_visual := CHARACTER_VISUAL.new() as Sprite2D
 		clown_visual.name = "Stage2DrivingClown_%02d" % (i + 1)
 		clown_visual.set("is_rival", true)
 		clown_visual.z_index = 1
 		stage2_drive_clown_layer.add_child(clown_visual)
+		# Explicitly initialize the rival pose after the node enters the tree.
+		# This guarantees the first visible texture is a clown idle cell, not
+		# the default John/player locomotion pose.
+		clown_visual.set("is_rival", true)
+		clown_visual.call("_update_pose")
+		var initial_screen_x := truck_front_x + hit_scroll
+		var initial_ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offsets[i % lane_offsets.size()]
+		clown_visual.set("base_position", Vector2(initial_screen_x, initial_ground_y - 45.0))
+		clown_visual.position = Vector2(initial_screen_x, initial_ground_y - 45.0)
 		stage2_drive_clowns.append({
 			"visual": clown_visual,
 			"world_x": truck_front_x + hit_scroll,
