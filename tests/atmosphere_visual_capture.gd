@@ -152,7 +152,6 @@ func _run_visual_capture() -> void:
 	impact_encounter["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
 	impact_encounter["lane_offset"] = float(game.get("stage2_drive_lane"))
 	driving_clowns[0] = impact_encounter
-	game.set("stage2_drive_clowns", driving_clowns)
 	game.call("_update_stage2_drive_clowns", 0.016)
 	for _frame in range(3):
 		await process_frame
