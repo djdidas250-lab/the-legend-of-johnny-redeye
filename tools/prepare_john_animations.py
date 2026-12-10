@@ -262,7 +262,7 @@ def build_enemy_compatibility_atlas():
 
 
 
-def grid_pose_frames(path, cols=7, rows=2):
+def grid_pose_frames(path, cols=7, rows=2, head_matte_threshold=60):
     """Extract clean, tightly cropped poses while protecting white clothing.
 
     Background colour is sampled from the four corners of each authored cell.
@@ -306,7 +306,14 @@ def grid_pose_frames(path, cols=7, rows=2):
         distance = np.max(
             np.abs(rgb.astype(np.int16) - background[None, None, :]), axis=2
         )
-        matte_candidates = distance <= 60
+        # The walking source has a faint brown/grey backdrop shadow around
+        # Johnny's head. Widen flood-fill tolerance only in the upper head
+        # region; preserve the established threshold for the body and other
+        # animation sheets so white shoes and shirt details remain untouched.
+        threshold_map = np.full((height, width), 60, dtype=np.int16)
+        if head_matte_threshold > 60:
+            threshold_map[:round(height * 0.48), :] = head_matte_threshold
+        matte_candidates = distance <= threshold_map
         seeds = np.zeros((height, width), dtype=bool)
         seeds[:patch_h, :patch_w] = matte_candidates[:patch_h, :patch_w]
         seeds[:patch_h, -patch_w:] = matte_candidates[:patch_h, -patch_w:]
@@ -328,7 +335,7 @@ def grid_pose_frames(path, cols=7, rows=2):
         ring = ndimage.binary_dilation(matte, structure=np.ones((3, 3), dtype=bool)) & ~matte
         edge_rgb = rgb.astype(np.float32)
         spread_edge = edge_rgb.max(axis=2) - edge_rgb.min(axis=2)
-        near_bg = np.max(np.abs(rgb.astype(np.int16) - background[None, None, :]), axis=2) <= 76
+        near_bg = distance <= (threshold_map + 16)
         fringe = ring & near_bg & (spread_edge <= 72)
         if np.any(fringe):
             # Estimate foreground coverage from distance to the sampled matte.
@@ -337,7 +344,8 @@ def grid_pose_frames(path, cols=7, rows=2):
             observed_delta = np.max(
                 np.abs(edge_rgb[fringe] - background[None, :].astype(np.float32)), axis=1
             )
-            alpha_est = np.clip(observed_delta / 76.0, 0.22, 1.0)
+            fringe_threshold = threshold_map[fringe].astype(np.float32) + 16.0
+            alpha_est = np.clip(observed_delta / fringe_threshold, 0.22, 1.0)
             recovered = background[None, :].astype(np.float32) + (
                 edge_rgb[fringe] - background[None, :].astype(np.float32)
             ) / alpha_est[:, None]
@@ -389,7 +397,7 @@ def main():
 
     # Keep the established depth-walk art, and process the four new sheets.
     sequences = {
-        "john_walk.png": grid_pose_frames(NEW_WALK),
+        "john_walk.png": grid_pose_frames(NEW_WALK, head_matte_threshold=90),
         "john_punch.png": grid_pose_frames(NEW_ATTACK),
         "john_hurt_recovery.png": grid_pose_frames(NEW_FALL),
         "john_slingshot.png": grid_pose_frames(NEW_SLINGSHOT),
