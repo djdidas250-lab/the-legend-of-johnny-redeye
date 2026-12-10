@@ -571,17 +571,21 @@ func _ready() -> void:
 	visual.set("walking", false)
 	visual.call("_update_pose")
 
-	# The replacement attack sheet contains fourteen poses: left punch, right punch, then kick.
-	visual.call("play_punch")
-	if not _check(is_equal_approx(float(visual.get("action_duration")), 1.12) and visual.get("action_kind") == "attack", "Punch animation must match the complete three-part attack sequence."): return
-	var punch_frames := {}
-	for frame_index in range(14):
-		visual.set("action_timer", float(visual.get("action_duration")) * (1.0 - (float(frame_index) + 0.5) / 14.0))
-		visual.call("_update_pose")
-		var punch_key := str(visual.get("current_frame_key"))
-		punch_frames[punch_key] = true
-		if not _check(punch_key.begins_with("john_punch:") and visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and is_equal_approx(visual.scale.x, 0.5), "Punch must display each complete supplied full-body pose at the standard character scale."): return
-	if not _check(punch_frames.size() == 14, "Punch animation must cycle through all fourteen supplied poses."): return
+	# Each press plays exactly one section of the 14-pose source strip:
+	# left punch (0-4), right punch (5-9), then kick (10-13).
+	for attack_step in range(1, 4):
+		visual.call("play_punch", attack_step)
+		var expected_start := 0 if attack_step == 1 else (5 if attack_step == 2 else 10)
+		var expected_count := 5 if attack_step < 3 else 4
+		if not _check(is_equal_approx(float(visual.get("action_duration")), 0.40) and int(visual.get("action_frame_start")) == expected_start and int(visual.get("action_frame_count")) == expected_count and visual.get("action_kind") == "attack", "Each punch-button press must start only its assigned attack section."): return
+		var section_frames := {}
+		for local_index in range(expected_count):
+			visual.set("action_timer", float(visual.get("action_duration")) * (1.0 - (float(local_index) + 0.5) / expected_count))
+			visual.call("_update_pose")
+			var punch_key := str(visual.get("current_frame_key"))
+			section_frames[punch_key] = true
+			if not _check(punch_key.begins_with("john_punch:") and punch_key.ends_with(":%d:false" % (expected_start + local_index)) and visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and is_equal_approx(visual.scale.x, 0.5), "An attack press must stay inside its own complete animation section."): return
+		if not _check(section_frames.size() == expected_count, "An individual attack must use all and only its own authored poses."): return
 
 	# Ordinary hits use a short stagger; the final hit uses the complete eight-pose fall/get-up.
 	visual.call("play_hurt")
@@ -649,6 +653,7 @@ func _ready() -> void:
 	visual.call("play_slingshot")
 	if not _check(visual.get("action_kind") == "slingshot" and str(visual.get("current_frame_key")).begins_with("john_slingshot:") and visual.texture.get_width() == 512 and visual.texture.get_height() == 184, "Slingshot must display a complete normalized John frame."): return
 	if not _check(stage_script.contains("var reach := 78.0 if int(player.get(\"combo_step\")) < 3 else 90.0"), "Punch hitbox range must provide a practical close-combat reach."): return
+	if not _check(stage_script.contains("combo_step = 1 if combo_timer <= 0.0 or combo_step >= 3 else combo_step + 1") and stage_script.contains('player.get_child(0).call("play_punch", combo_step)'), "Punch presses must cycle left punch, right punch, kick, then restart at left punch."): return
 	if not _check(stage_script.contains('artwork.texture = SLINGSHOT_PICKUP_IMAGE') and stage_script.contains('heading.text = "SLINGSHOT ACQUIRED"') and stage_script.contains('metal.bg_color = Color("#08070c")') and stage_script.contains('metal.border_color = Color("#b10e2d")'), "Slingshot notification must use the shared dark crimson pickup-panel style and original slingshot artwork."): return
 	# The pickup belongs to Newleaf, which is reached after the reversed
 	# Leaside-to-McRae route; set the test street explicitly for pickup checks.
