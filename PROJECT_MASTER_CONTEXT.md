@@ -892,3 +892,11 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The Davy Jones health meter is now parented to a dedicated CanvasLayer instead of the Davy character, so it remains fixed in screen space.
 - The meter is horizontally centered at the top of the screen, with the label “DAVY JONES” directly above it. Existing meter appearance, health values, and phase behavior are preserved; this is a positioning-only adjustment plus the requested name label.
 - Do not alter the encounter, animations, audio, or meter styling in this checkpoint unless separately requested.
+
+
+## 2026-12-10 — Davy Jones boss HUD visual correction and cleanup
+- Replaced the undersized 88×9 Davy meter with a 320×18 screen-centred HUD bar, using a charcoal casing/track, blood-red health fill, restrained red glow, and a label drawn with the exact same width and centred alignment as the bar.
+- Davy HUD styling is enabled only for Davy Jones; the shared health-bar script retains the original Matt-ijuana bar styling without a Davy label.
+- Removed the old on-screen mini-boss heading/dialogue panel while preserving Davy's spoken introduction and music ducking. Removed the repeated “HIT DAVY JONES!” notice.
+- On Davy's final defeat, immediately hide and free the dedicated HUD CanvasLayer so neither the name nor health bar remains visible. Human 10-hit phase, complete final fall/recovery, octopus transformation, separate 12-hit phase, animations, and audio remain unchanged.
+- Verify the Android build and test the full Davy encounter before treating this correction as complete.
