@@ -244,23 +244,31 @@ def grid_pose_frames(path, cols=7, rows=2):
         if x1 <= x0 or y1 <= y0:
             raise RuntimeError(f"{Path(path).name}: invalid cell {index + 1} in {source.size}")
         rgb = np.asarray(source.crop((x0, y0, x1, y1))).copy()
-        # The four new sheets use a neutral gray textured matte. Remove only
-        # neutral mid-value pixels connected to the cell edge; retain white
-        # shirt pixels and dark outlines/clothing inside the character.
+        # Crop to the authored cell first, then flood-fill the neutral source
+        # matte from that cell's perimeter. This removes the gray/white sheet
+        # background without erasing enclosed white character details such as
+        # Johnny's shoe, shirt highlights, or pale trim.
         lo = rgb.min(axis=2).astype(np.int16)
         hi = rgb.max(axis=2).astype(np.int16)
-        neutral = ((hi - lo) <= 28) & (lo >= 58) & (lo <= 208)
-        edge = np.zeros(neutral.shape, dtype=bool)
+        spread = hi - lo
+        gray_matte = (spread <= 30) & (lo >= 48) & (lo <= 218)
+        white_matte = (spread <= 38) & (lo >= 219)
+        neutral_matte = gray_matte | white_matte
+        edge = np.zeros(neutral_matte.shape, dtype=bool)
         edge[0, :] = edge[-1, :] = True
         edge[:, 0] = edge[:, -1] = True
-        matte = ndimage.binary_propagation(edge & neutral, mask=neutral,
-                                           structure=np.ones((3, 3), dtype=bool))
+        matte = ndimage.binary_propagation(
+            edge & neutral_matte, mask=neutral_matte,
+            structure=np.ones((3, 3), dtype=bool))
         rgba = np.dstack((rgb, np.where(matte, 0, 255).astype(np.uint8)))
         pose = Image.fromarray(rgba, "RGBA")
+        # Trim to the actual remaining character silhouette after background
+        # removal, retaining detached details within the tight authored crop.
         bounds = pose.getchannel("A").getbbox()
         if not bounds:
             raise RuntimeError(f"{Path(path).name}: empty cell {index + 1}")
-        frames.append(pose.crop(bounds))
+        pose = pose.crop(bounds)
+        frames.append(pose)
     return frames
 
 
