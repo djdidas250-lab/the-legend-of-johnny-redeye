@@ -15,6 +15,8 @@ NEW_WALK = ROOT / "images" / "Johnny walk.png"
 NEW_ATTACK = ROOT / "images" / "Johnny attack .png"
 NEW_FALL = ROOT / "images" / "Johnny fall.png"
 NEW_SLINGSHOT = ROOT / "images" / "Johnny Slingshot walk.png"
+NEW_WALK_UP = ROOT / "images" / "Johnny walk up.png"
+NEW_WALK_DOWN = ROOT / "images" / "Johnny walk down.png"
 CANVAS = (512, 184)
 FOOT_Y = 166
 VISIBLE_HEIGHT = 164
@@ -314,6 +316,35 @@ def build_enemy_compatibility_atlas():
 
 
 
+
+def alpha_grid_pose_frames(path, cols=7, rows=2):
+    """Extract sprite cells from an authored transparent PNG without keying its background.
+
+    Preserve the supplied alpha channel byte-for-byte. Fail closed if the file
+    has no transparent pixels; never silently fall back to colour-key removal.
+    """
+    source = Image.open(path).convert("RGBA")
+    alpha = np.asarray(source.getchannel("A"))
+    if not np.any(alpha == 0):
+        raise RuntimeError(
+            f"{Path(path).name}: no fully transparent pixels found; refusing to key a background"
+        )
+    if not np.any(alpha < 255):
+        raise RuntimeError(f"{Path(path).name}: alpha channel is fully opaque")
+    frames = []
+    for index in range(cols * rows):
+        row, col = divmod(index, cols)
+        x0 = round(col * source.width / cols)
+        x1 = round((col + 1) * source.width / cols)
+        y0 = round(row * source.height / rows)
+        y1 = round((row + 1) * source.height / rows)
+        cell = source.crop((x0, y0, x1, y1))
+        bounds = cell.getchannel("A").getbbox()
+        if not bounds:
+            raise RuntimeError(f"{Path(path).name}: transparent/empty animation cell {index + 1}")
+        frames.append(cell.crop(bounds))
+    return frames
+
 def grid_pose_frames(path, cols=7, rows=2, head_matte_threshold=60):
     """Extract clean, tightly cropped poses while protecting white clothing.
 
@@ -440,7 +471,7 @@ def grid_pose_frames(path, cols=7, rows=2, head_matte_threshold=60):
 
 
 def main():
-    required = (SIDE, NEW_SIDE_WALK, ALT, SLING, NEW_WALK, NEW_ATTACK, NEW_FALL, NEW_SLINGSHOT)
+    required = (NEW_WALK, NEW_ATTACK, NEW_FALL, NEW_SLINGSHOT, NEW_WALK_UP, NEW_WALK_DOWN)
     for path in required:
         if not path.is_file():
             raise FileNotFoundError(path)
@@ -449,18 +480,15 @@ def main():
 
     # Keep the established depth-walk art, and process the four new sheets.
     sequences = {
-        "john_walk.png": grid_pose_frames(NEW_WALK, head_matte_threshold=90),
-        "john_punch.png": grid_pose_frames(NEW_ATTACK),
-        "john_hurt_recovery.png": grid_pose_frames(NEW_FALL),
-        "john_slingshot.png": grid_pose_frames(NEW_SLINGSHOT),
+        "john_walk.png": alpha_grid_pose_frames(NEW_WALK),
+        "john_punch.png": alpha_grid_pose_frames(NEW_ATTACK),
+        "john_hurt_recovery.png": alpha_grid_pose_frames(NEW_FALL),
+        "john_slingshot.png": alpha_grid_pose_frames(NEW_SLINGSHOT),
     }
-    depth = row_components(SIDE, 1, 6)
-    # Remove only enclosed white background flecks at the inner underarm seams.
-    # The operation is limited to small disconnected near-white components in
-    # the armpit zones; the continuous white shirt and sleeve pixels are kept.
-    depth = [clean_depth_underarm_white_specks(frame) for frame in depth]
-    sequences["john_walk_away.png"] = depth[:3]
-    sequences["john_walk_toward.png"] = depth[3:]
+    # Depth movement comes directly from the supplied transparent up/down PNGs.
+    # Do not extract these poses from the legacy JPEG sheet or apply colour keys.
+    sequences["john_walk_away.png"] = alpha_grid_pose_frames(NEW_WALK_UP)
+    sequences["john_walk_toward.png"] = alpha_grid_pose_frames(NEW_WALK_DOWN)
 
     # Calculate one scale across every Johnny action, not separately per strip.
     # This prevents the punch sequence shrinking relative to walking,

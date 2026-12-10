@@ -972,3 +972,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - User review of Build #702 confirmed that white remnants remained in some of the six depth-walk frames. Re-inspected all three frames of both front-facing (toward) and back-facing (away) sequences individually, including enlarged underarm crops; the previous cleanup only removed detached white islands and missed fragments joined to the shirt edge by thin pixel bridges.
 - Replaced that detached-component-only test with a narrowly scoped underarm pass: erode the near-white mask to establish the broad shirt core, expand support around that core, and clear unsupported near-white pixels only inside the two underarm seam bands. This is intended to remove thin connected matte slivers without globally keying white or changing animation size, frame layout, runtime movement, or other sequences.
 - Commit: d05671aefc79690e694845fc107882d59b4eb182. Pending: review the regenerated six-frame output individually after the Android workflow completes; do not distribute an APK until every frame is checked and the shirt/sleeves remain intact.
+
+
+## 2026-12-10 — Switch Johnny animation pipeline to supplied transparent PNGs
+
+- Updated `tools/prepare_john_animations.py` to consume the supplied transparent PNG sheets directly for side walking, punching, falling/recovery, slingshot walking, and the new up/down depth-walking sheets.
+- Added an alpha-preserving 7-column × 2-row cell extractor. It crops by each cell's alpha bounds, keeps the source alpha channel, and fails closed if a sheet has no fully transparent pixels. It does not run white/grey colour-key removal on these supplied PNGs.
+- The up sheet is assigned to walking away/up-screen; the down sheet is assigned to walking toward/down-screen. Existing shared scale calculation, 512×184 runtime cells, baseline alignment, animation timing/runtime code, and gameplay behavior are unchanged.
+- The two uploaded up/down source blobs were originally uploaded in commit `a185e1441665e13ab9fa96f451f36a2c47039afa`; this update brings them into the active `development/stage2-driving` branch under clean filenames. The slingshot and side-walk/attack/fall source PNGs remain the user's existing files.
+- Required validation before APK distribution: run the Android workflow, inspect every extracted cell/contact sheet for all six source sheets, verify alpha transparency and consistent visible character bounds, and confirm no white shirt/shoe pixels are lost.
