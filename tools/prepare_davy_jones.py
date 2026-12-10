@@ -340,22 +340,24 @@ def main() -> None:
     walk_source_height = float(np.median([frame.height for frame in human_walk]))
     human_walk_scale = min(1.0, walk_reference_height / max(1.0, walk_source_height))
     entrance_source_height = float(np.median([frame.height for frame in human_entrance]))
-    fall_source_height = float(np.median([frame.height for frame in human_fall]))
-    # The entrance sheet was authored larger, so its whole cycle receives one
-    # uniform downscale. For the fall/recovery sheet, use the final three
-    # get-up poses as the size anchor and apply a small, uniform-per-frame
-    # correction based on each pose's longest visible dimension. This removes
-    # authored camera/zoom drift between the prone knockdown and standing
-    # recovery poses without stretching the artwork or changing frame timing.
+    # The fall sheet contains airborne, side-lying and fully prone poses; its
+    # final cells are NOT standing recovery poses. Comparing them to one
+    # another (or comparing only frame heights) makes the whole sequence look
+    # undersized because a prone character is naturally wider than tall.
+    # Instead, use the longest visible dimension of Davy's established human
+    # attack poses as the common character-size reference. Apply an independent
+    # uniform scale to each fall pose so upright and horizontal orientations
+    # retain the same apparent character scale without stretching or changing
+    # animation timing.
     human_entrance_scale = min(1.0, walk_reference_height / max(1.0, entrance_source_height))
-    human_fall_scale = min(1.0, walk_reference_height / max(1.0, fall_source_height))
-    fall_recovery_reference_span = float(np.median([max(frame.width, frame.height) for frame in human_fall[-3:]]))
+    human_fall_scale = 1.0
+    human_reference_span = float(np.median([max(frame.width, frame.height) for frame in human_attack]))
     human_fall_frame_scales = [
-        float(np.clip(fall_recovery_reference_span / max(1.0, float(max(frame.width, frame.height))), 0.88, 1.12))
+        float(np.clip(human_reference_span / max(1.0, float(max(frame.width, frame.height))), 0.90, 1.35))
         for frame in human_fall
     ]
     if len(human_fall_frame_scales) != 14 or not np.isfinite(human_fall_frame_scales).all():
-        raise SystemExit("Davy human fall/recovery scale normalization did not produce 14 valid frame scales")
+        raise SystemExit("Davy human fall scale normalization did not produce 14 valid frame scales")
 
     # One scale across the transformation and octopus strips preserves the
     # established human -> transformation -> octopus handoff size.
@@ -412,11 +414,11 @@ def main() -> None:
         "human_walk_scale": round(human_walk_scale, 5),
         "human_entrance_scale": round(human_entrance_scale, 5),
         "human_fall_scale": round(human_fall_scale, 5),
-        "human_fall_recovery_reference_span": round(fall_recovery_reference_span, 2),
+        "human_attack_reference_span": round(human_reference_span, 2),
         "human_fall_frame_scales": [round(value, 5) for value in human_fall_frame_scales],
         "human_reference_height": round(walk_reference_height, 2),
         "human_entrance_source_height": round(entrance_source_height, 2),
-        "human_fall_source_height": round(fall_source_height, 2),
+        "human_fall_source_frame_count": len(human_fall),
         "human_walk_reference_height": round(walk_reference_height, 2),
         "human_walk_source_height": round(walk_source_height, 2),
         "max_source_frame": [max_width, max_height],
