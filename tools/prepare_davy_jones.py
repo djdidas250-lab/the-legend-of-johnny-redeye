@@ -145,7 +145,7 @@ def extract_row_frames(sheet: Image.Image, y0: int, y1: int, expected_count: int
     return frames
 
 
-def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, columns: int = 4, rows: int = 3) -> Image.Image:
+def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, columns: int = 4, rows: int = 3, preserve_detached: bool = False) -> Image.Image:
     """Crop one authored cell from a regular sprite grid without slicing across poses."""
     cell_w = sheet.width // columns
     cell_h = sheet.height // rows
@@ -170,7 +170,14 @@ def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, column
         if component == main_label or sizes[component] < minimum:
             continue
         cy, cx = np.where(labels == component)
-        if len(cx) and cx.max() >= box[0] and cx.min() <= box[2] and cy.max() >= box[1] and cy.min() <= box[3]:
+        # The human knockdown sheet has authored tentacle tips that are
+        # detached from the main body by narrow white gaps. Keep every
+        # substantial component from those cells; proximity-to-body filtering
+        # was silently trimming the rear tentacles before the frames shipped.
+        if len(cx) and (preserve_detached or (
+            cx.max() >= box[0] and cx.min() <= box[2] and
+            cy.max() >= box[1] and cy.min() <= box[3]
+        )):
             keep |= labels == component
     rgba[~keep, 3] = 0
     ys, xs = np.where(rgba[:, :, 3] > 8)
@@ -291,7 +298,13 @@ def main() -> None:
     # stance with both feet planted. Reuse them at a slow cadence for a subtle
     # idle rather than cycling Davy's walking feet while he speaks.
     human_idle = human_attack[-3:]
-    human_fall = [extract_grid_cell(new_fall, row, col, "replacement human hit/fall", columns=7, rows=2) for row in range(2) for col in range(7)]
+    human_fall = [
+        extract_grid_cell(
+            new_fall, row, col, "replacement human hit/fall",
+            columns=7, rows=2, preserve_detached=True
+        )
+        for row in range(2) for col in range(7)
+    ]
     # The authored final fall cell (row 2, column 7) reverses Davy’s facing direction
     # relative to the preceding 13 cells. Mirror only that terminal pose so the
     # knockdown settles consistently instead of abruptly flipping head/feet sides.
