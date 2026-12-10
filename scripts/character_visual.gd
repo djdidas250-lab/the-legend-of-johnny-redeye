@@ -97,15 +97,15 @@ const CLOWN_TRUCK_IMPACT := [
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_13.png"),
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_14.png")
 ]
-const SIDE_WALK_FRAME_COUNT := 6
+const SIDE_WALK_FRAME_COUNT := 14
 const SIDE_WALK_FPS := 10.0
 # At the player's 76 px/s walk speed, one six-frame cycle spans 0.6 seconds.
 # Drive the side cycle from actual travel so feet do not animate while blocked.
 const DEPTH_WALK_FRAME_COUNT := 3
 const DEPTH_WALK_FPS := 9.0
-const PUNCH_FRAME_COUNT := 6
-const HURT_FRAME_COUNT := 8
-const SLINGSHOT_FRAME_COUNT := 8
+const PUNCH_FRAME_COUNT := 14
+const HURT_FRAME_COUNT := 14
+const SLINGSHOT_FRAME_COUNT := 14
 
 var is_rival := false
 var rival_display_scale := 0.5
@@ -262,8 +262,8 @@ func _update_pose() -> void:
 	elif action_kind == "death_fall" or action_kind == "death_fall_hold":
 		# Reuse the same eight-pose fall/get-up strip, but only play its first
 		# four frames and hold frame 4 (the fully landed pose) indefinitely.
-		var frame := 3 if action_kind == "death_fall_hold" else clampi(
-			int((action_duration - action_timer) / maxf(action_duration, 0.001) * 4.0), 0, 3)
+		var frame := 6 if action_kind == "death_fall_hold" else clampi(
+			int((action_duration - action_timer) / maxf(action_duration, 0.001) * 7.0), 0, 6)
 		_apply_frame(JOHN_HURT_RECOVERY, frame, "john_death_fall")
 	elif action_kind == "slingshot" or action_kind == "walk_slingshot":
 		var elapsed := action_duration - action_timer
@@ -273,7 +273,7 @@ func _update_pose() -> void:
 		_update_locomotion_pose()
 
 func play_punch() -> void:
-	action_duration = 0.26
+	action_duration = 1.12
 	action_timer = action_duration
 	action_kind = "attack"
 	_update_pose()
@@ -317,7 +317,7 @@ func play_hurt() -> void:
 	_update_pose()
 
 func play_death_recovery() -> void:
-	action_duration = 2.40
+	action_duration = 2.10
 	action_timer = action_duration
 	action_kind = "death_recovery"
 	walking = false
@@ -327,7 +327,7 @@ func play_death_recovery() -> void:
 func play_death_fall() -> void:
 	# Same supplied fall sequence as the regular recovery, deliberately cut
 	# off after its fourth pose: the character is lying on the ground.
-	action_duration = 1.20
+	action_duration = 1.05
 	action_timer = action_duration
 	action_kind = "death_fall"
 	walking = false
@@ -335,13 +335,13 @@ func play_death_fall() -> void:
 	_update_pose()
 
 func play_slingshot() -> void:
-	action_duration = 1.12
+	action_duration = 1.40
 	action_timer = action_duration
 	action_kind = "slingshot"
 	_update_pose()
 
 func play_walk_slingshot() -> void:
-	action_duration = 1.10
+	action_duration = 1.40
 	action_timer = action_duration
 	action_kind = "walk_slingshot"
 	walking = true
