@@ -39,30 +39,26 @@ def remove_white_matte(cell: Image.Image) -> Image.Image:
 
 
 def unify_human_outfit_black(frame: Image.Image) -> Image.Image:
-    """Map every human-form fabric shade to one consistent inky-black palette.
+    """Match charcoal human-form clothing to the deep-black attack-sheet reference.
 
-    The same luminance curve is applied to every human animation sheet,
-    including the attack reference, so lighting/compression differences between
-    source sheets cannot make the outfit jump from charcoal to black. Chromatic
-    pixels (skin, pink tentacles, eyes) and near-black outline pixels are kept.
+    Only low-saturation dark/mid-tone pixels are adjusted. Skin, pink tentacles,
+    eyes, bright zipper/shoe highlights, and the existing near-black outlines
+    remain unchanged.
     """
     rgba = np.asarray(frame.convert("RGBA")).copy()
     rgb = rgba[:, :, :3].astype(np.float32)
     channel_spread = rgb.max(axis=2) - rgb.min(axis=2)
     luminance = rgb.mean(axis=2)
-    # Restrict the correction to opaque, near-neutral fabric tones. The upper
-    # limit includes the lighter charcoal folds that the previous pass missed.
-    fabric = (
+    clothing_tones = (
         (rgba[:, :, 3] > 0) &
-        (channel_spread < 42) &
-        (luminance >= 34) &
-        (luminance <= 188)
+        (channel_spread < 34) &
+        (luminance >= 40) &
+        (luminance <= 145)
     )
-    # Compress the full charcoal range into a controlled 8–38 RGB range.
-    # This keeps fold separation while making every pose read as the same black.
-    target = 8.0 + np.clip((luminance - 34.0) / 154.0, 0.0, 1.0) * 30.0
-    neutral_black = np.repeat(target[:, :, None], 3, axis=2)
-    rgba[:, :, :3][fabric] = np.clip(neutral_black[fabric], 0, 255).astype(np.uint8)
+    # Darken charcoal fabric toward the inky-black attack reference while
+    # retaining tonal separation for folds and seams.
+    corrected = np.minimum(rgb * 0.62, rgb - 12.0)
+    rgba[:, :, :3][clothing_tones] = np.clip(corrected[clothing_tones], 0, 255).astype(np.uint8)
     return Image.fromarray(rgba, "RGBA")
 
 
@@ -327,8 +323,6 @@ def main() -> None:
     # the other human-form source sheets into line before normalization, without
     # changing animation timing, frame registration, skin, or the octopus art.
     human_walk = [unify_human_outfit_black(frame) for frame in human_walk]
-    human_attack = [unify_human_outfit_black(frame) for frame in human_attack]
-    human_idle = human_attack[-3:]
     human_entrance = [unify_human_outfit_black(frame) for frame in human_entrance]
     human_fall = [unify_human_outfit_black(frame) for frame in human_fall]
     transformation = [unify_human_outfit_black(frame) for frame in transformation]
