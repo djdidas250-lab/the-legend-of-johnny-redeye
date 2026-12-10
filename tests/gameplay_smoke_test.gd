@@ -543,7 +543,7 @@ func _ready() -> void:
 	if not _check(depth_frame_keys.size() == 6, "All three front and three back depth poses must be used."): return
 	for visible_height in depth_visible_heights:
 		var relative_height := float(visible_height) / maxf(float(side_visible_height), 1.0)
-		if not _check(relative_height >= 0.87 and relative_height <= 0.94, "Johnny's up/down walk must stay close to side-walk size instead of shrinking excessively."): return
+		if not _check(relative_height >= 0.96 and relative_height <= 1.04, "Johnny's up/down walk must match the visible size of his side-walk animation."): return
 
 	# All eighteen side-walk frames must retain one shared foot baseline.
 	visual.set("depth_direction", 0.0)
