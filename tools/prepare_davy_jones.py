@@ -311,6 +311,13 @@ def main() -> None:
         "davy_octopus_attack.png": octopus_attack,
     }
 
+    # Match the replacement human walk sprites to the established human attack
+    # cell size. Use one uniform ratio for the whole walk cycle so the authored
+    # proportions remain consistent and the character does not pulse in size.
+    walk_reference_height = float(np.median([frame.height for frame in human_attack]))
+    walk_source_height = float(np.median([frame.height for frame in human_walk]))
+    human_walk_scale = min(1.0, walk_reference_height / max(1.0, walk_source_height))
+
     # One scale across all seven strips prevents a character-size jump at the
     # human -> transformation -> octopus handoff.
     max_width = max(frame.width for frames in strips.values() for frame in frames)
@@ -322,13 +329,13 @@ def main() -> None:
     manifest = {
         name.removesuffix(".png"): write_strip(
             frames, name, common_scale,
-            transition_scale if name == "davy_octopus_transition.png" else 1.0
+            transition_scale if name == "davy_octopus_transition.png" else (human_walk_scale if name == "davy_human_walk.png" else 1.0)
         )
         for name, frames in strips.items()
     }
     # Build compact visual QA previews from the exact normalized frames that
     # will ship in the APK. The workflow publishes these separately for review.
-    save_previews(human_walk, "human_walk", common_scale)
+    save_previews(human_walk, "human_walk", common_scale * human_walk_scale)
     save_previews(human_attack, "human_attack", common_scale)
     save_previews(human_fall, "human_fall", common_scale)
     save_previews(human_entrance, "entrance", common_scale)
@@ -349,6 +356,9 @@ def main() -> None:
     report = {
         "frame_canvas": list(CANVAS),
         "common_scale": round(common_scale, 5),
+        "human_walk_scale": round(human_walk_scale, 5),
+        "human_walk_reference_height": round(walk_reference_height, 2),
+        "human_walk_source_height": round(walk_source_height, 2),
         "max_source_frame": [max_width, max_height],
         "strips": manifest,
         "layouts": {"human": {"walk_grid": [2, 7], "walk_frames": len(human_walk), "other_animations": [6, 6, 6]}, "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
