@@ -808,3 +808,14 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Update gameplay and rendered-capture assertions to require the new 0.82 driving-clown scale. No unrelated visual or gameplay tuning is included.
 - Protected baseline `master/protected-apk-build-483` remains untouched. All changes stay on `development/stage2-driving`.
 - Verification is pending until the matching Android workflow passes; do not claim the adjustment complete or send an APK before the green check and release are verified.
+
+
+
+## 40. Stage 2 pickup truck wheel animation (2026-12-10)
+
+- User reported that the Stage 2 driving truck looked like a still image sliding across the road and requested a more immersive driving animation.
+- Inspected the actual supplied `images/stage2_truck_placeholder.jpg` artwork. It is the correct red pickup with Gil in the cab and Johnny in the bed; preserve this exact source image and its existing background-removal/cropping treatment.
+- Added a lightweight `Stage2TruckWheelAnimator` overlay to the existing truck root. Two independent wheel overlays are positioned over the rear and front wheel centres. Their rim spokes and subtle tire-sidewall marks rotate continuously at an angular velocity derived from the current Stage 2 road speed.
+- The original truck body, occupants, artwork, road speed, lane controls, enemy density, clown movement/collision/impact, and route/cinematic flow are unchanged.
+- Added gameplay smoke-test coverage requiring both wheel animators to exist, have positive rotation speed, and advance their angles across a rendered process frame.
+- Changes are limited to `scripts/main.gd`, `tests/gameplay_smoke_test.gd`, and this handoff document. Protected baseline `master/protected-apk-build-483` remains untouched. Verification is pending; do not call the wheel animation complete or provide an APK until the matching Android workflow succeeds and the release asset is confirmed.
