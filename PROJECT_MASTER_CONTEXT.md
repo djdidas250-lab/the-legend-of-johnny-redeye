@@ -914,3 +914,10 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The correction targets only opaque, low-saturation dark/mid-tone pixels; it preserves pink tentacles, skin, eyes, bright highlights, near-black outlines, frame dimensions, frame timing, and the authored attack/idle reference frames.
 - No sprite regeneration, animation redesign, boss mechanics, or unrelated gameplay changes.
 - Pending: verify the Android workflow completes successfully, then install and visually test the Davy entrance, dialogue idle, and human combat transitions.
+## 2026-12-10 — Davy Jones knockdown tentacle-preservation diagnosis
+
+- User reported that the rear tentacles attached to the back of Davy's head still appeared clipped during the human knockdown/recovery sequence.
+- Inspection of the original 1408×704 hit/fall sheet and tools/prepare_davy_jones.py identified a concrete extraction issue: extract_grid_cell() retained detached artwork only when it fell within a 20-pixel-expanded bounding box around the largest connected component. This can discard authored tentacle tips separated from the body by narrow white gaps.
+- Added an opt-in preserve_detached extraction mode and enabled it only for the 14 human hit/fall cells. It preserves substantial components in those authored cells while leaving the filtering behavior for all other animations unchanged. The prior final-frame facing correction and fall sizing remain in place.
+- Commit: 445e6db71dea5565159c35cb019042251a07994e.
+- Pending: Android build and generated-frame review. Do not claim the visual issue is resolved or distribute a new APK until the build passes and the resulting fall/recovery frames have been inspected.
