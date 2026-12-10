@@ -160,6 +160,56 @@ def row_components(path, row, count):
     return frames
 
 
+def clean_depth_underarm_white_specks(frame):
+    """Remove only tiny isolated near-white matte fragments in depth-walk armpit gaps.
+
+    The central shirt remains the dominant connected white component. This
+    removes only small detached near-white components in the two narrow
+    underarm zones, never broad-keying the white shirt or sleeve highlights.
+    """
+    rgba = np.asarray(frame.convert("RGBA")).copy()
+    rgb = rgba[:, :, :3].astype(np.int16)
+    visible = rgba[:, :, 3] > 0
+    near_white = (
+        visible &
+        (rgb.min(axis=2) >= 220) &
+        ((rgb.max(axis=2) - rgb.min(axis=2)) <= 35)
+    )
+    labels, count = ndimage.label(
+        near_white, structure=np.ones((3, 3), dtype=bool)
+    )
+    if count == 0:
+        return frame
+    sizes = np.bincount(labels.ravel())
+    sizes[0] = 0
+    largest_white = int(sizes.max())
+    # Scale the cutoff to the shirt's connected white area, with a conservative
+    # cap so a real shirt/sleeve section can never be mistaken for a speck.
+    max_speck_area = min(120, max(12, int(largest_white * 0.015)))
+    height, width = labels.shape
+    # Relative positions of the small trapped background flecks at the
+    # inner left/right underarm seams in the six supplied depth poses.
+    left_zone = (0.16, 0.35)
+    right_zone = (0.65, 0.84)
+    y_zone = (0.46, 0.72)
+    yy, xx = np.indices(labels.shape)
+    for component in range(1, count + 1):
+        area = int(sizes[component])
+        if area <= 0 or area > max_speck_area:
+            continue
+        ys, xs = np.where(labels == component)
+        cx = float(xs.mean()) / max(width, 1)
+        cy = float(ys.mean()) / max(height, 1)
+        in_underarm = (
+            y_zone[0] <= cy <= y_zone[1] and
+            (left_zone[0] <= cx <= left_zone[1] or
+             right_zone[0] <= cx <= right_zone[1])
+        )
+        if in_underarm:
+            rgba[labels == component, 3] = 0
+    return Image.fromarray(rgba, "RGBA")
+
+
 def _clean_pose(frame):
     rgba = np.asarray(frame.convert("RGBA")).copy()
     # Retain the complete silhouette; discard only isolated compression specks.
@@ -403,6 +453,10 @@ def main():
         "john_slingshot.png": grid_pose_frames(NEW_SLINGSHOT),
     }
     depth = row_components(SIDE, 1, 6)
+    # Remove only enclosed white background flecks at the inner underarm seams.
+    # The operation is limited to small disconnected near-white components in
+    # the armpit zones; the continuous white shirt and sleeve pixels are kept.
+    depth = [clean_depth_underarm_white_specks(frame) for frame in depth]
     sequences["john_walk_away.png"] = depth[:3]
     sequences["john_walk_toward.png"] = depth[3:]
 
