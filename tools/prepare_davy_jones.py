@@ -326,9 +326,16 @@ def main() -> None:
     walk_reference_height = float(np.median([frame.height for frame in human_attack]))
     walk_source_height = float(np.median([frame.height for frame in human_walk]))
     human_walk_scale = min(1.0, walk_reference_height / max(1.0, walk_source_height))
+    entrance_source_height = float(np.median([frame.height for frame in human_entrance]))
+    fall_source_height = float(np.median([frame.height for frame in human_fall]))
+    # All human-form sequences use the attack-sheet median silhouette height as
+    # their visual reference. The entrance sheet was authored larger, so its
+    # whole cycle receives one uniform downscale (not per-frame resizing).
+    human_entrance_scale = min(1.0, walk_reference_height / max(1.0, entrance_source_height))
+    human_fall_scale = min(1.0, walk_reference_height / max(1.0, fall_source_height))
 
-    # One scale across all seven strips prevents a character-size jump at the
-    # human -> transformation -> octopus handoff.
+    # One scale across the transformation and octopus strips preserves the
+    # established human -> transformation -> octopus handoff size.
     max_width = max(frame.width for frames in strips.values() for frame in frames)
     max_height = max(frame.height for frames in strips.values() for frame in frames)
     available_w = CANVAS[0] - SAFE_MARGIN * 2
@@ -338,7 +345,13 @@ def main() -> None:
     manifest = {
         name.removesuffix(".png"): write_strip(
             frames, name, common_scale,
-            transition_scale if name == "davy_octopus_transition.png" else (human_walk_scale if name == "davy_human_walk.png" else 1.0)
+            transition_scale if name == "davy_octopus_transition.png" else (
+                human_walk_scale if name == "davy_human_walk.png" else (
+                    human_entrance_scale if name == "davy_human_entrance.png" else (
+                        human_fall_scale if name == "davy_human_fall.png" else 1.0
+                    )
+                )
+            )
         )
         for name, frames in strips.items()
     }
@@ -346,8 +359,8 @@ def main() -> None:
     # will ship in the APK. The workflow publishes these separately for review.
     save_previews(human_walk, "human_walk", common_scale * human_walk_scale)
     save_previews(human_attack, "human_attack", common_scale)
-    save_previews(human_fall, "human_fall", common_scale)
-    save_previews(human_entrance, "entrance", common_scale)
+    save_previews(human_fall, "human_fall", common_scale * human_fall_scale)
+    save_previews(human_entrance, "entrance", common_scale * human_entrance_scale)
     save_previews(transformation, "transformation", common_scale)
     save_previews(octopus_walk, "octopus_walk", common_scale)
     save_previews(octopus_walk_down, "octopus_walk_down", common_scale)
@@ -366,6 +379,11 @@ def main() -> None:
         "frame_canvas": list(CANVAS),
         "common_scale": round(common_scale, 5),
         "human_walk_scale": round(human_walk_scale, 5),
+        "human_entrance_scale": round(human_entrance_scale, 5),
+        "human_fall_scale": round(human_fall_scale, 5),
+        "human_reference_height": round(walk_reference_height, 2),
+        "human_entrance_source_height": round(entrance_source_height, 2),
+        "human_fall_source_height": round(fall_source_height, 2),
         "human_walk_reference_height": round(walk_reference_height, 2),
         "human_walk_source_height": round(walk_source_height, 2),
         "max_source_frame": [max_width, max_height],
