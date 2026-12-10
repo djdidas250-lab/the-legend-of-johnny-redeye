@@ -10,6 +10,14 @@ func _ready() -> void:
 	if not _check(title_layer != null, "Title screen missing."): return
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
+	var johnny_visual_script := load("res://scripts/character_visual.gd") as GDScript
+	if not _check(johnny_visual_script != null, "Johnny animation controller is missing."): return
+	for johnny_asset in ["john_walk.png", "john_walk_away.png", "john_walk_toward.png", "john_punch.png", "john_hurt_recovery.png", "john_slingshot.png"]:
+		var johnny_texture := load("res://images/sprites/" + johnny_asset) as Texture2D
+		if not _check(johnny_texture != null, "Johnny animation asset missing: " + johnny_asset): return
+		if johnny_asset in ["john_walk.png", "john_punch.png", "john_hurt_recovery.png", "john_slingshot.png"]:
+			if not _check(johnny_texture.get_width() / 512 == 14, "Johnny replacement animation must contain all 14 authored frames: " + johnny_asset): return
+	if not _check(johnny_visual_script.source_code.contains("SIDE_WALK_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("PUNCH_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("HURT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("SLINGSHOT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("* 7.0), 0, 6"), "Johnny's new 14-frame walk, punch/kick, fall/recovery, and slingshot sequences must be wired completely."): return
 	var atmosphere_script := load("res://scripts/environmental_atmosphere.gd") as GDScript
 	if not _check(atmosphere_script != null, "Layered environmental atmosphere script is missing."): return
 	var atmosphere_source := atmosphere_script.source_code
