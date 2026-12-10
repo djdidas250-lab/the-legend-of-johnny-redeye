@@ -231,14 +231,19 @@ def build_enemy_compatibility_atlas():
 def grid_pose_frames(path, cols=7, rows=2):
     """Extract row-major authored cells, removing only edge-connected gray matte."""
     source = Image.open(path).convert("RGB")
-    if source.width % cols or source.height % rows:
-        raise RuntimeError(f"{Path(path).name}: unexpected sprite sheet dimensions {source.size}")
-    cell_w, cell_h = source.width // cols, source.height // rows
+    # Use proportional grid boundaries instead of requiring exact divisibility.
+    # The new 7x2 sheets are 1408x704: 1408 is not evenly divisible by 7,
+    # so fixed integer cell_w validation incorrectly rejected valid artwork.
     frames = []
     for index in range(cols * rows):
         row, col = divmod(index, cols)
-        x0, y0 = col * cell_w, row * cell_h
-        rgb = np.asarray(source.crop((x0, y0, x0 + cell_w, y0 + cell_h))).copy()
+        x0 = round(col * source.width / cols)
+        x1 = round((col + 1) * source.width / cols)
+        y0 = round(row * source.height / rows)
+        y1 = round((row + 1) * source.height / rows)
+        if x1 <= x0 or y1 <= y0:
+            raise RuntimeError(f"{Path(path).name}: invalid cell {index + 1} in {source.size}")
+        rgb = np.asarray(source.crop((x0, y0, x1, y1))).copy()
         # The four new sheets use a neutral gray textured matte. Remove only
         # neutral mid-value pixels connected to the cell edge; retain white
         # shirt pixels and dark outlines/clothing inside the character.
