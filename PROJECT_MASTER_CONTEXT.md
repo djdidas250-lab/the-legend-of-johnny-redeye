@@ -930,3 +930,14 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The HUD CanvasLayer is explicitly freed both when Davy is defeated and in the common encounter reset/teardown path, which also runs when the player loses and returns to Mission Select. This prevents the screen-space HUD from surviving outside the encounter.
 - Removed the legacy ordinary-hit warning popup. Other hit reactions, health, damage, boss phases, dialogue audio, and fight behavior are unchanged.
 - Added gameplay smoke-test source assertions for hidden-at-creation, fight-state visibility, HUD cleanup, and warning removal. Pending Android build and user verification.
+
+
+## 2026-12-10 — Johnny Red Eye replacement animation sheets
+
+- Added the four newly supplied 7×2 source sheets from the repository's main branch to `development/stage2-driving`: `Johnny walk.png`, `Johnny attack .png`, `Johnny fall.png`, and `Johnny Slingshot walk.png`. The protected baseline branch was not modified.
+- Visual inspection confirmed the walk sheet contains 14 side-walk poses; the attack sheet contains 14 sequential combat poses including alternating punches and a kick; the fall sheet contains seven falling/grounded poses followed by seven recovery/get-up poses; the slingshot sheet contains 14 walk/aim/fire/recover poses.
+- Updated `tools/prepare_john_animations.py` to extract all 14 cells from each new sheet in row-major order. The matte-removal step only removes edge-connected neutral gray background, retaining the white shirt, dark clothing, outlines, hands, shoes, slingshot, and authored impact details.
+- Replaced only the four requested runtime strips: `john_walk.png`, `john_punch.png`, `john_hurt_recovery.png`, and `john_slingshot.png`. Existing front/back depth-walk artwork and enemy compatibility atlas generation remain intact.
+- Updated Johnny's animation controller to play all 14 frames for side-walking, the punch/kick combination, full fall/get-up recovery, and slingshot actions. Player-death fall uses the first seven frames and holds the final grounded pose; recovery uses the full 14-frame strip. The attack now has enough duration to show the complete authored combination.
+- Added smoke-test assertions for the generated 14-frame atlases and controller mappings. No Davy Jones assets/scripts, enemy behavior, stage flow, or unrelated gameplay were changed.
+- Pending: Android workflow validation, generated sprite preview review, and in-game testing. Do not mark the animations visually approved or distribute an APK until the build passes and the resulting previews are inspected.
