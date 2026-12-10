@@ -98,7 +98,7 @@ var world_end := 0.0
 var stage2_driving_active := false
 var stage2_drive_scroll := 0.0
 var stage2_drive_lane := 0.0
-var stage2_drive_speed := 185.0
+var stage2_drive_speed := 175.0
 var stage2_blended_panorama: Texture2D
 var stage2_drive_hud: CanvasLayer
 var stage2_truck_layer: CanvasLayer
@@ -1999,7 +1999,7 @@ func _start_stage2_driving() -> void:
 	stage2_driving_active = true
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
-	stage2_drive_speed = 185.0
+	stage2_drive_speed = 175.0
 	stage2_drive_exit_started = false
 	_start_stage2_driving_music()
 	game_started = true
@@ -2090,7 +2090,7 @@ func _create_stage2_drive_clowns() -> void:
 		# the default John/player locomotion pose.
 		clown_visual.set("is_rival", true)
 		clown_visual.set("facing", -1.0)
-		clown_visual.set("rival_display_scale", 0.76)
+		clown_visual.set("rival_display_scale", 0.82)
 		clown_visual.set("walking", true)
 		clown_visual.set("frame_timer", float(i) * 0.13)
 		clown_visual.call("_update_pose")
@@ -2141,7 +2141,7 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 		var current_lane_offset := clampf(float(encounter["lane_offset"]) + lane_sway, -42.0, 42.0)
 		encounter["current_lane_offset"] = current_lane_offset
 		stage2_drive_clowns[i] = encounter
-		# Clown cells are 192px tall, scaled to 0.76, with the shared foot
+		# Clown cells are 192px tall, scaled to 0.82, with the shared foot
 		# baseline at source y=186. Keep the sprite's anchor synced each tick.
 		var clown_ground_y := wheel_y + current_lane_offset
 		# CharacterVisual._process() restores its base_position every frame.
@@ -4056,7 +4056,7 @@ func _physics_process(delta: float) -> void:
 			if stage2_drive_exit_started:
 				# The panorama is now fixed at its final edge; let the truck carry
 				# on under its own momentum until almost all of it has left screen.
-				stage2_truck_root.position.x += 560.0 * delta
+				stage2_truck_root.position.x += 530.0 * delta
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				if stage2_truck_root.position.x + 26.0 >= viewport.x - 35.0:
 					queue_redraw()
