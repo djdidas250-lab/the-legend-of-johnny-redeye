@@ -283,6 +283,10 @@ def main() -> None:
         for row in range(2) for col in range(7)
     ]
     human_attack = [extract_grid_cell(new_attack, row, col, "replacement human attack", columns=7, rows=2) for row in range(2) for col in range(7)]
+    # The final three authored attack cells settle into a guarded standing
+    # stance with both feet planted. Reuse them at a slow cadence for a subtle
+    # idle rather than cycling Davy's walking feet while he speaks.
+    human_idle = human_attack[-3:]
     human_fall = [extract_grid_cell(new_fall, row, col, "replacement human hit/fall", columns=7, rows=2) for row in range(2) for col in range(7)]
     human_entrance = [extract_grid_cell(new_down_walk, row, col, "replacement human downward walk", columns=7, rows=2) for row in range(2) for col in range(7)]
     transformation = (
@@ -308,6 +312,7 @@ def main() -> None:
     octopus_transition = octopus_walk_down
     strips = {
         "davy_human_walk.png": human_walk,
+        "davy_human_idle.png": human_idle,
         "davy_human_attack.png": human_attack,
         "davy_human_fall.png": human_fall,
         "davy_human_entrance.png": human_entrance,
@@ -358,6 +363,7 @@ def main() -> None:
     # Build compact visual QA previews from the exact normalized frames that
     # will ship in the APK. The workflow publishes these separately for review.
     save_previews(human_walk, "human_walk", common_scale * human_walk_scale)
+    save_previews(human_idle, "human_idle", common_scale)
     save_previews(human_attack, "human_attack", common_scale)
     save_previews(human_fall, "human_fall", common_scale * human_fall_scale)
     save_previews(human_entrance, "entrance", common_scale * human_entrance_scale)
