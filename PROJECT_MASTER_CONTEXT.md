@@ -958,3 +958,10 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The cause was the preprocessing target `target_depth_height = median(side_heights) * 0.78`, compounded by the smaller authored pixel scale of the legacy depth sheet. The runtime Sprite2D scale itself remains consistently 0.5; there is no separate live scale animation when changing depth.
 - Raised the depth target ratio to 0.92, retaining a restrained perspective difference while bringing the depth-walk frames to roughly 90% of the side-walk visible height. No runtime movement, player lane limits, sprite anchoring, side-walk, attack, idle, or other character animation logic is changed.
 - Added smoke-test coverage that compares the visible alpha bounds of all six depth frames against the side-walk frame and requires each to remain within 87–94% of its height. The generated preview must be inspected before APK distribution; Android workflow verification is pending.
+
+
+## 2026-12-10 — Depth-walk underarm matte speck cleanup
+
+- Inspected all six generated depth-walk frames from Build #701 at enlarged pixel scale: three back-facing (walking away) and three front-facing (walking toward). Identified tiny isolated near-white flecks trapped at the inner underarm seams between the shirt silhouette and arms.
+- Added a narrowly scoped cleanup to the depth-walk extraction only. It removes small disconnected near-white components inside the two underarm zones; the large connected white shirt/sleeve regions are explicitly preserved. No global white key, body recoloring, frame resizing, depth scale, or runtime movement changes.
+- Next validation: regenerate all six depth poses, inspect the new front/back contact sheets at high magnification and verify no shirt/arm pixels are lost before APK distribution.
