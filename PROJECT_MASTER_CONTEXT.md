@@ -875,3 +875,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Hit 10 is the final knockdown. The complete authored human fall/recovery strip must finish, including Davy standing back up, before the transformation animation starts. The octopus phase retains its independent 12-hit health pool and existing animations/music handoffs.
 - The human knockdown counter resets at the start and reset of each Davy encounter. The boss reset now correctly restores the human health value to 10 (not 20).
 - Regression smoke-test source assertions cover the three-hit cadence and entrance-depth method. Scope is limited to Davy's entrance presentation, human hit cadence, associated smoke test, and this master context. Protected baseline remains untouched; verify the Android workflow before testing or distributing the APK.
+
+
+## 2026-12-09 — Davy Jones human-form speaking idle
+
+- The user reported that Davy continued cycling his human side-walk animation after reaching Johnny, making his feet look as though he was walking in place during the spoken introduction.
+- Confirmed the existing human walk sheet contains locomotion poses but no dedicated human idle sheet. The final three authored cells of the existing human attack sheet settle into a guarded standing stance with both feet planted.
+- The Davy asset-preparation pipeline now reuses those three final ready-stance cells as a dedicated three-frame `davy_human_idle.png` strip, previewed at a deliberately slow 2.4 frames per second. This gives him a restrained stance shift without cycling his walking feet or inventing replacement artwork.
+- When Davy reaches Johnny, the entrance animation completes and the visual switches to the new idle while the existing spoken introduction continues. When the voice player's finished signal fires, the visual returns to the existing human side-walk animation and the fight state begins. If the voice has already finished by the time he reaches Johnny, he immediately enters the normal fight locomotion state.
+- Entrance animation, voice audio, music ducking/restoration, human 10-hit phase, hit reactions, transformation, octopus 12-hit phase, victory audio, and all unrelated gameplay remain unchanged.
+- Regression smoke tests require the generated idle asset, its visual mapping, idle activation at the entrance handoff, and the return to side-walking after the spoken line. Protected baseline remains untouched; verify the Android workflow before user testing or APK distribution.
