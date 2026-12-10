@@ -2069,14 +2069,13 @@ func _create_stage2_drive_clowns() -> void:
 	var viewport := get_viewport_rect().size
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	var road_scroll_limit := maxf(0.0, panorama_width - viewport.x)
-	var encounter_count := clampi(int(floor(road_scroll_limit / 280.0)), 3, 6)
-	# Put the first enemy clearly ahead of the truck in the visible viewport.
-	# The remaining enemies are spaced along the road so the player encounters
-	# them throughout the drive rather than all spawning beyond the camera.
+	var encounter_count := clampi(int(ceil(road_scroll_limit / 105.0)) + 2, 12, 22)
+	# Keep a dense stream of encounters across the full drive instead of only
+	# three to six isolated enemies. The first group is visible immediately.
 	var first_hit_scroll := 112.0
-	var last_hit_scroll := maxf(first_hit_scroll + 120.0, road_scroll_limit - 150.0)
+	var last_hit_scroll := maxf(first_hit_scroll + 180.0, road_scroll_limit - 90.0)
 	var truck_front_x := stage2_truck_root.position.x + 304.0
-	var lane_offsets := [-11.0, 0.0, 11.0, 0.0, -11.0, 11.0]
+	var lane_offsets := [-22.0, 0.0, 22.0, -12.0, 12.0, 25.0, -25.0, 6.0, -6.0, 18.0, -18.0, 0.0]
 
 	for i in range(encounter_count):
 		var progress := float(i) / float(maxi(encounter_count - 1, 1))
@@ -2092,6 +2091,8 @@ func _create_stage2_drive_clowns() -> void:
 		clown_visual.set("is_rival", true)
 		clown_visual.set("facing", -1.0)
 		clown_visual.set("rival_display_scale", 0.76)
+		clown_visual.set("walking", true)
+		clown_visual.set("frame_timer", float(i) * 0.13)
 		clown_visual.call("_update_pose")
 		var initial_screen_x := truck_front_x + hit_scroll
 		var initial_ground_y: float = stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + float(lane_offsets[i % lane_offsets.size()])
@@ -2101,6 +2102,8 @@ func _create_stage2_drive_clowns() -> void:
 			"visual": clown_visual,
 			"world_x": truck_front_x + hit_scroll,
 			"lane_offset": lane_offsets[i % lane_offsets.size()],
+			"lane_phase": float(i) * 0.83,
+			"current_lane_offset": lane_offsets[i % lane_offsets.size()],
 			"hit": false,
 			"elapsed": 0.0
 		})
@@ -2130,11 +2133,17 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 				stage2_drive_clowns[i] = encounter
 			continue
 
+		encounter["elapsed"] = float(encounter.get("elapsed", 0.0)) + delta
 		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
-		# Clown cells are 192px tall, scaled to 0.5, with the shared foot baseline
-		# at source y=186. Sprite2D is centred, so its origin sits 45px above
-		# the road contact line rather than directly on the road.
-		var clown_ground_y := wheel_y + float(encounter["lane_offset"])
+		# Clowns actively pace and weave across the road while their walk cycle
+		# runs. Each gets a different phase so the group does not move in lockstep.
+		var lane_sway := sin(float(encounter["elapsed"]) * 1.7 + float(encounter.get("lane_phase", 0.0))) * 18.0
+		var current_lane_offset := clampf(float(encounter["lane_offset"]) + lane_sway, -42.0, 42.0)
+		encounter["current_lane_offset"] = current_lane_offset
+		stage2_drive_clowns[i] = encounter
+		# Clown cells are 192px tall, scaled to 0.76, with the shared foot
+		# baseline at source y=186. Keep the sprite's anchor synced each tick.
+		var clown_ground_y := wheel_y + current_lane_offset
 		# CharacterVisual._process() restores its base_position every frame.
 		# Keep that anchor synchronized with the driving position or the clown
 		# snaps back to the origin immediately after the first render tick.
