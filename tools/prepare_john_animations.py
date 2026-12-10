@@ -229,11 +229,16 @@ def build_enemy_compatibility_atlas():
 
 
 def grid_pose_frames(path, cols=7, rows=2):
-    """Extract row-major authored cells, removing only edge-connected gray matte."""
+    """Extract authored cells without treating white clothing as a white-key matte.
+
+    The source sheets have neutral backgrounds and white character details. A
+    full-perimeter flood fill can leak into a shirt/shoe when an authored pose
+    touches a cell edge. Seed the matte only from the four corner patches, then
+    flood-fill pixels close to the locally sampled corner background colour.
+    No fringe recolouring or alpha erosion is applied: original character RGB
+    and opaque clothing pixels remain untouched.
+    """
     source = Image.open(path).convert("RGB")
-    # Use proportional grid boundaries instead of requiring exact divisibility.
-    # The new 7x2 sheets are 1408x704: 1408 is not evenly divisible by 7,
-    # so fixed integer cell_w validation incorrectly rejected valid artwork.
     frames = []
     for index in range(cols * rows):
         row, col = divmod(index, cols)
@@ -243,32 +248,47 @@ def grid_pose_frames(path, cols=7, rows=2):
         y1 = round((row + 1) * source.height / rows)
         if x1 <= x0 or y1 <= y0:
             raise RuntimeError(f"{Path(path).name}: invalid cell {index + 1} in {source.size}")
+
         rgb = np.asarray(source.crop((x0, y0, x1, y1))).copy()
-        # Crop to the authored cell first, then flood-fill the neutral source
-        # matte from that cell's perimeter. This removes the gray/white sheet
-        # background without erasing enclosed white character details such as
-        # Johnny's shoe, shirt highlights, or pale trim.
-        lo = rgb.min(axis=2).astype(np.int16)
-        hi = rgb.max(axis=2).astype(np.int16)
-        spread = hi - lo
-        gray_matte = (spread <= 30) & (lo >= 48) & (lo <= 218)
-        white_matte = (spread <= 38) & (lo >= 219)
-        neutral_matte = gray_matte | white_matte
-        edge = np.zeros(neutral_matte.shape, dtype=bool)
-        edge[0, :] = edge[-1, :] = True
-        edge[:, 0] = edge[:, -1] = True
+        height, width = rgb.shape[:2]
+        # Sample small corner windows only. A character may touch the middle
+        # of a cell edge, but should not occupy all four sheet corners.
+        patch_h = max(3, min(12, height // 12))
+        patch_w = max(3, min(12, width // 12))
+        corner_samples = np.concatenate([
+            rgb[:patch_h, :patch_w].reshape(-1, 3),
+            rgb[:patch_h, -patch_w:].reshape(-1, 3),
+            rgb[-patch_h:, :patch_w].reshape(-1, 3),
+            rgb[-patch_h:, -patch_w:].reshape(-1, 3),
+        ], axis=0).astype(np.int16)
+        # Neutral matte is gray/white; saturated corner samples are not used
+        # as background seeds. The median robustly rejects stray edge pixels.
+        spread = corner_samples.max(axis=1) - corner_samples.min(axis=1)
+        neutral_samples = corner_samples[spread <= 28]
+        if len(neutral_samples) < max(8, len(corner_samples) // 8):
+            raise RuntimeError(
+                f"{Path(path).name}: cell {index + 1} has no reliable neutral corner matte"
+            )
+        bg = np.median(neutral_samples, axis=0).astype(np.int16)
+        delta = np.abs(rgb.astype(np.int16) - bg[None, None, :])
+        distance = np.max(delta, axis=2)
+        # Permit gentle JPEG variation around the sampled matte, but do not
+        # classify every near-white pixel as transparent.
+        matte_candidates = distance <= 24
+        seeds = np.zeros((height, width), dtype=bool)
+        seeds[:patch_h, :patch_w] = matte_candidates[:patch_h, :patch_w]
+        seeds[:patch_h, -patch_w:] = matte_candidates[:patch_h, -patch_w:]
+        seeds[-patch_h:, :patch_w] = matte_candidates[-patch_h:, :patch_w]
+        seeds[-patch_h:, -patch_w:] = matte_candidates[-patch_h:, -patch_w:]
         matte = ndimage.binary_propagation(
-            edge & neutral_matte, mask=neutral_matte,
-            structure=np.ones((3, 3), dtype=bool))
+            seeds, mask=matte_candidates, structure=np.ones((3, 3), dtype=bool)
+        )
         rgba = np.dstack((rgb, np.where(matte, 0, 255).astype(np.uint8)))
         pose = Image.fromarray(rgba, "RGBA")
-        # Trim to the actual remaining character silhouette after background
-        # removal, retaining detached details within the tight authored crop.
         bounds = pose.getchannel("A").getbbox()
         if not bounds:
             raise RuntimeError(f"{Path(path).name}: empty cell {index + 1}")
-        pose = pose.crop(bounds)
-        frames.append(pose)
+        frames.append(pose.crop(bounds))
     return frames
 
 
