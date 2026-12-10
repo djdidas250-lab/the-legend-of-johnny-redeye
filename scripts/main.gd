@@ -234,6 +234,7 @@ var davy_boss_active := false
 var davy_boss_defeated := false
 var davy_boss_state := "inactive"
 var davy_boss_health := 10
+var davy_human_hits_since_knockdown := 0
 var davy_boss_phase := 1
 var davy_boss_intro_timer := 0.0
 var davy_boss_handoff_timer := 0.0
@@ -3612,6 +3613,7 @@ func _begin_davy_boss_encounter() -> void:
 	davy_boss_active = true
 	davy_boss_state = "entrance"
 	davy_boss_health = 10
+	davy_human_hits_since_knockdown = 0
 	davy_boss_phase = 1
 	davy_boss_attack_cooldown = 1.0
 	if music_player != null:
@@ -3732,6 +3734,8 @@ func _update_davy_boss(delta: float) -> void:
 	var visual := davy_boss.get_child(0)
 	if davy_boss_state == "entrance":
 		davy_boss.position.y = move_toward(davy_boss.position.y, 475.0, 58.0 * delta)
+		var entrance_progress := clampf(inverse_lerp(330.0, 475.0, davy_boss.position.y), 0.0, 1.0)
+		visual.call("set_entrance_depth", entrance_progress)
 		if davy_boss.position.y >= 474.0:
 			davy_boss.position.y = 475.0
 			visual.set("flip_h", true)
@@ -3839,7 +3843,8 @@ func _reset_davy_boss_state() -> void:
 	davy_boss_active = false
 	davy_boss_defeated = false
 	davy_boss_state = "inactive"
-	davy_boss_health = 20
+	davy_boss_health = 10
+	davy_human_hits_since_knockdown = 0
 	davy_boss_phase = 1
 	davy_boss_intro_timer = 0.0
 	davy_boss_handoff_timer = 0.0
@@ -4550,18 +4555,22 @@ func _resolve_player_attack() -> void:
 			_play_sfx(245.0 if int(player.get("combo_step")) == 3 else 190.0, 0.06, 0.18)
 			_trigger_hitstop()
 			var boss_visual := davy_boss.get_child(0)
-			if davy_boss_phase == 1 and davy_boss_health <= 0:
-				# Ten human-form hits deplete this phase. Finish the entire fall
-				# animation before the transform state can start.
-				davy_boss_state = "human_defeat_fall"
-				boss_visual.call("play_animation", "human_fall", 12.0, false)
+			if davy_boss_phase == 1:
+				davy_human_hits_since_knockdown += 1
+				if davy_boss_health <= 0:
+					# Hit ten is the final knockdown. The supplied fall/recovery
+					# strip completes (including Davy getting back to his feet)
+					# before the octopus transformation begins.
+					davy_boss_state = "human_defeat_fall"
+					boss_visual.call("play_animation", "human_fall", 12.0, false)
+				elif davy_human_hits_since_knockdown % 3 == 0:
+					# Only every third non-final human hit triggers the full
+					# knockdown-and-get-up animation. Hits one and two do not.
+					davy_boss_state = "hit_reaction"
+					boss_visual.call("play_animation", "human_fall", 12.0, false)
 			elif davy_boss_phase == 2 and davy_boss_health <= 0:
 				# The octopus has its own twelve-hit health pool.
 				_finish_davy_boss_encounter()
-			elif davy_boss_phase == 1:
-				# Nonlethal human hits still use the supplied knockdown reaction.
-				davy_boss_state = "hit_reaction"
-				boss_visual.call("play_animation", "human_fall", 12.0, false)
 			_show_notice("HIT DAVY JONES!")
 	player.call("mark_attack_hit")
 
