@@ -119,6 +119,8 @@ var side_walk_frame_index := 0
 var side_walk_active := false
 var action_timer := 0.0
 var action_duration := 0.26
+var action_frame_start := 0
+var action_frame_count := 14
 var action_kind := ""
 var current_frame_key := ""
 var frame_cache: Dictionary = {}
@@ -249,7 +251,8 @@ func _update_pose() -> void:
 
 	if action_kind == "attack":
 		var elapsed := action_duration - action_timer
-		var frame := clampi(int(elapsed / maxf(action_duration, 0.001) * PUNCH_FRAME_COUNT), 0, PUNCH_FRAME_COUNT - 1)
+		var local_frame := clampi(int(elapsed / maxf(action_duration, 0.001) * action_frame_count), 0, action_frame_count - 1)
+		var frame := action_frame_start + local_frame
 		_apply_frame(JOHN_PUNCH, frame, "john_punch")
 	elif action_kind == "hurt":
 		var elapsed := action_duration - action_timer
@@ -272,8 +275,14 @@ func _update_pose() -> void:
 	else:
 		_update_locomotion_pose()
 
-func play_punch() -> void:
-	action_duration = 1.12
+func play_punch(step: int = 1) -> void:
+	# The authored 14-pose strip is three separate attacks: five left-punch
+	# poses, five right-punch poses, then four kick poses. A button press
+	# plays only its selected section; the next press advances the sequence.
+	var attack_step := clampi(step, 1, 3)
+	action_frame_start = 0 if attack_step == 1 else (5 if attack_step == 2 else 10)
+	action_frame_count = 5 if attack_step < 3 else 4
+	action_duration = 0.40
 	action_timer = action_duration
 	action_kind = "attack"
 	_update_pose()
