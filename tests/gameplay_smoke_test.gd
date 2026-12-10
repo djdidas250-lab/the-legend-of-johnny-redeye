@@ -571,12 +571,12 @@ func _ready() -> void:
 	visual.set("walking", false)
 	visual.call("_update_pose")
 
-	# Each press plays exactly one section of the 14-pose source strip:
-	# left punch (0-4), right punch (5-9), then kick (10-13).
+	# Each press plays exactly one authored section: left punch (0-2),
+	# right punch (3-6), then kick (7-13).
 	for attack_step in range(1, 4):
 		visual.call("play_punch", attack_step)
-		var expected_start := 0 if attack_step == 1 else (5 if attack_step == 2 else 10)
-		var expected_count := 5 if attack_step < 3 else 4
+		var expected_start := 0 if attack_step == 1 else (3 if attack_step == 2 else 7)
+		var expected_count := 3 if attack_step == 1 else (4 if attack_step == 2 else 7)
 		if not _check(is_equal_approx(float(visual.get("action_duration")), 0.40) and int(visual.get("action_frame_start")) == expected_start and int(visual.get("action_frame_count")) == expected_count and visual.get("action_kind") == "attack", "Each punch-button press must start only its assigned attack section."): return
 		var section_frames := {}
 		for local_index in range(expected_count):
