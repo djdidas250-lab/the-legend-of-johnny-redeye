@@ -885,3 +885,10 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - When Davy reaches Johnny, the entrance animation completes and the visual switches to the new idle while the existing spoken introduction continues. When the voice player's finished signal fires, the visual returns to the existing human side-walk animation and the fight state begins. If the voice has already finished by the time he reaches Johnny, he immediately enters the normal fight locomotion state.
 - Entrance animation, voice audio, music ducking/restoration, human 10-hit phase, hit reactions, transformation, octopus 12-hit phase, victory audio, and all unrelated gameplay remain unchanged.
 - Regression smoke tests require the generated idle asset, its visual mapping, idle activation at the entrance handoff, and the return to side-walking after the spoken line. Protected baseline remains untouched; verify the Android workflow before user testing or APK distribution.
+
+
+## 2026-12-10 — Davy Jones health HUD positioning
+- User tested the current Davy Jones encounter and confirmed the existing gameplay/visuals are correct; the only requested adjustment is HUD placement.
+- The Davy Jones health meter is now parented to a dedicated CanvasLayer instead of the Davy character, so it remains fixed in screen space.
+- The meter is horizontally centered at the top of the screen, with the label “DAVY JONES” directly above it. Existing meter appearance, health values, and phase behavior are preserved; this is a positioning-only adjustment plus the requested name label.
+- Do not alter the encounter, animations, audio, or meter styling in this checkpoint unless separately requested.
