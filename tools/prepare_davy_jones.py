@@ -145,7 +145,7 @@ def extract_row_frames(sheet: Image.Image, y0: int, y1: int, expected_count: int
     return frames
 
 
-def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, columns: int = 4, rows: int = 3, preserve_detached: bool = False) -> Image.Image:
+def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, columns: int = 4, rows: int = 3, preserve_detached: bool = False, horizontal_overlap: int = 0) -> Image.Image:
     """Crop one authored cell from a regular sprite grid without slicing across poses."""
     cell_w = sheet.width // columns
     cell_h = sheet.height // rows
@@ -153,7 +153,15 @@ def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, column
     top = row * cell_h
     # The sheet is an exact 4-column by 3-row layout. A small inset avoids
     # borrowing edge pixels from an adjacent pose while retaining every tentacle.
-    cell = sheet.crop((left + 2, top + 2, left + cell_w - 2, top + cell_h - 2))
+    # Fall poses can have rear tentacles that cross the nominal grid boundary.
+    # Read a narrow horizontal overlap, but only retain detached components
+    # whose centroid belongs to this cell; this recovers the pose silhouette
+    # without importing fragments from the neighbouring pose.
+    crop_left = max(0, left + 2 - horizontal_overlap)
+    crop_right = min(sheet.width, left + cell_w - 2 + horizontal_overlap)
+    core_left = left + 2 - crop_left
+    core_right = left + cell_w - 2 - crop_left
+    cell = sheet.crop((crop_left, top + 2, crop_right, top + cell_h - 2))
     rgba = np.asarray(remove_white_matte(cell)).copy()
     labels, count = ndimage.label(rgba[:, :, 3] > 8)
     if count == 0:
@@ -174,7 +182,10 @@ def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, column
         # detached from the main body by narrow white gaps. Keep every
         # substantial component from those cells; proximity-to-body filtering
         # was silently trimming the rear tentacles before the frames shipped.
-        if len(cx) and (preserve_detached or (
+        component_center_x = float(cx.mean()) if len(cx) else -1.0
+        belongs_to_cell = core_left <= component_center_x < core_right
+        if len(cx) and ((preserve_detached and belongs_to_cell) or (
+            not preserve_detached and
             cx.max() >= box[0] and cx.min() <= box[2] and
             cy.max() >= box[1] and cy.min() <= box[3]
         )):
@@ -301,7 +312,7 @@ def main() -> None:
     human_fall = [
         extract_grid_cell(
             new_fall, row, col, "replacement human hit/fall",
-            columns=7, rows=2, preserve_detached=True
+            columns=7, rows=2, preserve_detached=True, horizontal_overlap=14
         )
         for row in range(2) for col in range(7)
     ]
