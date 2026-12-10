@@ -165,12 +165,18 @@ func _ready() -> void:
 	var first_drive_clown: Dictionary = stage_two_clowns[0]
 	var first_drive_clown_visual := first_drive_clown.get("visual") as Sprite2D
 	var driving_truck := game.get("stage2_truck_root") as Control
+	var rear_wheel := driving_truck.get_node_or_null("Stage2TruckWheelRear") as Control
+	var front_wheel := driving_truck.get_node_or_null("Stage2TruckWheelFront") as Control
+	var rear_wheel_angle_before := float(rear_wheel.get("spin_angle")) if rear_wheel != null else -1.0
+	var front_wheel_angle_before := float(front_wheel.get("spin_angle")) if front_wheel != null else -1.0
+	if not _check(rear_wheel != null and front_wheel != null and float(rear_wheel.get("angular_speed")) > 0.0 and float(front_wheel.get("angular_speed")) > 0.0, "The Stage 2 pickup must create two active, speed-driven wheel animation overlays."): return
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:") and bool(first_drive_clown_visual.get("walking")) and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + 45.0) - (road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])))) < 1.0, "Stage 2 must visibly spawn an actual clown idle animation cell ahead of the truck on the road."): return
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
+	if not _check(float(rear_wheel.get("spin_angle")) != rear_wheel_angle_before and float(front_wheel.get("spin_angle")) != front_wheel_angle_before, "Both truck wheels must visibly advance their rotation while the driving sequence runs."): return
 	var expected_clown_x := float(first_drive_clown["world_x"]) - float(game.get("stage2_drive_scroll"))
 	var expected_clown_y := road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])) - 45.0
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.visible and first_drive_clown_visual.position.distance_to(Vector2(expected_clown_x, expected_clown_y)) < 1.0, "Stage 2 clown sprites must remain visible on the road after CharacterVisual processes its next frame."): return
