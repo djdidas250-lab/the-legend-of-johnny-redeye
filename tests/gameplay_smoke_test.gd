@@ -571,17 +571,17 @@ func _ready() -> void:
 	visual.set("walking", false)
 	visual.call("_update_pose")
 
-	# Punch uses all six full-body poses from the supplied first reference.
+	# The replacement attack sheet contains fourteen poses: left punch, right punch, then kick.
 	visual.call("play_punch")
-	if not _check(is_equal_approx(float(visual.get("action_duration")), 0.26) and visual.get("action_kind") == "attack", "Punch animation must match the combat attack window."): return
+	if not _check(is_equal_approx(float(visual.get("action_duration")), 1.12) and visual.get("action_kind") == "attack", "Punch animation must match the complete three-part attack sequence."): return
 	var punch_frames := {}
-	for frame_index in range(6):
-		visual.set("action_timer", float(visual.get("action_duration")) * (1.0 - (float(frame_index) + 0.5) / 6.0))
+	for frame_index in range(14):
+		visual.set("action_timer", float(visual.get("action_duration")) * (1.0 - (float(frame_index) + 0.5) / 14.0))
 		visual.call("_update_pose")
 		var punch_key := str(visual.get("current_frame_key"))
 		punch_frames[punch_key] = true
 		if not _check(punch_key.begins_with("john_punch:") and visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and is_equal_approx(visual.scale.x, 0.5), "Punch must display each complete supplied full-body pose at the standard character scale."): return
-	if not _check(punch_frames.size() == 6, "Punch animation must cycle through all six supplied poses."): return
+	if not _check(punch_frames.size() == 14, "Punch animation must cycle through all fourteen supplied poses."): return
 
 	# Ordinary hits use a short stagger; the final hit uses the complete eight-pose fall/get-up.
 	visual.call("play_hurt")
