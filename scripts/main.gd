@@ -208,21 +208,17 @@ class Stage2TruckWheelAnimator extends Control:
 
 	func _draw() -> void:
 		var center := size * 0.5
-		# Rotate the visible rim spokes and subtle sidewall marks over the
-		# supplied wheel artwork; the original tire, hub and truck remain intact.
+		# Animate only the metal rim inside the existing tire. The tire and
+		# truck artwork remain untouched, so no separate wheel outline floats over it.
+		draw_arc(center, 12.0, 0.0, TAU, 48, Color(0.12, 0.13, 0.14, 0.78), 1.2, true)
 		for i in range(8):
 			var angle := spin_angle + float(i) * TAU / 8.0
-			var inner := center + Vector2(17.0, 0.0).rotated(angle)
-			var outer := center + Vector2(20.0, 0.0).rotated(angle)
-			draw_line(inner, outer, Color(0.12, 0.12, 0.13, 0.72), 1.6, true)
-		for i in range(6):
-			var angle := spin_angle + float(i) * TAU / 6.0
 			var spoke_start := center + Vector2(3.0, 0.0).rotated(angle)
-			var spoke_end := center + Vector2(11.0, 0.0).rotated(angle)
-			draw_line(spoke_start, spoke_end, Color("#45484d"), 2.0, true)
-			draw_line(spoke_start, spoke_end - Vector2(0.8, 0.8), Color(0.86, 0.88, 0.9, 0.72), 0.8, true)
-		draw_circle(center, 3.2, Color("#c4c7ca"))
-		draw_circle(center, 1.35, Color("#55585d"))
+			var spoke_end := center + Vector2(10.2, 0.0).rotated(angle)
+			draw_line(spoke_start, spoke_end, Color("#34383d"), 2.0, true)
+			draw_line(spoke_start, spoke_end - Vector2(0.65, 0.65), Color(0.88, 0.9, 0.92, 0.72), 0.8, true)
+		draw_circle(center, 3.0, Color("#c4c7ca"))
+		draw_circle(center, 1.25, Color("#55585d"))
 
 
 var player: CharacterBody2D
@@ -2083,15 +2079,16 @@ func _start_stage2_driving() -> void:
 		truck_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		truck_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage2_truck_root.add_child(truck_art)
-		# Overlay two independent wheel loops at the supplied pickup's actual
-		# wheel centres. Their angular velocity matches the road's pixel speed.
+		# The source JPG is 357x261. TextureRect KEEP_ASPECT_CENTERED fits it
+		# to 190.2x139 inside the 278x139 control, leaving 43.9px side margins.
+		# These centres map the photographed wheel hubs into truck-root space.
 		for wheel_spec in [
-			{"name": "Stage2TruckWheelRear", "center": Vector2(88.0, 109.0)},
-			{"name": "Stage2TruckWheelFront", "center": Vector2(252.0, 109.0)}
+			{"name": "Stage2TruckWheelRear", "center": Vector2(117.4, 103.9)},
+			{"name": "Stage2TruckWheelFront", "center": Vector2(218.0, 103.9)}
 		]:
 			var wheel_animator := Stage2TruckWheelAnimator.new()
 			wheel_animator.name = str(wheel_spec["name"])
-			wheel_animator.size = Vector2(46.0, 46.0)
+			wheel_animator.size = Vector2(36.0, 36.0)
 			wheel_animator.position = wheel_spec["center"] - wheel_animator.size * 0.5
 			wheel_animator.angular_speed = stage2_drive_speed / 22.0
 			stage2_truck_root.add_child(wheel_animator)
