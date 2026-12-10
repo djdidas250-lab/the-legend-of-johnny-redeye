@@ -921,3 +921,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Added an opt-in preserve_detached extraction mode and enabled it only for the 14 human hit/fall cells. It preserves substantial components in those authored cells while leaving the filtering behavior for all other animations unchanged. The prior final-frame facing correction and fall sizing remain in place.
 - Commit: 445e6db71dea5565159c35cb019042251a07994e.
 - Pending: Android build and generated-frame review. Do not claim the visual issue is resolved or distribute a new APK until the build passes and the resulting fall/recovery frames have been inspected.
+
+
+## 2026-12-10 — Davy Jones HUD fight-only lifecycle and hit-warning removal
+
+- User reports that Davy's name/health HUD remains visible after either Davy defeats the player and the game returns to Mission Select, or after Davy is defeated. User also requests removal of the legacy "BONK! WATCH OUT FOR THE OTHER KIDS!" popup displayed on ordinary hits.
+- Davy's dedicated CanvasLayer is now created hidden when the encounter begins. It becomes visible only when the spoken intro has completed and the actual fight state begins (including the fallback where the voice has already finished before the entrance reaches Johnny).
+- The HUD CanvasLayer is explicitly freed both when Davy is defeated and in the common encounter reset/teardown path, which also runs when the player loses and returns to Mission Select. This prevents the screen-space HUD from surviving outside the encounter.
+- Removed the legacy ordinary-hit warning popup. Other hit reactions, health, damage, boss phases, dialogue audio, and fight behavior are unchanged.
+- Added gameplay smoke-test source assertions for hidden-at-creation, fight-state visibility, HUD cleanup, and warning removal. Pending Android build and user verification.
