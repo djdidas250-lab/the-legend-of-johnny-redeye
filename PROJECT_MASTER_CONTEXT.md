@@ -819,3 +819,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The original truck body, occupants, artwork, road speed, lane controls, enemy density, clown movement/collision/impact, and route/cinematic flow are unchanged.
 - Added gameplay smoke-test coverage requiring both wheel animators to exist, have positive rotation speed, and advance their angles across a rendered process frame.
 - Changes are limited to `scripts/main.gd`, `tests/gameplay_smoke_test.gd`, and this handoff document. Protected baseline `master/protected-apk-build-483` remains untouched. Verification is pending; do not call the wheel animation complete or provide an APK until the matching Android workflow succeeds and the release asset is confirmed.
+
+
+## 41. Stage 2 pickup wheel-rim alignment correction (2026-12-09)
+
+- User tested the first wheel-animation build and reported that the rotating overlays did not line up with the truck tires.
+- Inspected the actual 357x261 pickup JPG and calculated the displayed wheel hubs using the TextureRect's KEEP_ASPECT_CENTERED fit inside its 278x139 box. Corrected the wheel centres to truck-root coordinates (rear: 117.4, 103.9; front: 218.0, 103.9), replacing the incorrect guessed centres.
+- Reduced each overlay from 46x46 to 36x36 so the animation stays inside the actual tire, removed the floating sidewall marks, and limited animation to subtle rotating rim spokes and hub detail.
+- Added smoke-test assertions for both exact overlay sizes and hub-aligned positions, in addition to the existing rotation-advancement checks.
+- The original pickup artwork, occupants, driving speed, panorama, clown encounters, collision/impact behavior, and all other gameplay remain unchanged. Protected baseline `master/protected-apk-build-483` remains untouched.
+- A fresh Android workflow must pass before this correction is considered verified or an APK is distributed.
