@@ -856,3 +856,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - `tools/prepare_davy_jones.py` now extracts these sheets into the existing `davy_human_attack`, `davy_human_entrance`, and `davy_human_fall` runtime strips. The previously approved scaled human side-walk strip and all octopus/transformation source sheets and mappings remain unchanged.
 - Davy's entrance now uses the new front-facing downward walk. Human attacks use the new 14-frame attack strip. Confirmed human-phase player hits trigger the new 14-frame fall/get-hit animation; boss AI resumes after that non-looping reaction completes. Octopus-phase hit and attack behaviour is unchanged.
 - White JPEG matte is removed by the existing shared extraction pipeline. Verify the next Android build and inspect the generated animation previews before user testing.
+
+
+## 2026-12-10 — Davy Jones human-size normalization and two-phase health
+
+- Normalize the human side-walk, front-facing entrance, and hit/fall animation strips against the median visible height of the human attack poses. Each sequence uses one uniform scale across all its frames, with a dedicated entrance downscale so Davy no longer appears oversized when entering and then abruptly shrinks at the first side-facing animation.
+- Keep the existing transformation and octopus artwork/animation mappings intact.
+- Human-form health is now exactly 10 hits. The tenth hit enters a dedicated defeat-fall state and plays the complete non-looping human fall animation. Only after that animation reports finished does the transformation animation begin.
+- On completion of the transformation, phase 2 starts with a fresh 12-hit octopus health pool and a full purple health bar. The two phases have independent maximums; the human depletion is not carried into the octopus phase.
+- Octopus-form health is depleted after 12 confirmed hits. Existing attacks, octopus animation sequences, music handoffs and victory behaviour are preserved.
+- Smoke tests now assert the two phase health values and the fall-before-transformation state gate. Verification pending; do not call this complete or distribute an APK until the Android workflow passes and the Davy review previews are checked.
