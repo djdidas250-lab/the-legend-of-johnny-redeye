@@ -256,8 +256,8 @@ def main() -> None:
     human, change = [Image.open(p).convert("RGB") for p in (human_path, change_path)]
     octopus = Image.open(octopus_path).convert("RGB")
     new_walk = Image.open(new_walk_path).convert("RGB")
-    if new_walk.size != (1408, 768):
-        raise SystemExit(f"Unexpected replacement human-walk sheet size {new_walk.size}; expected (1408, 768)")
+    if new_walk.size != (1408, 704):
+        raise SystemExit(f"Unexpected replacement human-walk sheet size {new_walk.size}; expected (1408, 704)")
     expected = ((1376, 768), (1376, 768))
     for image, size in zip((human, change), expected):
         if image.size != size:
