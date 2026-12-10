@@ -3655,6 +3655,7 @@ func _begin_davy_boss_encounter() -> void:
 	var bar := Node2D.new()
 	bar.name = "DavyBossHealthHUD"
 	bar.set_script(DAVY_HEALTH_BAR)
+	bar.set("davy_hud_style", true)
 	boss_hud_layer.add_child(bar)
 	davy_boss_health_bar = bar
 	bar.call("update_health", davy_boss_health, davy_boss_phase, 10)
@@ -3677,43 +3678,9 @@ func _davy_boss_visual_animation(name: String, fps: float, loop: bool) -> void:
 
 
 func _show_davy_boss_intro() -> void:
-	if davy_boss_dialogue_layer != null and is_instance_valid(davy_boss_dialogue_layer):
-		davy_boss_dialogue_layer.queue_free()
-	davy_boss_dialogue_layer = CanvasLayer.new()
-	davy_boss_dialogue_layer.layer = 30
-	add_child(davy_boss_dialogue_layer)
-	var panel := PanelContainer.new()
-	panel.visible = false
-	panel.anchor_left = 0.10
-	panel.anchor_right = 0.90
-	panel.anchor_top = 0.035
-	panel.anchor_bottom = 0.245
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#07060b")
-	style.border_color = Color("#b10e2d")
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(4)
-	style.shadow_color = Color(0.82, 0.0, 0.12, 0.72)
-	style.shadow_size = 16
-	panel.add_theme_stylebox_override("panel", style)
-	davy_boss_dialogue_layer.add_child(panel)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 5)
-	margin.add_theme_constant_override("margin_bottom", 5)
-	panel.add_child(margin)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 4)
-	margin.add_child(content)
-	var heading := _make_hud_label("MINI BOSS FIGHT  —  DAVY JONES", Vector2.ZERO, 16)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_color_override("font_color", Color("#ffffff"))
-	content.add_child(heading)
-	var dialogue := _make_hud_label("Johnny Redeye, you little bitch! You think you can just waltz in my neighbourhood and use the secret path leading to Woodlawn Park? I don't think so. Not on my watch. You think this octopus is for show? I'm gonna send you to Davy Jones's locker, bitch!", Vector2.ZERO, 12)
-	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(dialogue)
+	# Keep the spoken introduction and music ducking, without the old
+	# on-screen mini-boss heading or dialogue panel.
+	davy_boss_dialogue_layer = null
 	if is_instance_valid(davy_voice_player):
 		if is_instance_valid(music_player) and music_player.playing:
 			music_player.volume_db = DAVY_DIALOGUE_MUSIC_VOLUME_DB
@@ -3874,6 +3841,13 @@ func _finish_davy_boss_encounter() -> void:
 	if is_instance_valid(davy_boss):
 		davy_boss.queue_free()
 	davy_boss = null
+	if is_instance_valid(davy_boss_health_bar):
+		davy_boss_health_bar.hide()
+		var hud_layer := davy_boss_health_bar.get_parent()
+		if is_instance_valid(hud_layer):
+			hud_layer.queue_free()
+		else:
+			davy_boss_health_bar.queue_free()
 	davy_boss_health_bar = null
 	if is_instance_valid(davy_boss_dialogue_layer):
 		davy_boss_dialogue_layer.queue_free()
@@ -4583,7 +4557,6 @@ func _resolve_player_attack() -> void:
 			elif davy_boss_phase == 2 and davy_boss_health <= 0:
 				# The octopus has its own twelve-hit health pool.
 				_finish_davy_boss_encounter()
-			_show_notice("HIT DAVY JONES!")
 	player.call("mark_attack_hit")
 
 
