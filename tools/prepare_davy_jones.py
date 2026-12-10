@@ -380,8 +380,7 @@ def main() -> None:
                         human_fall_scale if name == "davy_human_fall.png" else 1.0
                     )
                 )
-            )
-        ,
+            ),
             human_fall_frame_scales if name == "davy_human_fall.png" else None
         )
         for name, frames in strips.items()
