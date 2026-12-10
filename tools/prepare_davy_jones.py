@@ -115,14 +115,22 @@ def extract_row_frames(sheet: Image.Image, y0: int, y1: int, expected_count: int
                 raise SystemExit(f"No pose silhouette intersects its authored band in {label}")
             main_label = int(core_labels[int(np.argmax([sizes[int(v)] for v in core_labels]))])
             main_y, main_x = np.where(labels == main_label)
-            # Keep every substantial component inside this pose's x-group.
-            # Long trailing tentacles and suction-cup tips can be detached from
-            # the body by white-matte cleanup; proximity-to-body filtering
-            # incorrectly erased those intentional silhouette details.
-            min_component_area = max(12, int(sizes[main_label] * 0.0005))
+            # Retain the largest silhouette anchored in this authored row.
+            # Other components must be both substantial and physically close;
+            # merely touching the row band is not enough (that was allowing
+            # stray pixels from adjacent animation cells to survive below feet).
+            main_box = (
+                int(main_x.min()) - 18, int(main_y.min()) - 18,
+                int(main_x.max()) + 19, int(main_y.max()) + 19
+            )
+            min_component_area = max(24, int(sizes[main_label] * 0.0015))
             keep = labels == main_label
             for component in range(1, component_count + 1):
-                if component != main_label and sizes[component] >= min_component_area:
+                if component == main_label or sizes[component] < min_component_area:
+                    continue
+                cy, cx = np.where(labels == component)
+                if len(cx) and (cx.max() >= main_box[0] and cx.min() <= main_box[2]
+                                and cy.max() >= main_box[1] and cy.min() <= main_box[3]):
                     keep |= labels == component
             rgba[~keep, 3] = 0
         ys, xs = np.where(rgba[:, :, 3] > 8)
@@ -154,13 +162,15 @@ def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, column
     sizes[0] = 0
     main_label = int(np.argmax(sizes))
     main_y, main_x = np.where(labels == main_label)
-    # Retain detached but meaningful details (especially rear tentacles).
-    # Restricting components to a small box around the body clips legitimate
-    # trailing limbs even though they are fully inside the authored sprite cell.
+    box = (int(main_x.min()) - 20, int(main_y.min()) - 20,
+           int(main_x.max()) + 21, int(main_y.max()) + 21)
     keep = labels == main_label
-    minimum = max(12, int(sizes[main_label] * 0.0005))
+    minimum = max(18, int(sizes[main_label] * 0.001))
     for component in range(1, count + 1):
-        if component != main_label and sizes[component] >= minimum:
+        if component == main_label or sizes[component] < minimum:
+            continue
+        cy, cx = np.where(labels == component)
+        if len(cx) and cx.max() >= box[0] and cx.min() <= box[2] and cy.max() >= box[1] and cy.min() <= box[3]:
             keep |= labels == component
     rgba[~keep, 3] = 0
     ys, xs = np.where(rgba[:, :, 3] > 8)
