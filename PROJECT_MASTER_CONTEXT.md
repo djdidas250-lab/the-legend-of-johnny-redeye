@@ -866,3 +866,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - On completion of the transformation, phase 2 starts with a fresh 12-hit octopus health pool and a full purple health bar. The two phases have independent maximums; the human depletion is not carried into the octopus phase.
 - Octopus-form health is depleted after 12 confirmed hits. Existing attacks, octopus animation sequences, music handoffs and victory behaviour are preserved.
 - Smoke tests now assert the two phase health values and the fall-before-transformation state gate. Verification pending; do not call this complete or distribute an APK until the Android workflow passes and the Davy review previews are checked.
+
+
+## 2026-12-09 — Davy Jones entrance perspective and human knockdown cadence
+
+- Davy's Newleaf entrance now starts at 78% of his normal human-form display scale and eases smoothly to 100% as he walks down from the top of the screen. The easing uses a smoothstep curve and adjusts the sprite's vertical registration so his feet remain planted on the same depth line; no discrete size steps or frame-by-frame scale snapping.
+- Human-form health remains 10 hits. Davy no longer plays the full fall/get-up animation after every hit. Hits 1–2 of each interval leave him upright; hit 3 triggers the complete authored knockdown/recovery animation. This repeats at hits 6 and 9.
+- Hit 10 is the final knockdown. The complete authored human fall/recovery strip must finish, including Davy standing back up, before the transformation animation starts. The octopus phase retains its independent 12-hit health pool and existing animations/music handoffs.
+- The human knockdown counter resets at the start and reset of each Davy encounter. The boss reset now correctly restores the human health value to 10 (not 20).
+- Regression smoke-test source assertions cover the three-hit cadence and entrance-depth method. Scope is limited to Davy's entrance presentation, human hit cadence, associated smoke test, and this master context. Protected baseline remains untouched; verify the Android workflow before testing or distributing the APK.
