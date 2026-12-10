@@ -786,3 +786,14 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - On contact, the existing 14-frame clown truck-impact action is played and held for its animation duration before removal.
 - Regression checks require left-facing orientation, 0.76 display scale, and the dedicated truck-impact animation state after bumper contact. Visual capture also checks direction and size.
 - Only Stage 2 driving and its tests/documentation changed. Protected Build #483 and Stage 1 remain untouched. Verify green Android build and inspect collision capture before sending an APK.
+
+
+## 38. Stage 2 driving clown density, locomotion, and knockdown finish (2026-12-09)
+
+- User tested Build #602 and reported that the clowns now appear but there are far too few; they stand in place using the idle/bobbing animation; after truck impact they briefly return to an upright pose before removal.
+- Increase the Stage 2 driving encounter density from 3–6 clowns to a route-scaled 12–22 clowns, distributed across the panorama.
+- Initialize driving clowns in their actual 12-frame walking animation rather than idle. Give each clown an independent phase and a restrained lane-weaving path so they visibly move across the road instead of bobbing in place.
+- On truck contact, play the 14-cell impact sequence but deliberately omit its final stand-up/recovery cell. After the impact timer, hold the final knocked-down frame until the encounter node is removed; do not transition back to idle.
+- Extend gameplay and rendered-frame QA to require at least 12 clowns, walking animation state, and the impact hold state without the final upright frame.
+- Scope remains limited to Stage 2 driving clown spawn density/movement/impact presentation and its regression tests. Preserve protected Build #483, all Stage 1 content, bosses, player, audio, maps, UI, route/cinematic flow, and unrelated gameplay.
+- Verification is pending. Do not report completion or provide a new APK until the matching Android workflow succeeds and the new road-spawn/impact captures are retrieved and inspected.
