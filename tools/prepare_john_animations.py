@@ -315,7 +315,34 @@ def grid_pose_frames(path, cols=7, rows=2):
         matte = ndimage.binary_propagation(
             seeds, mask=matte_candidates, structure=np.ones((3, 3), dtype=bool)
         )
-        rgba = np.dstack((rgb, np.where(matte, 0, 255).astype(np.uint8)))
+        # Start with the original character pixels fully opaque. Clear only the
+        # connected sheet background, then decontaminate its immediate pale
+        # fringe. Unlike a white-colour key, this cannot erase an interior
+        # white shirt or shoe merely because it shares the matte colour.
+        alpha = np.where(matte, 0, 255).astype(np.uint8)
+        rgba = np.dstack((rgb, alpha))
+
+        # Recover anti-aliased edge pixels that were blended with the sampled
+        # background. Limit this to a one-pixel ring directly adjoining the
+        # connected matte; leave all interior character pixels unchanged.
+        ring = ndimage.binary_dilation(matte, structure=np.ones((3, 3), dtype=bool)) & ~matte
+        edge_rgb = rgb.astype(np.float32)
+        spread_edge = edge_rgb.max(axis=2) - edge_rgb.min(axis=2)
+        near_bg = np.max(np.abs(rgb.astype(np.int16) - background[None, None, :]), axis=2) <= 76
+        fringe = ring & near_bg & (spread_edge <= 72)
+        if np.any(fringe):
+            # Estimate foreground coverage from distance to the sampled matte.
+            # Preserve the observed hue; only partially transparent the blended
+            # edge so it composites cleanly over the game's dark backgrounds.
+            observed_delta = np.max(
+                np.abs(edge_rgb[fringe] - background[None, :].astype(np.float32)), axis=1
+            )
+            alpha_est = np.clip(observed_delta / 76.0, 0.22, 1.0)
+            recovered = background[None, :].astype(np.float32) + (
+                edge_rgb[fringe] - background[None, :].astype(np.float32)
+            ) / alpha_est[:, None]
+            rgba[fringe, :3] = np.clip(recovered, 0, 255).astype(np.uint8)
+            rgba[fringe, 3] = np.round(alpha_est * 255).astype(np.uint8)
 
         # Retain the main character plus meaningful detached limbs/details
         # close to it; reject isolated compression fragments and fragments
