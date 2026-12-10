@@ -38,30 +38,6 @@ def remove_white_matte(cell: Image.Image) -> Image.Image:
     return Image.fromarray(rgba, "RGBA")
 
 
-def unify_human_outfit_black(frame: Image.Image) -> Image.Image:
-    """Match charcoal human-form clothing to the deep-black attack-sheet reference.
-
-    Only low-saturation dark/mid-tone pixels are adjusted. Skin, pink tentacles,
-    eyes, bright zipper/shoe highlights, and the existing near-black outlines
-    remain unchanged.
-    """
-    rgba = np.asarray(frame.convert("RGBA")).copy()
-    rgb = rgba[:, :, :3].astype(np.float32)
-    channel_spread = rgb.max(axis=2) - rgb.min(axis=2)
-    luminance = rgb.mean(axis=2)
-    clothing_tones = (
-        (rgba[:, :, 3] > 0) &
-        (channel_spread < 34) &
-        (luminance >= 40) &
-        (luminance <= 145)
-    )
-    # Darken charcoal fabric toward the inky-black attack reference while
-    # retaining tonal separation for folds and seams.
-    corrected = np.minimum(rgb * 0.62, rgb - 12.0)
-    rgba[:, :, :3][clothing_tones] = np.clip(corrected[clothing_tones], 0, 255).astype(np.uint8)
-    return Image.fromarray(rgba, "RGBA")
-
-
 def extract_row_frames(sheet: Image.Image, y0: int, y1: int, expected_count: int, label: str, overlap_before: int = 0, overlap_after: int = 0) -> list[Image.Image]:
     """Extract authored bands with controlled overlap and reject neighbouring-row fragments."""
     crop_y0 = max(0, y0 - overlap_before)
@@ -319,13 +295,9 @@ def main() -> None:
         extract_row_frames(change, 480, 768, 4, "transformation")
     )
 
-    # The attack sheet is the approved deep-inky-black colour reference. Bring
-    # the other human-form source sheets into line before normalization, without
-    # changing animation timing, frame registration, skin, or the octopus art.
-    human_walk = [unify_human_outfit_black(frame) for frame in human_walk]
-    human_entrance = [unify_human_outfit_black(frame) for frame in human_entrance]
-    human_fall = [unify_human_outfit_black(frame) for frame in human_fall]
-    transformation = [unify_human_outfit_black(frame) for frame in transformation]
+    # Preserve the original RGB artwork across every human-form animation.
+    # No outfit recolouring is applied; only the existing extraction,
+    # transparency cleanup, frame registration, and uniform sizing remain.
     # The supplied octopus sheet is a 3-row x 4-column grid (not four
     # horizontal animation bands). Row 1 is the four-frame forward walk.
     # Row 2 contains four directional turn/reference poses: rear, side, front,
