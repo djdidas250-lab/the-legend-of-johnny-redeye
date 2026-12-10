@@ -245,6 +245,7 @@ var davy_boss_attack_timer := 0.0
 var davy_boss_attack_hit_done := false
 var davy_boss_dialogue_layer: CanvasLayer
 var davy_boss_health_bar: Node2D
+# Screen-space HUD exists only while Davy's actual combat state is active.
 var davy_boss_hud_layer: CanvasLayer
 var davy_voice_player: AudioStreamPlayer
 var mattijuana_boss: Node2D
