@@ -161,6 +161,9 @@ func _ready() -> void:
 	if not _check(game.get("stage_two_cutscene_layer") == null and game.get("splash_layer") == null and bool(game.get("stage2_driving_active")) and game.get("stage2_drive_hud") != null and game.get("stage2_truck_layer") != null and not davy_script_text.contains("STAGE 2 TEST DRIVE") and not davy_script_text.contains("EXIT TEST"), "Finishing Gil's cinematic must enter normal truck driving with no test shortcuts."): return
 	var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var stage_two_clowns: Array = game.get("stage2_drive_clowns")
+	var stage_two_start_cue := game.find_child("Stage2DrivingStartCue", true, false) as AudioStreamPlayer
+	if not _check(stage_two_start_cue != null and stage_two_start_cue.playing and stage_two_start_cue.stream != null and stage_two_start_cue.stream.resource_path == "res://images/Yippee.mp3", "Stage 2 driving must play Yippee.mp3 once immediately on entry."): return
+	if not _check(ResourceLoader.exists("res://images/Yippee.mp3") and ResourceLoader.exists("res://images/universfield-character-fall-impact-352287.mp3") and ResourceLoader.exists("res://images/universfield-slime-impact-352473.mp3") and ResourceLoader.exists("res://images/universfield-wet-squelch-impact-352302.mp3"), "All four supplied Stage 2 audio assets must be packaged."): return
 	if not _check(stage_two_clown_layer != null and stage_two_clown_layer.layer == 24 and stage_two_clowns.size() >= 12 and stage_two_clowns.size() <= 22, "Stage 2 driving must place a dense stream of at least twelve clown enemies along the road beneath the truck layer."): return
 	var first_drive_clown: Dictionary = stage_two_clowns[0]
 	var first_drive_clown_visual := first_drive_clown.get("visual") as Sprite2D
@@ -187,7 +190,14 @@ func _ready() -> void:
 	first_drive_clown["elapsed"] = 0.0
 	stage_two_clowns[0] = first_drive_clown
 	game.call("_update_stage2_drive_clowns", 0.016)
+	var impact_sfx_players := game.find_children("Stage2ClownImpactSFX", "AudioStreamPlayer", true, false)
+	var impact_sfx_path := ""
+	if not impact_sfx_players.is_empty():
+		var impact_sfx_player := impact_sfx_players[impact_sfx_players.size() - 1] as AudioStreamPlayer
+		if impact_sfx_player.stream != null:
+			impact_sfx_path = impact_sfx_player.stream.resource_path
 	if not _check(bool(stage_two_clowns[0].get("hit", false)) and first_drive_clown_visual != null and str(first_drive_clown_visual.get("action_kind")) == "truck_impact" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_truck_impact:") and float(first_drive_clown_visual.get("facing")) < 0.0 and is_equal_approx(first_drive_clown_visual.scale.x, 0.82), "A truck collision must trigger the larger, left-facing clown impact animation."): return
+	if not _check(impact_sfx_path in ["res://images/universfield-character-fall-impact-352287.mp3", "res://images/universfield-slime-impact-352473.mp3", "res://images/universfield-wet-squelch-impact-352302.mp3"], "A real truck/clown collision must randomly play one of the three supplied impact sounds."): return
 	if not _check(ResourceLoader.exists("res://videos/stage2_street3_cinematic.ogv") and davy_script_text.contains("STAGE2_STREET3_CINEMATIC") and davy_script_text.contains("_play_stage2_street3_cinematic()") and davy_script_text.contains("_on_stage2_street3_cinematic_finished"), "The uploaded Street 3 cinematic must be converted, packaged, and connected to the end of the driving sequence."): return
 	game.call("_finish_stage2_driving_sequence")
 	await get_tree().create_timer(1.2).timeout

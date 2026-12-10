@@ -27,6 +27,12 @@ const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
 const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
 const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
+const STAGE2_DRIVING_START_CUE := preload("res://images/Yippee.mp3")
+const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
+	preload("res://images/universfield-character-fall-impact-352287.mp3"),
+	preload("res://images/universfield-slime-impact-352473.mp3"),
+	preload("res://images/universfield-wet-squelch-impact-352302.mp3")
+]
 const STAGE2_DRIVING_MUSIC_DURATION := 82.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
@@ -2029,6 +2035,7 @@ func _start_stage2_driving() -> void:
 	stage2_drive_speed = 175.0
 	stage2_drive_exit_started = false
 	_start_stage2_driving_music()
+	_play_stage2_one_shot(STAGE2_DRIVING_START_CUE, "Stage2DrivingStartCue")
 	game_started = true
 	player = null
 	street_panorama = null
@@ -2206,6 +2213,7 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 			encounter["hit"] = true
 			encounter["elapsed"] = 0.0
 			clown_visual.call("play_truck_impact")
+			_play_stage2_clown_impact_sound()
 			stage2_drive_clowns[i] = encounter
 
 
@@ -4073,6 +4081,25 @@ func _resolve_player_direction(raw_direction: Vector2) -> Vector2:
 	if absf(raw_direction.x) >= absf(raw_direction.y):
 		return Vector2(signf(raw_direction.x), 0.0)
 	return Vector2(0.0, signf(raw_direction.y))
+
+
+func _play_stage2_one_shot(stream: AudioStream, player_name: String) -> AudioStreamPlayer:
+	var one_shot := AudioStreamPlayer.new()
+	one_shot.name = player_name
+	one_shot.stream = stream
+	one_shot.volume_db = 0.0
+	one_shot.finished.connect(one_shot.queue_free)
+	add_child(one_shot)
+	one_shot.play()
+	return one_shot
+
+
+func _play_stage2_clown_impact_sound() -> void:
+	if STAGE2_CLOWN_IMPACT_SOUNDS.is_empty():
+		return
+	# Randomize independently for each actual bumper collision only.
+	var sound_index := randi_range(0, STAGE2_CLOWN_IMPACT_SOUNDS.size() - 1)
+	_play_stage2_one_shot(STAGE2_CLOWN_IMPACT_SOUNDS[sound_index], "Stage2ClownImpactSFX")
 
 
 func _start_stage2_driving_music() -> void:

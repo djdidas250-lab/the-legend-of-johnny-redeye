@@ -839,3 +839,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Corrected the 36x36 rim overlay top-left positions to **(79, 111)** and **(267, 111)** respectively. Original truck art, occupants, road, truck scale, gameplay and rotation speed remain unchanged.
 - Updated gameplay smoke-test assertions to require the newly measured rendered-scene positions. The next workflow must produce a fresh road-spawn/impact capture; inspect those actual images again before considering alignment complete or sending an APK.
 - Protected baseline `master/protected-apk-build-483` remains untouched. All work stays on `development/stage2-driving`.
+
+
+## 43. Stage 2 driving audio cues — implementation submitted for verification (2026-12-09)
+
+- Added the supplied `images/Yippee.mp3` cue to play once when the Stage 2 driving sequence begins. It is a separate one-shot player and does not loop or replace the existing Stage 2 driving soundtrack.
+- Added the three supplied clown-impact sounds: `universfield-character-fall-impact-352287.mp3`, `universfield-slime-impact-352473.mp3`, and `universfield-wet-squelch-impact-352302.mp3`. Each actual truck/clown bumper collision independently chooses one at random and plays it as a one-shot; clown spawning, walking, and non-collision proximity do not trigger impact audio.
+- The four supplied MP3 assets were copied into the active `development/stage2-driving` branch from the repository's main branch because they were not yet present on the development branch. Their original audio data is preserved.
+- Added gameplay smoke-test assertions for the entry cue, all four packaged assets, and a randomly selected collision sound. No other gameplay, art, music, collision timing, or protected baseline changes are intended.
+- Protected baseline `master/protected-apk-build-483` remains untouched. Verification is pending; do not distribute an APK until the matching Android workflow passes and the release asset is checked.
