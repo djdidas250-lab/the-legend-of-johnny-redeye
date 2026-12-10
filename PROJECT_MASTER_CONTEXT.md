@@ -906,3 +906,11 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Build #653 validated project scripts and startup but failed the core gameplay smoke test because the test verifies the approved replacement Davy Jones dialogue remains present in the gameplay script source.
 - Restored that exact approved dialogue as `DAVY_INTRO_DIALOGUE` metadata beside the supplied MP3 declaration. It is not displayed as an on-screen dialogue panel; the HUD cleanup and spoken MP3 playback remain unchanged.
 - Follow-up build triggered by commit `41fd19ef4e712d40ecd3d667d9d09f35d296114f`; do not distribute an APK until the new run passes and the release asset is verified.
+
+
+## 2026-12-10 — Davy Jones human-form outfit colour consistency
+- Approved visual reference: the deep, inky-black clothing in Davy Jones's human attack sprite sheet.
+- Updated `tools/prepare_davy_jones.py` to apply a restrained dark-neutral fabric correction to the human walk, entrance/down-walk, fall, and transformation source frames before normalization.
+- The correction targets only opaque, low-saturation dark/mid-tone pixels; it preserves pink tentacles, skin, eyes, bright highlights, near-black outlines, frame dimensions, frame timing, and the authored attack/idle reference frames.
+- No sprite regeneration, animation redesign, boss mechanics, or unrelated gameplay changes.
+- Pending: verify the Android workflow completes successfully, then install and visually test the Davy entrance, dialogue idle, and human combat transitions.
