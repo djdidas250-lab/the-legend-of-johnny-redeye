@@ -292,6 +292,10 @@ def main() -> None:
     # idle rather than cycling Davy's walking feet while he speaks.
     human_idle = human_attack[-3:]
     human_fall = [extract_grid_cell(new_fall, row, col, "replacement human hit/fall", columns=7, rows=2) for row in range(2) for col in range(7)]
+    # The authored final fall cell (row 2, column 7) reverses Davy’s facing direction
+    # relative to the preceding 13 cells. Mirror only that terminal pose so the
+    # knockdown settles consistently instead of abruptly flipping head/feet sides.
+    human_fall[-1] = human_fall[-1].transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     human_entrance = [extract_grid_cell(new_down_walk, row, col, "replacement human downward walk", columns=7, rows=2) for row in range(2) for col in range(7)]
     transformation = (
         extract_row_frames(change, 0, 235, 6, "transformation") +
