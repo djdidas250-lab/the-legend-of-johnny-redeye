@@ -848,3 +848,11 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The four supplied MP3 assets were copied into the active `development/stage2-driving` branch from the repository's main branch because they were not yet present on the development branch. Their original audio data is preserved.
 - Added gameplay smoke-test assertions for the entry cue, all four packaged assets, and a randomly selected collision sound. No other gameplay, art, music, collision timing, or protected baseline changes are intended.
 - Protected baseline `master/protected-apk-build-483` remains untouched. Verification is pending; do not distribute an APK until the matching Android workflow passes and the release asset is checked.
+
+
+## 2026-12-09 — Davy Jones replacement human animation sheets
+
+- Three newly supplied 1408×704 JPEG sprite sheets were added to `images/` on `main` and are integrated on `development/stage2-driving`: `Gemini_Generated_Image_64t6pk64t6pk64t6.jpeg` (14 human attack frames), `Gemini_Generated_Image_6fewhx6fewhx6few.jpeg` (14 front-facing downward-walk frames), and `Gemini_Generated_Image_lkic3ylkic3ylkic.jpeg` (14 human hit/fall frames). All use a 7×2 authored grid and white-matte removal during preprocessing.
+- `tools/prepare_davy_jones.py` now extracts these sheets into the existing `davy_human_attack`, `davy_human_entrance`, and `davy_human_fall` runtime strips. The previously approved scaled human side-walk strip and all octopus/transformation source sheets and mappings remain unchanged.
+- Davy's entrance now uses the new front-facing downward walk. Human attacks use the new 14-frame attack strip. Confirmed human-phase player hits trigger the new 14-frame fall/get-hit animation; boss AI resumes after that non-looping reaction completes. Octopus-phase hit and attack behaviour is unchanged.
+- White JPEG matte is removed by the existing shared extraction pipeline. Verify the next Android build and inspect the generated animation previews before user testing.

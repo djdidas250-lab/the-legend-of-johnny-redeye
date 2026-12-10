@@ -250,14 +250,23 @@ def main() -> None:
     change_path = ROOT / "images" / "Gemini_Generated_Image_4twrrc4twrrc4twr.jpeg"
     octopus_path = ROOT / "images" / "Gemini_Generated_Image_tly5t5tly5t5tly5.jpeg"
     new_walk_path = ROOT / "images" / "davy_human_walk_new.jpg"
-    for path in (human_path, change_path, octopus_path, new_walk_path):
+    new_attack_path = ROOT / "images" / "Gemini_Generated_Image_64t6pk64t6pk64t6.jpeg"
+    new_down_walk_path = ROOT / "images" / "Gemini_Generated_Image_6fewhx6fewhx6few.jpeg"
+    new_fall_path = ROOT / "images" / "Gemini_Generated_Image_lkic3ylkic3ylkic.jpeg"
+    for path in (human_path, change_path, octopus_path, new_walk_path, new_attack_path, new_down_walk_path, new_fall_path):
         if not path.is_file():
             raise SystemExit(f"Missing Davy Jones source sheet: {path.name}")
     human, change = [Image.open(p).convert("RGB") for p in (human_path, change_path)]
     octopus = Image.open(octopus_path).convert("RGB")
     new_walk = Image.open(new_walk_path).convert("RGB")
+    new_attack = Image.open(new_attack_path).convert("RGB")
+    new_down_walk = Image.open(new_down_walk_path).convert("RGB")
+    new_fall = Image.open(new_fall_path).convert("RGB")
     if new_walk.size != (1408, 704):
         raise SystemExit(f"Unexpected replacement human-walk sheet size {new_walk.size}; expected (1408, 704)")
+    for label, sheet in (("human attack", new_attack), ("human downward walk", new_down_walk), ("human hit/fall", new_fall)):
+        if sheet.size != (1408, 704):
+            raise SystemExit(f"Unexpected {label} sheet size {sheet.size}; expected (1408, 704)")
     expected = ((1376, 768), (1376, 768))
     for image, size in zip((human, change), expected):
         if image.size != size:
@@ -273,9 +282,9 @@ def main() -> None:
         extract_grid_cell(new_walk, row, col, "replacement human walk", columns=7, rows=2)
         for row in range(2) for col in range(7)
     ]
-    human_attack = extract_row_frames(human, 216, 440, 6, "human attack")
-    human_fall = extract_row_frames(human, 440, 590, 6, "human fall")
-    human_entrance = extract_row_frames(human, 590, 768, 6, "human entrance")
+    human_attack = [extract_grid_cell(new_attack, row, col, "replacement human attack", columns=7, rows=2) for row in range(2) for col in range(7)]
+    human_fall = [extract_grid_cell(new_fall, row, col, "replacement human hit/fall", columns=7, rows=2) for row in range(2) for col in range(7)]
+    human_entrance = [extract_grid_cell(new_down_walk, row, col, "replacement human downward walk", columns=7, rows=2) for row in range(2) for col in range(7)]
     transformation = (
         extract_row_frames(change, 0, 235, 6, "transformation") +
         extract_row_frames(change, 235, 480, 5, "transformation") +
@@ -361,8 +370,11 @@ def main() -> None:
         "human_walk_source_height": round(walk_source_height, 2),
         "max_source_frame": [max_width, max_height],
         "strips": manifest,
-        "layouts": {"human": {"walk_grid": [2, 7], "walk_frames": len(human_walk), "other_animations": [6, 6, 6]}, "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
+        "layouts": {"human": {"walk_grid": [2, 7], "walk_frames": len(human_walk), "replacement_attack_grid": [2, 7], "attack_frames": len(human_attack), "replacement_down_walk_grid": [2, 7], "down_walk_frames": len(human_entrance), "replacement_hit_fall_grid": [2, 7], "hit_fall_frames": len(human_fall)}, "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
         "human_walk_source": new_walk_path.name,
+        "human_attack_source": new_attack_path.name,
+        "human_down_walk_source": new_down_walk_path.name,
+        "human_hit_fall_source": new_fall_path.name,
         "octopus_source": octopus_path.name,
         "extraction": "fixed 3x4 authored octopus grid; forward walk and punch use four complete cells each; vertical directions use the dedicated rear/front reference poses",
     }

@@ -3741,6 +3741,11 @@ func _update_davy_boss(delta: float) -> void:
 		# Dialogue completion is driven by the voice player's finished signal,
 		# not a guessed timer, so the music stays ducked for the full spoken line.
 		return
+	if davy_boss_state == "hit_reaction":
+		if visual.call("is_animation_finished"):
+			davy_boss_state = "fight"
+			visual.call("play_animation", "side_walk", 7.0, true)
+		return
 	if davy_boss_state == "transform":
 		if visual.call("is_animation_finished"):
 			davy_boss_phase = 2
@@ -4542,6 +4547,12 @@ func _resolve_player_attack() -> void:
 			elif davy_boss_health <= 0:
 				_finish_davy_boss_encounter()
 			else:
+				# Play the supplied human knockdown/get-hit sequence on confirmed hits.
+				# Pause boss AI until the authored fall animation completes, then resume
+				# the normal fight loop without changing damage, phase, or collision rules.
+				if davy_boss_phase == 1:
+					davy_boss_state = "hit_reaction"
+					boss_visual.call("play_animation", "human_fall", 12.0, false)
 				_show_notice("HIT DAVY JONES!")
 	player.call("mark_attack_hit")
 
