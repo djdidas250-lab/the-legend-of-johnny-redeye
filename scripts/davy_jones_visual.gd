@@ -35,6 +35,15 @@ func _ready() -> void:
 		FRAME_COUNTS[animation] = maxi(1, int(SHEETS[animation].get_width() / FRAME_SIZE.x))
 	_apply_frame()
 
+func set_entrance_depth(progress: float) -> void:
+	# Ease the apparent distance change so Davy grows continuously as he walks
+	# toward the street. Keep his feet pinned to the same depth line.
+	var t := clampf(progress, 0.0, 1.0)
+	var eased := t * t * (3.0 - 2.0 * t)
+	var scale_factor := lerpf(0.78, 1.0, eased)
+	scale = base_scale * scale_factor
+	position = base_position + Vector2(0.0, -FRAME_SIZE.y * base_scale.y * (scale_factor - 1.0) * 0.5)
+
 func play_animation(name: String, fps: float = 9.0, loop: bool = true) -> void:
 	if animation_name == name and looping == loop and not finished:
 		return
