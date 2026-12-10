@@ -426,9 +426,9 @@ def main():
         "sequences": {}
     }
     # The front-facing depth-walk source is authored at a much smaller
-    # pixel scale than the side-walk sheets. Give those two sequences their
-    # own calibrated scale so they read as the same character in-game rather
-    # than shrinking to a tiny figure. Preserve a modest depth perspective.
+    # pixel scale than the side-walk sheets. Normalize it close to the side
+    # walk height, retaining only a restrained 8% depth-perspective reduction.
+    # The former 0.78 target made Johnny visibly too small when changing lanes.
     side_heights = [
         _clean_pose(frame).height
         for key in ("john_walk.png", "john_punch.png")
@@ -439,7 +439,7 @@ def main():
         for key in ("john_walk_away.png", "john_walk_toward.png")
         for frame in sequences[key]
     ]
-    target_depth_height = float(np.median(side_heights)) * 0.78
+    target_depth_height = float(np.median(side_heights)) * 0.92
     depth_scale = target_depth_height / float(np.median(depth_heights))
     if not np.isfinite(depth_scale) or depth_scale <= 0:
         raise RuntimeError(f"Invalid Johnny depth-walk scale: {depth_scale}")
