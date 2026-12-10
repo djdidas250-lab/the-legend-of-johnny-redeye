@@ -521,7 +521,7 @@ func _ready() -> void:
 	visual.call("_update_pose")
 	if not _check(is_equal_approx(visual.scale.x, 0.5) and is_equal_approx(visual.scale.y, 0.5), "Side-walking sprite must keep the canonical display scale."): return
 	if not _check(str(visual.get("current_frame_key")).begins_with("john_side:") and visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and visual.flip_h, "Left movement must use the supplied side-walk artwork with correct facing."): return
-	var side_visible_height := visual.texture.get_image().get_used_rect().size.y
+	var side_visible_height: int = visual.texture.get_image().get_used_rect().size.y
 	visual.set("facing", 1.0)
 	visual.call("_update_pose")
 	if not _check(str(visual.get("current_frame_key")).begins_with("john_side:") and not visual.flip_h, "Right movement must use the same side-walk atlas without mirroring."): return
