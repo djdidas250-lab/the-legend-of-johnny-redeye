@@ -965,3 +965,10 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Inspected all six generated depth-walk frames from Build #701 at enlarged pixel scale: three back-facing (walking away) and three front-facing (walking toward). Identified tiny isolated near-white flecks trapped at the inner underarm seams between the shirt silhouette and arms.
 - Added a narrowly scoped cleanup to the depth-walk extraction only. It removes small disconnected near-white components inside the two underarm zones; the large connected white shirt/sleeve regions are explicitly preserved. No global white key, body recoloring, frame resizing, depth scale, or runtime movement changes.
 - Next validation: regenerate all six depth poses, inspect the new front/back contact sheets at high magnification and verify no shirt/arm pixels are lost before APK distribution.
+
+
+## 2026-12-10 — Frame-specific depth-walk underarm cleanup revision
+
+- User review of Build #702 confirmed that white remnants remained in some of the six depth-walk frames. Re-inspected all three frames of both front-facing (toward) and back-facing (away) sequences individually, including enlarged underarm crops; the previous cleanup only removed detached white islands and missed fragments joined to the shirt edge by thin pixel bridges.
+- Replaced that detached-component-only test with a narrowly scoped underarm pass: erode the near-white mask to establish the broad shirt core, expand support around that core, and clear unsupported near-white pixels only inside the two underarm seam bands. This is intended to remove thin connected matte slivers without globally keying white or changing animation size, frame layout, runtime movement, or other sequences.
+- Commit: d05671aefc79690e694845fc107882d59b4eb182. Pending: review the regenerated six-frame output individually after the Android workflow completes; do not distribute an APK until every frame is checked and the shirt/sleeves remain intact.
