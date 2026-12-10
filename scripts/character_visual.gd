@@ -317,7 +317,7 @@ func play_hurt() -> void:
 	_update_pose()
 
 func play_death_recovery() -> void:
-	action_duration = 2.10
+	action_duration = 2.40
 	action_timer = action_duration
 	action_kind = "death_recovery"
 	walking = false
