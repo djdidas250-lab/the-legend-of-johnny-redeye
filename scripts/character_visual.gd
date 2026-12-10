@@ -197,7 +197,7 @@ func _process(delta: float) -> void:
 	if action_timer > 0.0:
 		action_timer = maxf(0.0, action_timer - delta)
 		if action_timer <= 0.0:
-			action_kind = "death_fall_hold" if action_kind == "death_fall" else ("death_hold" if action_kind == "death" else "")
+			action_kind = "death_fall_hold" if action_kind == "death_fall" else ("death_hold" if action_kind == "death" else ("truck_impact_hold" if action_kind == "truck_impact" else ""))
 	if walking and not side_walk_active:
 		# Depth walking advances on elapsed time. Side walking is advanced only
 		# by measured horizontal travel in set_side_walk_motion(), never both.
@@ -233,9 +233,11 @@ func _update_pose() -> void:
 		elif action_kind == "death" or action_kind == "death_hold":
 			var death_frame := CLOWN_DEATH.size() - 1 if action_kind == "death_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * CLOWN_DEATH.size()), 0, CLOWN_DEATH.size() - 1)
 			_apply_clown_frame(CLOWN_DEATH, death_frame, "clown_death")
-		elif action_kind == "truck_impact":
-			var impact_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
-			var impact_frame := clampi(int(impact_progress * CLOWN_TRUCK_IMPACT.size()), 0, CLOWN_TRUCK_IMPACT.size() - 1)
+		elif action_kind == "truck_impact" or action_kind == "truck_impact_hold":
+			# The final source cell is the clown straightening back up. Skip it;
+			# hold the last knocked-down pose until the driving code removes it.
+			var impact_frame_count := maxi(1, CLOWN_TRUCK_IMPACT.size() - 1)
+			var impact_frame := impact_frame_count - 1 if action_kind == "truck_impact_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * impact_frame_count), 0, impact_frame_count - 1)
 			_apply_clown_frame(CLOWN_TRUCK_IMPACT, impact_frame, "clown_truck_impact")
 		elif walking:
 			var walk_frame := posmod(int(floor(frame_timer * 10.5)), CLOWN_WALK.size())
