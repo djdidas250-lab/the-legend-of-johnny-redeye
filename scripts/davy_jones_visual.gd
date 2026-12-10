@@ -3,6 +3,7 @@ extends Sprite2D
 const FRAME_SIZE := Vector2i(320, 384)
 const SHEETS := {
 	"side_walk": preload("res://images/sprites/davy_human_walk.png"),
+	"human_idle": preload("res://images/sprites/davy_human_idle.png"),
 	"human_attack": preload("res://images/sprites/davy_human_attack.png"),
 	"human_fall": preload("res://images/sprites/davy_human_fall.png"),
 	"entrance": preload("res://images/sprites/davy_human_entrance.png"),
