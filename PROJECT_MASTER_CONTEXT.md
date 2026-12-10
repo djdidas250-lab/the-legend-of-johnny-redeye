@@ -829,3 +829,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Added smoke-test assertions for both exact overlay sizes and hub-aligned positions, in addition to the existing rotation-advancement checks.
 - The original pickup artwork, occupants, driving speed, panorama, clown encounters, collision/impact behavior, and all other gameplay remain unchanged. Protected baseline `master/protected-apk-build-483` remains untouched.
 - A fresh Android workflow must pass before this correction is considered verified or an APK is distributed.
+
+
+## 42. Stage 2 truck wheel placement measured from the rendered road scene (2026-12-09)
+
+- User correctly challenged the prior JPG-based wheel placement. The earlier wheel coordinates were not verified against the truck as actually rendered in the Stage 2 road scene.
+- Retrieved and visually inspected the real GitHub Actions screenshots `stage2_clown_road_spawn.png` and `stage2_clown_truck_impact.png` from Build #617. These are live rendered gameplay frames showing the pickup on the road, with the rotating spokes visibly floating above and between the actual tires.
+- Measured the tire hubs directly in the 1280x720 rendered capture (the game viewport is 960x540, so the capture scale is 4:3). The visible rear and front wheel centres map to truck-root coordinates approximately **(97, 129)** and **(285, 129)**. This replaces the incorrect prior centres (117.4, 103.9) and (218.0, 103.9).
+- Corrected the 36x36 rim overlay top-left positions to **(79, 111)** and **(267, 111)** respectively. Original truck art, occupants, road, truck scale, gameplay and rotation speed remain unchanged.
+- Updated gameplay smoke-test assertions to require the newly measured rendered-scene positions. The next workflow must produce a fresh road-spawn/impact capture; inspect those actual images again before considering alignment complete or sending an APK.
+- Protected baseline `master/protected-apk-build-483` remains untouched. All work stays on `development/stage2-driving`.
