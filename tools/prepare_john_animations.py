@@ -11,6 +11,10 @@ SIDE = ROOT / "images" / "image_d56e8eed.jpg"
 NEW_SIDE_WALK = ROOT / "images" / "image_d65bb2ce.jpg"
 ALT = ROOT / "images" / "image_276b3fc9.jpg"
 SLING = ROOT / "images" / "Gemini_Generated_Image_hh4gsnhh4gsnhh4g.jpeg"
+NEW_WALK = ROOT / "images" / "Johnny walk.png"
+NEW_ATTACK = ROOT / "images" / "Johnny attack .png"
+NEW_FALL = ROOT / "images" / "Johnny fall.png"
+NEW_SLINGSHOT = ROOT / "images" / "Johnny Slingshot walk.png"
 CANVAS = (512, 184)
 FOOT_Y = 166
 VISIBLE_HEIGHT = 164
@@ -223,25 +227,54 @@ def build_enemy_compatibility_atlas():
     print(f"enemy_updated.png: {len(frames)} existing enemy frames, {strip.size}")
 
 
+
+def grid_pose_frames(path, cols=7, rows=2):
+    """Extract row-major authored cells, removing only edge-connected gray matte."""
+    source = Image.open(path).convert("RGB")
+    if source.width % cols or source.height % rows:
+        raise RuntimeError(f"{Path(path).name}: unexpected sprite sheet dimensions {source.size}")
+    cell_w, cell_h = source.width // cols, source.height // rows
+    frames = []
+    for index in range(cols * rows):
+        row, col = divmod(index, cols)
+        x0, y0 = col * cell_w, row * cell_h
+        rgb = np.asarray(source.crop((x0, y0, x0 + cell_w, y0 + cell_h))).copy()
+        # The four new sheets use a neutral gray textured matte. Remove only
+        # neutral mid-value pixels connected to the cell edge; retain white
+        # shirt pixels and dark outlines/clothing inside the character.
+        lo = rgb.min(axis=2).astype(np.int16)
+        hi = rgb.max(axis=2).astype(np.int16)
+        neutral = ((hi - lo) <= 28) & (lo >= 58) & (lo <= 208)
+        edge = np.zeros(neutral.shape, dtype=bool)
+        edge[0, :] = edge[-1, :] = True
+        edge[:, 0] = edge[:, -1] = True
+        matte = ndimage.binary_propagation(edge & neutral, mask=neutral,
+                                           structure=np.ones((3, 3), dtype=bool))
+        rgba = np.dstack((rgb, np.where(matte, 0, 255).astype(np.uint8)))
+        pose = Image.fromarray(rgba, "RGBA")
+        bounds = pose.getchannel("A").getbbox()
+        if not bounds:
+            raise RuntimeError(f"{Path(path).name}: empty cell {index + 1}")
+        frames.append(pose.crop(bounds))
+    return frames
+
+
 def main():
-    for path in (SIDE, NEW_SIDE_WALK, ALT, SLING):
+    required = (SIDE, NEW_SIDE_WALK, ALT, SLING, NEW_WALK, NEW_ATTACK, NEW_FALL, NEW_SLINGSHOT)
+    for path in required:
         if not path.is_file():
             raise FileNotFoundError(path)
     OUT.mkdir(parents=True, exist_ok=True)
     build_enemy_compatibility_atlas()
-    # Use only the six original side-walking cells from the supplied side-walk
-    # sheet. Do not concatenate unrelated poses from the depth/action sheets.
-    side_walk_frames = horizontal_components(NEW_SIDE_WALK, 6)
-    write_strip(side_walk_frames, "john_walk.png")
-    # Row two: three rear-facing poses followed by three front-facing poses.
+    # Preserve the established front/back depth-walk art; replace only the
+    # four requested side/action sequences with the newly supplied 7x2 sheets.
+    write_strip(grid_pose_frames(NEW_WALK), "john_walk.png")
     depth = row_components(SIDE, 1, 6)
     write_strip(depth[:3], "john_walk_away.png")
     write_strip(depth[3:], "john_walk_toward.png")
-    write_strip(row_components(SIDE, 2, 6), "john_punch.png")
-    # The alternate reference has the cleanest staged stagger/fall/get-up silhouettes.
-    write_strip(row_components(ALT, 3, 8), "john_hurt_recovery.png")
-    # The third reference is the dedicated slingshot action sequence.
-    write_strip(row_components(SLING, 3, 8), "john_slingshot.png")
+    write_strip(grid_pose_frames(NEW_ATTACK), "john_punch.png")
+    write_strip(grid_pose_frames(NEW_FALL), "john_hurt_recovery.png")
+    write_strip(grid_pose_frames(NEW_SLINGSHOT), "john_slingshot.png")
 
 
 if __name__ == "__main__":
