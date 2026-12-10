@@ -276,12 +276,12 @@ func _update_pose() -> void:
 		_update_locomotion_pose()
 
 func play_punch(step: int = 1) -> void:
-	# The authored 14-pose strip is three separate attacks: five left-punch
-	# poses, five right-punch poses, then four kick poses. A button press
-	# plays only its selected section; the next press advances the sequence.
+	# The authored sheet is row-major: left punch uses frames 0-2,
+	# right punch uses frames 3-6, and the kick uses frames 7-13.
+	# A button press plays only its selected section.
 	var attack_step := clampi(step, 1, 3)
-	action_frame_start = 0 if attack_step == 1 else (5 if attack_step == 2 else 10)
-	action_frame_count = 5 if attack_step < 3 else 4
+	action_frame_start = 0 if attack_step == 1 else (3 if attack_step == 2 else 7)
+	action_frame_count = 3 if attack_step == 1 else (4 if attack_step == 2 else 7)
 	action_duration = 0.40
 	action_timer = action_duration
 	action_kind = "attack"
