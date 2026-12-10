@@ -176,22 +176,56 @@ def _clean_pose(frame):
     return art.crop(bounds)
 
 
-def write_strip(frames, name):
-    # One scale for the entire action keeps John the same physical size when
-    # standing, punching, falling, lying down, and getting back to his feet.
+def write_strip(frames, name, shared_scale):
+    """Write frames at one project-wide scale and shared ground baseline."""
     cleaned = [_clean_pose(frame) for frame in frames]
-    max_width = max(frame.width for frame in cleaned)
-    max_height = max(frame.height for frame in cleaned)
-    shared_scale = min(VISIBLE_HEIGHT / max_height, (CANVAS[0] - 16) / max_width)
     strip = Image.new("RGBA", (CANVAS[0] * len(cleaned), CANVAS[1]), (0, 0, 0, 0))
     for i, art in enumerate(cleaned):
-        size = (max(1, round(art.width * shared_scale)), max(1, round(art.height * shared_scale)))
+        size = (
+            max(1, round(art.width * shared_scale)),
+            max(1, round(art.height * shared_scale))
+        )
         art = art.resize(size, Image.Resampling.LANCZOS)
         cell = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
         cell.alpha_composite(art, ((CANVAS[0] - art.width) // 2, FOOT_Y - art.height))
         strip.alpha_composite(cell, (i * CANVAS[0], 0))
     strip.save(OUT / name, optimize=True)
-    print(f"{name}: {len(cleaned)} frames, shared_scale={shared_scale:.4f}, {strip.size}")
+    print(f"{name}: {len(cleaned)} frames, shared_scale={shared_scale:.5f}, {strip.size}")
+    return [
+        strip.crop((i * CANVAS[0], 0, (i + 1) * CANVAS[0], CANVAS[1]))
+        for i in range(len(cleaned))
+    ]
+
+
+def save_previews(frames, label):
+    """Create contact sheets and GIFs from the exact runtime frames."""
+    from PIL import ImageDraw
+    preview_dir = ROOT / "build" / "johnny_previews"
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    thumb_size = (256, 184)
+    cols = 4
+    rows = (len(frames) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * thumb_size[0], rows * thumb_size[1]), (30, 32, 38))
+    draw = ImageDraw.Draw(sheet)
+    thumbs = []
+    for index, frame in enumerate(frames):
+        thumb = frame.resize(thumb_size, Image.Resampling.LANCZOS)
+        thumbs.append(thumb)
+        x, y = (index % cols) * thumb_size[0], (index // cols) * thumb_size[1]
+        sheet.paste(thumb, (x, y), thumb)
+        draw.rectangle((x + 4, y + 4, x + 30, y + 25), fill=(0, 0, 0))
+        draw.text((x + 11, y + 8), str(index + 1), fill=(255, 255, 255))
+    sheet.save(preview_dir / f"{label}_contact.png", optimize=True)
+    gif_frames = []
+    for thumb in thumbs:
+        matte = Image.new("RGBA", thumb.size, (30, 32, 38, 255))
+        matte.alpha_composite(thumb)
+        gif_frames.append(matte.convert("P", palette=Image.Palette.ADAPTIVE, colors=128))
+    gif_frames[0].save(
+        preview_dir / f"{label}.gif", save_all=True,
+        append_images=gif_frames[1:], duration=140, loop=0,
+        optimize=True, disposal=2
+    )
 
 
 def build_enemy_compatibility_atlas():
@@ -229,14 +263,13 @@ def build_enemy_compatibility_atlas():
 
 
 def grid_pose_frames(path, cols=7, rows=2):
-    """Extract authored cells without treating white clothing as a white-key matte.
+    """Extract clean, tightly cropped poses while protecting white clothing.
 
-    The source sheets have neutral backgrounds and white character details. A
-    full-perimeter flood fill can leak into a shirt/shoe when an authored pose
-    touches a cell edge. Seed the matte only from the four corner patches, then
-    flood-fill pixels close to the locally sampled corner background colour.
-    No fringe recolouring or alpha erosion is applied: original character RGB
-    and opaque clothing pixels remain untouched.
+    Background colour is sampled from the four corners of each authored cell.
+    Only pixels matching that sampled matte are flood-filled, so white shirt and
+    shoe pixels elsewhere in the character are not keyed out. Then, as in the
+    proven Davy Jones extraction, disconnected compression fragments are
+    rejected relative to the main silhouette and the pose is cropped tightly.
     """
     source = Image.open(path).convert("RGB")
     frames = []
@@ -246,35 +279,34 @@ def grid_pose_frames(path, cols=7, rows=2):
         x1 = round((col + 1) * source.width / cols)
         y0 = round(row * source.height / rows)
         y1 = round((row + 1) * source.height / rows)
-        if x1 <= x0 or y1 <= y0:
+        if x1 - x0 < 8 or y1 - y0 < 8:
             raise RuntimeError(f"{Path(path).name}: invalid cell {index + 1} in {source.size}")
 
-        rgb = np.asarray(source.crop((x0, y0, x1, y1))).copy()
+        # A small inset prevents remnants from the neighbouring authored cell
+        # from being included in this pose. Keep the complete interior intact.
+        inset = 2
+        cell = source.crop((x0 + inset, y0 + inset, x1 - inset, y1 - inset))
+        rgb = np.asarray(cell).copy()
         height, width = rgb.shape[:2]
-        # Sample small corner windows only. A character may touch the middle
-        # of a cell edge, but should not occupy all four sheet corners.
-        patch_h = max(3, min(12, height // 12))
-        patch_w = max(3, min(12, width // 12))
+        patch_h = max(3, min(10, height // 16))
+        patch_w = max(3, min(10, width // 16))
         corner_samples = np.concatenate([
             rgb[:patch_h, :patch_w].reshape(-1, 3),
             rgb[:patch_h, -patch_w:].reshape(-1, 3),
             rgb[-patch_h:, :patch_w].reshape(-1, 3),
             rgb[-patch_h:, -patch_w:].reshape(-1, 3),
         ], axis=0).astype(np.int16)
-        # Neutral matte is gray/white; saturated corner samples are not used
-        # as background seeds. The median robustly rejects stray edge pixels.
         spread = corner_samples.max(axis=1) - corner_samples.min(axis=1)
-        neutral_samples = corner_samples[spread <= 28]
+        neutral_samples = corner_samples[spread <= 32]
         if len(neutral_samples) < max(8, len(corner_samples) // 8):
             raise RuntimeError(
                 f"{Path(path).name}: cell {index + 1} has no reliable neutral corner matte"
             )
-        bg = np.median(neutral_samples, axis=0).astype(np.int16)
-        delta = np.abs(rgb.astype(np.int16) - bg[None, None, :])
-        distance = np.max(delta, axis=2)
-        # Permit gentle JPEG variation around the sampled matte, but do not
-        # classify every near-white pixel as transparent.
-        matte_candidates = distance <= 24
+        background = np.median(neutral_samples, axis=0).astype(np.int16)
+        distance = np.max(
+            np.abs(rgb.astype(np.int16) - background[None, None, :]), axis=2
+        )
+        matte_candidates = distance <= 28
         seeds = np.zeros((height, width), dtype=bool)
         seeds[:patch_h, :patch_w] = matte_candidates[:patch_h, :patch_w]
         seeds[:patch_h, -patch_w:] = matte_candidates[:patch_h, -patch_w:]
@@ -284,11 +316,43 @@ def grid_pose_frames(path, cols=7, rows=2):
             seeds, mask=matte_candidates, structure=np.ones((3, 3), dtype=bool)
         )
         rgba = np.dstack((rgb, np.where(matte, 0, 255).astype(np.uint8)))
+
+        # Retain the main character plus meaningful detached limbs/details
+        # close to it; reject isolated compression fragments and fragments
+        # imported from other cells. Real nearby white shoes remain intact.
+        labels, count = ndimage.label(rgba[:, :, 3] > 8, structure=np.ones((3, 3), dtype=bool))
+        if count == 0:
+            raise RuntimeError(f"{Path(path).name}: empty cell {index + 1}")
+        sizes = np.bincount(labels.ravel())
+        sizes[0] = 0
+        main_label = int(np.argmax(sizes))
+        main_y, main_x = np.where(labels == main_label)
+        main_box = (
+            int(main_x.min()) - 22, int(main_y.min()) - 22,
+            int(main_x.max()) + 23, int(main_y.max()) + 23
+        )
+        keep = labels == main_label
+        minimum_area = max(18, int(sizes[main_label] * 0.001))
+        for component in range(1, count + 1):
+            if component == main_label or sizes[component] < minimum_area:
+                continue
+            cy, cx = np.where(labels == component)
+            if len(cx) and (
+                cx.max() >= main_box[0] and cx.min() <= main_box[2] and
+                cy.max() >= main_box[1] and cy.min() <= main_box[3]
+            ):
+                keep |= labels == component
+        rgba[~keep, 3] = 0
         pose = Image.fromarray(rgba, "RGBA")
         bounds = pose.getchannel("A").getbbox()
         if not bounds:
-            raise RuntimeError(f"{Path(path).name}: empty cell {index + 1}")
-        frames.append(pose.crop(bounds))
+            raise RuntimeError(f"{Path(path).name}: empty cleaned cell {index + 1}")
+        left, top, right, bottom = bounds
+        pad = 8
+        frames.append(pose.crop((
+            max(0, left - pad), max(0, top - pad),
+            min(width, right + pad), min(height, bottom + pad)
+        )))
     return frames
 
 
@@ -299,16 +363,50 @@ def main():
             raise FileNotFoundError(path)
     OUT.mkdir(parents=True, exist_ok=True)
     build_enemy_compatibility_atlas()
-    # Preserve the established front/back depth-walk art; replace only the
-    # four requested side/action sequences with the newly supplied 7x2 sheets.
-    write_strip(grid_pose_frames(NEW_WALK), "john_walk.png")
+
+    # Keep the established depth-walk art, and process the four new sheets.
+    sequences = {
+        "john_walk.png": grid_pose_frames(NEW_WALK),
+        "john_punch.png": grid_pose_frames(NEW_ATTACK),
+        "john_hurt_recovery.png": grid_pose_frames(NEW_FALL),
+        "john_slingshot.png": grid_pose_frames(NEW_SLINGSHOT),
+    }
     depth = row_components(SIDE, 1, 6)
-    write_strip(depth[:3], "john_walk_away.png")
-    write_strip(depth[3:], "john_walk_toward.png")
-    write_strip(grid_pose_frames(NEW_ATTACK), "john_punch.png")
-    write_strip(grid_pose_frames(NEW_FALL), "john_hurt_recovery.png")
-    write_strip(grid_pose_frames(NEW_SLINGSHOT), "john_slingshot.png")
+    sequences["john_walk_away.png"] = depth[:3]
+    sequences["john_walk_toward.png"] = depth[3:]
+
+    # Calculate one scale across every Johnny action, not separately per strip.
+    # This prevents the punch sequence shrinking relative to walking,
+    # recovery, or slingshot movement.
+    all_poses = [_clean_pose(frame) for frames in sequences.values() for frame in frames]
+    max_width = max(frame.width for frame in all_poses)
+    max_height = max(frame.height for frame in all_poses)
+    shared_scale = min(
+        VISIBLE_HEIGHT / max_height,
+        (CANVAS[0] - 16) / max_width
+    )
+    if not np.isfinite(shared_scale) or shared_scale <= 0:
+        raise RuntimeError(f"Invalid shared Johnny animation scale: {shared_scale}")
+
+    manifest = {
+        "canvas": list(CANVAS),
+        "shared_scale": round(float(shared_scale), 6),
+        "max_source_pose": [max_width, max_height],
+        "sequences": {}
+    }
+    for name, poses in sequences.items():
+        runtime_frames = write_strip(poses, name, shared_scale)
+        label = name.removesuffix(".png")
+        save_previews(runtime_frames, label)
+        manifest["sequences"][label] = {
+            "frame_count": len(runtime_frames),
+            "runtime_file": name
+        }
+    import json
+    (OUT / "johnny_animation_manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n"
+    )
+    print("Prepared Johnny animation strips with one shared scale:", manifest)
 
 
-if __name__ == "__main__":
-    main()
+
