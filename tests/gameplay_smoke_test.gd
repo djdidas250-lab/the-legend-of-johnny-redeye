@@ -521,6 +521,7 @@ func _ready() -> void:
 	visual.call("_update_pose")
 	if not _check(is_equal_approx(visual.scale.x, 0.5) and is_equal_approx(visual.scale.y, 0.5), "Side-walking sprite must keep the canonical display scale."): return
 	if not _check(str(visual.get("current_frame_key")).begins_with("john_side:") and visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and visual.flip_h, "Left movement must use the supplied side-walk artwork with correct facing."): return
+	var side_visible_height := visual.texture.get_image().get_used_rect().size.y
 	visual.set("facing", 1.0)
 	visual.call("_update_pose")
 	if not _check(str(visual.get("current_frame_key")).begins_with("john_side:") and not visual.flip_h, "Right movement must use the same side-walk atlas without mirroring."): return
@@ -528,6 +529,7 @@ func _ready() -> void:
 	# Validate all three front-facing and rear-facing depth poses.
 	visual.set("walking", true)
 	var depth_frame_keys := {}
+	var depth_visible_heights: Array[int] = []
 	for direction in [1.0, -1.0]:
 		visual.set("depth_direction", direction)
 		for frame_index in range(3):
@@ -536,8 +538,12 @@ func _ready() -> void:
 			if not _check(str(visual.get("current_frame_key")).begins_with("john_depth:"), "Up/down walking must use the supplied front/back atlases."): return
 			if not _check(visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and not visual.region_enabled and is_equal_approx(visual.scale.x, 0.5), "Directional depth-walk pose dimensions changed."): return
 			depth_frame_keys[str(visual.get("current_frame_key"))] = true
+			depth_visible_heights.append(visual.texture.get_image().get_used_rect().size.y)
 			if not _check(_frame_edges_are_clear(visual.texture), "A depth-walk frame is cut at its crop edge."): return
 	if not _check(depth_frame_keys.size() == 6, "All three front and three back depth poses must be used."): return
+	for visible_height in depth_visible_heights:
+		var relative_height := float(visible_height) / maxf(float(side_visible_height), 1.0)
+		if not _check(relative_height >= 0.87 and relative_height <= 0.94, "Johnny's up/down walk must stay close to side-walk size instead of shrinking excessively."): return
 
 	# All eighteen side-walk frames must retain one shared foot baseline.
 	visual.set("depth_direction", 0.0)
