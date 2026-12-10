@@ -143,7 +143,7 @@ func _run_visual_capture() -> void:
 		await process_frame
 	var driving_clowns: Array = game.get("stage2_drive_clowns")
 	var driving_truck := game.get("stage2_truck_root") as Control
-	if driving_clowns.size() < 3 or driving_truck == null:
+	if driving_clowns.size() < 12 or driving_truck == null:
 		push_error("Stage 2 driving did not create its clown enemies and truck.")
 		quit(1)
 		return
@@ -156,7 +156,7 @@ func _run_visual_capture() -> void:
 	var road_spawn_frame := root.get_texture().get_image()
 	var first_spawn: Dictionary = driving_clowns[0]
 	var first_spawn_visual := first_spawn.get("visual") as Sprite2D
-	if first_spawn_visual == null or not str(first_spawn_visual.get("current_frame_key")).begins_with("clown_idle:"):
+	if first_spawn_visual == null or not str(first_spawn_visual.get("current_frame_key")).begins_with("clown_walk:") or not bool(first_spawn_visual.get("walking")):
 		push_error("Stage 2 road-spawn capture did not contain a clown idle animation cell.")
 		quit(1)
 		return
