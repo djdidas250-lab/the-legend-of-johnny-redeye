@@ -3646,13 +3646,17 @@ func _begin_davy_boss_encounter() -> void:
 	collision.shape = shape
 	collision.position = Vector2(0, -35.0)
 	boss.add_child(collision)
-	var bar := Node2D.new()
-	bar.set_script(DAVY_HEALTH_BAR)
-	bar.position = Vector2(0, -168)
-	bar.z_index = 30
-	boss.add_child(bar)
-	davy_boss_health_bar = bar
 	add_child(boss)
+	# Keep Davy's boss meter in the screen HUD, not attached to his moving sprite.
+	var boss_hud_layer := CanvasLayer.new()
+	boss_hud_layer.name = "DavyBossHUDLayer"
+	boss_hud_layer.layer = 40
+	add_child(boss_hud_layer)
+	var bar := Node2D.new()
+	bar.name = "DavyBossHealthHUD"
+	bar.set_script(DAVY_HEALTH_BAR)
+	boss_hud_layer.add_child(bar)
+	davy_boss_health_bar = bar
 	bar.call("update_health", davy_boss_health, davy_boss_phase, 10)
 	davy_boss = boss
 	davy_voice_player = AudioStreamPlayer.new()
