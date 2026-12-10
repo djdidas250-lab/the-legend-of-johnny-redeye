@@ -3725,6 +3725,10 @@ func _on_davy_voice_finished() -> void:
 			davy_boss_dialogue_layer.queue_free()
 		davy_boss_dialogue_layer = null
 		if davy_boss_state == "dialogue":
+			# Resume the normal human locomotion cycle only when the spoken
+			# introduction has finished and the actual fight is beginning.
+			if is_instance_valid(davy_boss):
+				davy_boss.get_child(0).call("play_animation", "side_walk", 7.0, true)
 			davy_boss_state = "fight"
 
 
@@ -3739,8 +3743,12 @@ func _update_davy_boss(delta: float) -> void:
 		if davy_boss.position.y >= 474.0:
 			davy_boss.position.y = 475.0
 			visual.set("flip_h", true)
-			visual.call("play_animation", "side_walk", 7.0, true)
+			# Davy has reached Johnny and is speaking in place: use a restrained
+			# ready-stance idle instead of cycling the human walking feet.
+			visual.call("play_animation", "human_idle", 2.4, true)
 			davy_boss_state = "dialogue" if is_instance_valid(davy_voice_player) and davy_voice_player.playing else "fight"
+			if davy_boss_state == "fight":
+				visual.call("play_animation", "side_walk", 7.0, true)
 		return
 	if davy_boss_state == "dialogue":
 		# Dialogue completion is driven by the voice player's finished signal,
