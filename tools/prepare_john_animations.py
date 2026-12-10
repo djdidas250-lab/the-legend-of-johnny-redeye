@@ -435,5 +435,5 @@ def main():
     )
     print("Prepared Johnny animation strips with one shared scale:", manifest)
 
-
-
+if __name__ == "__main__":
+    main()
