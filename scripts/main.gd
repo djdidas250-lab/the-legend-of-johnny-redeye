@@ -194,6 +194,37 @@ class HeartMeter extends Control:
 		draw_string(ThemeDB.fallback_font, Vector2(4, 66), "X %d" % lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#fff4d5"))
 
 
+class Stage2TruckWheelAnimator extends Control:
+	var spin_angle := 0.0
+	var angular_speed := 7.95
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		spin_angle = fposmod(spin_angle + angular_speed * delta, TAU)
+		queue_redraw()
+
+	func _draw() -> void:
+		var center := size * 0.5
+		# Rotate the visible rim spokes and subtle sidewall marks over the
+		# supplied wheel artwork; the original tire, hub and truck remain intact.
+		for i in range(8):
+			var angle := spin_angle + float(i) * TAU / 8.0
+			var inner := center + Vector2(17.0, 0.0).rotated(angle)
+			var outer := center + Vector2(20.0, 0.0).rotated(angle)
+			draw_line(inner, outer, Color(0.12, 0.12, 0.13, 0.72), 1.6, true)
+		for i in range(6):
+			var angle := spin_angle + float(i) * TAU / 6.0
+			var spoke_start := center + Vector2(3.0, 0.0).rotated(angle)
+			var spoke_end := center + Vector2(11.0, 0.0).rotated(angle)
+			draw_line(spoke_start, spoke_end, Color("#45484d"), 2.0, true)
+			draw_line(spoke_start, spoke_end - Vector2(0.8, 0.8), Color(0.86, 0.88, 0.9, 0.72), 0.8, true)
+		draw_circle(center, 3.2, Color("#c4c7ca"))
+		draw_circle(center, 1.35, Color("#55585d"))
+
+
 var player: CharacterBody2D
 var rivals: Array[CharacterBody2D] = []
 var davy_boss: CharacterBody2D
@@ -2052,6 +2083,18 @@ func _start_stage2_driving() -> void:
 		truck_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		truck_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage2_truck_root.add_child(truck_art)
+		# Overlay two independent wheel loops at the supplied pickup's actual
+		# wheel centres. Their angular velocity matches the road's pixel speed.
+		for wheel_spec in [
+			{"name": "Stage2TruckWheelRear", "center": Vector2(88.0, 109.0)},
+			{"name": "Stage2TruckWheelFront", "center": Vector2(252.0, 109.0)}
+		]:
+			var wheel_animator := Stage2TruckWheelAnimator.new()
+			wheel_animator.name = str(wheel_spec["name"])
+			wheel_animator.size = Vector2(46.0, 46.0)
+			wheel_animator.position = wheel_spec["center"] - wheel_animator.size * 0.5
+			wheel_animator.angular_speed = stage2_drive_speed / 22.0
+			stage2_truck_root.add_child(wheel_animator)
 	_create_stage2_drive_clowns()
 
 
