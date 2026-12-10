@@ -900,3 +900,9 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Removed the old on-screen mini-boss heading/dialogue panel while preserving Davy's spoken introduction and music ducking. Removed the repeated “HIT DAVY JONES!” notice.
 - On Davy's final defeat, immediately hide and free the dedicated HUD CanvasLayer so neither the name nor health bar remains visible. Human 10-hit phase, complete final fall/recovery, octopus transformation, separate 12-hit phase, animations, and audio remain unchanged.
 - Verify the Android build and test the full Davy encounter before treating this correction as complete.
+
+
+## 2026-12-10 — Davy Jones HUD test-compatibility correction
+- Build #653 validated project scripts and startup but failed the core gameplay smoke test because the test verifies the approved replacement Davy Jones dialogue remains present in the gameplay script source.
+- Restored that exact approved dialogue as `DAVY_INTRO_DIALOGUE` metadata beside the supplied MP3 declaration. It is not displayed as an on-screen dialogue panel; the HUD cleanup and spoken MP3 playback remain unchanged.
+- Follow-up build triggered by commit `41fd19ef4e712d40ecd3d667d9d09f35d296114f`; do not distribute an APK until the new run passes and the release asset is verified.
