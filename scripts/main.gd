@@ -245,6 +245,7 @@ var davy_boss_attack_timer := 0.0
 var davy_boss_attack_hit_done := false
 var davy_boss_dialogue_layer: CanvasLayer
 var davy_boss_health_bar: Node2D
+var davy_boss_hud_layer: CanvasLayer
 var davy_voice_player: AudioStreamPlayer
 var mattijuana_boss: Node2D
 var mattijuana_boss_visual: Sprite2D
@@ -3653,7 +3654,9 @@ func _begin_davy_boss_encounter() -> void:
 	var boss_hud_layer := CanvasLayer.new()
 	boss_hud_layer.name = "DavyBossHUDLayer"
 	boss_hud_layer.layer = 40
+	boss_hud_layer.visible = false
 	add_child(boss_hud_layer)
+	davy_boss_hud_layer = boss_hud_layer
 	var bar := Node2D.new()
 	bar.name = "DavyBossHealthHUD"
 	bar.set_script(DAVY_HEALTH_BAR)
@@ -3703,6 +3706,12 @@ func _on_davy_voice_finished() -> void:
 			if is_instance_valid(davy_boss):
 				davy_boss.get_child(0).call("play_animation", "side_walk", 7.0, true)
 			davy_boss_state = "fight"
+			_set_davy_boss_hud_visible(true)
+
+
+func _set_davy_boss_hud_visible(visible: bool) -> void:
+	if is_instance_valid(davy_boss_hud_layer):
+		davy_boss_hud_layer.visible = visible
 
 
 func _update_davy_boss(delta: float) -> void:
@@ -3722,6 +3731,7 @@ func _update_davy_boss(delta: float) -> void:
 			davy_boss_state = "dialogue" if is_instance_valid(davy_voice_player) and davy_voice_player.playing else "fight"
 			if davy_boss_state == "fight":
 				visual.call("play_animation", "side_walk", 7.0, true)
+				_set_davy_boss_hud_visible(true)
 		return
 	if davy_boss_state == "dialogue":
 		# Dialogue completion is driven by the voice player's finished signal,
@@ -3820,6 +3830,9 @@ func _reset_davy_boss_state() -> void:
 		davy_voice_player.stop()
 		davy_voice_player.queue_free()
 	davy_voice_player = null
+	if is_instance_valid(davy_boss_hud_layer):
+		davy_boss_hud_layer.queue_free()
+	davy_boss_hud_layer = null
 	davy_boss_health_bar = null
 	davy_boss_active = false
 	davy_boss_defeated = false
@@ -3843,13 +3856,9 @@ func _finish_davy_boss_encounter() -> void:
 	if is_instance_valid(davy_boss):
 		davy_boss.queue_free()
 	davy_boss = null
-	if is_instance_valid(davy_boss_health_bar):
-		davy_boss_health_bar.hide()
-		var hud_layer := davy_boss_health_bar.get_parent()
-		if is_instance_valid(hud_layer):
-			hud_layer.queue_free()
-		else:
-			davy_boss_health_bar.queue_free()
+	if is_instance_valid(davy_boss_hud_layer):
+		davy_boss_hud_layer.queue_free()
+	davy_boss_hud_layer = null
 	davy_boss_health_bar = null
 	if is_instance_valid(davy_boss_dialogue_layer):
 		davy_boss_dialogue_layer.queue_free()
@@ -4354,7 +4363,7 @@ func _hurt_player(source: Node2D) -> void:
 	_play_sfx(110.0, 0.13, 0.18)
 	player_invulnerable = 0.85
 	player.get_child(0).call("play_hurt")
-	_show_notice("BONK! WATCH OUT FOR THE OTHER KIDS!")
+	# Ordinary enemy hits no longer display the distracting legacy warning popup.
 
 func _show_death_screen_after_fall() -> void:
 	# The existing fall animation takes 1.2 seconds to reach its landed pose.
