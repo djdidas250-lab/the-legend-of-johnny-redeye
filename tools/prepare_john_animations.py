@@ -318,31 +318,65 @@ def build_enemy_compatibility_atlas():
 
 
 def alpha_grid_pose_frames(path, cols=7, rows=2):
-    """Extract sprite cells from an authored transparent PNG without keying its background.
+    """Extract complete poses from a supplied transparent sprite sheet.
 
-    Preserve the supplied alpha channel byte-for-byte. Fail closed if the file
-    has no transparent pixels; never silently fall back to colour-key removal.
+    The PNGs are already transparent. Never key, recolour, erode, decontaminate,
+    or otherwise alter their pixels. Fixed grid crops cut off fists, kicks and
+    slingshots when a pose extends slightly beyond its nominal cell. Instead,
+    identify each complete connected silhouette across the whole sheet, then
+    crop its actual alpha bounds and order the poses by row and horizontal
+    position. The original alpha values are preserved exactly.
     """
     source = Image.open(path).convert("RGBA")
-    alpha = np.asarray(source.getchannel("A"))
-    if not np.any(alpha == 0):
-        raise RuntimeError(
-            f"{Path(path).name}: no fully transparent pixels found; refusing to key a background"
-        )
-    if not np.any(alpha < 255):
+    alpha = np.asarray(source.getchannel("A")) > 0
+    if not np.any(alpha):
+        raise RuntimeError(f"{Path(path).name}: no visible pixels in alpha channel")
+    if not np.any(~alpha):
         raise RuntimeError(f"{Path(path).name}: alpha channel is fully opaque")
+
+    labels, component_count = ndimage.label(
+        alpha, structure=np.ones((3, 3), dtype=bool)
+    )
+    objects = ndimage.find_objects(labels)
+    row_components = {row: [] for row in range(rows)}
+    for label, bounds in enumerate(objects, 1):
+        if bounds is None:
+            continue
+        ys, xs = bounds
+        area = int(np.count_nonzero(labels[bounds] == label))
+        if area < 1000:
+            continue
+        center_y = (ys.start + ys.stop) / 2.0
+        row = int(np.clip(center_y / (source.height / rows), 0, rows - 1))
+        row_components[row].append(
+            (area, xs.start, ys.start, xs.stop, ys.stop, label)
+        )
+
     frames = []
-    for index in range(cols * rows):
-        row, col = divmod(index, cols)
-        x0 = round(col * source.width / cols)
-        x1 = round((col + 1) * source.width / cols)
-        y0 = round(row * source.height / rows)
-        y1 = round((row + 1) * source.height / rows)
-        cell = source.crop((x0, y0, x1, y1))
-        bounds = cell.getchannel("A").getbbox()
-        if not bounds:
-            raise RuntimeError(f"{Path(path).name}: transparent/empty animation cell {index + 1}")
-        frames.append(cell.crop(bounds))
+    for row in range(rows):
+        candidates = row_components[row]
+        if len(candidates) < cols:
+            raise RuntimeError(
+                f"{Path(path).name}: row {row + 1} contains only "
+                f"{len(candidates)} complete poses; expected {cols}"
+            )
+        # Keep the largest complete silhouettes in this row. Small detached
+        # motion marks and source-sheet specks are not separate animation cells.
+        candidates = sorted(candidates, key=lambda item: item[0], reverse=True)[:cols]
+        candidates.sort(key=lambda item: item[1])
+        for _area, x0, y0, x1, y1, _label in candidates:
+            pose = source.crop((x0, y0, x1, y1))
+            if pose.getchannel("A").getbbox() is None:
+                raise RuntimeError(
+                    f"{Path(path).name}: empty pose in row {row + 1}"
+                )
+            frames.append(pose)
+
+    if len(frames) != cols * rows:
+        raise RuntimeError(
+            f"{Path(path).name}: extracted {len(frames)} poses; "
+            f"expected {cols * rows}"
+        )
     return frames
 
 def grid_pose_frames(path, cols=7, rows=2, head_matte_threshold=60):
@@ -523,7 +557,7 @@ def main():
         for key in ("john_walk_away.png", "john_walk_toward.png")
         for frame in sequences[key]
     ]
-    target_depth_height = float(np.median(side_heights)) * 0.92
+    target_depth_height = float(np.median(side_heights))
     depth_scale = target_depth_height / float(np.median(depth_heights))
     if not np.isfinite(depth_scale) or depth_scale <= 0:
         raise RuntimeError(f"Invalid Johnny depth-walk scale: {depth_scale}")
