@@ -3651,6 +3651,7 @@ func _begin_davy_boss_encounter() -> void:
 	boss.add_child(bar)
 	davy_boss_health_bar = bar
 	add_child(boss)
+	bar.call("update_health", davy_boss_health, davy_boss_phase, 10)
 	davy_boss = boss
 	davy_voice_player = AudioStreamPlayer.new()
 	davy_voice_player.stream = DAVY_INTRO_VOICE
