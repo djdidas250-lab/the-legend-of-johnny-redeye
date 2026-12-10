@@ -85,9 +85,12 @@ def extract_row_frames(sheet: Image.Image, y0: int, y1: int, expected_count: int
     frames = []
     for index, (left, right) in enumerate(groups):
         crop = row_image.crop((max(0, left - PAD), 0, min(sheet.width, right + PAD), row_image.height))
-        # The row's outer white background is flood-filled away; enclosed white
-        # details remain, including eyes, teeth, suckers and motion highlights.
-        rgba = np.asarray(crop.convert("RGBA")).copy()
+        # Remove the neutral white JPEG matte across the entire authored pose,
+        # including pockets enclosed by curled tentacles. Edge-only flood fill
+        # cannot reach those pockets and leaves visible white wedges between limbs.
+        # The near-neutral threshold preserves the cream/yellow eyes and pink
+        # specular details while clearing the white source-sheet background.
+        rgba = np.asarray(remove_white_matte(crop)).copy()
         crop_rgb = rgba[:, :, :3].astype(np.int16)
         neutral = ((crop_rgb.max(axis=2) - crop_rgb.min(axis=2)) < 32) & (crop_rgb.mean(axis=2) > 220)
         edge = np.zeros(neutral.shape, dtype=bool)
