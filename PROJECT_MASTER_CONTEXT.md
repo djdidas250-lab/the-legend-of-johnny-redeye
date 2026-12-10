@@ -950,3 +950,11 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Corrected only the slingshot-specific regression assertions to require the 14-frame controller constant, 7168×184 atlas, and inspect all 14 normalized frames. Runtime animation code and supplied art are unchanged.
 - Tween lifecycle warnings were also present during the smoke test, but they were not the terminating error; investigate separately only if they remain after the stale assertion is corrected.
 - Pending: pre-build diff review and full Android workflow validation. Do not distribute an APK until the workflow passes and the generated Johnny animation previews have been visually reviewed.
+
+
+## 2026-12-10 — Johnny depth-walk size normalization
+
+- Reviewed the exact Build #697 runtime preview atlases and measured opaque character bounds in all six depth-walk frames against the 14-frame side-walk strip. Side-walk poses are approximately 160–164 px tall in the 184 px cell; the depth poses were only 124–126 px, making Johnny about 22–24% smaller whenever he turned to walk up or down.
+- The cause was the preprocessing target `target_depth_height = median(side_heights) * 0.78`, compounded by the smaller authored pixel scale of the legacy depth sheet. The runtime Sprite2D scale itself remains consistently 0.5; there is no separate live scale animation when changing depth.
+- Raised the depth target ratio to 0.92, retaining a restrained perspective difference while bringing the depth-walk frames to roughly 90% of the side-walk visible height. No runtime movement, player lane limits, sprite anchoring, side-walk, attack, idle, or other character animation logic is changed.
+- Added smoke-test coverage that compares the visible alpha bounds of all six depth frames against the side-walk frame and requires each to remain within 87–94% of its height. The generated preview must be inspected before APK distribution; Android workflow verification is pending.
