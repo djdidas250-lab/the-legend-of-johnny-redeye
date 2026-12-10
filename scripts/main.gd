@@ -233,7 +233,7 @@ var davy_boss: CharacterBody2D
 var davy_boss_active := false
 var davy_boss_defeated := false
 var davy_boss_state := "inactive"
-var davy_boss_health := 20
+var davy_boss_health := 10
 var davy_boss_phase := 1
 var davy_boss_intro_timer := 0.0
 var davy_boss_handoff_timer := 0.0
@@ -3611,7 +3611,7 @@ func _begin_davy_boss_encounter() -> void:
 		return
 	davy_boss_active = true
 	davy_boss_state = "entrance"
-	davy_boss_health = 20
+	davy_boss_health = 10
 	davy_boss_phase = 1
 	davy_boss_attack_cooldown = 1.0
 	if music_player != null:
@@ -3746,15 +3746,23 @@ func _update_davy_boss(delta: float) -> void:
 			davy_boss_state = "fight"
 			visual.call("play_animation", "side_walk", 7.0, true)
 		return
+	if davy_boss_state == "human_defeat_fall":
+		# The final human-form hit must finish the complete authored fall/knockdown
+		# sequence before the transformation animation is allowed to begin.
+		if visual.call("is_animation_finished"):
+			davy_boss_state = "transform"
+			visual.call("play_animation", "transformation", 4.0, false)
+		return
 	if davy_boss_state == "transform":
 		if visual.call("is_animation_finished"):
 			davy_boss_phase = 2
+			davy_boss_health = 12
 			# Bridge through the authored front-facing octopus pose. It matches
 			# the final transformation silhouette better than jumping straight
 			# to the low, side-facing forward-walk cycle.
 			visual.call("transition_to_animation", "octopus_transition", 1.0, true, 0.62)
 			if is_instance_valid(davy_boss_health_bar):
-				davy_boss_health_bar.call("update_health", davy_boss_health, davy_boss_phase)
+				davy_boss_health_bar.call("update_health", davy_boss_health, davy_boss_phase, 12)
 			davy_boss_handoff_timer = 0.82
 			davy_boss_state = "handoff"
 			_start_davy_boss_music(2)
@@ -4536,24 +4544,24 @@ func _resolve_player_attack() -> void:
 			player.call("mark_attack_hit")
 			davy_boss_health = maxi(0, davy_boss_health - 1)
 			if is_instance_valid(davy_boss_health_bar):
-				davy_boss_health_bar.call("update_health", davy_boss_health, davy_boss_phase)
+				davy_boss_health_bar.call("update_health", davy_boss_health, davy_boss_phase, 10 if davy_boss_phase == 1 else 12)
 			davy_boss.position.x += facing * 12.0
 			_play_sfx(245.0 if int(player.get("combo_step")) == 3 else 190.0, 0.06, 0.18)
 			_trigger_hitstop()
 			var boss_visual := davy_boss.get_child(0)
-			if davy_boss_health == 10 and davy_boss_phase == 1:
-				davy_boss_state = "transform"
-				_davy_boss_visual_animation("transformation", 4.0, false)
-			elif davy_boss_health <= 0:
+			if davy_boss_phase == 1 and davy_boss_health <= 0:
+				# Ten human-form hits deplete this phase. Finish the entire fall
+				# animation before the transform state can start.
+				davy_boss_state = "human_defeat_fall"
+				boss_visual.call("play_animation", "human_fall", 12.0, false)
+			elif davy_boss_phase == 2 and davy_boss_health <= 0:
+				# The octopus has its own twelve-hit health pool.
 				_finish_davy_boss_encounter()
-			else:
-				# Play the supplied human knockdown/get-hit sequence on confirmed hits.
-				# Pause boss AI until the authored fall animation completes, then resume
-				# the normal fight loop without changing damage, phase, or collision rules.
-				if davy_boss_phase == 1:
-					davy_boss_state = "hit_reaction"
-					boss_visual.call("play_animation", "human_fall", 12.0, false)
-				_show_notice("HIT DAVY JONES!")
+			elif davy_boss_phase == 1:
+				# Nonlethal human hits still use the supplied knockdown reaction.
+				davy_boss_state = "hit_reaction"
+				boss_visual.call("play_animation", "human_fall", 12.0, false)
+			_show_notice("HIT DAVY JONES!")
 	player.call("mark_attack_hit")
 
 
