@@ -941,3 +941,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Updated Johnny's animation controller to play all 14 frames for side-walking, the punch/kick combination, full fall/get-up recovery, and slingshot actions. Player-death fall uses the first seven frames and holds the final grounded pose; recovery uses the full 14-frame strip. The attack now has enough duration to show the complete authored combination.
 - Added smoke-test assertions for the generated 14-frame atlases and controller mappings. No Davy Jones assets/scripts, enemy behavior, stage flow, or unrelated gameplay were changed.
 - Pending: Android workflow validation, generated sprite preview review, and in-game testing. Do not mark the animations visually approved or distribute an APK until the build passes and the resulting previews are inspected.
+
+
+## 2026-12-10 — Johnny slingshot smoke-test frame-count correction
+
+- Android build #683 (commit 36124771ace47b533f02d6bbe9bf24b605a05085) passed asset extraction, Godot project/script validation, and startup smoke checks, then stopped in the core gameplay smoke test.
+- The fatal assertion was stale: the Johnny slingshot check still expected an eight-frame (4096×184) atlas and `SLINGSHOT_FRAME_COUNT := 8`, while the approved replacement sheets and controller use 14 authored frames (7168×184) for walk, attack, fall/recovery, and walk-and-slingshot.
+- Corrected only the slingshot-specific regression assertions to require the 14-frame controller constant, 7168×184 atlas, and inspect all 14 normalized frames. Runtime animation code and supplied art are unchanged.
+- Tween lifecycle warnings were also present during the smoke test, but they were not the terminating error; investigate separately only if they remain after the stale assertion is corrected.
+- Pending: pre-build diff review and full Android workflow validation. Do not distribute an APK until the workflow passes and the generated Johnny animation previews have been visually reviewed.

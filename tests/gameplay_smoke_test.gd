@@ -640,10 +640,10 @@ func _ready() -> void:
 		if not _check(style is StyleBoxFlat and (style as StyleBoxFlat).corner_radius_top_left >= 28, "Touch controls must use rounded polished buttons."): return
 	var stage_script: String = game.get_script().source_code
 	if not _check(stage_script.contains("func _update_slingshot_pickup") and stage_script.contains("func _show_slingshot_notification") and stage_script.contains("func _try_fire_slingshot") and stage_script.contains("has_slingshot"), "Slingshot pickup, inventory, notification and firing logic must be present."): return
-	if not _check(visual_script.source_code.contains("const SLINGSHOT_FRAME_COUNT := 8") and visual_script.source_code.contains('action_kind == "slingshot"') and visual_script.source_code.contains("func play_slingshot()"), "Seven-frame slingshot animation is not connected to John's visual controller."): return
+	if not _check(visual_script.source_code.contains("const SLINGSHOT_FRAME_COUNT := 14") and visual_script.source_code.contains('action_kind == "slingshot"') and visual_script.source_code.contains("func play_slingshot()"), "Seven-frame slingshot animation is not connected to John's visual controller."): return
 	var slingshot_atlas: Texture2D = load("res://images/sprites/john_slingshot.png")
-	if not _check(slingshot_atlas != null and slingshot_atlas.get_width() == 4096 and slingshot_atlas.get_height() == 184, "John's supplied slingshot sequence must contain eight normalized poses."): return
-	for frame_index in range(8):
+	if not _check(slingshot_atlas != null and slingshot_atlas.get_width() == 7168 and slingshot_atlas.get_height() == 184, "John's supplied slingshot sequence must contain all 14 normalized poses."): return
+	for frame_index in range(14):
 		var action_frame: Texture2D = visual.call("_frame_texture", slingshot_atlas, frame_index)
 		if not _check(action_frame.get_width() == 512 and action_frame.get_height() == 184 and _frame_edges_are_clear(action_frame), "A slingshot frame contains crop-edge artifacts."): return
 	visual.call("play_slingshot")
