@@ -306,7 +306,7 @@ def grid_pose_frames(path, cols=7, rows=2):
         distance = np.max(
             np.abs(rgb.astype(np.int16) - background[None, None, :]), axis=2
         )
-        matte_candidates = distance <= 28
+        matte_candidates = distance <= 60
         seeds = np.zeros((height, width), dtype=bool)
         seeds[:patch_h, :patch_w] = matte_candidates[:patch_h, :patch_w]
         seeds[:patch_h, -patch_w:] = matte_candidates[:patch_h, -patch_w:]
@@ -354,20 +354,16 @@ def grid_pose_frames(path, cols=7, rows=2):
         sizes[0] = 0
         main_label = int(np.argmax(sizes))
         main_y, main_x = np.where(labels == main_label)
-        main_box = (
-            int(main_x.min()) - 22, int(main_y.min()) - 22,
-            int(main_x.max()) + 23, int(main_y.max()) + 23
-        )
+        # Keep only the main silhouette and meaningful details that are
+        # physically attached or immediately adjacent. The old 22px bounding
+        # box admitted large pieces of the textured grey source backdrop.
         keep = labels == main_label
-        minimum_area = max(18, int(sizes[main_label] * 0.001))
+        near_silhouette = ndimage.binary_dilation(keep, iterations=7)
+        minimum_area = max(20, int(sizes[main_label] * 0.001))
         for component in range(1, count + 1):
             if component == main_label or sizes[component] < minimum_area:
                 continue
-            cy, cx = np.where(labels == component)
-            if len(cx) and (
-                cx.max() >= main_box[0] and cx.min() <= main_box[2] and
-                cy.max() >= main_box[1] and cy.min() <= main_box[3]
-            ):
+            if np.any((labels == component) & near_silhouette):
                 keep |= labels == component
         rgba[~keep, 3] = 0
         pose = Image.fromarray(rgba, "RGBA")
@@ -421,14 +417,38 @@ def main():
         "max_source_pose": [max_width, max_height],
         "sequences": {}
     }
+    # The front-facing depth-walk source is authored at a much smaller
+    # pixel scale than the side-walk sheets. Give those two sequences their
+    # own calibrated scale so they read as the same character in-game rather
+    # than shrinking to a tiny figure. Preserve a modest depth perspective.
+    side_heights = [
+        _clean_pose(frame).height
+        for key in ("john_walk.png", "john_punch.png")
+        for frame in sequences[key]
+    ]
+    depth_heights = [
+        _clean_pose(frame).height
+        for key in ("john_walk_away.png", "john_walk_toward.png")
+        for frame in sequences[key]
+    ]
+    target_depth_height = float(np.median(side_heights)) * 0.78
+    depth_scale = target_depth_height / float(np.median(depth_heights))
+    if not np.isfinite(depth_scale) or depth_scale <= 0:
+        raise RuntimeError(f"Invalid Johnny depth-walk scale: {depth_scale}")
+
     for name, poses in sequences.items():
-        runtime_frames = write_strip(poses, name, shared_scale)
+        sequence_scale = shared_scale * (
+            depth_scale if name in ("john_walk_away.png", "john_walk_toward.png") else 1.0
+        )
+        runtime_frames = write_strip(poses, name, sequence_scale)
         label = name.removesuffix(".png")
         save_previews(runtime_frames, label)
         manifest["sequences"][label] = {
             "frame_count": len(runtime_frames),
-            "runtime_file": name
+            "runtime_file": name,
+            "scale": round(float(sequence_scale), 6)
         }
+    manifest["depth_walk_scale_multiplier"] = round(float(depth_scale), 6)
     import json
     (OUT / "johnny_animation_manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n"
