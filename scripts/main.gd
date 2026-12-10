@@ -2079,12 +2079,13 @@ func _start_stage2_driving() -> void:
 		truck_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		truck_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage2_truck_root.add_child(truck_art)
-		# The source JPG is 357x261. TextureRect KEEP_ASPECT_CENTERED fits it
-		# to 190.2x139 inside the 278x139 control, leaving 43.9px side margins.
-		# These centres map the photographed wheel hubs into truck-root space.
+		# Hub positions were measured from the actual rendered Stage 2 road
+		# capture (1280x720 output of the 960x540 game viewport), not estimated
+		# from the source JPG. The visible tire centres map to truck-root space:
+		# rear (97, 129), front (285, 129).
 		for wheel_spec in [
-			{"name": "Stage2TruckWheelRear", "center": Vector2(117.4, 103.9)},
-			{"name": "Stage2TruckWheelFront", "center": Vector2(218.0, 103.9)}
+			{"name": "Stage2TruckWheelRear", "center": Vector2(97.0, 129.0)},
+			{"name": "Stage2TruckWheelFront", "center": Vector2(285.0, 129.0)}
 		]:
 			var wheel_animator := Stage2TruckWheelAnimator.new()
 			wheel_animator.name = str(wheel_spec["name"])
