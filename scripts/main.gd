@@ -4479,13 +4479,13 @@ func _return_to_title_from_death() -> void:
 func _try_punch() -> void:
 	if attack_cooldown > 0.0 or not bool(player.call("can_start_attack")):
 		return
-	combo_step = 1 if combo_timer <= 0.0 else mini(combo_step + 1, 3)
+	combo_step = 1 if combo_timer <= 0.0 or combo_step >= 3 else combo_step + 1
 	combo_timer = 0.72
 	attack_cooldown = 0.18
 	if not bool(player.call("begin_attack", combo_step)):
 		return
 	_play_sfx(165.0 if combo_step < 3 else 205.0, 0.08, 0.16)
-	player.get_child(0).call("play_punch")
+	player.get_child(0).call("play_punch", combo_step)
 
 func _resolve_player_attack() -> void:
 	var facing := float(player.get_child(0).get("facing"))
