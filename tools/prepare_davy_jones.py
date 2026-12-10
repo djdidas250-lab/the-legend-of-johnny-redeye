@@ -182,9 +182,9 @@ def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, column
     ))
 
 
-def normalize(frame: Image.Image, common_scale: float, pose_scale: float = 1.0) -> Image.Image:
+def normalize(frame: Image.Image, common_scale: float, pose_scale: float = 1.0, frame_scale: float = 1.0) -> Image.Image:
     frame = frame.copy()
-    scale = common_scale * pose_scale
+    scale = common_scale * pose_scale * frame_scale
     if scale != 1.0:
         frame = frame.resize((
             max(1, round(frame.width * scale)),
@@ -198,8 +198,11 @@ def normalize(frame: Image.Image, common_scale: float, pose_scale: float = 1.0) 
     return canvas
 
 
-def write_strip(frames: list[Image.Image], name: str, common_scale: float, pose_scale: float = 1.0) -> dict:
-    normalized = [normalize(frame, common_scale, pose_scale) for frame in frames]
+def write_strip(frames: list[Image.Image], name: str, common_scale: float, pose_scale: float = 1.0, frame_scales: list[float] | None = None) -> dict:
+    scales = frame_scales if frame_scales is not None else [1.0] * len(frames)
+    if len(scales) != len(frames):
+        raise SystemExit(f"Frame-scale count does not match {name}: {len(scales)} vs {len(frames)}")
+    normalized = [normalize(frame, common_scale, pose_scale, scales[index]) for index, frame in enumerate(frames)]
     strip = Image.new("RGBA", (CANVAS[0] * len(normalized), CANVAS[1]), (0, 0, 0, 0))
     bounds = []
     for index, frame in enumerate(normalized):
@@ -216,11 +219,12 @@ def write_strip(frames: list[Image.Image], name: str, common_scale: float, pose_
     strip.save(OUT / name, optimize=True)
     return {"frame_count": len(normalized), "frame_bounds": bounds}
 
-def save_previews(frames: list[Image.Image], label: str, common_scale: float) -> None:
+def save_previews(frames: list[Image.Image], label: str, common_scale: float, frame_scales: list[float] | None = None) -> None:
     """Save a reviewable animated GIF and numbered contact sheet for QA."""
     from PIL import ImageDraw
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
-    normalized = [normalize(frame, common_scale) for frame in frames]
+    scales = frame_scales if frame_scales is not None else [1.0] * len(frames)
+    normalized = [normalize(frame, common_scale, frame_scale=scales[index]) for index, frame in enumerate(frames)]
     thumbs = [frame.resize((160, 192), Image.Resampling.LANCZOS) for frame in normalized]
     cols = 3
     rows = (len(thumbs) + cols - 1) // cols
@@ -337,16 +341,32 @@ def main() -> None:
     human_walk_scale = min(1.0, walk_reference_height / max(1.0, walk_source_height))
     entrance_source_height = float(np.median([frame.height for frame in human_entrance]))
     fall_source_height = float(np.median([frame.height for frame in human_fall]))
-    # All human-form sequences use the attack-sheet median silhouette height as
-    # their visual reference. The entrance sheet was authored larger, so its
-    # whole cycle receives one uniform downscale (not per-frame resizing).
+    # The entrance sheet was authored larger, so its whole cycle receives one
+    # uniform downscale. For the fall/recovery sheet, use the final three
+    # get-up poses as the size anchor and apply a small, uniform-per-frame
+    # correction based on each pose's longest visible dimension. This removes
+    # authored camera/zoom drift between the prone knockdown and standing
+    # recovery poses without stretching the artwork or changing frame timing.
     human_entrance_scale = min(1.0, walk_reference_height / max(1.0, entrance_source_height))
     human_fall_scale = min(1.0, walk_reference_height / max(1.0, fall_source_height))
+    fall_recovery_reference_span = float(np.median([max(frame.width, frame.height) for frame in human_fall[-3:]]))
+    human_fall_frame_scales = [
+        float(np.clip(fall_recovery_reference_span / max(1.0, float(max(frame.width, frame.height))), 0.88, 1.12))
+        for frame in human_fall
+    ]
+    if len(human_fall_frame_scales) != 14 or not np.isfinite(human_fall_frame_scales).all():
+        raise SystemExit("Davy human fall/recovery scale normalization did not produce 14 valid frame scales")
 
     # One scale across the transformation and octopus strips preserves the
     # established human -> transformation -> octopus handoff size.
-    max_width = max(frame.width for frames in strips.values() for frame in frames)
-    max_height = max(frame.height for frames in strips.values() for frame in frames)
+    max_width = max(
+        max(frame.width for frames in strips.values() for frame in frames),
+        max(frame.width * human_fall_frame_scales[i] for i, frame in enumerate(human_fall)),
+    )
+    max_height = max(
+        max(frame.height for frames in strips.values() for frame in frames),
+        max(frame.height * human_fall_frame_scales[i] for i, frame in enumerate(human_fall)),
+    )
     available_w = CANVAS[0] - SAFE_MARGIN * 2
     available_h = 280  # Preserve the established on-screen character scale while adding vertical frame clearance.
     common_scale = min(1.0, available_w / max_width, available_h / max_height)
@@ -361,6 +381,8 @@ def main() -> None:
                     )
                 )
             )
+        ,
+            human_fall_frame_scales if name == "davy_human_fall.png" else None
         )
         for name, frames in strips.items()
     }
@@ -369,7 +391,7 @@ def main() -> None:
     save_previews(human_walk, "human_walk", common_scale * human_walk_scale)
     save_previews(human_idle, "human_idle", common_scale)
     save_previews(human_attack, "human_attack", common_scale)
-    save_previews(human_fall, "human_fall", common_scale * human_fall_scale)
+    save_previews(human_fall, "human_fall", common_scale * human_fall_scale, human_fall_frame_scales)
     save_previews(human_entrance, "entrance", common_scale * human_entrance_scale)
     save_previews(transformation, "transformation", common_scale)
     save_previews(octopus_walk, "octopus_walk", common_scale)
@@ -391,6 +413,8 @@ def main() -> None:
         "human_walk_scale": round(human_walk_scale, 5),
         "human_entrance_scale": round(human_entrance_scale, 5),
         "human_fall_scale": round(human_fall_scale, 5),
+        "human_fall_recovery_reference_span": round(fall_recovery_reference_span, 2),
+        "human_fall_frame_scales": [round(value, 5) for value in human_fall_frame_scales],
         "human_reference_height": round(walk_reference_height, 2),
         "human_entrance_source_height": round(entrance_source_height, 2),
         "human_fall_source_height": round(fall_source_height, 2),
