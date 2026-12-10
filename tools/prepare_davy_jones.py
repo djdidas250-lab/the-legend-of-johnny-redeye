@@ -145,10 +145,10 @@ def extract_row_frames(sheet: Image.Image, y0: int, y1: int, expected_count: int
     return frames
 
 
-def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str) -> Image.Image:
-    """Crop one authored cell from the 3x4 octopus sheet without slicing across poses."""
-    cell_w = sheet.width // 4
-    cell_h = sheet.height // 3
+def extract_grid_cell(sheet: Image.Image, row: int, col: int, label: str, columns: int = 4, rows: int = 3) -> Image.Image:
+    """Crop one authored cell from a regular sprite grid without slicing across poses."""
+    cell_w = sheet.width // columns
+    cell_h = sheet.height // rows
     left = col * cell_w
     top = row * cell_h
     # The sheet is an exact 4-column by 3-row layout. A small inset avoids
@@ -249,11 +249,15 @@ def main() -> None:
     human_path = ROOT / "images" / "Gemini_Generated_Image_gkr9pigkr9pigkr9.jpeg"
     change_path = ROOT / "images" / "Gemini_Generated_Image_4twrrc4twrrc4twr.jpeg"
     octopus_path = ROOT / "images" / "Gemini_Generated_Image_tly5t5tly5t5tly5.jpeg"
-    for path in (human_path, change_path, octopus_path):
+    new_walk_path = ROOT / "images" / "davy_human_walk_new.jpg"
+    for path in (human_path, change_path, octopus_path, new_walk_path):
         if not path.is_file():
             raise SystemExit(f"Missing Davy Jones source sheet: {path.name}")
     human, change = [Image.open(p).convert("RGB") for p in (human_path, change_path)]
     octopus = Image.open(octopus_path).convert("RGB")
+    new_walk = Image.open(new_walk_path).convert("RGB")
+    if new_walk.size != (1408, 768):
+        raise SystemExit(f"Unexpected replacement human-walk sheet size {new_walk.size}; expected (1408, 768)")
     expected = ((1376, 768), (1376, 768))
     for image, size in zip((human, change), expected):
         if image.size != size:
@@ -263,7 +267,12 @@ def main() -> None:
 
     # Exact pose counts per authored row; x-boundaries are detected from the
     # artwork itself so tentacles, arms and attack effects are not cut by a grid.
-    human_walk = extract_row_frames(human, 0, 216, 6, "human walk")
+    # Replacement human walk sheet: 14 complete authored poses in a 7-column x 2-row grid.
+    # Keep all other human animations on their original source sheet.
+    human_walk = [
+        extract_grid_cell(new_walk, row, col, "replacement human walk", columns=7, rows=2)
+        for row in range(2) for col in range(7)
+    ]
     human_attack = extract_row_frames(human, 216, 440, 6, "human attack")
     human_fall = extract_row_frames(human, 440, 590, 6, "human fall")
     human_entrance = extract_row_frames(human, 590, 768, 6, "human entrance")
@@ -342,7 +351,8 @@ def main() -> None:
         "common_scale": round(common_scale, 5),
         "max_source_frame": [max_width, max_height],
         "strips": manifest,
-        "layouts": {"human": [6, 6, 6, 6], "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
+        "layouts": {"human": {"walk_grid": [2, 7], "walk_frames": len(human_walk), "other_animations": [6, 6, 6]}, "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
+        "human_walk_source": new_walk_path.name,
         "octopus_source": octopus_path.name,
         "extraction": "fixed 3x4 authored octopus grid; forward walk and punch use four complete cells each; vertical directions use the dedicated rear/front reference poses",
     }
