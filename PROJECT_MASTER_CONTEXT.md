@@ -797,3 +797,14 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Extend gameplay and rendered-frame QA to require at least 12 clowns, walking animation state, and the impact hold state without the final upright frame.
 - Scope remains limited to Stage 2 driving clown spawn density/movement/impact presentation and its regression tests. Preserve protected Build #483, all Stage 1 content, bosses, player, audio, maps, UI, route/cinematic flow, and unrelated gameplay.
 - Verification is pending. Do not report completion or provide a new APK until the matching Android workflow succeeds and the new road-spawn/impact captures are retrieved and inspected.
+
+
+## 39. Stage 2 driving scale and scroll-speed refinement (2026-12-10)
+
+- User tested the denser, walking/weaving clown pass and said it was definitely better. They requested only a slight increase in clown size and a very small reduction in the left-to-right road/truck scroll speed.
+- Increase the dedicated Stage 2 driving clown display scale from **0.76 to 0.82** (about 8% larger). This remains isolated to the driving clown instances; ordinary Stage 1 rivals keep their existing scale.
+- Reduce the Stage 2 panorama scroll speed from **185 to 175 px/s** (about 5% slower) for a subtle pacing adjustment without materially extending the drive.
+- Reduce only the final truck roll-off speed at the road exit from **560 to 530 px/s**, matching the gentler pace. The truck's normal on-screen placement, lane movement controls, route length, clown density, walking/weaving, collision detection, impact animation and timing remain unchanged.
+- Update gameplay and rendered-capture assertions to require the new 0.82 driving-clown scale. No unrelated visual or gameplay tuning is included.
+- Protected baseline `master/protected-apk-build-483` remains untouched. All changes stay on `development/stage2-driving`.
+- Verification is pending until the matching Android workflow passes; do not claim the adjustment complete or send an APK before the green check and release are verified.
