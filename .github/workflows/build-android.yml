@@ -175,6 +175,26 @@ jobs:
             test -s "images/sprites/${asset}.png"
           done
 
+      - name: Upload Johnny animation frames for visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: johnny-animation-visual-review
+          path: |
+            build/johnny_previews/
+            images/sprites/john_walk.png
+            images/sprites/john_punch.png
+            images/sprites/john_hurt_recovery.png
+            images/sprites/john_slingshot.png
+            images/sprites/john_walk_away.png
+            images/sprites/john_walk_toward.png
+            images/sprites/johnny_animation_manifest.json
+            images/Johnny walk.png
+            images/Johnny attack .png
+            images/Johnny fall.png
+            images/Johnny Slingshot walk.png
+          retention-days: 5
+          if-no-files-found: error
+
       - name: Extract clown enemy animation assets
         run: |
           test -s images/clown_enemy_animation_assets.zip
