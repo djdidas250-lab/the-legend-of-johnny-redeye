@@ -1025,3 +1025,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Corrected the regression test to assert the exact authored atlas resource name and frame index while retaining the per-frame 512×184 texture checks. This tests all seven distinct moving-attack frames without assuming Johnny's facing direction.
 - No gameplay/animation implementation changes in this correction. Walking slingshot remains untouched. The recurring freed-tween/infinite-loop warnings in the smoke-test scene are separately noted; the explicit fatal test error was the moving-attack frame-key assertion.
 - Pending: inspect this narrow diff, run the workflow again, and verify full smoke test plus Android export before sharing an APK.
+
+
+
+## 2026-12-11 — Normalize Johnny walking-attack sprite size
+
+- User reported that Johnny visibly shrank to roughly half size when walking forward and punching after the new moving-attack animation was integrated.
+- Root cause: the preparation script extracted the third-row moving-attack poses but omitted them from any size normalization against the side-walk poses. They were written using the pre-existing shared scale even though their authored source bounds were smaller.
+- Correction: calculate a dedicated moving-attack scale from the median full-body height of the established side-walk frames. Apply that scale only to `john_walk_attack.png`; preserve the existing shared scale and generated output for all established atlases, including the already-approved walking-slingshot animation. Abort preparation rather than clip a pose if the corrected scale cannot fit the standard 512×184 cell.
+- Regression test: compare the alpha-bounded visible height of the moving-attack frames against the median side-walk frame height, and verify every moving-attack frame remains within an 18% height band. Existing slingshot behavior and assertions remain unchanged.
+- Pending: run the complete Android workflow, inspect the generated animation preview/manifest, confirm the new size regression test passes, and verify the APK release asset matches the successful commit. Do not distribute an APK until all checks pass.
