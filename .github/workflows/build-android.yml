@@ -244,6 +244,23 @@ jobs:
               print(f"MATTIJUANA_{name.upper().replace('.', '_')}_BASE64=" + base64.b64encode(data).decode("ascii"))
           PY
 
+      - name: Upload Matt-ijuana demon animation review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: mattijuana-demon-animation-review
+          path: |
+            build/mattijuana_previews/
+            build/mattijuana_frame_manifest.json
+            images/Matty Demon.png
+            images/sprites/mattijuana_monster_idle.png
+            images/sprites/mattijuana_monster_walk.png
+            images/sprites/mattijuana_monster_attack.png
+            images/sprites/mattijuana_monster_fire_breath.png
+            images/sprites/mattijuana_monster_recovery.png
+            images/sprites/mattijuana_joint_to_monster.png
+          retention-days: 5
+          if-no-files-found: error
+
       - name: Generate and publish Davy Jones animation review previews
         run: |
           test -s build/davy_previews/davy_human_walk.gif
