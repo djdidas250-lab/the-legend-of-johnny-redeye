@@ -4365,11 +4365,12 @@ func _hurt_player(source: Node2D) -> void:
 		_show_notice("JOHN'S DOWN! GET BACK UP!")
 		_save_game()
 		return
-	# Ordinary hits retain their existing sound, stagger, and movement rules.
+	# Ordinary damage only removes a heart and grants brief invulnerability.
+	# Do not enter FighterBase.HURT, apply knockback, or play a hit animation:
+	# Johnny keeps his current movement and can continue attacking immediately.
 	_play_sfx(110.0, 0.13, 0.18)
 	player_invulnerable = 0.85
-	player.get_child(0).call("play_hurt")
-	# Ordinary enemy hits no longer display the distracting legacy warning popup.
+	# Ordinary enemy hits do not interrupt locomotion or combat input.
 
 func _show_death_screen_after_fall() -> void:
 	# The existing fall animation takes 1.2 seconds to reach its landed pose.
