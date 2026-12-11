@@ -250,7 +250,7 @@ func _update_pose() -> void:
 			_apply_clown_frame(CLOWN_IDLE, idle_frame, "clown_idle")
 		return
 
-\tif action_kind == "attack":
+	if action_kind == "attack":
 		if walking:
 			# Follow the authored bottom-row walk-combat cycle while the player
 			# is moving. Its changing leg poses keep the feet animated mid-attack.
