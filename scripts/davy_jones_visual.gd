@@ -8,7 +8,7 @@ const SHEETS := {
 	"attack": preload("res://images/sprites/davy_attack.png"),
 	"fall": preload("res://images/sprites/davy_fall.png")
 }
-const FRAME_COUNTS := {"intro": 8, "walk": 14, "attack": 8, "fall": 8}
+const FRAME_COUNTS := {"intro": 16, "walk": 14, "attack": 16, "fall": 16}
 var animation_name := "walk"
 var frame_index := 0
 var frame_timer := 0.0
