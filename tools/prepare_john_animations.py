@@ -567,12 +567,39 @@ def main():
     if not np.isfinite(depth_scale) or depth_scale <= 0:
         raise RuntimeError(f"Invalid Johnny depth-walk scale: {depth_scale}")
 
-    # Keep the established shared scale unchanged for every existing atlas.
+    # The supplied walk-attack row was authored at a different apparent scale.
+    # Normalize its median full-body height to the established side-walk height,
+    # while leaving every existing atlas (especially walk-slingshot) untouched.
+    walk_reference_heights = [
+        _clean_pose(frame).height for frame in sequences["john_walk.png"]
+    ]
+    walk_attack_cleaned = [_clean_pose(frame) for frame in walk_attack_poses]
+    target_walk_height = float(np.median(walk_reference_heights))
+    source_walk_attack_height = float(np.median(
+        [frame.height for frame in walk_attack_cleaned]
+    ))
+    walk_attack_scale = shared_scale * target_walk_height / source_walk_attack_height
+    walk_attack_fit_scale = min(
+        (CANVAS[0] - 16) / max(frame.width for frame in walk_attack_cleaned),
+        VISIBLE_HEIGHT / max(frame.height for frame in walk_attack_cleaned)
+    )
+    if (not np.isfinite(walk_attack_scale) or walk_attack_scale <= 0 or
+            walk_attack_scale > walk_attack_fit_scale + 1e-6):
+        raise RuntimeError(
+            "Johnny walk-attack poses cannot match the side-walk height "
+            "without clipping the 512x184 frame: "
+            f"target_scale={walk_attack_scale:.5f}, fit_scale={walk_attack_fit_scale:.5f}"
+        )
+
+    # Preserve the established shared scale for every existing atlas.
     sequences["john_walk_attack.png"] = walk_attack_poses
 
     for name, poses in sequences.items():
-        sequence_scale = shared_scale * (
-            depth_scale if name in ("john_walk_away.png", "john_walk_toward.png") else 1.0
+        sequence_scale = (
+            walk_attack_scale if name == "john_walk_attack.png" else
+            shared_scale * (
+                depth_scale if name in ("john_walk_away.png", "john_walk_toward.png") else 1.0
+            )
         )
         runtime_frames = write_strip(poses, name, sequence_scale)
         label = name.removesuffix(".png")
@@ -583,6 +610,9 @@ def main():
             "scale": round(float(sequence_scale), 6)
         }
     manifest["depth_walk_scale_multiplier"] = round(float(depth_scale), 6)
+    manifest["walk_attack_scale"] = round(float(walk_attack_scale), 6)
+    manifest["walk_attack_target_height"] = round(target_walk_height, 2)
+    manifest["walk_attack_source_median_height"] = round(source_walk_attack_height, 2)
     import json
     (OUT / "johnny_animation_manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n"

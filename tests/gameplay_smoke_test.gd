@@ -666,6 +666,20 @@ func _ready() -> void:
 	if not _check(visual_script.source_code.contains("const JOHN_WALK_ATTACK :=") and visual_script.source_code.contains("john_walk_attack"), "The new walk-and-attack sheet must be selected during moving attacks."): return
 	var walk_attack_atlas: Texture2D = load("res://images/sprites/john_walk_attack.png")
 	if not _check(walk_attack_atlas != null and walk_attack_atlas.get_width() == 3584 and walk_attack_atlas.get_height() == 184, "The third row must produce seven normalized walk-attack frames."): return
+	var walk_reference_atlas: Texture2D = load("res://images/sprites/john_walk.png")
+	var reference_walk_heights: Array[int] = []
+	for frame_index in range(14):
+		var reference_texture: Texture2D = visual.call("_frame_texture", walk_reference_atlas, frame_index)
+		reference_walk_heights.append(reference_texture.get_image().get_used_rect().size.y)
+	reference_walk_heights.sort()
+	var walk_attack_visible_heights: Array[int] = []
+	for frame_index in range(7):
+		var attack_texture: Texture2D = visual.call("_frame_texture", walk_attack_atlas, frame_index)
+		walk_attack_visible_heights.append(attack_texture.get_image().get_used_rect().size.y)
+	walk_attack_visible_heights.sort()
+	var reference_median_height: int = reference_walk_heights[reference_walk_heights.size() / 2]
+	var attack_median_height: int = walk_attack_visible_heights[walk_attack_visible_heights.size() / 2]
+	if not _check(absf(float(attack_median_height - reference_median_height)) <= maxf(2.0, float(reference_median_height) * 0.08), "Johnny's moving punch/kick frames must match his normal side-walk sprite height; they must not shrink while advancing."): return
 	visual.set("walking", true)
 	visual.set("side_walk_active", true)
 	visual.set("side_walk_frame_index", 0)
