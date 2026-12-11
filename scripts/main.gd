@@ -3760,49 +3760,22 @@ func _update_davy_boss(delta: float) -> void:
 		if davy_boss.position.y >= 474.0:
 			davy_boss.position.y = 475.0
 			visual.set("flip_h", true)
-			# Davy has reached Johnny and is speaking in place: use a restrained
-			# ready-stance idle instead of cycling the human walking feet.
-			visual.call("play_animation", "human_idle", 2.4, true)
+			visual.call("play_animation", "intro", 3.0, false)
 			davy_boss_state = "dialogue" if is_instance_valid(davy_voice_player) and davy_voice_player.playing else "fight"
 			if davy_boss_state == "fight":
-				visual.call("play_animation", "side_walk", 7.0, true)
+				visual.call("play_animation", "walk", 7.0, true)
 				_set_davy_boss_hud_visible(true)
 		return
 	if davy_boss_state == "dialogue":
-		# Dialogue completion is driven by the voice player's finished signal,
-		# not a guessed timer, so the music stays ducked for the full spoken line.
 		return
 	if davy_boss_state == "hit_reaction":
 		if visual.call("is_animation_finished"):
 			davy_boss_state = "fight"
-			visual.call("play_animation", "side_walk", 7.0, true)
+			visual.call("play_animation", "walk", 7.0, true)
 		return
 	if davy_boss_state == "human_defeat_fall":
-		# The final human-form hit must finish the complete authored fall/knockdown
-		# sequence before the transformation animation is allowed to begin.
 		if visual.call("is_animation_finished"):
-			davy_boss_state = "transform"
-			visual.call("play_animation", "transformation", 4.0, false)
-		return
-	if davy_boss_state == "transform":
-		if visual.call("is_animation_finished"):
-			davy_boss_phase = 2
-			davy_boss_health = 12
-			# Bridge through the authored front-facing octopus pose. It matches
-			# the final transformation silhouette better than jumping straight
-			# to the low, side-facing forward-walk cycle.
-			visual.call("transition_to_animation", "octopus_transition", 1.0, true, 0.62)
-			if is_instance_valid(davy_boss_health_bar):
-				davy_boss_health_bar.call("update_health", davy_boss_health, davy_boss_phase, 12)
-			davy_boss_handoff_timer = 0.82
-			davy_boss_state = "handoff"
-			_start_davy_boss_music(2)
-		return
-	if davy_boss_state == "handoff":
-		davy_boss_handoff_timer = maxf(0.0, davy_boss_handoff_timer - delta)
-		if davy_boss_handoff_timer <= 0.0:
-			visual.call("play_animation", "octopus_walk", 7.0, true)
-			davy_boss_state = "fight"
+			_finish_davy_boss_encounter()
 		return
 	if davy_boss_state != "fight":
 		return
@@ -3814,22 +3787,18 @@ func _update_davy_boss(delta: float) -> void:
 		if davy_boss_attack_timer <= 0.22 and not davy_boss_attack_hit_done:
 			davy_boss_attack_hit_done = true
 			var boss_facing := -1.0 if bool(visual.get("flip_h")) else 1.0
-			# A punch only connects in front of Davy and on the same depth lane.
-			# The previous 82x32 world-pixel box reached players visibly above him.
 			if absf(dx) <= 58.0 and absf(dy) <= 16.0 and signf(dx) == boss_facing:
 				_hurt_player(davy_boss)
 		return
 	if visual.call("is_animation_finished"):
-		visual.call("play_animation", "side_walk" if davy_boss_phase == 1 else "octopus_idle", 7.0, true)
+		visual.call("play_animation", "walk", 7.0, true)
 	if absf(dx) <= 68.0 and absf(dy) <= 20.0:
 		davy_boss.velocity = Vector2.ZERO
-		if davy_boss_phase == 2 and String(visual.get("animation_name")) != "octopus_attack":
-			visual.call("play_animation", "octopus_idle", 6.0, true)
 		if davy_boss_attack_cooldown <= 0.0:
 			davy_boss_attack_timer = 0.58
 			davy_boss_attack_hit_done = false
 			davy_boss_attack_cooldown = 1.35
-			visual.call("play_animation", "human_attack" if davy_boss_phase == 1 else "octopus_attack", 10.0, false)
+			visual.call("play_animation", "attack", 10.0, false)
 	else:
 		var chase := Vector2(dx, dy)
 		if absf(dx) <= 68.0:
@@ -3838,20 +3807,11 @@ func _update_davy_boss(delta: float) -> void:
 			chase.y = 0.0
 		davy_boss.velocity = chase.normalized() * 29.0 if chase.length_squared() > 1.0 else Vector2.ZERO
 		if davy_boss.velocity.length() > 1.0:
-			if davy_boss_phase == 1:
-				visual.call("play_animation", "side_walk", 7.0, true)
-			else:
-				var octopus_move := "octopus_walk"
-				if davy_boss.velocity.y > 7.0:
-					octopus_move = "octopus_walk_down"
-				elif davy_boss.velocity.y < -7.0:
-					octopus_move = "octopus_walk_up"
-				visual.call("play_animation", octopus_move, 7.0, true)
+			visual.call("play_animation", "walk", 7.0, true)
 	davy_boss.move_and_slide()
 	if absf(dx) > 1.0:
 		visual.set("flip_h", dx < 0.0)
 	davy_boss.z_index = clampi(roundi(davy_boss.position.y), 0, 1024)
-
 
 
 func _reset_davy_boss_state() -> void:
@@ -4587,27 +4547,18 @@ func _resolve_player_attack() -> void:
 			player.call("mark_attack_hit")
 			davy_boss_health = maxi(0, davy_boss_health - 1)
 			if is_instance_valid(davy_boss_health_bar):
-				davy_boss_health_bar.call("update_health", davy_boss_health, davy_boss_phase, 10 if davy_boss_phase == 1 else 12)
+				davy_boss_health_bar.call("update_health", davy_boss_health, 1, 10)
 			davy_boss.position.x += facing * 12.0
 			_play_sfx(245.0 if int(player.get("combo_step")) == 3 else 190.0, 0.06, 0.18)
 			_trigger_hitstop()
 			var boss_visual := davy_boss.get_child(0)
-			if davy_boss_phase == 1:
-				davy_human_hits_since_knockdown += 1
-				if davy_boss_health <= 0:
-					# Hit ten is the final knockdown. The supplied fall/recovery
-					# strip completes (including Davy getting back to his feet)
-					# before the octopus transformation begins.
-					davy_boss_state = "human_defeat_fall"
-					boss_visual.call("play_animation", "human_fall", 12.0, false)
-				elif davy_human_hits_since_knockdown % 3 == 0:
-					# Only every third non-final human hit triggers the full
-					# knockdown-and-get-up animation. Hits one and two do not.
-					davy_boss_state = "hit_reaction"
-					boss_visual.call("play_animation", "human_fall", 12.0, false)
-			elif davy_boss_phase == 2 and davy_boss_health <= 0:
-				# The octopus has its own twelve-hit health pool.
-				_finish_davy_boss_encounter()
+			davy_human_hits_since_knockdown += 1
+			if davy_boss_health <= 0:
+				davy_boss_state = "human_defeat_fall"
+				boss_visual.call("play_animation", "fall", 10.0, false)
+			elif davy_human_hits_since_knockdown % 3 == 0:
+				davy_boss_state = "hit_reaction"
+				boss_visual.call("play_animation", "fall", 10.0, false)
 	player.call("mark_attack_hit")
 
 
