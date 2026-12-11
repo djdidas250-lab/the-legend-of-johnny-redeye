@@ -5140,6 +5140,10 @@ func _begin_mattijuana_entrance() -> void:
 		return
 	mattijuana_boss_active = true
 	mattijuana_boss_state = "entrance"
+	# Clear any notice left over from the final regular enemy before the boss arrives.
+	if is_instance_valid(notice_label):
+		notice_label.text = ""
+	notice_timer = 0.0
 	_clear_touch_directions()
 	player.velocity = Vector2.ZERO
 	if is_instance_valid(music_player):
@@ -5904,6 +5908,13 @@ func _update_location() -> void:
 		location_label.text = "WOODLAWN PARK  •  FOREST TRAIL"
 
 func _show_notice(message: String) -> void:
+	# No transient gameplay notices are allowed during any part of the
+	# Matt-ijuana encounter. Keep the fight UI limited to the boss name/health.
+	if mattijuana_boss_state not in ["inactive", "waiting"]:
+		if is_instance_valid(notice_label):
+			notice_label.text = ""
+		notice_timer = 0.0
+		return
 	notice_label.text = message
 	notice_timer = 2.3
 
