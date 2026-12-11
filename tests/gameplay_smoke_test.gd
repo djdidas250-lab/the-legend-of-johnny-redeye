@@ -676,7 +676,7 @@ func _ready() -> void:
 		visual.call("_update_pose")
 		var walk_attack_key := str(visual.get("current_frame_key"))
 		walk_attack_frames[walk_attack_key] = true
-		if not _check(walk_attack_key.begins_with("john_walk_attack:") and walk_attack_key.ends_with(":%d:false" % frame_index) and visual.texture.get_width() == 512 and visual.texture.get_height() == 184, "Moving attacks must use each authored full-body walk-attack pose."): return
+		if not _check(walk_attack_key.begins_with("john_walk_attack:") and walk_attack_key.contains("john_walk_attack.png:%d:" % frame_index) and visual.texture.get_width() == 512 and visual.texture.get_height() == 184, "Moving attacks must use each authored full-body walk-attack pose."): return
 	if not _check(walk_attack_frames.size() == 7, "Moving attacks must cycle through all seven frames from the third row."): return
 	visual.set("walking", false)
 	visual.set("side_walk_active", false)
