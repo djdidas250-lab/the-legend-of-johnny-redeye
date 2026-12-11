@@ -72,6 +72,10 @@ def main():
                 raise SystemExit(f"{name}: generated animation frame {i + 1} is empty")
             if frame_size == 320 and (bbox[0] <= 0 or bbox[1] <= 0 or bbox[2] >= frame_size or bbox[3] >= frame_size):
                 raise SystemExit(f"{name}: generated 320px frame {i + 1} touches its canvas edge: {bbox}")
+            if name == "monster_attack" and i == 2 and bbox[2] - bbox[0] < 240:
+                raise SystemExit("monster_attack frame 3 is clipped at the source-cell boundary")
+            if name == "monster_attack" and i == 3 and bbox[0] < 60:
+                raise SystemExit("monster_attack frame 4 contains spillover from frame 3")
             bounds.append({"frame": i + 1, "bbox": list(bbox)})
         report[name] = {"source_strip": filename, "frames": bounds,
                         "gif": gif_path.name, "contact": contact_path.name}
