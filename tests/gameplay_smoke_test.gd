@@ -17,6 +17,8 @@ func _ready() -> void:
 		if not _check(johnny_texture != null, "Johnny animation asset missing: " + johnny_asset): return
 		if johnny_asset in ["john_walk.png", "john_punch.png", "john_hurt_recovery.png", "john_slingshot.png"]:
 			if not _check(johnny_texture.get_width() / 512 == 14, "Johnny replacement animation must contain all 14 authored frames: " + johnny_asset): return
+		if johnny_asset == "john_walk_attack.png":
+			if not _check(johnny_texture.get_width() / 512 == 7, "Johnny moving-attack animation must contain seven frames from the third source row."): return
 	if not _check(johnny_visual_script.source_code.contains("SIDE_WALK_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("PUNCH_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("HURT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("SLINGSHOT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("* 7.0), 0, 6"), "Johnny's new 14-frame walk, punch/kick, fall/recovery, and slingshot sequences must be wired completely."): return
 	var fighter_base_script := load("res://scripts/fighter_base.gd") as GDScript
 	if not _check(fighter_base_script != null and fighter_base_script.source_code.contains("State.ATTACK") and fighter_base_script.source_code.contains("or fighter_state == State.ATTACK"), "Johnny must remain movable while his punch/kick attack state is active."): return
