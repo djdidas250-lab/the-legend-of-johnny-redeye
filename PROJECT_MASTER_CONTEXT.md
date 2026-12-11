@@ -1133,3 +1133,11 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Updated the preparation guard to require exactly eight extracted fall frames and one finite scale per extracted frame. The existing per-frame proportional scaling, common canvas, ground baseline, and 12 FPS runtime playback remain unchanged; no source pixels, animation timings, combat logic, or hitboxes are modified.
 - Strengthened the gameplay smoke-test source assertion to lock in the eight-frame 4×2 contract.
 - Pending: review the combined diff, validate extraction against the supplied transparent sheet assets, run the Godot gameplay smoke test, then require a green Android APK workflow before providing an install link.
+
+
+## 2026-12-11 — Correct Davy transparent-cell smoke-test assertion
+
+- Build #797 reached the gameplay smoke test; asset extraction, Davy preview generation, Godot project validation, and game startup all completed.
+- The gameplay test failed because its source-text assertion searched for `sheet.getchannel("A").getbbox()`, while the correct implementation computes alpha bounds per extracted cell with `cell.getchannel("A").getbbox()`.
+- Corrected only the smoke-test assertion to match the actual per-cell alpha-bounds implementation. No game code, animation assets, timing, scaling, or hitboxes changed.
+- Re-run the full workflow and inspect any subsequent failure at its actual failing step.
