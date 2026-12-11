@@ -3,6 +3,7 @@ var health := 20
 var maximum_health := 20
 var phase := 1
 var davy_hud_style := false
+var boss_name := "DAVY JONES"
 
 func _ready() -> void:
 	set_process(true)
@@ -22,7 +23,7 @@ func _draw() -> void:
 		var width := 320.0
 		var height := 18.0
 		var left := -width * 0.5
-		draw_string(ThemeDB.fallback_font, Vector2(left, -12.0), "DAVY JONES", HORIZONTAL_ALIGNMENT_CENTER, width, 18, Color("#fff1e6"))
+		draw_string(ThemeDB.fallback_font, Vector2(left, -12.0), boss_name, HORIZONTAL_ALIGNMENT_CENTER, width, 18, Color("#fff1e6"))
 		draw_rect(Rect2(left - 5.0, -5.0, width + 10.0, height + 10.0), Color(0.48, 0.015, 0.055, 0.16))
 		draw_rect(Rect2(left - 2.0, -2.0, width + 4.0, height + 4.0), Color("#17191e"))
 		draw_rect(Rect2(left, 0.0, width, height), Color("#34343b"))
