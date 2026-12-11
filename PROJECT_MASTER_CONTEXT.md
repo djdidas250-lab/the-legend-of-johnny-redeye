@@ -1102,3 +1102,10 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Confirmed the remaining visible clipping was not a runtime sprite scale or hitbox problem: the third monster attack pose's extended hand crosses the nominal source-cell boundary. Its source alpha bounds reach x=696 while the nominal cell ends at x=672. The next pose therefore also inherited a small fragment of the prior hand. The existing fixed 6-column crop cut the hand off and leaked the fragment into frame 4.
 - Corrected only the demon source-sheet split between row 3 columns 3 and 4 (x=700). This preserves the entire hand in attack frame 3 and removes its residue from frame 4. Human and joint source extraction, sprite scales, pivots, collision bounds, and attack damage logic are not changed by this visual extraction fix.
 - Added preview-pipeline checks for the extended frame-3 bounds and clean frame-4 leading edge, plus a gameplay smoke assertion against the generated attack strip. A new GitHub Actions build must pass before the corrected animation can be called verified in-game.
+
+
+## 2026-12-11 — Matt-ijuana demon attack animation interruption fix
+- Reviewed the actual demon animation source grid and generated GIF/contact sheets, plus the runtime animation controller and boss update loop.
+- Found a playback interruption path: after starting the non-looping `attack` or `fire` animation, the next boss update could enter movement logic and call `play_animation("walk")`, replacing the attack strip before its frames had finished. This could present as a brief out-of-place pose/flash during the boss exchange.
+- Added a narrow animation-priority guard in `_update_mattijuana_boss`: an active demon `attack` or `fire` animation is allowed to finish before movement/idle selection can replace it. No sprite cells, scale, pivots, hitboxes, damage ranges, human form, or joint form were changed.
+- Commit: `9e3e0b5dc6c76a4d6137eda85530240604ab0223`. Requires Godot smoke test and Android build verification before in-game confirmation.
