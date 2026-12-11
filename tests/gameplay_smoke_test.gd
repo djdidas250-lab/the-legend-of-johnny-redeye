@@ -713,13 +713,30 @@ func _ready() -> void:
 	game.call("_try_fire_slingshot")
 	if not _check(game.get("slingshot_notice") == null, "Pressing SHOOT after pickup must dismiss the slingshot notification immediately."): return
 	if not _check(visual.get("action_kind") == "slingshot" and game.get("slingshot_projectiles").size() == stationary_projectiles_before + 1, "Stationary firing must retain the original slingshot animation and launch a projectile."): return
-	# Exercise the actual on-screen punch button, not just the animation method.
+	# Simulate two independent physical fingers: first hold forward, then
+	# tap PUNCH. This reproduces the Android ordering that GUI mouse emulation
+	# previously failed to deliver.
+	game.call("_clear_touch_directions")
+	var direction_buttons: Dictionary = game.get("direction_touch_buttons")
+	var forward_button := direction_buttons["move_up"] as Button
+	var forward_touch := InputEventScreenTouch.new()
+	forward_touch.index = 3
+	forward_touch.position = forward_button.get_global_rect().get_center()
+	forward_touch.pressed = true
+	game.call("_input", forward_touch)
 	player.set("fighter_state", 1)
 	player.velocity = Vector2(0.0, -76.0)
 	game.set("attack_cooldown", 0.0)
-	punch_button.emit_signal("button_down")
-	if not _check(player.get("fighter_state") == 2 and visual.get("action_kind") == "attack", "Touching PUNCH while moving forward must start a real attack state."): return
-	if not _check(is_equal_approx(player.velocity.y, -76.0) and bool(player.call("can_move")), "Punching while moving forward must preserve John's depth movement."): return
+	var punch_touch := InputEventScreenTouch.new()
+	punch_touch.index = 4
+	punch_touch.position = punch_button.get_global_rect().get_center()
+	punch_touch.pressed = true
+	game.call("_input", punch_touch)
+	if not _check(player.get("fighter_state") == 2 and visual.get("action_kind") == "attack", "A second finger tapping PUNCH while forward is already held must start the attack immediately."): return
+	if not _check(is_equal_approx(player.velocity.y, -76.0) and bool(player.call("can_move")) and game.call("_touch_direction_strength", "move_up") == 1.0, "Punching must preserve the first finger's forward movement."): return
+	punch_touch.pressed = false
+	game.call("_input", punch_touch)
+	game.call("_clear_touch_directions")
 	var punch_image: Image = visual.texture.get_image()
 	var punch_bounds := punch_image.get_used_rect()
 	if not _check(punch_bounds.size.y >= 100 and punch_bounds.position.y >= 0 and punch_bounds.end.y <= 184, "Punch frame must remain visibly inside the character cell instead of being offset off-screen."): return
@@ -731,14 +748,28 @@ func _ready() -> void:
 	if not _check(not game.get("rivals").has(test_target) and game.get("rivals").size() == 4, "A second slingshot hit must defeat and remove the enemy target."): return
 	var fire_player: AudioStreamPlayer = game.get("sfx_player")
 	if not _check(fire_player.stream.resource_path == "res://images/freesound_community-ricochet-4-101446.mp3", "Slingshot firing sound effect is missing."): return
+	# Repeat the same two-finger ordering for SHOOT: forward is already held
+	# when the second finger lands on the combat button.
+	var forward_touch_for_shoot := InputEventScreenTouch.new()
+	forward_touch_for_shoot.index = 5
+	forward_touch_for_shoot.position = forward_button.get_global_rect().get_center()
+	forward_touch_for_shoot.pressed = true
+	game.call("_input", forward_touch_for_shoot)
 	player.set("fighter_state", 1)
 	player.velocity = Vector2(0.0, -76.0)
 	game.set("slingshot_cooldown", 0.0)
 	var projectile_count_before_button: int = game.get("slingshot_projectiles").size()
-	shoot_button.emit_signal("button_down")
-	if not _check(game.get("slingshot_projectiles").size() == projectile_count_before_button + 1, "Touching SHOOT while moving forward must launch a real projectile immediately."): return
-	if not _check(is_equal_approx(player.velocity.y, -76.0), "Firing while moving forward must preserve John's depth movement."): return
+	var shoot_touch := InputEventScreenTouch.new()
+	shoot_touch.index = 6
+	shoot_touch.position = shoot_button.get_global_rect().get_center()
+	shoot_touch.pressed = true
+	game.call("_input", shoot_touch)
+	if not _check(game.get("slingshot_projectiles").size() == projectile_count_before_button + 1, "A second finger tapping SHOOT while forward is already held must launch a projectile immediately."): return
+	if not _check(is_equal_approx(player.velocity.y, -76.0) and game.call("_touch_direction_strength", "move_up") == 1.0, "Firing must preserve the first finger's forward movement."): return
 	if not _check(visual.get("action_kind") == "walk_slingshot" and str(visual.get("current_frame_key")).begins_with("john_slingshot:") and visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and is_equal_approx(visual.scale.x, 0.5) and is_equal_approx(visual.scale.y, 0.5), "Moving forward while firing must use the full-body walk-and-slingshot animation."): return
+	shoot_touch.pressed = false
+	game.call("_input", shoot_touch)
+	game.call("_clear_touch_directions")
 	player.velocity = Vector2.ZERO
 	game.set("current_street", "LEASIDE DRIVE")
 	if not _check(bool(game.call("_has_save")), "Continue save was not created."): return
