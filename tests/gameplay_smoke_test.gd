@@ -20,10 +20,10 @@ func _ready() -> void:
 	if not _check(johnny_visual_script.source_code.contains("SIDE_WALK_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("PUNCH_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("HURT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("SLINGSHOT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("* 7.0), 0, 6"), "Johnny's new 14-frame walk, punch/kick, fall/recovery, and slingshot sequences must be wired completely."): return
 	var fighter_base_script := load("res://scripts/fighter_base.gd") as GDScript
 	if not _check(fighter_base_script != null and fighter_base_script.source_code.contains("State.ATTACK") and fighter_base_script.source_code.contains("or fighter_state == State.ATTACK"), "Johnny must remain movable while his punch/kick attack state is active."): return
-	var ordinary_hit_start := davy_script_text.find("func _hurt_player(source: Node2D) -> void:")
+	var ordinary_hit_start := davy_script_text.find("# Ordinary damage only removes a heart and grants brief invulnerability.")
 	var ordinary_hit_end := davy_script_text.find("func _show_death_screen_after_fall()", ordinary_hit_start)
 	var ordinary_hit_block := davy_script_text.substr(ordinary_hit_start, ordinary_hit_end - ordinary_hit_start)
-	if not _check(ordinary_hit_block.contains("player_invulnerable = 0.85") and not ordinary_hit_block.contains("play_hurt") and not ordinary_hit_block.contains("receive_hit"), "Ordinary damage must remove only a heart and must never trigger a hit animation, knockback, or hurt state."): return
+	if not _check(ordinary_hit_block.contains("player_invulnerable = 0.85") and not ordinary_hit_block.contains("play_hurt") and not ordinary_hit_block.contains("receive_hit") and not ordinary_hit_block.contains("velocity =") and not ordinary_hit_block.contains("knockback"), "Ordinary damage must remove only a heart and must never trigger a hit animation, knockback, or hurt state."): return
 	var slingshot_start := davy_script_text.find("func _try_fire_slingshot() -> void:")
 	var slingshot_end := davy_script_text.find("func _update_slingshot_projectiles", slingshot_start)
 	var slingshot_block := davy_script_text.substr(slingshot_start, slingshot_end - slingshot_start)
