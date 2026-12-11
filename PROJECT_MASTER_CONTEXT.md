@@ -1063,3 +1063,14 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Removed the old meter attached above Matt-ijuana and all phase-specific world-space repositioning. Boss artwork, animations, phase timings, attacks, music, dialogue, and victory sequence were not intentionally changed.
 - Updated gameplay smoke assertions to verify the shared title support and Matt-ijuana's fixed screen-space HUD configuration.
 - Current code updates are committed on `development/stage2-driving`; pending pre-build validation and Android workflow verification.
+
+
+## 2026-12-11 — Matt-ijuana encounter reset after Game Over / Continue
+
+- User reproduced a lifecycle bug: after losing the Woodlawn Park boss fight and choosing Continue, the previous Matt-ijuana instance/state remained alive when replaying the checkpoint. He appeared already spawned into the active encounter rather than waiting at the upper-left entrance point.
+- Root cause: the ordinary in-game return path already removed Matt-ijuana, but the separate _clear_gameplay_for_menu() path used by Game Over / Continue only cleared Davy, the player, regular rivals, and the HUD. It did not remove Matt-ijuana, his HUD/dialogue/voice, or reset his state. The stale boss node therefore survived into the map and subsequent run.
+- Added shared _clear_mattijuana_encounter(reset_progress) teardown. It stops/removes boss voice and dialogue, synchronously frees the boss node and HUD, clears visual/health references, and resets phase, health, attack timers, active flag, and state. Normal navigation preserves the saved defeat flag; Continue resets the encounter defeat flag so a replay starts cleanly.
+- _clear_gameplay_for_menu() now invokes this cleanup before displaying the map. _create_mattijuana_waiting() also begins by clearing any prior encounter and recreates Matt-ijuana at the established Vector2(110, 360) upper-left waiting position. The existing _maybe_begin_mattijuana_entrance() guard remains the only entrance trigger: it requires the waiting state and an empty regular-enemy list, so the boss walks down only after the final clown is defeated.
+- Added gameplay smoke-test source assertions for the Continue cleanup, synchronous boss removal, fresh waiting spawn, and final-enemy entrance gate.
+- Scope: scripts/main.gd, tests/gameplay_smoke_test.gd, and this project master note. No boss artwork, animation timing, phase logic, soundtrack, dialogue, enemy placements, checkpoint coordinates, maps, or unrelated gameplay were intentionally changed.
+- Pending: inspect the final diff, run Godot syntax/project and gameplay smoke checks, then the Android APK workflow. Do not distribute an APK until the workflow is green.
