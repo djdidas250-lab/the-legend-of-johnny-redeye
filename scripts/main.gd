@@ -5314,14 +5314,17 @@ func _update_mattijuana_boss(delta: float) -> void:
 	var dx := player.position.x - mattijuana_boss.position.x
 	var dy := player.position.y - mattijuana_boss.position.y
 	var visual := mattijuana_boss_visual
-	if mattijuana_boss_state == "monster_fight" and absf(dx) <= 235.0 and absf(dy) <= 34.0 and mattijuana_fire_cooldown <= 0.0 and player_invulnerable <= 0.0 and not player_recovery_active:
+	# The authored fire-breath pose is the attack animation; do not start the
+	# generic claw strip immediately before replacing it with the fire strip.
+	# Damage is confined to the actual forward breath lane, not the old 235px
+	# proximity radius (which let the boss hit Johnny from across the arena).
+	const MONSTER_FIRE_MIN_RANGE := 72.0
+	const MONSTER_FIRE_MAX_RANGE := 125.0
+	const MONSTER_FIRE_DEPTH_RANGE := 18.0
+	if mattijuana_boss_state == "monster_fight" and absf(dx) >= MONSTER_FIRE_MIN_RANGE and absf(dx) <= MONSTER_FIRE_MAX_RANGE and absf(dy) <= MONSTER_FIRE_DEPTH_RANGE and mattijuana_fire_cooldown <= 0.0 and player_invulnerable <= 0.0 and not player_recovery_active:
 		mattijuana_fire_cooldown = 3.1
-		if is_instance_valid(visual):
-			visual.flip_h = dx < 0.0
-			visual.call("play_animation", "attack", 6.0, false)
 		_show_mattijuana_fire_breath(signf(dx))
-		if absf(dx) >= 72.0:
-			_hurt_player(mattijuana_boss)
+		_hurt_player(mattijuana_boss)
 		return
 	var preferred_distance := 76.0 if mattijuana_boss_state != "monster_fight" else 145.0
 	if absf(dx) > preferred_distance or absf(dy) > 18.0:
