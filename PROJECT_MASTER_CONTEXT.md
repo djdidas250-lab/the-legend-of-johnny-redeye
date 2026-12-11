@@ -764,3 +764,12 @@ Build #483's source inspection confirms these expected assets and Stage Two flow
 - Implement new driving-sequence work on a separate feature branch descended from the verified Build #483 source. Port only the requested driving work and assets; do not regress existing screens or behavior.
 - Before delivering another APK, verify the build's exact source branch and SHA, confirm a green Actions result, verify the APK artifact/release, and regression-check the established Stage One and Stage Two flows.
 - The user has not asked to replace this baseline. Keep the original APK fingerprint and Build #483 reference intact as the recovery checkpoint.
+
+
+## 27. Rollback to Build #790 checkpoint (2026-12-11)
+
+- User requested restoration to the APK from Android workflow Build #790.
+- Build #790 completed successfully: run ID `48798185269`, source branch `main`, source commit `2dd5db32457e1b1ec7caabf892f381d5069800a7`.
+- The `development/stage2-driving` branch was restored to that exact Build #790 source commit. The former Build #825 head `7bbd7ba2dfb6d18200382879355efc3437aa85b0` is preserved as branch `backup/pre-build-790-rollback-20261211`.
+- The Android workflow only auto-runs on `main`, `build/*`, and `feature/cinematic-new-game-intro`; therefore the rollback branch update alone does not create a new APK. This master-file checkpoint commit on `main` triggers a fresh Android export from the Build #790 game source without changing game code.
+- Do not resume Davy Jones repair or other post-790 work unless the user explicitly requests it.
