@@ -4307,6 +4307,11 @@ func _lose_life_or_end_run() -> bool:
 	player_bonus_heart = false
 	_update_health_display()
 	_save_game()
+	# The final remaining life is the last continue: when it is consumed,
+	# enter the fatal fall immediately instead of granting another recovery.
+	if player_lives <= 0:
+		game_over_pending = true
+		return false
 	return true
 
 func _trigger_hitstop() -> void:
