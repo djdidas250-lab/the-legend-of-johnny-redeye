@@ -164,12 +164,21 @@ jobs:
           test -s images/sprites/mattijuana_monster_attack.png
           test -s images/sprites/mattijuana_monster_fire_breath.png
           test -s images/sprites/mattijuana_joint_to_monster.png
-          test -s images/sprites/davy_human_entrance.png
-          test -s images/sprites/davy_transformation.png
-          test -s images/sprites/davy_octopus_walk_down.png
-          test -s images/sprites/davy_octopus_walk_up.png
-          test -s images/sprites/davy_octopus_transition.png
-          test -s images/sprites/davy_octopus_attack.png
+          test -s images/sprites/davy_intro.png
+          test -s images/sprites/davy_walk.png
+          test -s images/sprites/davy_attack.png
+          test -s images/sprites/davy_fall.png
+          test -s images/sprites/davy_jones_manifest.json
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          expected = {"davy_intro.png": 8, "davy_walk.png": 14, "davy_attack.png": 8, "davy_fall.png": 8}
+          for name, frames in expected.items():
+              image = Image.open(Path("images/sprites") / name).convert("RGBA")
+              assert image.size == (320 * frames, 384), (name, image.size)
+              assert image.getbbox() is not None, f"Empty animation strip: {name}"
+              print(f"Verified {name}: {frames} isolated frames")
+          PY
           test -s images/sprites/enemy_updated.png
           for asset in john_walk john_walk_away john_walk_toward john_punch john_hurt_recovery john_slingshot; do
             test -s "images/sprites/${asset}.png"
@@ -261,27 +270,26 @@ jobs:
           retention-days: 5
           if-no-files-found: error
 
-      - name: Generate and publish Davy Jones animation review previews
+      - name: Verify replacement Davy Jones animation sheets
         run: |
-          test -s build/davy_previews/davy_human_walk.gif
-          test -s build/davy_previews/davy_human_attack.gif
-          test -s build/davy_previews/davy_human_fall.gif
-          test -s build/davy_previews/davy_entrance.gif
-          test -s build/davy_previews/davy_transformation.gif
-          test -s build/davy_previews/davy_octopus_walk_down.gif
-          test -s build/davy_previews/davy_octopus_walk_up.gif
-          test -s build/davy_previews/davy_octopus_transition.gif
-          test -s build/davy_previews/davy_octopus_walk.gif
-          test -s build/davy_previews/davy_octopus_attack.gif
-          python3 - <<'PY'
-          import base64
-          from pathlib import Path
-          source = Path("images/Gemini_Generated_Image_tly5t5tly5t5tly5.jpeg").read_bytes()
-          print("SOURCE_OCTOPUS_SHEET_BASE64=" + base64.b64encode(source).decode("ascii"))
-          for name in ("davy_human_walk_contact.png", "davy_human_attack_contact.png", "davy_human_fall_contact.png", "davy_entrance_contact.png", "davy_transformation_contact.png", "davy_octopus_walk_contact.png", "davy_octopus_walk_down_contact.png", "davy_octopus_walk_up_contact.png", "davy_octopus_transition_contact.png", "davy_octopus_idle_contact.png", "davy_octopus_attack_contact.png", "davy_transformation_handoff_contact.png", "davy_human_walk.gif", "davy_human_attack.gif", "davy_human_fall.gif", "davy_entrance.gif", "davy_transformation.gif", "davy_octopus_walk.gif", "davy_octopus_walk_down.gif", "davy_octopus_walk_up.gif", "davy_octopus_transition.gif", "davy_octopus_attack.gif", "davy_transformation_handoff.gif"):
-              data = (Path("build/davy_previews") / name).read_bytes()
-              print(f"PREVIEW_{name}_BASE64=" + base64.b64encode(data).decode("ascii"))
-          PY
+          test -s images/sprites/davy_intro.png
+          test -s images/sprites/davy_walk.png
+          test -s images/sprites/davy_attack.png
+          test -s images/sprites/davy_fall.png
+          test -s images/sprites/davy_jones_manifest.json
+
+      - name: Upload replacement Davy Jones animation sheets for visual QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: davy-jones-four-sheet-replacement
+          path: |
+            images/sprites/davy_intro.png
+            images/sprites/davy_walk.png
+            images/sprites/davy_attack.png
+            images/sprites/davy_fall.png
+            images/sprites/davy_jones_manifest.json
+          retention-days: 5
+          if-no-files-found: error
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
