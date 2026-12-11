@@ -988,3 +988,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - User requested Johnny only use the fall/get-up sequence when all heart cells are depleted; ordinary heart loss remains the existing hurt/stagger animation. The first two exhausted heart sets consume one of the three lives and play the full fall/recovery; exhausting hearts while on the final remaining life consumes that life and enters game-over, playing the fall-to-ground portion only and never getting back up.
 - Found a mismatch: `_lose_life_or_end_run()` decremented lives from 1 to 0 but still returned success, granting a recovery on the final life. It now marks game-over and returns false immediately when the decrement reaches zero. The gameplay smoke test now asserts two recoveries (remaining lives 2 then 1) and game-over on the third exhausted heart set (remaining lives 0), rather than an unintended fourth set.
 - Fall source sheet visually inspected as a 7×2 / 14-pose sheet. Runtime controller uses the supplied fall/recovery atlas; no artwork pixels, source PNG, character scale, or unrelated animations changed in this logic correction. Further frame-bound inspection remains required before claiming the source clipping is corrected.
+
+
+## 2026-12-10 — Johnny ordinary-hit removal and moving combat input
+
+- User clarified that ordinary damage must not play any visible hit reaction: no recoil, stagger, flinch, falling, or recovery. Only loss of the complete heart set may enter the dedicated fall/get-up life recovery; final game-over uses the fatal fall without getting up.
+- Updated `scripts/main.gd` so an ordinary enemy hit consumes one heart, plays the established hit sound, and grants the existing brief invulnerability window. It no longer calls `FighterBase.receive_hit()` or `character_visual.play_hurt()`, so the hit cannot force Johnny into the HURT state, apply knockback, or interrupt movement/combat.
+- Added smoke-test assertions that ordinary hits cannot invoke hurt/knockback, that the fighter remains movable in ATTACK state, and that slingshot fire while moving uses the walk-and-fire animation without zeroing player velocity.
+- Existing forward movement, punch/kick frames, and walk-and-slingshot frames are retained; no source animation artwork or unrelated gameplay systems were changed.
+- Pending: Android workflow and smoke-test completion, followed by inspection of generated Johnny animation QA output and in-game verification. Do not distribute an APK until the build passes.
