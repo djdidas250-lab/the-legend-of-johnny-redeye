@@ -578,7 +578,14 @@ def main():
     source_walk_attack_height = float(np.median(
         [frame.height for frame in walk_attack_cleaned]
     ))
-    walk_attack_scale = shared_scale * target_walk_height / source_walk_attack_height
+    # The previous median-to-median match made attack poses fractionally larger
+    # than the actual side-walk cycle in play. Bias the attack row down slightly
+    # so the silhouette never pops larger when the action button is pressed.
+    WALK_ATTACK_SIZE_MATCH = 0.96
+    walk_attack_scale = (
+        shared_scale * target_walk_height / source_walk_attack_height
+        * WALK_ATTACK_SIZE_MATCH
+    )
     walk_attack_fit_scale = min(
         (CANVAS[0] - 16) / max(frame.width for frame in walk_attack_cleaned),
         VISIBLE_HEIGHT / max(frame.height for frame in walk_attack_cleaned)

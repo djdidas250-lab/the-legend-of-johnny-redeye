@@ -679,9 +679,9 @@ func _ready() -> void:
 	walk_attack_visible_heights.sort()
 	var reference_median_height: int = reference_walk_heights[int(reference_walk_heights.size() / 2)]
 	var attack_median_height: int = walk_attack_visible_heights[int(walk_attack_visible_heights.size() / 2)]
-	if not _check(absf(float(attack_median_height - reference_median_height)) <= maxf(2.0, float(reference_median_height) * 0.08), "Johnny's moving punch/kick frames must match his normal side-walk sprite height; they must not shrink while advancing."): return
+	if not _check(float(attack_median_height) <= float(reference_median_height) * 0.99 and absf(float(attack_median_height) - float(reference_median_height) * 0.96) <= maxf(2.0, float(reference_median_height) * 0.04), "Johnny must not grow when entering a moving punch/kick; the attack median must remain slightly below the normal walking height."): return
 	for visible_height in walk_attack_visible_heights:
-		if not _check(absf(float(visible_height - reference_median_height)) <= maxf(3.0, float(reference_median_height) * 0.18), "Every moving punch/kick pose must maintain a consistent full-body sprite height."): return
+		if not _check(absf(float(visible_height) - float(attack_median_height)) <= maxf(3.0, float(attack_median_height) * 0.12), "Every moving punch/kick pose must maintain a consistent full-body sprite height."): return
 	visual.set("walking", true)
 	visual.set("side_walk_active", true)
 	visual.set("side_walk_frame_index", 0)
