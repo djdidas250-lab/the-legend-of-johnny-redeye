@@ -4,6 +4,10 @@ from pathlib import Path
 from PIL import Image
 import json
 ROOT=Path(__file__).resolve().parents[1]; OUT=ROOT/"images"/"sprites"; FRAME=256
+# The third demon attack pose reaches 24px into the next nominal source cell.
+# Shift only this row boundary so the extended hand stays with frame 3 and
+# frame 4 does not inherit the previous pose's leftover pixels.
+DEMON_ROW3_SPLIT_X = 700
 SHEETS={"entrance":("Matty Intro.png",6,2,(1508,640)),"human":("Matty Human.png",6,4,(1344,756)),"joint":("Matty Joint.png",6,4,(1344,756)),"demon":("Matty Demon.png",6,4,(1344,756))}
 def load(key):
  name,cols,rows,size=SHEETS[key]; im=Image.open(ROOT/"images"/name).convert("RGBA")
@@ -14,6 +18,9 @@ def cells(sheet,coords,cols,rows,label):
  out=[]
  for n,(r,c) in enumerate(coords,1):
   x0=round(c*sheet.width/cols); x1=round((c+1)*sheet.width/cols); y0=round(r*sheet.height/rows); y1=round((r+1)*sheet.height/rows)
+  if label=="demon" and r==2:
+   if c==2: x1=DEMON_ROW3_SPLIT_X
+   elif c==3: x0=DEMON_ROW3_SPLIT_X
   im=sheet.crop((x0,y0,x1,y1)).convert("RGBA")
   if im.getchannel("A").getbbox() is None: raise RuntimeError(f"Empty {label} cell {n}")
   out.append(im)
