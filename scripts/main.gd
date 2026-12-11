@@ -3670,7 +3670,7 @@ func _begin_davy_boss_encounter() -> void:
 	boss.collision_mask = 1
 	var visual := Sprite2D.new()
 	visual.set_script(DAVY_VISUAL)
-	visual.position = Vector2(0, -65)
+	visual.position = Vector2(0, -56)
 	# Match Johnny's on-screen height: Davy's authored art is 280px tall
 	# inside a 384px canvas, so 0.34 gives an approximately 95px character.
 	visual.scale = Vector2(0.34, 0.34)
