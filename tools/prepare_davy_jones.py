@@ -271,24 +271,25 @@ def main() -> None:
     human_path = ROOT / "images" / "Gemini_Generated_Image_gkr9pigkr9pigkr9.jpeg"
     change_path = ROOT / "images" / "Gemini_Generated_Image_4twrrc4twrrc4twr.jpeg"
     octopus_path = ROOT / "images" / "Gemini_Generated_Image_tly5t5tly5t5tly5.jpeg"
-    new_walk_path = ROOT / "images" / "davy_human_walk_new.jpg"
-    new_attack_path = ROOT / "images" / "Gemini_Generated_Image_64t6pk64t6pk64t6.jpeg"
-    new_down_walk_path = ROOT / "images" / "Gemini_Generated_Image_6fewhx6fewhx6few.jpeg"
-    new_fall_path = ROOT / "images" / "Gemini_Generated_Image_lkic3ylkic3ylkic.jpeg"
-    for path in (human_path, change_path, octopus_path, new_walk_path, new_attack_path, new_down_walk_path, new_fall_path):
+    new_intro_path = ROOT / "images" / "Davy Intro.png"
+    new_walk_path = ROOT / "images" / "Davy Walk.png"
+    new_attack_path = ROOT / "images" / "Davy Attack.png"
+    new_fall_path = ROOT / "images" / "Davy Fall.png"
+    for path in (human_path, change_path, octopus_path, new_intro_path, new_walk_path, new_attack_path, new_fall_path):
         if not path.is_file():
             raise SystemExit(f"Missing Davy Jones source sheet: {path.name}")
     human, change = [Image.open(p).convert("RGB") for p in (human_path, change_path)]
     octopus = Image.open(octopus_path).convert("RGB")
-    new_walk = Image.open(new_walk_path).convert("RGB")
-    new_attack = Image.open(new_attack_path).convert("RGB")
-    new_down_walk = Image.open(new_down_walk_path).convert("RGB")
-    new_fall = Image.open(new_fall_path).convert("RGB")
-    if new_walk.size != (1408, 704):
-        raise SystemExit(f"Unexpected replacement human-walk sheet size {new_walk.size}; expected (1408, 704)")
-    for label, sheet in (("human attack", new_attack), ("human downward walk", new_down_walk), ("human hit/fall", new_fall)):
-        if sheet.size != (1408, 704):
-            raise SystemExit(f"Unexpected {label} sheet size {sheet.size}; expected (1408, 704)")
+    new_intro = Image.open(new_intro_path).convert("RGBA")
+    new_walk = Image.open(new_walk_path).convert("RGBA")
+    new_attack = Image.open(new_attack_path).convert("RGBA")
+    new_fall = Image.open(new_fall_path).convert("RGBA")
+    for label, sheet in (("intro", new_intro), ("walk", new_walk), ("attack", new_attack), ("fall", new_fall)):
+        if sheet.size != (1344, 752):
+            raise SystemExit(f"Unexpected new Davy {label} sheet size {sheet.size}; expected (1344, 752)")
+        alpha = np.asarray(sheet.getchannel("A"))
+        if int((alpha == 0).sum()) < int(alpha.size * 0.05):
+            raise SystemExit(f"New Davy {label} sheet does not appear to have a transparent background")
     expected = ((1376, 768), (1376, 768))
     for image, size in zip((human, change), expected):
         if image.size != size:
@@ -300,27 +301,32 @@ def main() -> None:
     # artwork itself so tentacles, arms and attack effects are not cut by a grid.
     # Replacement human walk sheet: 14 complete authored poses in a 7-column x 2-row grid.
     # Keep all other human animations on their original source sheet.
-    human_walk = [
-        extract_grid_cell(new_walk, row, col, "replacement human walk", columns=7, rows=2)
-        for row in range(2) for col in range(7)
-    ]
-    human_attack = [extract_grid_cell(new_attack, row, col, "replacement human attack", columns=7, rows=2) for row in range(2) for col in range(7)]
-    # The final three authored attack cells settle into a guarded standing
-    # stance with both feet planted. Reuse them at a slow cadence for a subtle
-    # idle rather than cycling Davy's walking feet while he speaks.
+    # These four replacement sheets are authored transparent PNGs. Extract
+    # the complete 4x2 cell grid by alpha bounds; do not run the legacy white-matte
+    # removal on them, and retain every disconnected authored detail/effect.
+    def extract_transparent_grid(sheet: Image.Image, label: str) -> list[Image.Image]:
+        frames = []
+        cell_w, cell_h = sheet.width // 4, sheet.height // 2
+        alpha_sheet = sheet.getchannel("A")
+        for row in range(2):
+            for col in range(4):
+                x0, y0 = col * cell_w, row * cell_h
+                cell = sheet.crop((x0, y0, x0 + cell_w, y0 + cell_h))
+                bbox = cell.getchannel("A").getbbox()
+                if bbox is None:
+                    raise SystemExit(f"Empty transparent cell in Davy {label}: row={row + 1}, col={col + 1}")
+                # A small transparent margin keeps anti-aliased edges intact.
+                l, t, r, b = bbox
+                l, t = max(0, l - PAD), max(0, t - PAD)
+                r, b = min(cell.width, r + PAD), min(cell.height, b + PAD)
+                frames.append(cell.crop((l, t, r, b)))
+        return frames
+
+    human_walk = extract_transparent_grid(new_walk, "walk")
+    human_attack = extract_transparent_grid(new_attack, "attack")
     human_idle = human_attack[-3:]
-    human_fall = [
-        extract_grid_cell(
-            new_fall, row, col, "replacement human hit/fall",
-            columns=7, rows=2, preserve_detached=True, horizontal_overlap=14
-        )
-        for row in range(2) for col in range(7)
-    ]
-    # The authored final fall cell (row 2, column 7) reverses Davy’s facing direction
-    # relative to the preceding 13 cells. Mirror only that terminal pose so the
-    # knockdown settles consistently instead of abruptly flipping head/feet sides.
-    human_fall[-1] = human_fall[-1].transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    human_entrance = [extract_grid_cell(new_down_walk, row, col, "replacement human downward walk", columns=7, rows=2) for row in range(2) for col in range(7)]
+    human_fall = extract_transparent_grid(new_fall, "fall")
+    human_entrance = extract_transparent_grid(new_intro, "intro")
     transformation = (
         extract_row_frames(change, 0, 235, 6, "transformation") +
         extract_row_frames(change, 235, 480, 5, "transformation") +
@@ -451,10 +457,10 @@ def main() -> None:
         "human_walk_source_height": round(walk_source_height, 2),
         "max_source_frame": [max_width, max_height],
         "strips": manifest,
-        "layouts": {"human": {"walk_grid": [2, 7], "walk_frames": len(human_walk), "replacement_attack_grid": [2, 7], "attack_frames": len(human_attack), "replacement_down_walk_grid": [2, 7], "down_walk_frames": len(human_entrance), "replacement_hit_fall_grid": [2, 7], "hit_fall_frames": len(human_fall)}, "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
+        "layouts": {"human": {"walk_grid": [2, 4], "walk_frames": len(human_walk), "replacement_attack_grid": [2, 4], "attack_frames": len(human_attack), "replacement_intro_grid": [2, 4], "intro_frames": len(human_entrance), "replacement_hit_fall_grid": [2, 4], "hit_fall_frames": len(human_fall)}, "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
         "human_walk_source": new_walk_path.name,
+        "human_intro_source": new_intro_path.name,
         "human_attack_source": new_attack_path.name,
-        "human_down_walk_source": new_down_walk_path.name,
         "human_hit_fall_source": new_fall_path.name,
         "octopus_source": octopus_path.name,
         "extraction": "fixed 3x4 authored octopus grid; forward walk and punch use four complete cells each; vertical directions use the dedicated rear/front reference poses",
