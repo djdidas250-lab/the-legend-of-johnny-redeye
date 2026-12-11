@@ -981,3 +981,10 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The up sheet is assigned to walking away/up-screen; the down sheet is assigned to walking toward/down-screen. Existing shared scale calculation, 512×184 runtime cells, baseline alignment, animation timing/runtime code, and gameplay behavior are unchanged.
 - The two uploaded up/down source blobs were originally uploaded in commit `a185e1441665e13ab9fa96f451f36a2c47039afa`; this update brings them into the active `development/stage2-driving` branch under clean filenames. The slingshot and side-walk/attack/fall source PNGs remain the user's existing files.
 - Required validation before APK distribution: run the Android workflow, inspect every extracted cell/contact sheet for all six source sheets, verify alpha transparency and consistent visible character bounds, and confirm no white shirt/shoe pixels are lost.
+
+
+## 2026-12-10 — Johnny fall/recovery and final-life behavior
+
+- User requested Johnny only use the fall/get-up sequence when all heart cells are depleted; ordinary heart loss remains the existing hurt/stagger animation. The first two exhausted heart sets consume one of the three lives and play the full fall/recovery; exhausting hearts while on the final remaining life consumes that life and enters game-over, playing the fall-to-ground portion only and never getting back up.
+- Found a mismatch: `_lose_life_or_end_run()` decremented lives from 1 to 0 but still returned success, granting a recovery on the final life. It now marks game-over and returns false immediately when the decrement reaches zero. The gameplay smoke test now asserts two recoveries (remaining lives 2 then 1) and game-over on the third exhausted heart set (remaining lives 0), rather than an unintended fourth set.
+- Fall source sheet visually inspected as a 7×2 / 14-pose sheet. Runtime controller uses the supplied fall/recovery atlas; no artwork pixels, source PNG, character scale, or unrelated animations changed in this logic correction. Further frame-bound inspection remains required before claiming the source clipping is corrected.
