@@ -1017,3 +1017,11 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - During an active punch/kick while Johnny is walking, the visual controller follows the live walking phase through the new full-body walk-attack strip. Stationary attacks continue using the existing `john_punch.png` sheet. Existing slingshot code and source assets are untouched.
 - Regression coverage checks the seven-frame moving-attack atlas, verifies every frame is used while walking/attacking, and confirms stationary punches still use the original atlas. Existing walking-slingshot tests remain unchanged.
 - Pending: run animation preparation, inspect generated frames and baseline alignment, run gameplay smoke tests and local Android validation, then commit and wait for a green GitHub Actions build before distributing an APK.
+
+
+## 2026-12-11 — Fix animation regression assertion after build #728
+
+- Build #728 successfully imported resources, validated project scripts, started the game, and entered the gameplay smoke test. The failing assertion was overly strict: it required the animation frame key to end in a hard-coded `:false` facing suffix. The visual controller's key format is `john_walk_attack:<resource path>:<frame index>:<facing>`; facing is intentionally runtime-dependent and should not be part of a frame-index assertion.
+- Corrected the regression test to assert the exact authored atlas resource name and frame index while retaining the per-frame 512×184 texture checks. This tests all seven distinct moving-attack frames without assuming Johnny's facing direction.
+- No gameplay/animation implementation changes in this correction. Walking slingshot remains untouched. The recurring freed-tween/infinite-loop warnings in the smoke-test scene are separately noted; the explicit fatal test error was the moving-attack frame-key assertion.
+- Pending: inspect this narrow diff, run the workflow again, and verify full smoke test plus Android export before sharing an APK.
