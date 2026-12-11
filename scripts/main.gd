@@ -4310,9 +4310,10 @@ func _reset_player_health() -> void:
 	_update_health_display()
 
 func _lose_life_or_end_run() -> bool:
-	# Three full heart-cell sets consume the three displayed lives. The fourth
-	# set is the final chance: when it is depleted, freeze gameplay for the
-	# game-over screen rather than granting another recovery.
+	# Every exhausted heart set consumes exactly one life and earns the
+	# standard fall-and-recovery. This includes the transition from one life
+	# to zero: Johnny gets one final, fully restored heart set at zero lives.
+	# Only exhausting that final set while already at zero ends the run.
 	if player_lives <= 0:
 		game_over_pending = true
 		return false
@@ -4320,11 +4321,6 @@ func _lose_life_or_end_run() -> bool:
 	player_bonus_heart = false
 	_update_health_display()
 	_save_game()
-	# The final remaining life is the last continue: when it is consumed,
-	# enter the fatal fall immediately instead of granting another recovery.
-	if player_lives <= 0:
-		game_over_pending = true
-		return false
 	return true
 
 func _trigger_hitstop() -> void:
