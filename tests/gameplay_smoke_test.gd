@@ -69,6 +69,16 @@ func _ready() -> void:
 	var return_end := davy_script_text.find("func ", return_start + 8)
 	var return_block := davy_script_text.substr(return_start, return_end - return_start)
 	if not _check(death_screen_block.contains("mattijuana_boss_hud_layer.visible = false") and return_block.contains("mattijuana_boss_hud_layer.visible = false"), "Matt-ijuana's boss name and health meter must be hidden immediately on death and before any return-to-map transition."): return
+	var matt_cleanup_start := davy_script_text.find("func _clear_mattijuana_encounter(")
+	var matt_cleanup_end := davy_script_text.find("func _build_game(", matt_cleanup_start)
+	var matt_cleanup_block := davy_script_text.substr(matt_cleanup_start, matt_cleanup_end - matt_cleanup_start)
+	var menu_cleanup_start := davy_script_text.find("func _clear_gameplay_for_menu()")
+	var menu_cleanup_end := davy_script_text.find("func _resurrect_to_mission_select()", menu_cleanup_start)
+	var menu_cleanup_block := davy_script_text.substr(menu_cleanup_start, menu_cleanup_end - menu_cleanup_start)
+	var waiting_start := davy_script_text.find("func _create_mattijuana_waiting()")
+	var waiting_end := davy_script_text.find("func _maybe_begin_mattijuana_entrance()", waiting_start)
+	var waiting_block := davy_script_text.substr(waiting_start, waiting_end - waiting_start)
+	if not _check(matt_cleanup_block.contains("mattijuana_boss.free()") and matt_cleanup_block.contains("mattijuana_boss_state = \"inactive\"") and menu_cleanup_block.contains("_clear_mattijuana_encounter(true)") and waiting_block.contains("_clear_mattijuana_encounter(true)") and waiting_block.contains("Vector2(110.0, 360.0)") and davy_script_text.contains("if mattijuana_boss_state != \"waiting\" or not rivals.is_empty()"), "Continue must synchronously clear the previous Matt-ijuana encounter, and every playground entry must recreate him at the upper-left waiting point until the final regular enemy is defeated."): return
 	if not _check(ResourceLoader.exists("res://images/10_Angel With The Scabbed Wings.mp3"), "Matt-ijuana's supplied entrance soundtrack is missing."): return
 	if not _check(davy_script_text.contains("func _transition_mattijuana_to_joint") and davy_script_text.contains("func _transition_mattijuana_to_monster") and davy_script_text.contains("func _show_mattijuana_fire_breath") and davy_script_text.contains("func _finish_mattijuana_encounter") and davy_script_text.contains("mattijuana_boss_state in [\"human_fight\", \"joint_fight\", \"monster_fight\"]"), "Matt-ijuana must have three connected combat phases, fire breath, and a victory sequence."): return
 	for phone_asset in ["scene 1.jpeg", "scene 2.jpeg", "1 ringing phone.mp3", "2 Gil phone answer.mp3", "3 Johnny Phone.mp3", "4 Gil Phone.mp3"]:
