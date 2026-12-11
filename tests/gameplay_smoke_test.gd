@@ -85,7 +85,7 @@ func _ready() -> void:
 	var mattijuana_prep_source := FileAccess.get_file_as_string("res://tools/prepare_mattijuana.py")
 	var mattijuana_preview_source := FileAccess.get_file_as_string("res://tools/create_mattijuana_previews.py")
 	if not _check(mattijuana_prep_source.contains("strip.alpha_composite(canvas,(i*frame_size,0))") and not mattijuana_prep_source.contains("strip.alpha_composite(canvas,(i*FRAME,0))") and mattijuana_preview_source.contains("generated 320px frame") and mattijuana_preview_source.contains("bbox[2] >= frame_size"), "Matt-ijuana's 320px animation cells must be laid out at the correct interval and validated against clipping."): return
-if not _check(mattijuana_prep_source.contains("DEMON_ROW3_SPLIT_X = 700") and mattijuana_prep_source.contains('if label=="demon" and r==2:') and mattijuana_preview_source.contains('name == "monster_attack" and i == 2') and mattijuana_preview_source.contains("bbox[2] - bbox[0] < 240"), "The demon attack extraction must preserve the overhanging third pose and reject a clipped regression."): return
+	if not _check(mattijuana_prep_source.contains("DEMON_ROW3_SPLIT_X = 700") and mattijuana_prep_source.contains('if label=="demon" and r==2:') and mattijuana_preview_source.contains('name == "monster_attack" and i == 2') and mattijuana_preview_source.contains("bbox[2] - bbox[0] < 240"), "The demon attack extraction must preserve the overhanging third pose and reject a clipped regression."): return
 	var monster_attack_texture := load("res://images/sprites/mattijuana_monster_attack.png") as Texture2D
 	var monster_attack_image := monster_attack_texture.get_image()
 	var monster_attack_frame_3 := Image.create(320, 320, false, Image.FORMAT_RGBA8)
