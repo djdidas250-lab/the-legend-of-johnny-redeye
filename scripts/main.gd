@@ -3781,9 +3781,6 @@ func _update_davy_boss(delta: float) -> void:
 		return
 	if davy_boss_state != "fight":
 		return
-	# Never replace an active authored attack with locomotion mid-animation.
-	if str(visual.get("animation_name")) == "attack" and not bool(visual.get("finished")):
-		return
 	davy_boss_attack_cooldown = maxf(0.0, davy_boss_attack_cooldown - delta)
 	davy_boss_attack_timer = maxf(0.0, davy_boss_attack_timer - delta)
 	var dx := player.position.x - davy_boss.position.x
@@ -3794,6 +3791,9 @@ func _update_davy_boss(delta: float) -> void:
 			var boss_facing := -1.0 if bool(visual.get("flip_h")) else 1.0
 			if absf(dx) <= 58.0 and absf(dy) <= 16.0 and signf(dx) == boss_facing:
 				_hurt_player(davy_boss)
+		return
+	# Keep the attack art playing to its final frame after its damage window.
+	if str(visual.get("animation_name")) == "attack" and not bool(visual.get("finished")):
 		return
 	if visual.call("is_animation_finished"):
 		visual.call("play_animation", "walk", 7.0, true)
