@@ -255,6 +255,7 @@ var mattijuana_boss_state := "inactive"
 var mattijuana_dialogue_layer: CanvasLayer
 var mattijuana_voice_player: AudioStreamPlayer
 var mattijuana_health_bar: Node2D
+var mattijuana_boss_hud_layer: CanvasLayer
 var mattijuana_health := 10
 var mattijuana_phase := 1
 var mattijuana_attack_cooldown := 1.4
@@ -3276,6 +3277,9 @@ func _complete_game_return(destination: String) -> void:
 		mattijuana_boss.free()
 	mattijuana_boss = null
 	mattijuana_boss_visual = null
+	if is_instance_valid(mattijuana_boss_hud_layer):
+		mattijuana_boss_hud_layer.queue_free()
+	mattijuana_boss_hud_layer = null
 	mattijuana_health_bar = null
 	mattijuana_boss_active = false
 	mattijuana_boss_state = "inactive"
@@ -3675,6 +3679,7 @@ func _begin_davy_boss_encounter() -> void:
 	bar.name = "DavyBossHealthHUD"
 	bar.set_script(DAVY_HEALTH_BAR)
 	bar.set("davy_hud_style", true)
+	bar.set("boss_name", "DAVY JONES")
 	boss_hud_layer.add_child(bar)
 	davy_boss_health_bar = bar
 	bar.call("update_health", davy_boss_health, davy_boss_phase, 10)
@@ -4531,7 +4536,7 @@ func _resolve_player_attack() -> void:
 			player.call("mark_attack_hit")
 			mattijuana_health = maxi(0, mattijuana_health - 1)
 			if is_instance_valid(mattijuana_health_bar):
-				mattijuana_health_bar.call("update_health", mattijuana_health, mattijuana_phase)
+				mattijuana_health_bar.call("update_health", mattijuana_health, mattijuana_phase, 10)
 			mattijuana_boss.position.x += facing * 10.0
 			_play_sfx(245.0 if int(player.get("combo_step")) == 3 else 190.0, 0.06, 0.18)
 			_trigger_hitstop()
@@ -5102,14 +5107,22 @@ func _create_mattijuana_waiting() -> void:
 	mattijuana_boss_visual.position = Vector2(0.0, -105.0)
 	mattijuana_boss_visual.scale = Vector2(0.62, 0.62)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
+	# Match Davy Jones exactly: a fixed screen-space HUD at the top, shown only
+	# once the spoken introduction ends and combat begins.
+	var boss_hud_layer := CanvasLayer.new()
+	boss_hud_layer.name = "MattijuanaBossHUDLayer"
+	boss_hud_layer.layer = 40
+	boss_hud_layer.visible = false
+	add_child(boss_hud_layer)
+	mattijuana_boss_hud_layer = boss_hud_layer
 	var health_bar := Node2D.new()
+	health_bar.name = "MattijuanaBossHealthHUD"
 	health_bar.set_script(MATTIJUANA_HEALTH_BAR)
-	health_bar.set("maximum_health", 10)
-	health_bar.set("health", 10)
-	health_bar.position = Vector2(0.0, -218.0)
-	health_bar.z_index = 30
-	mattijuana_boss.add_child(health_bar)
+	health_bar.set("davy_hud_style", true)
+	health_bar.set("boss_name", "MATTIJUANA")
+	boss_hud_layer.add_child(health_bar)
 	mattijuana_health_bar = health_bar
+	health_bar.call("update_health", 10, 1, 10)
 	add_child(mattijuana_boss)
 	mattijuana_boss_active = false
 	mattijuana_boss_state = "waiting"
@@ -5173,7 +5186,9 @@ func _begin_mattijuana_entrance() -> void:
 	mattijuana_health = 10
 	mattijuana_phase = 1
 	if is_instance_valid(mattijuana_health_bar):
-		mattijuana_health_bar.call("update_health", mattijuana_health, mattijuana_phase)
+		mattijuana_health_bar.call("update_health", mattijuana_health, mattijuana_phase, 10)
+	if is_instance_valid(mattijuana_boss_hud_layer):
+		mattijuana_boss_hud_layer.visible = true
 	if is_instance_valid(mattijuana_boss_visual):
 		mattijuana_boss_visual.queue_free()
 	mattijuana_boss_visual = Sprite2D.new()
@@ -5182,8 +5197,6 @@ func _begin_mattijuana_entrance() -> void:
 	mattijuana_boss_visual.position = Vector2(0.0, -105.0)
 	mattijuana_boss_visual.scale = Vector2(0.62, 0.62)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
-	if is_instance_valid(mattijuana_health_bar):
-		mattijuana_health_bar.position = Vector2(0.0, -158.0)
 
 
 func _transition_mattijuana_to_joint() -> void:
@@ -5213,13 +5226,11 @@ func _transition_mattijuana_to_joint() -> void:
 	mattijuana_boss_visual.position = Vector2(0.0, -105.0)
 	mattijuana_boss_visual.scale = Vector2(0.82, 0.82)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
-	if is_instance_valid(mattijuana_health_bar):
-		mattijuana_health_bar.position = Vector2(0.0, -212.0)
 	mattijuana_phase = 2
 	mattijuana_health = 10
 	if is_instance_valid(mattijuana_health_bar):
 		mattijuana_health_bar.set("maximum_health", 10)
-		mattijuana_health_bar.call("update_health", mattijuana_health, mattijuana_phase)
+		mattijuana_health_bar.call("update_health", mattijuana_health, mattijuana_phase, 10)
 	mattijuana_attack_cooldown = 1.5
 	mattijuana_boss_state = "joint_fight"
 	mattijuana_boss_active = true
@@ -5252,13 +5263,11 @@ func _transition_mattijuana_to_monster() -> void:
 	mattijuana_boss_visual.position = Vector2(0.0, -108.0)
 	mattijuana_boss_visual.scale = Vector2(0.88, 0.88)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
-	if is_instance_valid(mattijuana_health_bar):
-		mattijuana_health_bar.position = Vector2(0.0, -204.0)
 	mattijuana_phase = 3
 	mattijuana_health = 10
 	if is_instance_valid(mattijuana_health_bar):
 		mattijuana_health_bar.set("maximum_health", 10)
-		mattijuana_health_bar.call("update_health", mattijuana_health, mattijuana_phase)
+		mattijuana_health_bar.call("update_health", mattijuana_health, mattijuana_phase, 10)
 	mattijuana_attack_cooldown = 1.0
 	mattijuana_fire_cooldown = 2.4
 	mattijuana_boss_state = "monster_fight"
@@ -5324,6 +5333,8 @@ func _finish_mattijuana_encounter() -> void:
 		return
 	mattijuana_boss_state = "defeated"
 	mattijuana_boss_active = false
+	if is_instance_valid(mattijuana_boss_hud_layer):
+		mattijuana_boss_hud_layer.visible = false
 	mattijuana_defeated = true
 	active_slot_unlocked_stage2 = true
 	if active_save_slot >= 0:
