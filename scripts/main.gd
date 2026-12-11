@@ -3739,7 +3739,7 @@ func _on_davy_voice_finished() -> void:
 			# Resume the normal human locomotion cycle only when the spoken
 			# introduction has finished and the actual fight is beginning.
 			if is_instance_valid(davy_boss):
-				davy_boss.get_child(0).call("play_animation", "side_walk", 7.0, true)
+				davy_boss.get_child(0).call("play_animation", "walk", 7.0, true)
 			davy_boss_state = "fight"
 			_set_davy_boss_hud_visible(true)
 
