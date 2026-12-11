@@ -1,5 +1,5 @@
 extends Sprite2D
-const FRAME_SIZE := Vector2(256.0, 256.0)
+const FRAME_SIZE := Vector2(320.0, 320.0)
 const SHEETS := {"idle": preload("res://images/sprites/mattijuana_monster_idle.png"), "walk": preload("res://images/sprites/mattijuana_monster_walk.png"), "attack": preload("res://images/sprites/mattijuana_monster_attack.png"), "fire": preload("res://images/sprites/mattijuana_monster_fire_breath.png"), "recovery": preload("res://images/sprites/mattijuana_monster_recovery.png")}
 const FRAME_COUNTS := {"idle": 2, "walk": 6, "attack": 6, "fire": 3, "recovery": 3}
 var animation_name := "idle"
