@@ -1117,3 +1117,10 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - New PNGs are validated as 1344x752 transparent sheets and extracted as 4-column x 2-row grids using alpha bounds. The new path deliberately bypasses the legacy near-white matte removal, preserving true transparent edges and white highlights/details in the new artwork.
 - Existing normalized 320x384 runtime strips, timing, scene logic, Davy's boss HUD, dialogue, health/damage, transformation, octopus-form animations, and music handoffs remain in place.
 - Added smoke-test checks for all four source assets and the alpha-aware 4x2 extraction path. Build validation is required before APK testing.
+
+
+## 2026-12-11 — Davy source-sheet validation correction
+- The first Davy asset build stopped in `tools/prepare_davy_jones.py` before Godot import because the new sheet dimensions were assumed to be 1344x752.
+- Inspected PNG IHDR metadata for all four exact source files on the working branch. All are 1344x756, 8-bit RGBA (PNG color type 6): Davy Intro, Walk, Attack, and Fall. This confirms the artwork includes an alpha channel and all four use matching dimensions.
+- Corrected only the source-dimension validation to 1344x756. No image was resized, cropped, or altered. The 4x2 cell extraction therefore uses the authored 336x378 cells without modification.
+- Correction commit: `040230f3193ab5cc64e2fd75e03fe620011b88ea`. Re-run full Android workflow and inspect the next failure/success before APK delivery.
