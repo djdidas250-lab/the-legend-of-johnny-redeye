@@ -327,6 +327,7 @@ var slingshot_projectiles: Array[Dictionary] = []
 var slingshot_cooldown := 0.0
 var slingshot_shoot_button: Button
 var direction_touch_buttons: Dictionary = {}
+var combat_touch_buttons: Dictionary = {}
 var touch_direction_by_finger: Dictionary = {}
 
 func _ready() -> void:
@@ -367,11 +368,22 @@ func _setup_inputs() -> void:
 			InputMap.action_add_event(action, event)
 
 func _input(event: InputEvent) -> void:
-	# Track each touchscreen finger independently so simultaneous movement
-	# presses remain continuous instead of relying on simulated InputMap taps.
+	# Route each physical touchscreen contact independently. Android's
+	# touch-to-mouse emulation only produces one mouse pointer, so ordinary
+	# Button.button_down signals cannot reliably receive a second finger while
+	# a movement button is already held. Handle combat taps from raw touch
+	# coordinates before the GUI's single-pointer emulation gets involved.
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
+			for action in combat_touch_buttons:
+				var combat_button := combat_touch_buttons[action] as Button
+				if is_instance_valid(combat_button) and combat_button.visible and combat_button.get_global_rect().has_point(touch.position):
+					if str(action) == "attack":
+						_try_punch()
+					else:
+						_try_fire_slingshot()
+					return
 			_set_touch_direction(touch.index, touch.position)
 		else:
 			touch_direction_by_finger.erase(touch.index)
@@ -3535,11 +3547,12 @@ func _add_touch_button(caption: String, at: Vector2, dimensions: Vector2, action
 	pressed.border_color = Color("#f0c879")
 	button.add_theme_stylebox_override("pressed", pressed)
 	if action == "attack":
-		# Trigger combat on touch-down, not touch-up, so another finger can
-		# keep the movement control held while the combat action starts.
+		# Keep mouse/keyboard GUI activation, while raw screen-touch routing
+		# below handles a second finger independently of Android mouse emulation.
+		combat_touch_buttons[action] = button
 		button.button_down.connect(_try_punch)
 	elif action == "fire_slingshot":
-		# Fire on touch-down for reliable simultaneous movement + shooting.
+		combat_touch_buttons[action] = button
 		button.button_down.connect(_dismiss_slingshot_notice_on_action)
 		button.button_down.connect(_try_fire_slingshot)
 	elif action.begins_with("move_"):
