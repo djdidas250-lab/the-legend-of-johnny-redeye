@@ -1095,3 +1095,10 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Human and large-joint visuals, their scripts, scaling, animation sheets, and combat behavior are untouched.
 - Monster sprite clipping still requires visual review of the actual generated per-frame contact sheets against the supplied `images/Matty Demon.png` source before any frame crop, scale, or pivot changes. Do not guess at another sprite expansion. Run the full visual preview pipeline and inspect every demon idle/walk/attack/fire/recovery frame before making any further artwork adjustments.
 - Pending: pre-build diff review, Godot syntax and gameplay smoke checks, Android build, and APK package/signature verification. Do not distribute an APK until the exact commit passes.
+
+
+## 2026-12-11 — Final demon attack-frame clipping identified from rendered animation review
+- Downloaded and inspected the actual generated demon-form GIFs, contact sheets, and original Matty Demon source sheet from the GitHub Actions visual-review artifact. Reviewed idle, walk, attack, fire-breath, recovery, and joint-to-monster transition sequences.
+- Confirmed the remaining visible clipping was not a runtime sprite scale or hitbox problem: the third monster attack pose's extended hand crosses the nominal source-cell boundary. Its source alpha bounds reach x=696 while the nominal cell ends at x=672. The next pose therefore also inherited a small fragment of the prior hand. The existing fixed 6-column crop cut the hand off and leaked the fragment into frame 4.
+- Corrected only the demon source-sheet split between row 3 columns 3 and 4 (x=700). This preserves the entire hand in attack frame 3 and removes its residue from frame 4. Human and joint source extraction, sprite scales, pivots, collision bounds, and attack damage logic are not changed by this visual extraction fix.
+- Added preview-pipeline checks for the extended frame-3 bounds and clean frame-4 leading edge, plus a gameplay smoke assertion against the generated attack strip. A new GitHub Actions build must pass before the corrected animation can be called verified in-game.
