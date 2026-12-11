@@ -997,3 +997,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Added smoke-test assertions that ordinary hits cannot invoke hurt/knockback, that the fighter remains movable in ATTACK state, and that slingshot fire while moving uses the walk-and-fire animation without zeroing player velocity.
 - Existing forward movement, punch/kick frames, and walk-and-slingshot frames are retained; no source animation artwork or unrelated gameplay systems were changed.
 - Pending: Android workflow and smoke-test completion, followed by inspection of generated Johnny animation QA output and in-game verification. Do not distribute an APK until the build passes.
+
+
+## 2026-12-11 — Android multi-touch combat input correction
+
+- User reproduced a directional-ordering defect: holding forward first prevented PUNCH and SHOOT from activating, while starting the combat action first and then adding forward movement worked. The supplied Johnny attack and walk/slingshot animation assets are present; this was not an asset-availability issue.
+- Root cause identified in the touchscreen input path: movement controls were tracked directly from independent `InputEventScreenTouch` finger IDs, but PUNCH and SHOOT depended only on Godot GUI `Button.button_down` signals. On Android, touch-to-mouse emulation is single-pointer, so a second finger landing on a combat Button while the first finger held movement could be dropped by the GUI event path.
+- Fix: register the PUNCH and SHOOT controls in a dedicated combat-touch lookup and dispatch their actions directly from raw screen-touch coordinates in `_input()`. Movement continues to be tracked independently by finger ID. Existing Button signals remain for mouse/keyboard GUI activation; duplicate touch activation is naturally rejected by the existing attack/slingshot cooldowns.
+- Regression tests now simulate the exact two-finger order: hold forward with finger one, then press PUNCH or SHOOT with finger two. They verify that the combat action starts, the projectile is launched, and the first finger's forward movement remains held.
+- Scope: `scripts/main.gd`, `tests/gameplay_smoke_test.gd`, and this handoff note only. No sprite assets, animation sheets, movement speed, attack timing, projectile behavior, enemy logic, Stage 1/2 flow, audio, or protected baseline branch are changed.
+- Commit/build verification and Android device testing are pending. Do not call this resolved or distribute an APK until the pre-build review, gameplay smoke test, Android export, signature/package verification, and release asset checks all pass.
