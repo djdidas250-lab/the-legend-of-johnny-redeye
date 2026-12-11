@@ -3381,6 +3381,10 @@ func _build_game(start_x: float, start_y: float) -> void:
 	if not has_slingshot and current_street == "NEWLEAF CRESCENT":
 		_create_slingshot_pickup()
 	_spawn_level_enemies()
+	# Direct Mission Select loads bypass the street-transition coroutine. Build
+	# the same fresh waiting boss encounter for that entry route as well.
+	if current_street == "WOODLAWN PARK PLAYGROUND":
+		_create_mattijuana_waiting()
 	# Enemies join the same depth-sorted actor plane immediately on spawn.
 	for rival in rivals:
 		if is_instance_valid(rival):
