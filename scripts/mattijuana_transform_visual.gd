@@ -1,7 +1,7 @@
 extends Sprite2D
 const SHEET := preload("res://images/sprites/mattijuana_human_to_joint.png")
 const FRAME_SIZE := Vector2(256.0, 256.0)
-const FRAME_COU3T := N
+const FRAME_COUNT := 3
 var frame_index := 0
 var frame_time := 0.0
 var frame_rate := 4.0
