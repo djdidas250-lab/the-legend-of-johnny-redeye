@@ -1007,3 +1007,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Regression tests now simulate the exact two-finger order: hold forward with finger one, then press PUNCH or SHOOT with finger two. They verify that the combat action starts, the projectile is launched, and the first finger's forward movement remains held.
 - Scope: `scripts/main.gd`, `tests/gameplay_smoke_test.gd`, and this handoff note only. No sprite assets, animation sheets, movement speed, attack timing, projectile behavior, enemy logic, Stage 1/2 flow, audio, or protected baseline branch are changed.
 - Commit/build verification and Android device testing are pending. Do not call this resolved or distribute an APK until the pre-build review, gameplay smoke test, Android export, signature/package verification, and release asset checks all pass.
+
+
+## 2026-12-11 — Johnny moving punch/kick animation integration
+
+- User confirmed the existing walking-slingshot animation is perfect and must remain completely unchanged. Only walking while punching/kicking is in scope.
+- Added the newly uploaded transparent source sheet `images/Johnny walking attacks.png` from the repository main branch to `development/stage2-driving`. The sheet is a 7-column × 3-row atlas; its third/bottom row is the authored moving-combat sequence with active leg movement.
+- Animation preparation extracts only the third row into a seven-frame normalized `john_walk_attack.png` strip, preserving source alpha. It is excluded from the existing shared-scale calculation so established walking, stationary punch, recovery, and slingshot atlases do not change size.
+- During an active punch/kick while Johnny is walking, the visual controller follows the live walking phase through the new full-body walk-attack strip. Stationary attacks continue using the existing `john_punch.png` sheet. Existing slingshot code and source assets are untouched.
+- Regression coverage checks the seven-frame moving-attack atlas, verifies every frame is used while walking/attacking, and confirms stationary punches still use the original atlas. Existing walking-slingshot tests remain unchanged.
+- Pending: run animation preparation, inspect generated frames and baseline alignment, run gameplay smoke tests and local Android validation, then commit and wait for a green GitHub Actions build before distributing an APK.
