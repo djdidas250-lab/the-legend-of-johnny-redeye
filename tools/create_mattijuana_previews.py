@@ -18,28 +18,32 @@ SEQUENCES = {
     "joint_idle": ("mattijuana_joint_idle.png", 3, 220),
     "joint_attack": ("mattijuana_joint_attack.png", 9, 140),
     "joint_recovery": ("mattijuana_joint_recovery.png", 3, 220),
-    "joint_to_monster": ("mattijuana_joint_to_monster.png", 4, 420),
-    "monster_idle": ("mattijuana_monster_idle.png", 2, 220),
-    "monster_walk": ("mattijuana_monster_walk.png", 6, 145),
-    "monster_attack": ("mattijuana_monster_attack.png", 6, 145),
-    "monster_fire_breath": ("mattijuana_monster_fire_breath.png", 3, 180),
+    "joint_to_monster": ("mattijuana_joint_to_monster.png", 4, 420, 320),
+    "monster_idle": ("mattijuana_monster_idle.png", 2, 220, 320),
+    "monster_walk": ("mattijuana_monster_walk.png", 6, 145, 320),
+    "monster_attack": ("mattijuana_monster_attack.png", 6, 145, 320),
+    "monster_fire_breath": ("mattijuana_monster_fire_breath.png", 3, 180, 320),
+    "monster_recovery": ("mattijuana_monster_recovery.png", 3, 180, 320),
 }
 
-def frame_images(path: Path, count: int):
+def frame_images(path: Path, count: int, frame_size: int):
     sheet = Image.open(path).convert("RGBA")
-    if sheet.size != (FRAME * count, FRAME):
-        raise SystemExit(f"{path.name}: got {sheet.size}, expected {(FRAME * count, FRAME)}")
-    return [sheet.crop((i * FRAME, 0, (i + 1) * FRAME, FRAME)) for i in range(count)]
+    expected = (frame_size * count, frame_size)
+    if sheet.size != expected:
+        raise SystemExit(f"{path.name}: got {sheet.size}, expected {expected}")
+    return [sheet.crop((i * frame_size, 0, (i + 1) * frame_size, frame_size)) for i in range(count)]
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     report = {}
     all_contacts = []
-    for name, (filename, count, duration) in SEQUENCES.items():
+    for name, sequence in SEQUENCES.items():
+        filename, count, duration = sequence[:3]
+        frame_size = sequence[3] if len(sequence) > 3 else FRAME
         path = SPRITES / filename
         if not path.is_file():
             raise SystemExit(f"Missing prepared strip: {path}")
-        frames = frame_images(path, count)
+        frames = frame_images(path, count, frame_size)
         thumbs = [f.resize((160, 160), Image.Resampling.LANCZOS) for f in frames]
         gif_frames = []
         for frame in thumbs:
