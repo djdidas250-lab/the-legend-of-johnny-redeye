@@ -305,21 +305,62 @@ def main() -> None:
     # the complete 4x2 cell grid by alpha bounds; do not run the legacy white-matte
     # removal on them, and retain every disconnected authored detail/effect.
     def extract_transparent_grid(sheet: Image.Image, label: str) -> list[Image.Image]:
+        """Extract 4x2 authored poses with a controlled overlap to avoid clipping art at cell edges."""
         frames = []
         cell_w, cell_h = sheet.width // 4, sheet.height // 2
-        alpha_sheet = sheet.getchannel("A")
+        alpha_sheet = np.asarray(sheet.getchannel("A"))
         for row in range(2):
             for col in range(4):
                 x0, y0 = col * cell_w, row * cell_h
-                cell = sheet.crop((x0, y0, x0 + cell_w, y0 + cell_h))
-                bbox = cell.getchannel("A").getbbox()
-                if bbox is None:
+                # Include neighbouring transparent gutter in the crop so tentacles,
+                # elbows and attack effects crossing a nominal grid line survive.
+                bleed_x = max(12, int(cell_w * 0.12))
+                bleed_y = max(12, int(cell_h * 0.06))
+                crop_x0 = max(0, x0 - bleed_x)
+                crop_x1 = min(sheet.width, x0 + cell_w + bleed_x)
+                crop_y0 = max(0, y0 - bleed_y)
+                crop_y1 = min(sheet.height, y0 + cell_h + bleed_y)
+                crop = sheet.crop((crop_x0, crop_y0, crop_x1, crop_y1)).convert("RGBA")
+                alpha = np.asarray(crop.getchannel("A"))
+                labels, count = ndimage.label(alpha > 8)
+                if count == 0:
                     raise SystemExit(f"Empty transparent cell in Davy {label}: row={row + 1}, col={col + 1}")
-                # A small transparent margin keeps anti-aliased edges intact.
-                l, t, r, b = bbox
-                l, t = max(0, l - PAD), max(0, t - PAD)
-                r, b = min(cell.width, r + PAD), min(cell.height, b + PAD)
-                frames.append(cell.crop((l, t, r, b)))
+                sizes = np.bincount(labels.ravel())
+                sizes[0] = 0
+                # Keep every meaningful component whose centroid belongs to this
+                # authored cell, plus nearby detached parts attached visually to
+                # the pose. This avoids importing the next pose while retaining
+                # limbs/effects that cross the old hard crop boundary.
+                core_x0, core_x1 = x0 - crop_x0, x0 + cell_w - crop_x0
+                core_y0, core_y1 = y0 - crop_y0, y0 + cell_h - crop_y0
+                core = alpha[core_y0:core_y1, core_x0:core_x1]
+                core_labels, core_counts = np.unique(labels[core_y0:core_y1, core_x0:core_x1][core > 8], return_counts=True)
+                if len(core_labels) == 0:
+                    raise SystemExit(f"No authored Davy {label} pose in row={row + 1}, col={col + 1}")
+                main_label = int(core_labels[int(np.argmax(core_counts))])
+                my, mx = np.where(labels == main_label)
+                margin = max(24, int(max(mx.max()-mx.min()+1, my.max()-my.min()+1) * 0.10))
+                keep = labels == main_label
+                min_area = max(12, int(sizes[main_label] * 0.0008))
+                for component in range(1, count + 1):
+                    if component == main_label or sizes[component] < min_area:
+                        continue
+                    cy, cx = np.where(labels == component)
+                    if not len(cx):
+                        continue
+                    belongs_to_cell = (core_x0 <= cx.mean() < core_x1 and core_y0 <= cy.mean() < core_y1)
+                    near_pose = (cx.max() >= mx.min()-margin and cx.min() <= mx.max()+margin and
+                                 cy.max() >= my.min()-margin and cy.min() <= my.max()+margin)
+                    if belongs_to_cell or near_pose:
+                        keep |= labels == component
+                crop_array = np.asarray(crop).copy()
+                crop_array[~keep, 3] = 0
+                ys, xs = np.where(crop_array[:, :, 3] > 8)
+                l, t = max(0, int(xs.min())-PAD), max(0, int(ys.min())-PAD)
+                rr, bb = min(crop.width, int(xs.max())+PAD+1), min(crop.height, int(ys.max())+PAD+1)
+                frames.append(Image.fromarray(crop_array, "RGBA").crop((l, t, rr, bb)))
+        if len(frames) != 8:
+            raise SystemExit(f"Davy {label} must produce exactly 8 frames, got {len(frames)}")
         return frames
 
     human_walk = extract_transparent_grid(new_walk, "walk")
