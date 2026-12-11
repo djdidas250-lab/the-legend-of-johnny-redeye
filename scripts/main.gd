@@ -4386,7 +4386,7 @@ func _hurt_player(source: Node2D) -> void:
 	# Ordinary enemy hits do not interrupt locomotion or combat input.
 
 func _show_death_screen_after_fall() -> void:
-	# The existing fall animation takes 1.2 seconds to reach its landed pose.
+	# The four-pose fatal fall takes 1.05 seconds to reach its landed pose.
 	# Use an unscaled timer so hit-stop cannot shorten or delay the presentation.
 	await get_tree().create_timer(1.25, true, false, true).timeout
 	if not is_inside_tree() or not game_over_pending:

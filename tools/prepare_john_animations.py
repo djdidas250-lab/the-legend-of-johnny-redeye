@@ -231,7 +231,7 @@ def _clean_pose(frame):
     return art.crop(bounds)
 
 
-def write_strip(frames, name, shared_scale):
+def write_strip(frames, name, shared_scale, keep_main_component_only=False):
     """Write frames at one project-wide scale and shared ground baseline."""
     cleaned = [_clean_pose(frame) for frame in frames]
     strip = Image.new("RGBA", (CANVAS[0] * len(cleaned), CANVAS[1]), (0, 0, 0, 0))
@@ -241,6 +241,28 @@ def write_strip(frames, name, shared_scale):
             max(1, round(art.height * shared_scale))
         )
         art = art.resize(size, Image.Resampling.LANCZOS)
+        if keep_main_component_only:
+            # Resampling can split antialiased edge pixels into tiny detached
+            # islands. Keep the actual silhouette and discard those fragments.
+            rgba = np.asarray(art.convert("RGBA")).copy()
+            labels, count = ndimage.label(
+                rgba[:, :, 3] > 8, structure=np.ones((3, 3), dtype=bool)
+            )
+            if count == 0:
+                raise RuntimeError(f"{name}: frame {i + 1} became empty after cleanup")
+            sizes = np.bincount(labels.ravel())
+            sizes[0] = 0
+            main_label = int(np.argmax(sizes))
+            rgba[labels != main_label, 3] = 0
+            art = Image.fromarray(rgba, "RGBA")
+            _, check_count = ndimage.label(
+                np.asarray(art.getchannel("A")) > 8,
+                structure=np.ones((3, 3), dtype=bool)
+            )
+            if check_count != 1:
+                raise RuntimeError(
+                    f"{name}: frame {i + 1} retains {check_count} disconnected components"
+                )
         cell = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
         cell.alpha_composite(art, ((CANVAS[0] - art.width) // 2, FOOT_Y - art.height))
         strip.alpha_composite(cell, (i * CANVAS[0], 0))
@@ -318,7 +340,7 @@ def build_enemy_compatibility_atlas():
 
 
 
-def alpha_grid_pose_frames(path, cols=7, rows=2):
+def alpha_grid_pose_frames(path, cols=7, rows=2, keep_main_component_only=False):
     """Extract complete poses from a supplied transparent sprite sheet.
 
     The PNGs are already transparent. Never key, recolour, erode, decontaminate,
@@ -365,8 +387,16 @@ def alpha_grid_pose_frames(path, cols=7, rows=2):
         # motion marks and source-sheet specks are not separate animation cells.
         candidates = sorted(candidates, key=lambda item: item[0], reverse=True)[:cols]
         candidates.sort(key=lambda item: item[1])
-        for _area, x0, y0, x1, y1, _label in candidates:
+        for _area, x0, y0, x1, y1, pose_label in candidates:
             pose = source.crop((x0, y0, x1, y1))
+            if keep_main_component_only:
+                # These supplied fall poses contain detached motion marks and
+                # impact debris inside the character's bounding rectangle.
+                # Keep only the inspected main silhouette for this sheet.
+                pose_rgba = np.asarray(pose).copy()
+                pose_labels = labels[y0:y1, x0:x1]
+                pose_rgba[pose_labels != pose_label, 3] = 0
+                pose = Image.fromarray(pose_rgba, "RGBA")
             if pose.getchannel("A").getbbox() is None:
                 raise RuntimeError(
                     f"{Path(path).name}: empty pose in row {row + 1}"
@@ -379,6 +409,38 @@ def alpha_grid_pose_frames(path, cols=7, rows=2):
             f"expected {cols * rows}"
         )
     return frames
+
+
+def clean_fall_landing_artifact(frame):
+    """Remove the grey impact smear beneath Johnny in fall pose four only.
+
+    This is a tightly bounded cleanup based on the supplied 194x147 landing
+    pose. It removes neutral, mid-value matte pixels beneath the torso while
+    preserving the shirt, dark trousers, skin, and shoes.
+    """
+    if frame.size != (194, 147):
+        raise RuntimeError(
+            f"Johnny fall landing pose changed dimensions: expected (194, 147), got {frame.size}"
+        )
+    rgba = np.asarray(frame.convert("RGBA")).copy()
+    rgb = rgba[:, :, :3].astype(np.int16)
+    alpha = rgba[:, :, 3]
+    yy, xx = np.indices(alpha.shape)
+    saturation = rgb.max(axis=2) - rgb.min(axis=2)
+    luminance = rgb.mean(axis=2)
+    impact_smear = (
+        (xx >= 45) & (xx <= 160) & (yy >= 120) & (yy < 147) &
+        (saturation <= 60) & (luminance >= 90) & (luminance <= 220) &
+        (alpha > 0)
+    )
+    removed_pixels = int(np.count_nonzero(impact_smear))
+    if removed_pixels < 700:
+        raise RuntimeError(
+            f"Johnny landing-pose cleanup did not find the expected impact smear: {removed_pixels} pixels"
+        )
+    rgba[impact_smear, 3] = 0
+    return Image.fromarray(rgba, "RGBA")
+
 
 def grid_pose_frames(path, cols=7, rows=2, head_matte_threshold=60):
     """Extract clean, tightly cropped poses while protecting white clothing.
@@ -514,10 +576,14 @@ def main():
     build_enemy_compatibility_atlas()
 
     # Keep the established depth-walk art, and process the four new sheets.
+    # The fall source is the only sheet that receives component/artifact cleanup;
+    # the working walk, punch, and slingshot source sheets remain untouched.
+    fall_poses = alpha_grid_pose_frames(NEW_FALL, keep_main_component_only=True)
+    fall_poses[3] = clean_fall_landing_artifact(fall_poses[3])
     sequences = {
         "john_walk.png": alpha_grid_pose_frames(NEW_WALK),
         "john_punch.png": alpha_grid_pose_frames(NEW_ATTACK),
-        "john_hurt_recovery.png": alpha_grid_pose_frames(NEW_FALL),
+        "john_hurt_recovery.png": fall_poses,
         "john_slingshot.png": alpha_grid_pose_frames(NEW_SLINGSHOT),
     }
     # Depth movement comes directly from the supplied transparent up/down PNGs.
@@ -608,7 +674,10 @@ def main():
                 depth_scale if name in ("john_walk_away.png", "john_walk_toward.png") else 1.0
             )
         )
-        runtime_frames = write_strip(poses, name, sequence_scale)
+        runtime_frames = write_strip(
+            poses, name, sequence_scale,
+            keep_main_component_only=(name == "john_hurt_recovery.png")
+        )
         label = name.removesuffix(".png")
         save_previews(runtime_frames, label)
         manifest["sequences"][label] = {

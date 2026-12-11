@@ -106,6 +106,8 @@ const DEPTH_WALK_FRAME_COUNT := 3
 const DEPTH_WALK_FPS := 9.0
 const PUNCH_FRAME_COUNT := 14
 const HURT_FRAME_COUNT := 14
+const DEATH_FALL_FRAME_COUNT := 4
+const DEATH_FALL_LANDED_FRAME := 3
 const SLINGSHOT_FRAME_COUNT := 14
 
 var is_rival := false
@@ -271,10 +273,12 @@ func _update_pose() -> void:
 		var frame := clampi(int(elapsed / maxf(action_duration, 0.001) * HURT_FRAME_COUNT), 0, HURT_FRAME_COUNT - 1)
 		_apply_frame(JOHN_HURT_RECOVERY, frame, "john_recovery")
 	elif action_kind == "death_fall" or action_kind == "death_fall_hold":
-		# Reuse the same eight-pose fall/get-up strip, but only play its first
-		# four frames and hold frame 4 (the fully landed pose) indefinitely.
-		var frame := 6 if action_kind == "death_fall_hold" else clampi(
-			int((action_duration - action_timer) / maxf(action_duration, 0.001) * 7.0), 0, 6)
+		# A fatal fall uses only the first four falling/impact poses. The later
+		# seated and get-up poses belong to the separate recovery animation.
+		var frame := DEATH_FALL_LANDED_FRAME if action_kind == "death_fall_hold" else clampi(
+			int((action_duration - action_timer) / maxf(action_duration, 0.001) * DEATH_FALL_FRAME_COUNT),
+			0, DEATH_FALL_FRAME_COUNT - 1
+		)
 		_apply_frame(JOHN_HURT_RECOVERY, frame, "john_death_fall")
 	elif action_kind == "slingshot" or action_kind == "walk_slingshot":
 		var elapsed := action_duration - action_timer
@@ -342,8 +346,7 @@ func play_death_recovery() -> void:
 	_update_pose()
 
 func play_death_fall() -> void:
-	# Same supplied fall sequence as the regular recovery, deliberately cut
-	# off after its fourth pose: the character is lying on the ground.
+	# Play the four authored falling/impact poses, then hold on the landed pose.
 	action_duration = 1.05
 	action_timer = action_duration
 	action_kind = "death_fall"

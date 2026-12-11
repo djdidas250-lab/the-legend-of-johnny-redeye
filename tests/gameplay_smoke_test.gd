@@ -605,7 +605,8 @@ func _ready() -> void:
 			if not _check(punch_key.begins_with("john_punch:") and punch_key.ends_with(":%d:false" % (expected_start + local_index)) and visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and is_equal_approx(visual.scale.x, 0.5), "An attack press must stay inside its own complete animation section."): return
 		if not _check(section_frames.size() == expected_count, "An individual attack must use all and only its own authored poses."): return
 
-	# Ordinary hits use a short stagger; the final hit uses the complete eight-pose fall/get-up.
+	# Ordinary hits use a short stagger; a life-loss recovery uses all fourteen
+	# supplied poses. The fatal game-over fall is separately limited to four.
 	visual.call("play_hurt")
 	if not _check(visual.get("action_kind") == "hurt" and is_equal_approx(float(visual.get("action_duration")), 0.48), "John's brief hit reaction did not activate."): return
 	var hurt_frames := {}
@@ -616,15 +617,38 @@ func _ready() -> void:
 	if not _check(hurt_frames.size() == 3, "The stagger reaction must use all three opening hit poses."): return
 	visual.set("facing", -1.0)
 	visual.call("play_death_recovery")
-	if not _check(visual.get("action_kind") == "death_recovery" and is_equal_approx(float(visual.get("action_duration")), 2.40), "John's eight-frame knockdown and get-up animation must run for 2.4 seconds."): return
+	if not _check(visual.get("action_kind") == "death_recovery" and is_equal_approx(float(visual.get("action_duration")), 2.40), "John's complete fourteen-pose knockdown/get-up animation must run for 2.4 seconds."): return
 	if not _check(visual.flip_h and is_equal_approx(visual.scale.x, 0.5) and is_equal_approx(visual.scale.y, 0.5), "Left-facing John must keep the normal sprite scale during recovery."): return
 	var recovery_frames := {}
-	for frame_index in range(8):
-		visual.set("action_timer", float(visual.get("action_duration")) * (1.0 - (float(frame_index) + 0.5) / 8.0))
+	for frame_index in range(14):
+		visual.set("action_timer", float(visual.get("action_duration")) * (1.0 - (float(frame_index) + 0.5) / 14.0))
 		visual.call("_update_pose")
-		recovery_frames[str(visual.get("current_frame_key"))] = true
-		if not _check(visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and not visual.region_enabled, "A recovery frame must preserve the canonical sprite cell."): return
-	if not _check(recovery_frames.size() == 8, "The complete fall and recovery sequence must use all eight supplied poses."): return
+		var recovery_key := str(visual.get("current_frame_key"))
+		recovery_frames[recovery_key] = true
+		if not _check(recovery_key.contains("john_hurt_recovery.png:%d:true" % frame_index) and visual.texture.get_width() == 512 and visual.texture.get_height() == 184 and not visual.region_enabled and is_equal_approx(visual.scale.x, 0.5) and is_equal_approx(visual.scale.y, 0.5), "Every recovery pose must use its own canonical cell at the same character scale."): return
+	if not _check(recovery_frames.size() == 14, "The complete recovery animation must use all fourteen supplied poses."): return
+
+	visual.call("play_death_fall")
+	if not _check(visual.get("action_kind") == "death_fall" and is_equal_approx(float(visual.get("action_duration")), 1.05), "The fatal fall must start its dedicated four-pose animation."): return
+	var fatal_fall_frames := {}
+	for frame_index in range(4):
+		visual.set("action_timer", float(visual.get("action_duration")) * (1.0 - (float(frame_index) + 0.5) / 4.0))
+		visual.call("_update_pose")
+		var fall_key := str(visual.get("current_frame_key"))
+		fatal_fall_frames[fall_key] = true
+		if not _check(fall_key.contains("john_hurt_recovery.png:%d:true" % frame_index) and is_equal_approx(visual.scale.x, 0.5) and is_equal_approx(visual.scale.y, 0.5), "Fatal fall must play only the first four poses without changing Johnny's scale."): return
+	if not _check(fatal_fall_frames.size() == 4, "Fatal fall must use all four falling/impact poses exactly once."): return
+	visual.set("action_kind", "death_fall_hold")
+	visual.call("_update_pose")
+	if not _check(str(visual.get("current_frame_key")).contains("john_hurt_recovery.png:3:true"), "Fatal fall must hold on the fourth, fully landed pose instead of the seated/get-up pose."): return
+	var fall_atlas := load("res://images/sprites/john_hurt_recovery.png") as Texture2D
+	if not _check(fall_atlas != null and fall_atlas.get_width() == 7168 and fall_atlas.get_height() == 184, "The fourteen-frame fall/recovery atlas must be complete."): return
+	var landed_frame := visual.call("_frame_texture", fall_atlas, 3) as Texture2D
+	if not _check(landed_frame != null, "The landed pose texture must be available."): return
+	var landed_image := landed_frame.get_image()
+	for y in range(60, 73):
+		for x in range(20, 36):
+			if not _check(landed_image.get_pixel(x, y).a < 0.05, "The grey impact smear beneath Johnny's landed pose must be transparent."): return
 
 	player.set("fighter_state", 0)
 	if not _check(bool(player.call("begin_attack", 3)) and int(player.get("combo_step")) == 3 and player.get("state_time") >= 0.25, "Three-stage combo attack state did not activate."): return

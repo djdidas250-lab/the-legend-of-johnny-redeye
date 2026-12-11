@@ -1035,3 +1035,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Correction: calculate a dedicated moving-attack scale from the median full-body height of the established side-walk frames. Apply that scale only to `john_walk_attack.png`; preserve the existing shared scale and generated output for all established atlases, including the already-approved walking-slingshot animation. Abort preparation rather than clip a pose if the corrected scale cannot fit the standard 512×184 cell.
 - Regression test: compare the alpha-bounded visible height of the moving-attack frames against the median side-walk frame height, and verify every moving-attack frame remains within an 18% height band. Existing slingshot behavior and assertions remain unchanged.
 - Pending: run the complete Android workflow, inspect the generated animation preview/manifest, confirm the new size regression test passes, and verify the APK release asset matches the successful commit. Do not distribute an APK until all checks pass.
+
+
+## Johnny fatal-fall animation correction (2026-12-10)
+
+- User-reported issues: a grey clipped/smeared artifact beneath Johnny as he falls backward, plus an apparent size reduction before the fatal fall finishes.
+- Inspected all 14 poses in `images/Johnny fall.png`, the generated runtime atlas, and the corresponding walking/punch/slingshot references. The first four fall-sheet poses are the actual backward fall and landing; later poses transition through prone/seated and get-up positions.
+- Root cause of the apparent shrink: the fatal-fall branch was playing seven poses and holding source pose 7 (the seated pose), despite its own comment specifying four poses and a hold on pose 4. The fatal fall now plays exactly four poses and holds runtime frame index 3, the fully landed pose. The separate life-loss recovery animation still uses all 14 poses.
+- The landing pose contains a grey impact smear beneath Johnny. The animation-preparation script now removes that narrowly bounded neutral smear from pose 4 only, masks detached fragments from the fall sheet, and removes resampling specks from fall frames. The walk, stationary punch, moving-attack, and slingshot sheets and their scales are not changed.
+- The existing shared atlas scale and runtime Sprite2D scale (0.5) are retained. Added checks cover all 14 recovery frames, the four-frame fatal fall, its held landing pose, consistent runtime scale, and transparency of the cleaned impact area.
+- Local visual QA: reviewed all 14 extracted fall poses and the rebuilt contact sheet; confirmed every cleaned fall frame has one connected silhouette and the landing smear probe region is transparent. Android/Godot workflow validation is pending for this commit.
