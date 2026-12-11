@@ -1179,3 +1179,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Keep this handoff updated after each meaningful checkpoint so a new conversation can resume from this file without asking the user to restate the task.
 
 **Next action:** continue implementation immediately from Build #819 by inspecting the real source sheet pixel dimensions and frame layout, then make only the required Davy Intro/Attack extraction and associated validation changes. Do not spend the user's chat window on progress narration; report only concrete results or a blocker.
+
+## 2026-12-11 — Android Build #820 green checkpoint
+
+- Build **#820** completed successfully on `development/stage2-driving`.
+- Run: `48879531374`; commit: `51e2d565853aad69007fb3ca2fbadac4da1d2e80`.
+- This commit only records the Build #819 Davy animation repair handoff in this master file; it does **not** contain a new Davy animation code correction. Treat #820 as a successful Android export/packaging checkpoint, not proof that the requested Intro/Attack frame isolation is visually fixed.
+- Workflow completed all listed steps, including supplied Davy sheet verification and upload of the `davy-jones-four-sheet-replacement` review artifact. The workflow also produced the installable Android APK/release.
+- Available review artifact: `davy-jones-four-sheet-replacement` (artifact ID `16572020965`, run #820). Other QA artifacts include `intro-source-frames` (ID `16570927260`) and `stage2-driving-clown-impact-review` (ID `16572061499`).
+- **Next action remains:** inspect the actual #820 Davy Intro/Attack preview artifacts and source-sheet geometry, implement the required Attack 7×2 extraction and verified Intro extraction, preserve Walk unchanged, then rebuild and visually verify. Do not mistake the green check for completion of the animation repair.
