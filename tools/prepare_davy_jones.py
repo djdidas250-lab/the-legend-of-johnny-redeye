@@ -321,7 +321,11 @@ def main() -> None:
                 crop_y0 = max(0, y0 - bleed_y)
                 crop_y1 = min(sheet.height, y0 + cell_h + bleed_y)
                 crop = sheet.crop((crop_x0, crop_y0, crop_x1, crop_y1)).convert("RGBA")
-                alpha = np.asarray(crop.getchannel("A"))
+                cell = crop
+                cell_alpha_bounds = cell.getchannel("A").getbbox()
+                if cell_alpha_bounds is None:
+                    raise SystemExit(f"Empty transparent cell in Davy {label}: row={row + 1}, col={col + 1}")
+                alpha = np.asarray(cell.getchannel("A"))
                 labels, count = ndimage.label(alpha > 8)
                 if count == 0:
                     raise SystemExit(f"Empty transparent cell in Davy {label}: row={row + 1}, col={col + 1}")
