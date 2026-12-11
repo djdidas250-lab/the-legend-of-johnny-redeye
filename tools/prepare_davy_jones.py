@@ -285,8 +285,8 @@ def main() -> None:
     new_attack = Image.open(new_attack_path).convert("RGBA")
     new_fall = Image.open(new_fall_path).convert("RGBA")
     for label, sheet in (("intro", new_intro), ("walk", new_walk), ("attack", new_attack), ("fall", new_fall)):
-        if sheet.size != (1344, 752):
-            raise SystemExit(f"Unexpected new Davy {label} sheet size {sheet.size}; expected (1344, 752)")
+        if sheet.size != (1344, 756):
+            raise SystemExit(f"Unexpected new Davy {label} sheet size {sheet.size}; expected (1344, 756)")
         alpha = np.asarray(sheet.getchannel("A"))
         if int((alpha == 0).sum()) < int(alpha.size * 0.05):
             raise SystemExit(f"New Davy {label} sheet does not appear to have a transparent background")
