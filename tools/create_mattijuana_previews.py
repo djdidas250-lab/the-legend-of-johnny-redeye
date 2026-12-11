@@ -68,7 +68,11 @@ def main():
         bounds = []
         for i, frame in enumerate(frames):
             bbox = frame.getchannel("A").getbbox()
-            bounds.append({"frame": i + 1, "bbox": list(bbox) if bbox else None})
+            if bbox is None:
+                raise SystemExit(f"{name}: generated animation frame {i + 1} is empty")
+            if frame_size == 320 and (bbox[0] <= 0 or bbox[1] <= 0 or bbox[2] >= frame_size or bbox[3] >= frame_size):
+                raise SystemExit(f"{name}: generated 320px frame {i + 1} touches its canvas edge: {bbox}")
+            bounds.append({"frame": i + 1, "bbox": list(bbox)})
         report[name] = {"source_strip": filename, "frames": bounds,
                         "gif": gif_path.name, "contact": contact_path.name}
         all_contacts.append((name, contact))
