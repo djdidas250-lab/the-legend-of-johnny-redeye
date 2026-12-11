@@ -304,12 +304,14 @@ def main() -> None:
     # These four replacement sheets are authored transparent PNGs. Extract
     # the complete 4x2 cell grid by alpha bounds; do not run the legacy white-matte
     # removal on them, and retain every disconnected authored detail/effect.
-    def extract_transparent_grid(sheet: Image.Image, label: str) -> list[Image.Image]:
-        """Extract each authored 4x2 cell independently; never borrow pixels from adjacent poses."""
+    def extract_transparent_grid(sheet: Image.Image, label: str, columns: int = 4) -> list[Image.Image]:
+        """Extract each authored cell independently; never borrow pixels from adjacent poses."""
+        if columns < 1 or sheet.width % columns != 0 or sheet.height % 2 != 0:
+            raise SystemExit(f"Invalid {label} grid dimensions: {sheet.size} for 2x{columns}")
         frames = []
-        cell_w, cell_h = sheet.width // 4, sheet.height // 2
+        cell_w, cell_h = sheet.width // columns, sheet.height // 2
         for row in range(2):
-            for col in range(4):
+            for col in range(columns):
                 x0, y0 = col * cell_w, row * cell_h
                 # Strict cell boundaries are intentional. The previous overlap-based
                 # extraction admitted neighbouring Davy poses into the same frame,
@@ -326,11 +328,15 @@ def main() -> None:
                 right = min(cell.width, int(xs.max()) + PAD + 1)
                 bottom = min(cell.height, int(ys.max()) + PAD + 1)
                 frames.append(cell.crop((left, top, right, bottom)))
-        if len(frames) != 8:
-            raise SystemExit(f"Davy {label} must produce exactly 8 frames, got {len(frames)}")
+        expected_frames = columns * 2
+        if len(frames) != expected_frames:
+            raise SystemExit(f"Davy {label} must produce exactly {expected_frames} frames, got {len(frames)}")
         return frames
 
-    human_walk = extract_transparent_grid(new_walk, "walk")
+    # Davy Walk.png is authored as 7 columns x 2 rows (14 poses).
+    # The previous 4-column extraction grouped adjacent poses together,
+    # which is the source of the multiple-Davy frames seen in-game.
+    human_walk = extract_transparent_grid(new_walk, "walk", columns=7)
     human_attack = extract_transparent_grid(new_attack, "attack")
     human_fall = extract_transparent_grid(new_fall, "fall")
     human_entrance = extract_transparent_grid(new_intro, "intro")
@@ -467,13 +473,13 @@ def main() -> None:
         "human_walk_source_height": round(walk_source_height, 2),
         "max_source_frame": [max_width, max_height],
         "strips": manifest,
-        "layouts": {"human": {"walk_grid": [2, 4], "walk_frames": len(human_walk), "replacement_attack_grid": [2, 4], "attack_frames": len(human_attack), "replacement_intro_grid": [2, 4], "intro_frames": len(human_entrance), "replacement_hit_fall_grid": [2, 4], "hit_fall_frames": len(human_fall)}, "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
+        "layouts": {"human": {"walk_grid": [2, 7], "walk_frames": len(human_walk), "replacement_attack_grid": [2, 4], "attack_frames": len(human_attack), "replacement_intro_grid": [2, 4], "intro_frames": len(human_entrance), "replacement_hit_fall_grid": [2, 4], "hit_fall_frames": len(human_fall)}, "transformation": [6, 5, 4], "octopus": {"source_grid": [3, 4], "forward_walk": len(octopus_walk), "walk_down": len(octopus_walk_down), "walk_up": len(octopus_walk_up), "transition_bridge": len(octopus_transition), "transition_scale": round(transition_scale, 4), "punch": len(octopus_attack)}},
         "human_walk_source": new_walk_path.name,
         "human_intro_source": new_intro_path.name,
         "human_attack_source": new_attack_path.name,
         "human_hit_fall_source": new_fall_path.name,
         "octopus_source": octopus_path.name,
-        "extraction": "fixed 3x4 authored octopus grid; forward walk and punch use four complete cells each; vertical directions use the dedicated rear/front reference poses",
+        "extraction": "human walk: strict 2x7 grid (14 individual poses); other replacement human sheets: strict 2x4 grids; octopus: fixed 3x4 authored grid; forward walk and punch use four complete cells each; vertical directions use the dedicated rear/front reference poses",
     }
     (OUT / "davy_jones_manifest.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Prepared complete, consistently scaled Davy Jones animation strips:", json.dumps(report))
