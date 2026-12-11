@@ -27,7 +27,7 @@ def write(frames,name,frame_size=FRAME):
   pose=src.crop(b)
   if scale<.999: pose=pose.resize((max(1,round(pose.width*scale)),max(1,round(pose.height*scale))),Image.Resampling.LANCZOS)
   canvas=Image.new("RGBA",(frame_size,frame_size),(0,0,0,0)); canvas.alpha_composite(pose,((frame_size-pose.width)//2,frame_size-8-pose.height))
-  strip.alpha_composite(canvas,(i*FRAME,0)); report.append({"frame":i+1,"source_bbox":list(b),"normalized_bbox":list(canvas.getchannel("A").getbbox())})
+  strip.alpha_composite(canvas,(i*frame_size,0)); report.append({"frame":i+1,"source_bbox":list(b),"normalized_bbox":list(canvas.getchannel("A").getbbox())})
  path=OUT/name; path.parent.mkdir(parents=True,exist_ok=True); strip.save(path,optimize=True)
  print(f"MATTIJUANA_STRIP {name}: {len(frames)} frames scale={scale:.3f}")
  return {"strip":name,"frame_count":len(frames),"scale":round(scale,4),"frames":report}
