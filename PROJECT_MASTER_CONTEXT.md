@@ -1089,7 +1089,7 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 
 - Inspected the active demon-phase update logic. The fire-breath branch previously triggered anywhere within 235px and applied damage whenever the player was at least 72px away, with a depth tolerance of 34px. This was a proximity-radius damage check, not a collision with the visible fire attack, and explains Johnny taking damage while apparently well outside the boss's reach.
 - The branch also started the generic claw attack animation and immediately called `_show_mattijuana_fire_breath()`, which replaced it on the same frame. The authored fire-breath poses therefore were not being cleanly played as their own attack.
-- Tightened fire-breath damage to a 72–125px horizontal lane and 18px depth lane. The attack now plays the authored fire-breath animation directly and applies damage only inside that bounded lane. The ordinary close-range monster melee remains governed by its separate preferred-distance behavior.
+- Tightened fire-breath damage to a 72–110px horizontal lane and 18px depth lane. The attack now plays the authored fire-breath animation directly and applies damage only inside that bounded lane. The monster closes to the same 76px preferred distance as the other phases, and its ordinary melee damage is explicitly capped at 82px.
 - Corrected the standalone demon fire visual's frame count from two to three to match the authored strip and the main monster visual controller.
 - Added smoke-test assertions for the bounded damage lane, removal of the 235px damage radius, non-overridden fire-breath animation, and all three fire frames.
 - Human and large-joint visuals, their scripts, scaling, animation sheets, and combat behavior are untouched.
