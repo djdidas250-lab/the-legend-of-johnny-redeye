@@ -1151,3 +1151,31 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Reduced Davy's visual scale from 0.72 to 0.34 and adjusted the sprite anchor from y=-121 to y=-56 to align the 0.34-scaled feet with the boss ground anchor. Based on the generated walk strip's approximately 280px visible character height, this yields an approximately 95px on-screen figure, matching Johnny's approximately 92px scale from his 184px authored frame at 0.5.
 - Added attack-animation priority so the fight loop cannot replace an unfinished attack strip with locomotion mid-animation. Davy's HUD/name, health, damage cadence, collision body, music, dialogue, and encounter progression remain unchanged.
 - Updated gameplay smoke assertions and Android workflow frame-dimension checks to enforce the corrected grids and counts. Pending: review the full changed-file diff, validate the regenerated 16-frame strips and one-character-per-frame contact sheets, run Godot project/smoke tests, then require a green Android APK build before APK testing.
+
+## 2026-12-11 — Davy Jones animation repair handoff (Build #819 diagnostic checkpoint)
+
+**This is the current active task and supersedes earlier Davy grid assumptions where they conflict.**
+
+- Active branch: `development/stage2-driving`.
+- Diagnostic checkpoint: Android Build #819, commit `79b98f42` (recorded as the last diagnostic checkpoint; its successful workflow status does not mean the animation previews are visually correct).
+- User's current acceptance requirements:
+  1. Correct Davy Attack extraction to **7 columns × 2 rows** (14 frames).
+  2. Inspect the actual Davy Intro source-sheet dimensions and frame layout from the image itself; do not infer its grid from the other sheets or prior notes.
+  3. Leave the clean Davy Walk animation completely alone.
+  4. Correct the preparation script so each generated frame contains only its intended single pose, with no neighbouring pose fragments or duplicated characters.
+  5. Regenerate and inspect the actual intro/attack animation previews and contact sheets before declaring the repair successful.
+  6. Preserve existing gameplay, dialogue, voice audio, boss music, sound effects, timing, health/damage, transformation, octopus-form animations, HUD, and all other working features. No redesigns, substitutions, or unrelated edits.
+- Current files to inspect:
+  - Source sheets: `images/Davy Intro.png`, `images/Davy Walk.png`, `images/Davy Attack.png`, `images/Davy Fall.png`.
+  - Preparation script: `tools/prepare_davy_jones.py`.
+  - Runtime controller: `scripts/davy_jones_visual.gd`.
+  - Gameplay smoke test: `tests/gameplay_smoke_test.gd`.
+  - Android workflow: `.github/workflows/build-android.yml`.
+- Current checked-in preparation script maps Intro to 8×2/16 frames, Walk to 7×2/14 frames, Attack to 8×2/16 frames, and Fall to 8×2/16 frames. Runtime currently expects Intro 16, Walk 14, Attack 16, Fall 16. These are the current implementation values only—not proof that the source artwork uses those grids. The user's explicit correction for Attack is 7×2; inspect and update the script, runtime frame counts, smoke tests, preview generator/validation and workflow checks consistently.
+- Current extraction crops each nominal grid cell, finds the alpha bounding box within that cell, and composites the resulting pose onto a shared 320×384 canvas. The defect to solve is source-cell interpretation/isolation: verify source dimensions, row/column boundaries, alpha bounds and neighbouring-cell bleed. Do not change the clean walk strip, its extraction, generated PNG, runtime playback, scale, pivot, or ground alignment.
+- Before editing, inspect current branch head and the exact Build #819 generated previews/artifacts. Inspect the actual Intro PNG dimensions/layout and Attack PNG dimensions/layout; do not rely on old assumptions (including the prior Build #810 8×2 interpretation or the present script constants).
+- After the smallest targeted correction, regenerate previews/contact sheets and inspect them frame by frame for one intended pose per frame, no overlap/bleed, no clipping, no blank frames, consistent character scale and ground alignment. Verify Walk output hash/content is unchanged.
+- Run relevant preparation-script checks, Godot project validation and gameplay smoke tests, then Android workflow. Do not claim success or provide an APK until the relevant workflow is green and the regenerated previews have been visually inspected.
+- Keep this handoff updated after each meaningful checkpoint so a new conversation can resume from this file without asking the user to restate the task.
+
+**Next action:** continue implementation immediately from Build #819 by inspecting the real source sheet pixel dimensions and frame layout, then make only the required Davy Intro/Attack extraction and associated validation changes. Do not spend the user's chat window on progress narration; report only concrete results or a blocker.
