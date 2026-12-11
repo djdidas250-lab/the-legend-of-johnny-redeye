@@ -3256,6 +3256,10 @@ func _complete_return_to_mission_select() -> void:
 func _complete_game_return(destination: String) -> void:
 	if not game_started:
 		return
+	# Hide the Matt-ijuana screen-space HUD synchronously before teardown and
+	# mission-map creation; queue_free alone leaves it visible until frame end.
+	if is_instance_valid(mattijuana_boss_hud_layer):
+		mattijuana_boss_hud_layer.visible = false
 	# Do not leave gameplay unless the current slot was safely persisted.
 	if not _save_slot_progress():
 		push_error("Could not save the active slot; staying in gameplay instead of losing progress.")
@@ -4394,6 +4398,10 @@ func _show_death_screen_after_fall() -> void:
 	_show_death_screen()
 
 func _show_death_screen() -> void:
+	# The boss HUD belongs exclusively to the active boss arena. Hide it
+	# immediately on death, before the continue screen or map can be shown.
+	if is_instance_valid(mattijuana_boss_hud_layer):
+		mattijuana_boss_hud_layer.visible = false
 	if death_layer != null:
 		death_layer.queue_free()
 	death_layer = CanvasLayer.new()
