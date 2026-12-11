@@ -172,7 +172,7 @@ jobs:
           python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
-          expected = {"davy_intro.png": 8, "davy_walk.png": 14, "davy_attack.png": 8, "davy_fall.png": 8}
+          expected = {"davy_intro.png": 16, "davy_walk.png": 14, "davy_attack.png": 16, "davy_fall.png": 16}
           for name, frames in expected.items():
               image = Image.open(Path("images/sprites") / name).convert("RGBA")
               assert image.size == (320 * frames, 384), (name, image.size)
