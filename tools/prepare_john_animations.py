@@ -231,14 +231,19 @@ def _clean_pose(frame):
     return art.crop(bounds)
 
 
-def write_strip(frames, name, shared_scale, keep_main_component_only=False):
-    """Write frames at one project-wide scale and shared ground baseline."""
+def write_strip(frames, name, shared_scale, keep_main_component_only=False, per_frame_scale_multipliers=None):
+    """Write frames on a shared baseline, optionally normalizing pose area per frame."""
     cleaned = [_clean_pose(frame) for frame in frames]
+    if per_frame_scale_multipliers is not None and len(per_frame_scale_multipliers) != len(cleaned):
+        raise RuntimeError(f"{name}: per-frame scale count does not match frame count")
     strip = Image.new("RGBA", (CANVAS[0] * len(cleaned), CANVAS[1]), (0, 0, 0, 0))
     for i, art in enumerate(cleaned):
+        frame_scale = shared_scale
+        if per_frame_scale_multipliers is not None:
+            frame_scale *= per_frame_scale_multipliers[i]
         size = (
-            max(1, round(art.width * shared_scale)),
-            max(1, round(art.height * shared_scale))
+            max(1, round(art.width * frame_scale)),
+            max(1, round(art.height * frame_scale))
         )
         art = art.resize(size, Image.Resampling.LANCZOS)
         if keep_main_component_only:
@@ -674,9 +679,31 @@ def main():
                 depth_scale if name in ("john_walk_away.png", "john_walk_toward.png") else 1.0
             )
         )
+        frame_scale_multipliers = None
+        if name == "john_hurt_recovery.png":
+            # A single global scale is insufficient when the supplied fall
+            # poses have different authored pixel bounds. Normalize each fall
+            # and get-up pose by opaque silhouette area against Johnny's normal
+            # side-walk median. This preserves the character's visual mass as
+            # his body rotates/falls, rather than letting tight source crops
+            # make him visibly shrink mid-animation. Every pose is still
+            # capped to the runtime cell so no frame can be clipped.
+            reference_areas = [
+                int(np.count_nonzero(np.asarray(_clean_pose(frame).getchannel("A")) > 8))
+                for frame in sequences["john_walk.png"]
+            ]
+            target_area = float(np.median(reference_areas))
+            frame_scale_multipliers = []
+            for pose in poses:
+                art = _clean_pose(pose)
+                area = max(1, int(np.count_nonzero(np.asarray(art.getchannel("A")) > 8)))
+                area_match = float(np.sqrt(target_area / area))
+                fit_scale = min((CANVAS[0] - 16) / art.width, VISIBLE_HEIGHT / art.height)
+                frame_scale_multipliers.append(min(area_match, fit_scale / sequence_scale))
         runtime_frames = write_strip(
             poses, name, sequence_scale,
-            keep_main_component_only=(name == "john_hurt_recovery.png")
+            keep_main_component_only=(name == "john_hurt_recovery.png"),
+            per_frame_scale_multipliers=frame_scale_multipliers
         )
         label = name.removesuffix(".png")
         save_previews(runtime_frames, label)
