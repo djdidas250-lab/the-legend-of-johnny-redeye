@@ -1124,3 +1124,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Inspected PNG IHDR metadata for all four exact source files on the working branch. All are 1344x756, 8-bit RGBA (PNG color type 6): Davy Intro, Walk, Attack, and Fall. This confirms the artwork includes an alpha channel and all four use matching dimensions.
 - Corrected only the source-dimension validation to 1344x756. No image was resized, cropped, or altered. The 4x2 cell extraction therefore uses the authored 336x378 cells without modification.
 - Correction commit: `040230f3193ab5cc64e2fd75e03fe620011b88ea`. Re-run full Android workflow and inspect the next failure/success before APK delivery.
+
+
+## 2026-12-11 — Davy transparent fall-sheet frame-count correction
+
+- GitHub Actions run #796 stopped in `tools/prepare_davy_jones.py` with `Davy human fall scale normalization did not produce 14 valid frame scales`.
+- Traced the mismatch to the new transparent Davy sheets: all four are authored as 4-column × 2-row grids, so the supplied Davy Fall sheet correctly extracts **8** frames. The script still carried the old 14-frame expectation from the previous source artwork. This was a stale validation assumption, not a malformed PNG or missing animation cell.
+- Updated the preparation guard to require exactly eight extracted fall frames and one finite scale per extracted frame. The existing per-frame proportional scaling, common canvas, ground baseline, and 12 FPS runtime playback remain unchanged; no source pixels, animation timings, combat logic, or hitboxes are modified.
+- Strengthened the gameplay smoke-test source assertion to lock in the eight-frame 4×2 contract.
+- Pending: review the combined diff, validate extraction against the supplied transparent sheet assets, run the Godot gameplay smoke test, then require a green Android APK workflow before providing an install link.

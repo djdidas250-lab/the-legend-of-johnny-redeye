@@ -390,8 +390,8 @@ def main() -> None:
         float(np.clip(human_reference_span / max(1.0, float(max(frame.width, frame.height))), 0.90, 1.35))
         for frame in human_fall
     ]
-    if len(human_fall_frame_scales) != 14 or not np.isfinite(human_fall_frame_scales).all():
-        raise SystemExit("Davy human fall scale normalization did not produce 14 valid frame scales")
+    if len(human_fall) != 8 or len(human_fall_frame_scales) != len(human_fall) or not np.isfinite(human_fall_frame_scales).all():
+        raise SystemExit(f"Davy human fall 4x2 sheet must produce 8 valid frame scales; got {len(human_fall)} frames and {len(human_fall_frame_scales)} scales")
 
     # One scale across the transformation and octopus strips preserves the
     # established human -> transformation -> octopus handoff size.
