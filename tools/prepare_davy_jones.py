@@ -11,10 +11,10 @@ OUT = SOURCE / "sprites"
 CANVAS = (320, 384)
 PAD = 14
 SHEETS = {
-    "davy_intro.png": ("Davy Intro.png", 4, 8),
+    "davy_intro.png": ("Davy Intro.png", 8, 16),
     "davy_walk.png": ("Davy Walk.png", 7, 14),
-    "davy_attack.png": ("Davy Attack.png", 4, 8),
-    "davy_fall.png": ("Davy Fall.png", 4, 8),
+    "davy_attack.png": ("Davy Attack.png", 8, 16),
+    "davy_fall.png": ("Davy Fall.png", 8, 16),
 }
 
 def extract(path: Path, columns: int, expected: int):
