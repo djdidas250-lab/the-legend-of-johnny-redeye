@@ -15,6 +15,7 @@ NEW_WALK = ROOT / "images" / "Johnny walk.png"
 NEW_ATTACK = ROOT / "images" / "Johnny attack .png"
 NEW_FALL = ROOT / "images" / "Johnny fall.png"
 NEW_SLINGSHOT = ROOT / "images" / "Johnny Slingshot walk.png"
+NEW_WALK_ATTACK = ROOT / "images" / "Johnny walking attacks.png"
 NEW_WALK_UP = ROOT / "images" / "Johnny walk up.png"
 NEW_WALK_DOWN = ROOT / "images" / "Johnny walk down.png"
 CANVAS = (512, 184)
@@ -505,7 +506,7 @@ def grid_pose_frames(path, cols=7, rows=2, head_matte_threshold=60):
 
 
 def main():
-    required = (NEW_WALK, NEW_ATTACK, NEW_FALL, NEW_SLINGSHOT, NEW_WALK_UP, NEW_WALK_DOWN)
+    required = (NEW_WALK, NEW_ATTACK, NEW_FALL, NEW_SLINGSHOT, NEW_WALK_UP, NEW_WALK_DOWN, NEW_WALK_ATTACK)
     for path in required:
         if not path.is_file():
             raise FileNotFoundError(path)
@@ -523,6 +524,10 @@ def main():
     # Do not extract these poses from the legacy JPEG sheet or apply colour keys.
     sequences["john_walk_away.png"] = alpha_grid_pose_frames(NEW_WALK_UP)
     sequences["john_walk_toward.png"] = alpha_grid_pose_frames(NEW_WALK_DOWN)
+    # The third authored row is the walk-and-attack sequence. Keep its original
+    # alpha and isolate it from the existing stationary punch/slingshot sheets.
+    walk_attack_rows = alpha_grid_pose_frames(NEW_WALK_ATTACK, cols=7, rows=3)
+    walk_attack_poses = walk_attack_rows[14:21]
 
     # Calculate one scale across every Johnny action, not separately per strip.
     # This prevents the punch sequence shrinking relative to walking,
@@ -561,6 +566,9 @@ def main():
     depth_scale = target_depth_height / float(np.median(depth_heights))
     if not np.isfinite(depth_scale) or depth_scale <= 0:
         raise RuntimeError(f"Invalid Johnny depth-walk scale: {depth_scale}")
+
+    # Keep the established shared scale unchanged for every existing atlas.
+    sequences["john_walk_attack.png"] = walk_attack_poses
 
     for name, poses in sequences.items():
         sequence_scale = shared_scale * (
