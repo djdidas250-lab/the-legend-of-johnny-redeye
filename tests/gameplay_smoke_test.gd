@@ -12,7 +12,7 @@ func _ready() -> void:
 	var davy_script_text := (game.get_script() as GDScript).source_code
 	var johnny_visual_script := load("res://scripts/character_visual.gd") as GDScript
 	if not _check(johnny_visual_script != null, "Johnny animation controller is missing."): return
-	for johnny_asset in ["john_walk.png", "john_walk_away.png", "john_walk_toward.png", "john_punch.png", "john_hurt_recovery.png", "john_slingshot.png"]:
+	for johnny_asset in ["john_walk.png", "john_walk_away.png", "john_walk_toward.png", "john_punch.png", "john_walk_attack.png", "john_hurt_recovery.png", "john_slingshot.png"]:
 		var johnny_texture := load("res://images/sprites/" + johnny_asset) as Texture2D
 		if not _check(johnny_texture != null, "Johnny animation asset missing: " + johnny_asset): return
 		if johnny_asset in ["john_walk.png", "john_punch.png", "john_hurt_recovery.png", "john_slingshot.png"]:
@@ -661,6 +661,25 @@ func _ready() -> void:
 	var stage_script: String = game.get_script().source_code
 	if not _check(stage_script.contains("func _update_slingshot_pickup") and stage_script.contains("func _show_slingshot_notification") and stage_script.contains("func _try_fire_slingshot") and stage_script.contains("has_slingshot"), "Slingshot pickup, inventory, notification and firing logic must be present."): return
 	if not _check(visual_script.source_code.contains("const SLINGSHOT_FRAME_COUNT := 14") and visual_script.source_code.contains('action_kind == "slingshot"') and visual_script.source_code.contains("func play_slingshot()"), "Seven-frame slingshot animation is not connected to John's visual controller."): return
+	if not _check(visual_script.source_code.contains("const JOHN_WALK_ATTACK :=") and visual_script.source_code.contains("john_walk_attack"), "The new walk-and-attack sheet must be selected during moving attacks."): return
+	var walk_attack_atlas: Texture2D = load("res://images/sprites/john_walk_attack.png")
+	if not _check(walk_attack_atlas != null and walk_attack_atlas.get_width() == 3584 and walk_attack_atlas.get_height() == 184, "The third row must produce seven normalized walk-attack frames."): return
+	visual.set("walking", true)
+	visual.set("side_walk_active", true)
+	visual.set("side_walk_frame_index", 0)
+	visual.call("play_punch", 1)
+	var walk_attack_frames := {}
+	for frame_index in range(7):
+		visual.set("side_walk_frame_index", frame_index)
+		visual.call("_update_pose")
+		var walk_attack_key := str(visual.get("current_frame_key"))
+		walk_attack_frames[walk_attack_key] = true
+		if not _check(walk_attack_key.begins_with("john_walk_attack:") and walk_attack_key.ends_with(":%d:false" % frame_index) and visual.texture.get_width() == 512 and visual.texture.get_height() == 184, "Moving attacks must use each authored full-body walk-attack pose."): return
+	if not _check(walk_attack_frames.size() == 7, "Moving attacks must cycle through all seven frames from the third row."): return
+	visual.set("walking", false)
+	visual.set("side_walk_active", false)
+	visual.call("play_punch", 1)
+	if not _check(str(visual.get("current_frame_key")).begins_with("john_punch:"), "Stationary punches must retain the original punch animation."): return
 	var slingshot_atlas: Texture2D = load("res://images/sprites/john_slingshot.png")
 	if not _check(slingshot_atlas != null and slingshot_atlas.get_width() == 7168 and slingshot_atlas.get_height() == 184, "John's supplied slingshot sequence must contain all 14 normalized poses."): return
 	for frame_index in range(14):
