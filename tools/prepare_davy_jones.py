@@ -13,7 +13,7 @@ PAD = 14
 SHEETS = {
     "davy_intro.png": ("Davy Intro.png", 8, 16),
     "davy_walk.png": ("Davy Walk.png", 7, 14),
-    "davy_attack.png": ("Davy Attack.png", 8, 16),
+    "davy_attack.png": ("Davy Attack.png", 7, 14),
     "davy_fall.png": ("Davy Fall.png", 8, 16),
 }
 
