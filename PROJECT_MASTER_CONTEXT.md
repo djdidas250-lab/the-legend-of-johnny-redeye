@@ -1053,3 +1053,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Expanded the gameplay smoke test to cover the complete sequence 3 → 2 → 1 → 0, five-heart restoration after each loss, no game-over at zero lives, and game-over only after the next heart set is depleted.
 - Scope: `scripts/main.gd`, `tests/gameplay_smoke_test.gd`, and this handoff note. No art, animation assets, stage flow, or protected baseline branch changes.
 - Pending: review the full changed-file diff, run the gameplay smoke test and Android export workflow, verify package/signature and release APK, then provide the APK only after a green build.
+
+
+## 27. Matt-ijuana boss HUD alignment with Davy Jones — 2026-12-11
+
+- User requested replacing the outdated world-space Matt-ijuana health meter with the same top-of-screen boss HUD used by Davy Jones, including the matching title placement and colour scheme.
+- Shared `scripts/davy_boss_health_bar.gd` now accepts a configurable `boss_name`; the default remains `DAVY JONES`, preserving Davy's existing appearance. The HUD styling remains the same 320×18 blood-red meter with charcoal casing, muted red glow, border, and centered light title.
+- Matt-ijuana now receives a dedicated `CanvasLayer` at layer 40 with a HUD node using the shared Davy styling and title `MATTIJUANA`. It stays hidden during the entrance/dialogue and appears when the human-form fight begins. It remains fixed at the top through the burning-joint and monster phases, updates to each phase's health, hides on victory, and is freed during gameplay teardown.
+- Removed the old meter attached above Matt-ijuana and all phase-specific world-space repositioning. Boss artwork, animations, phase timings, attacks, music, dialogue, and victory sequence were not intentionally changed.
+- Updated gameplay smoke assertions to verify the shared title support and Matt-ijuana's fixed screen-space HUD configuration.
+- Current code updates are committed on `development/stage2-driving`; pending pre-build validation and Android workflow verification.
