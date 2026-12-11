@@ -4555,7 +4555,6 @@ func _resolve_player_attack() -> void:
 					mattijuana_boss_state = "victory_pending"
 					mattijuana_boss_active = false
 					_finish_mattijuana_encounter()
-			else:
 	if not bool(player.get("attack_hit_confirmed")) and davy_boss_active and davy_boss_state == "fight" and is_instance_valid(davy_boss):
 		var boss_dx := davy_boss.position.x - player.position.x
 		var boss_dy := davy_boss.position.y - player.position.y
