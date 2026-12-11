@@ -1109,3 +1109,11 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Found a playback interruption path: after starting the non-looping `attack` or `fire` animation, the next boss update could enter movement logic and call `play_animation("walk")`, replacing the attack strip before its frames had finished. This could present as a brief out-of-place pose/flash during the boss exchange.
 - Added a narrow animation-priority guard in `_update_mattijuana_boss`: an active demon `attack` or `fire` animation is allowed to finish before movement/idle selection can replace it. No sprite cells, scale, pivots, hitboxes, damage ranges, human form, or joint form were changed.
 - Commit: `9e3e0b5dc6c76a4d6137eda85530240604ab0223`. Requires Godot smoke test and Android build verification before in-game confirmation.
+
+
+## 2026-12-11 — Davy Jones transparent sprite-sheet replacement
+- Added the four new source images to `development/stage2-driving`: `Davy Intro.png`, `Davy Walk.png`, `Davy Attack.png`, and `Davy Fall.png`. They are the exact Git blobs uploaded on the repository default branch; no re-encoding or substitution.
+- Updated `tools/prepare_davy_jones.py` to source the new artwork for entrance/intro, human walk, human attack/idle, and human hit/fall strips. Existing transformation and octopus-form sheets remain untouched.
+- New PNGs are validated as 1344x752 transparent sheets and extracted as 4-column x 2-row grids using alpha bounds. The new path deliberately bypasses the legacy near-white matte removal, preserving true transparent edges and white highlights/details in the new artwork.
+- Existing normalized 320x384 runtime strips, timing, scene logic, Davy's boss HUD, dialogue, health/damage, transformation, octopus-form animations, and music handoffs remain in place.
+- Added smoke-test checks for all four source assets and the alpha-aware 4x2 extraction path. Build validation is required before APK testing.
