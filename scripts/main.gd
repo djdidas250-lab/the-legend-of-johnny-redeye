@@ -5319,14 +5319,14 @@ func _update_mattijuana_boss(delta: float) -> void:
 	# Damage is confined to the actual forward breath lane, not the old 235px
 	# proximity radius (which let the boss hit Johnny from across the arena).
 	const MONSTER_FIRE_MIN_RANGE := 72.0
-	const MONSTER_FIRE_MAX_RANGE := 125.0
+	const MONSTER_FIRE_MAX_RANGE := 110.0
 	const MONSTER_FIRE_DEPTH_RANGE := 18.0
 	if mattijuana_boss_state == "monster_fight" and absf(dx) >= MONSTER_FIRE_MIN_RANGE and absf(dx) <= MONSTER_FIRE_MAX_RANGE and absf(dy) <= MONSTER_FIRE_DEPTH_RANGE and mattijuana_fire_cooldown <= 0.0 and player_invulnerable <= 0.0 and not player_recovery_active:
 		mattijuana_fire_cooldown = 3.1
 		_show_mattijuana_fire_breath(signf(dx))
 		_hurt_player(mattijuana_boss)
 		return
-	var preferred_distance := 76.0 if mattijuana_boss_state != "monster_fight" else 145.0
+	var preferred_distance := 76.0
 	if absf(dx) > preferred_distance or absf(dy) > 18.0:
 		var direction := Vector2(signf(dx), signf(dy) * 0.55).normalized()
 		var speed := 30.0 if mattijuana_phase == 1 else (23.0 if mattijuana_phase == 2 else 20.0)
@@ -5336,7 +5336,7 @@ func _update_mattijuana_boss(delta: float) -> void:
 			visual.call("play_animation", "walk", 7.0 if mattijuana_phase == 1 else 5.0, true)
 		mattijuana_boss.z_index = clampi(roundi(mattijuana_boss.position.y), 0, 1024)
 		return
-	if mattijuana_attack_cooldown <= 0.0 and player_invulnerable <= 0.0 and not player_recovery_active:
+	if mattijuana_attack_cooldown <= 0.0 and player_invulnerable <= 0.0 and not player_recovery_active and (mattijuana_phase < 3 or absf(dx) <= 82.0):
 		mattijuana_attack_cooldown = 1.65
 		if is_instance_valid(visual):
 			visual.flip_h = dx < 0.0
