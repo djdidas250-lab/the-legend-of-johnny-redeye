@@ -10,6 +10,7 @@ func _ready() -> void:
 	if not _check(title_layer != null, "Title screen missing."): return
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
+	var animation_prep_source := FileAccess.get_file_as_string("res://tools/prepare_john_animations.py")
 	var johnny_visual_script := load("res://scripts/character_visual.gd") as GDScript
 	if not _check(johnny_visual_script != null, "Johnny animation controller is missing."): return
 	for johnny_asset in ["john_walk.png", "john_walk_away.png", "john_walk_toward.png", "john_punch.png", "john_walk_attack.png", "john_hurt_recovery.png", "john_slingshot.png"]:
@@ -19,7 +20,7 @@ func _ready() -> void:
 			if not _check(johnny_texture.get_width() / 512 == 14, "Johnny replacement animation must contain all 14 authored frames: " + johnny_asset): return
 		if johnny_asset == "john_walk_attack.png":
 			if not _check(johnny_texture.get_width() / 512 == 7, "Johnny moving-attack animation must contain seven frames from the third source row."): return
-	if not _check(johnny_visual_script.source_code.contains("SIDE_WALK_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("PUNCH_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("HURT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("SLINGSHOT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("DEATH_FALL_FRAME_COUNT := 4") and johnny_visual_script.source_code.contains("DEATH_FALL_LANDED_FRAME := 3"), "Johnny's new 14-frame walk, punch/kick, fall/recovery, and slingshot sequences must be wired completely."): return
+	if not _check(johnny_visual_script.source_code.contains("SIDE_WALK_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("PUNCH_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("HURT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("SLINGSHOT_FRAME_COUNT := 14") and johnny_visual_script.source_code.contains("DEATH_FALL_FRAME_COUNT := 4") and johnny_visual_script.source_code.contains("DEATH_FALL_LANDED_FRAME := 3") and animation_prep_source.contains("per_frame_scale_multipliers") and animation_prep_source.contains("target_area / area") and animation_prep_source.contains("fit_scale / sequence_scale"), "Johnny's animation sequences must be wired and fall/recovery poses must be size-normalized without clipping."): return
 	var fighter_base_script := load("res://scripts/fighter_base.gd") as GDScript
 	if not _check(fighter_base_script != null and fighter_base_script.source_code.contains("State.ATTACK") and fighter_base_script.source_code.contains("or fighter_state == State.ATTACK"), "Johnny must remain movable while his punch/kick attack state is active."): return
 	var ordinary_hit_start := davy_script_text.find("# Ordinary damage only removes a heart and grants brief invulnerability.")
