@@ -85,6 +85,16 @@ func _ready() -> void:
 	var mattijuana_prep_source := FileAccess.get_file_as_string("res://tools/prepare_mattijuana.py")
 	var mattijuana_preview_source := FileAccess.get_file_as_string("res://tools/create_mattijuana_previews.py")
 	if not _check(mattijuana_prep_source.contains("strip.alpha_composite(canvas,(i*frame_size,0))") and not mattijuana_prep_source.contains("strip.alpha_composite(canvas,(i*FRAME,0))") and mattijuana_preview_source.contains("generated 320px frame") and mattijuana_preview_source.contains("bbox[2] >= frame_size"), "Matt-ijuana's 320px animation cells must be laid out at the correct interval and validated against clipping."): return
+if not _check(mattijuana_prep_source.contains("DEMON_ROW3_SPLIT_X = 700") and mattijuana_prep_source.contains('if label=="demon" and r==2:') and mattijuana_preview_source.contains('name == "monster_attack" and i == 2') and mattijuana_preview_source.contains("bbox[2] - bbox[0] < 240"), "The demon attack extraction must preserve the overhanging third pose and reject a clipped regression."): return
+	var monster_attack_texture := load("res://images/sprites/mattijuana_monster_attack.png") as Texture2D
+	var monster_attack_image := monster_attack_texture.get_image()
+	var monster_attack_frame_3 := Image.create(320, 320, false, Image.FORMAT_RGBA8)
+	var monster_attack_frame_4 := Image.create(320, 320, false, Image.FORMAT_RGBA8)
+	monster_attack_frame_3.blit_rect(monster_attack_image, Rect2i(640, 0, 320, 320), Vector2i.ZERO)
+	monster_attack_frame_4.blit_rect(monster_attack_image, Rect2i(960, 0, 320, 320), Vector2i.ZERO)
+	var attack_frame_3_bounds := monster_attack_frame_3.get_used_rect()
+	var attack_frame_4_bounds := monster_attack_frame_4.get_used_rect()
+	if not _check(attack_frame_3_bounds.size.x >= 240 and attack_frame_4_bounds.position.x >= 60, "Demon attack frames 3 and 4 must not crop the extended hand or carry its fragments into the next pose."): return
 	for monster_strip in [{"file": "mattijuana_monster_idle.png", "frames": 2}, {"file": "mattijuana_monster_walk.png", "frames": 6}, {"file": "mattijuana_monster_attack.png", "frames": 6}, {"file": "mattijuana_monster_fire_breath.png", "frames": 3}, {"file": "mattijuana_monster_recovery.png", "frames": 3}]:
 		var monster_texture := load("res://images/sprites/" + str(monster_strip["file"])) as Texture2D
 		if not _check(monster_texture != null and monster_texture.get_width() == int(monster_strip["frames"]) * 320 and monster_texture.get_height() == 320, "Matt-ijuana monster animation strip has incorrect frame dimensions: " + str(monster_strip["file"])): return
