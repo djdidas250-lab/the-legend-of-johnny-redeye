@@ -1141,3 +1141,13 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - The gameplay test failed because its source-text assertion searched for `sheet.getchannel("A").getbbox()`, while the correct implementation computes alpha bounds per extracted cell with `cell.getchannel("A").getbbox()`.
 - Corrected only the smoke-test assertion to match the actual per-cell alpha-bounds implementation. No game code, animation assets, timing, scaling, or hitboxes changed.
 - Re-run the full workflow and inspect any subsequent failure at its actual failing step.
+
+
+## 2026-12-11 — Davy Jones single-character frame correction (Build 810 follow-up)
+
+- Inspected the exact Build 810 commit and downloaded its `davy-jones-four-sheet-replacement` workflow artifact. The walk strip had one Davy per frame, but the intro, attack, and fall strips visibly contained two separate Davy poses inside every extracted frame. Connected-component inspection confirmed two large character components per affected frame. This is the direct source of the side-by-side/clipping duplicates reported in the APK; changing the Sprite2D scale alone could not fix it.
+- Corrected the authored grid interpretation: the Intro, Attack, and Fall source sheets are 8 columns × 2 rows (16 frames), not 4 × 2 (8 frames). Walk remains 7 × 2 (14 frames). The preparation script now extracts one 168×378 source cell per frame for the three affected sheets; the runtime frame counts and Android workflow dimension checks now require 16 frames for Intro/Attack/Fall.
+- Corrected the entrance animation call from the nonexistent `entrance` name to the defined `walk` animation. Davy now uses the supplied Intro strip as his stopped/facing pose during the spoken introduction, then returns to walking when the fight begins.
+- Reduced Davy's visual scale from 0.72 to 0.34 and adjusted the sprite anchor from y=-121 to y=-65. Based on the generated walk strip's approximately 280px visible character height, this yields an approximately 95px on-screen figure, matching Johnny's approximately 92px scale from his 184px authored frame at 0.5.
+- Added attack-animation priority so the fight loop cannot replace an unfinished attack strip with locomotion mid-animation. Davy's HUD/name, health, damage cadence, collision body, music, dialogue, and encounter progression remain unchanged.
+- Updated gameplay smoke assertions and Android workflow frame-dimension checks to enforce the corrected grids and counts. Pending: review the full changed-file diff, validate the regenerated 16-frame strips and one-character-per-frame contact sheets, run Godot project/smoke tests, then require a green Android APK build before APK testing.
