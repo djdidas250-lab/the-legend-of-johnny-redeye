@@ -18,15 +18,15 @@ def cells(sheet,coords,cols,rows,label):
   if im.getchannel("A").getbbox() is None: raise RuntimeError(f"Empty {label} cell {n}")
   out.append(im)
  return out
-def write(frames,name):
+def write(frames,name,frame_size=FRAME):
  boxes=[f.getchannel("A").getbbox() for f in frames]
  if not frames or any(b is None for b in boxes): raise RuntimeError(f"Empty animation: {name}")
- mw=max(b[2]-b[0] for b in boxes); mh=max(b[3]-b[1] for b in boxes); scale=min(1.0,240/mw,240/mh)
- strip=Image.new("RGBA",(FRAME*len(frames),FRAME),(0,0,0,0)); report=[]
+ mw=max(b[2]-b[0] for b in boxes); mh=max(b[3]-b[1] for b in boxes); scale=min(1.0,(frame_size-20)/mw,(frame_size-20)/mh)
+ strip=Image.new("RGBA",(frame_size*len(frames),frame_size),(0,0,0,0)); report=[]
  for i,(src,b) in enumerate(zip(frames,boxes)):
   pose=src.crop(b)
   if scale<.999: pose=pose.resize((max(1,round(pose.width*scale)),max(1,round(pose.height*scale))),Image.Resampling.LANCZOS)
-  canvas=Image.new("RGBA",(FRAME,FRAME),(0,0,0,0)); canvas.alpha_composite(pose,((FRAME-pose.width)//2,FRAME-8-pose.height))
+  canvas=Image.new("RGBA",(frame_size,frame_size),(0,0,0,0)); canvas.alpha_composite(pose,((frame_size-pose.width)//2,frame_size-8-pose.height))
   strip.alpha_composite(canvas,(i*FRAME,0)); report.append({"frame":i+1,"source_bbox":list(b),"normalized_bbox":list(canvas.getchannel("A").getbbox())})
  path=OUT/name; path.parent.mkdir(parents=True,exist_ok=True); strip.save(path,optimize=True)
  print(f"MATTIJUANA_STRIP {name}: {len(frames)} frames scale={scale:.3f}")
@@ -44,13 +44,13 @@ def main():
  R["joint_attack"]=write(cells(j,[(2,c) for c in range(6)]+[(3,c) for c in range(3)],6,4,"joint"),"mattijuana_joint_attack.png")
  R["joint_recovery"]=write(cells(j,[(3,c) for c in range(3,6)],6,4,"joint"),"mattijuana_joint_recovery.png")
  R["joint_phase"]=write(cells(j,[(0,c) for c in range(3,6)]+[(r,c) for r in range(1,4) for c in range(6)],6,4,"joint"),"mattijuana_joint_phase.png")
- R["joint_to_monster"]=write(cells(d,[(0,c) for c in range(4)],6,4,"demon"),"mattijuana_joint_to_monster.png")
- R["monster_idle"]=write(cells(d,[(0,c) for c in range(4,6)],6,4,"demon"),"mattijuana_monster_idle.png")
- R["monster_walk"]=write(cells(d,[(1,c) for c in range(6)],6,4,"demon"),"mattijuana_monster_walk.png")
- R["monster_attack"]=write(cells(d,[(2,c) for c in range(6)],6,4,"demon"),"mattijuana_monster_attack.png")
- R["monster_fire_breath"]=write(cells(d,[(3,c) for c in range(3)],6,4,"demon"),"mattijuana_monster_fire_breath.png")
- R["monster_recovery"]=write(cells(d,[(3,c) for c in range(3,6)],6,4,"demon"),"mattijuana_monster_recovery.png")
- R["monster_phase"]=write(cells(d,[(0,c) for c in range(4,6)]+[(r,c) for r in range(1,4) for c in range(6)],6,4,"demon"),"mattijuana_monster_phase.png")
+ R["joint_to_monster"]=write(cells(d,[(0,c) for c in range(4)],6,4,"demon"),"mattijuana_joint_to_monster.png",320)
+ R["monster_idle"]=write(cells(d,[(0,c) for c in range(4,6)],6,4,"demon"),"mattijuana_monster_idle.png",320)
+ R["monster_walk"]=write(cells(d,[(1,c) for c in range(6)],6,4,"demon"),"mattijuana_monster_walk.png",320)
+ R["monster_attack"]=write(cells(d,[(2,c) for c in range(6)],6,4,"demon"),"mattijuana_monster_attack.png",320)
+ R["monster_fire_breath"]=write(cells(d,[(3,c) for c in range(3)],6,4,"demon"),"mattijuana_monster_fire_breath.png",320)
+ R["monster_recovery"]=write(cells(d,[(3,c) for c in range(3,6)],6,4,"demon"),"mattijuana_monster_recovery.png",320)
+ R["monster_phase"]=write(cells(d,[(0,c) for c in range(4,6)]+[(r,c) for r in range(1,4) for c in range(6)],6,4,"demon"),"mattijuana_monster_phase.png",320)
  (ROOT/"build").mkdir(exist_ok=True); (ROOT/"build"/"mattijuana_frame_manifest.json").write_text(json.dumps(R,indent=2)+"\n")
  print("MATTIJUANA_NEW_SOURCE_PIPELINE_COMPLETE"); print(json.dumps({k:v["frame_count"] for k,v in R.items()},sort_keys=True))
 if __name__=="__main__": main()
