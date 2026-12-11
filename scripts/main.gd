@@ -4546,19 +4546,16 @@ func _resolve_player_attack() -> void:
 				if mattijuana_phase == 1:
 					mattijuana_boss_state = "phase2_pending"
 					mattijuana_boss_active = false
-					_show_notice("MATTIJUANA TRANSFORMS!")
 					_transition_mattijuana_to_joint()
 				elif mattijuana_phase == 2:
 					mattijuana_boss_state = "phase3_pending"
 					mattijuana_boss_active = false
-					_show_notice("THE MONSTER AWAKENS!")
 					_transition_mattijuana_to_monster()
 				else:
 					mattijuana_boss_state = "victory_pending"
 					mattijuana_boss_active = false
 					_finish_mattijuana_encounter()
 			else:
-				_show_notice("HIT MATTIJUANA!")
 	if not bool(player.get("attack_hit_confirmed")) and davy_boss_active and davy_boss_state == "fight" and is_instance_valid(davy_boss):
 		var boss_dx := davy_boss.position.x - player.position.x
 		var boss_dy := davy_boss.position.y - player.position.y
@@ -5234,7 +5231,6 @@ func _transition_mattijuana_to_joint() -> void:
 	mattijuana_attack_cooldown = 1.5
 	mattijuana_boss_state = "joint_fight"
 	mattijuana_boss_active = true
-	_show_notice("PHASE TWO: THE BURNING JOINT!")
 
 
 func _transition_mattijuana_to_monster() -> void:
@@ -5272,7 +5268,6 @@ func _transition_mattijuana_to_monster() -> void:
 	mattijuana_fire_cooldown = 2.4
 	mattijuana_boss_state = "monster_fight"
 	mattijuana_boss_active = true
-	_show_notice("FINAL PHASE: THE FIRE-BREATHING MONSTER!")
 
 
 func _show_mattijuana_fire_breath(direction: float) -> void:
@@ -5715,53 +5710,20 @@ func _make_phone_cinematic_particles(
 
 
 func _show_mattijuana_intro() -> void:
+	# Keep the authored voice line and music ducking, but never create an
+	# on-screen dialogue panel or instructional text during this boss encounter.
 	if is_instance_valid(mattijuana_dialogue_layer):
 		mattijuana_dialogue_layer.queue_free()
 	mattijuana_dialogue_layer = CanvasLayer.new()
 	mattijuana_dialogue_layer.layer = 30
 	add_child(mattijuana_dialogue_layer)
-	var panel := PanelContainer.new()
-	panel.visible = false
-	panel.anchor_left = 0.06
-	panel.anchor_right = 0.94
-	panel.anchor_top = 0.035
-	panel.anchor_bottom = 0.27
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#07060b")
-	style.border_color = Color("#b10e2d")
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(4)
-	style.shadow_color = Color(0.82, 0.0, 0.12, 0.72)
-	style.shadow_size = 16
-	panel.add_theme_stylebox_override("panel", style)
-	mattijuana_dialogue_layer.add_child(panel)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
-	panel.add_child(margin)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 5)
-	margin.add_child(content)
-	var heading := _make_hud_label("MATTIJUANA", Vector2.ZERO, 19)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_color_override("font_color", Color("#ffffff"))
-	content.add_child(heading)
-	var dialogue := _make_hud_label("You stepped into the wrong damn park, motherfucker—I’m gonna smoke your ass like a cheap dime bag and leave your bitch-ass swinging from the monkey bars!", Vector2.ZERO, 14)
-	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(dialogue)
-	# Duck the boss music for the spoken line, matching the Davy Jones intro.
 	if is_instance_valid(music_player) and music_player.playing:
 		music_player.volume_db = DAVY_DIALOGUE_MUSIC_VOLUME_DB
-	# The dialogue panel is removed as soon as this voice player's finished signal fires.
 	mattijuana_voice_player = AudioStreamPlayer.new()
 	mattijuana_voice_player.stream = MATTIJUANA_INTRO_VOICE
 	mattijuana_voice_player.volume_db = 0.0
 	mattijuana_dialogue_layer.add_child(mattijuana_voice_player)
 	mattijuana_voice_player.play()
-
 
 func _begin_woodlawn_playground_transition() -> void:
 	if street_transition_active or current_street != "WOODLAWN PARK":
