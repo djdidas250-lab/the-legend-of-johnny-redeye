@@ -3670,8 +3670,10 @@ func _begin_davy_boss_encounter() -> void:
 	boss.collision_mask = 1
 	var visual := Sprite2D.new()
 	visual.set_script(DAVY_VISUAL)
-	visual.position = Vector2(0, -121)
-	visual.scale = Vector2(0.72, 0.72)
+	visual.position = Vector2(0, -65)
+	# Match Johnny's on-screen height: Davy's authored art is 280px tall
+	# inside a 384px canvas, so 0.34 gives an approximately 95px character.
+	visual.scale = Vector2(0.34, 0.34)
 	# Do not start the animation until the sprite is inside the scene tree.
 	# Its _ready() captures this driveway offset as the registration baseline;
 	# calling play_animation() before _ready() would reset the offset to (0, 0).
@@ -3708,7 +3710,7 @@ func _begin_davy_boss_encounter() -> void:
 	# Show the approved dialogue and start Davy's spoken line as he begins
 	# walking down the driveway, while the boss theme is already playing.
 	_show_davy_boss_intro()
-	visual.call("play_animation", "entrance", 7.0, true)
+	visual.call("play_animation", "walk", 7.0, true)
 	_update_character_depth_sorting()
 
 
@@ -3778,6 +3780,9 @@ func _update_davy_boss(delta: float) -> void:
 			_finish_davy_boss_encounter()
 		return
 	if davy_boss_state != "fight":
+		return
+	# Never replace an active authored attack with locomotion mid-animation.
+	if str(visual.get("animation_name")) == "attack" and not bool(visual.get("finished")):
 		return
 	davy_boss_attack_cooldown = maxf(0.0, davy_boss_attack_cooldown - delta)
 	davy_boss_attack_timer = maxf(0.0, davy_boss_attack_timer - delta)
