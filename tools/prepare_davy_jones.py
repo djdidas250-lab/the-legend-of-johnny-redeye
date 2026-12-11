@@ -47,8 +47,15 @@ def main():
     walk_heights = [f.height for f in extracted["davy_walk.png"]]
     reference = float(np.median(walk_heights))
     all_frames = [f for frames in extracted.values() for f in frames]
-    max_dim = max(max(f.width, f.height) for f in all_frames)
-    scale = min(1.0, (CANVAS[1] - 2 * PAD) / max(1.0, max_dim))
+    max_width = max(f.width for f in all_frames)
+    max_height = max(f.height for f in all_frames)
+    # Fit both axes. The previous implementation only constrained height,
+    # which let the wide intro pose overflow the 320px frame.
+    scale = min(
+        1.0,
+        (CANVAS[0] - 2 * PAD) / max(1.0, max_width),
+        (CANVAS[1] - 2 * PAD) / max(1.0, max_height),
+    )
     manifest = {"canvas": list(CANVAS), "walk_reference_height": reference, "scale": scale, "animations": {}}
     for name, frames in extracted.items():
         strip = Image.new("RGBA", (CANVAS[0] * len(frames), CANVAS[1]), (0, 0, 0, 0))
