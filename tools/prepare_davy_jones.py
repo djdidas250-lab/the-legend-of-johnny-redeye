@@ -324,9 +324,11 @@ def main() -> None:
 
     human_walk = extract_transparent_grid(new_walk, "walk")
     human_attack = extract_transparent_grid(new_attack, "attack")
-    human_idle = human_attack[-3:]
     human_fall = extract_transparent_grid(new_fall, "fall")
     human_entrance = extract_transparent_grid(new_intro, "intro")
+    # The intro sheet ends on Davy standing at the road. Reuse that authored
+    # final pose for the dialogue hold; never manufacture idle from attack cells.
+    human_idle = [human_entrance[-1]]
     transformation = (
         extract_row_frames(change, 0, 235, 6, "transformation") +
         extract_row_frames(change, 235, 480, 5, "transformation") +
