@@ -1074,3 +1074,12 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Added gameplay smoke-test source assertions for the Continue cleanup, synchronous boss removal, fresh waiting spawn, and final-enemy entrance gate.
 - Scope: scripts/main.gd, tests/gameplay_smoke_test.gd, and this project master note. No boss artwork, animation timing, phase logic, soundtrack, dialogue, enemy placements, checkpoint coordinates, maps, or unrelated gameplay were intentionally changed.
 - Pending: inspect the final diff, run Godot syntax/project and gameplay smoke checks, then the Android APK workflow. Do not distribute an APK until the workflow is green.
+
+
+## 2026-12-11 — Woodlawn Park direct-load boss spawn and Matt-ijuana monster frame clipping
+
+- Confirmed that the continuous transition into `WOODLAWN PARK PLAYGROUND` already creates Matt-ijuana at `Vector2(110.0, 360.0)` and waits for all regular rivals to be defeated before his entrance.
+- Fixed the separate Mission Select entry path: `_build_game()` now calls `_create_mattijuana_waiting()` whenever the direct-loaded checkpoint is `WOODLAWN PARK PLAYGROUND`. The shared spawn helper resets the prior encounter and places the boss at the same far-left waiting position; the existing final-rival gate remains unchanged.
+- Inspected the actual generated monster attack and fire-breath contact sheets from the last Android workflow. They visibly showed the demon being sliced and overlapping between frames. The exact cause is in `tools/prepare_mattijuana.py`: monster canvases are 320px wide, but the strip compositor used the legacy 256px interval (`i * FRAME`). This caused 64px overlaps while runtime region extraction advanced by 320px, producing chopped/misaligned frames and blank tail frames in generated previews. The compositor now uses `i * frame_size`, preserving each 320px frame as a distinct cell. Human/joint strips remain unchanged because their frame size is 256px.
+- Strengthened preview validation so empty frames or 320px frames touching the canvas boundary fail the pipeline. Added smoke-test checks for direct Mission Select boss spawning, correct strip offsets, and the dimensions of all five final-monster strips. The workflow now publishes idle, walk, attack, fire, and recovery contact sheets for visual review.
+- Scope: no source artwork edits, no blanket sprite scaling, no boss combat timing/health/music changes, and no unrelated level changes. Pending pre-build diff review and Android CI validation.
