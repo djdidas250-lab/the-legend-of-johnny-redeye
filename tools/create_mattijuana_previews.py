@@ -11,18 +11,18 @@ FRAME = 256
 SEQUENCES = {
     "entrance_walk": ("mattijuana_front_walk.png", 12, 150),
     "human_walk": ("mattijuana_human_walk.png", 6, 160),
-    "human_attack": ("mattijuana_human_attack.png", 6, 160),
-    "human_fall": ("mattijuana_human_fall.png", 6, 180),
-    "human_recover": ("mattijuana_human_recover.png", 6, 160),
-    "human_to_joint": ("mattijuana_human_to_joint.png", 5, 420),
+    "human_attack": ("mattijuana_human_attack.png", 12, 140),
+    "human_fall": ("mattijuana_human_fall.png", 3, 180),
+    "human_recover": ("mattijuana_human_recover.png", 3, 160),
+    "human_to_joint": ("mattijuana_human_to_joint.png", 3, 420),
     "joint_idle": ("mattijuana_joint_idle.png", 3, 220),
-    "joint_attack": ("mattijuana_joint_attack.png", 4, 180),
-    "joint_recovery": ("mattijuana_joint_recovery.png", 2, 220),
-    "joint_to_monster": ("mattijuana_joint_to_monster.png", 3, 420),
-    "monster_idle": ("mattijuana_monster_idle.png", 3, 220),
-    "monster_walk": ("mattijuana_monster_walk.png", 3, 160),
-    "monster_attack": ("mattijuana_monster_attack.png", 3, 180),
-    "monster_fire_breath": ("mattijuana_monster_fire_breath.png", 2, 200),
+    "joint_attack": ("mattijuana_joint_attack.png", 9, 140),
+    "joint_recovery": ("mattijuana_joint_recovery.png", 3, 220),
+    "joint_to_monster": ("mattijuana_joint_to_monster.png", 4, 420),
+    "monster_idle": ("mattijuana_monster_idle.png", 2, 220),
+    "monster_walk": ("mattijuana_monster_walk.png", 6, 145),
+    "monster_attack": ("mattijuana_monster_attack.png", 6, 145),
+    "monster_fire_breath": ("mattijuana_monster_fire_breath.png", 3, 180),
 }
 
 def frame_images(path: Path, count: int):
@@ -69,14 +69,14 @@ def main():
                         "gif": gif_path.name, "contact": contact_path.name}
         all_contacts.append((name, contact))
 
-    source_path = ROOT / "images" / "Gemini_Generated_Image_6bcmqi6bcmqi6bcm.jpeg"
+    source_path = ROOT / "images" / "Matty Demon.png"
     source = Image.open(source_path).convert("RGB")
-    if source.size != (1584, 672):
+    if source.size != (1344, 756):
         raise SystemExit(f"Unexpected monster source dimensions: {source.size}")
-    cell_w, cell_h = source.width // 6, source.height // 3
-    source_grid = Image.new("RGB", (6 * 270, 3 * 250), (40, 43, 49))
+    cell_w, cell_h = source.width // 6, source.height // 4
+    source_grid = Image.new("RGB", (6 * 270, 4 * 250), (40, 43, 49))
     source_draw = ImageDraw.Draw(source_grid)
-    for row in range(3):
+    for row in range(4):
         for col in range(6):
             cell = source.crop((col * cell_w, row * cell_h, (col + 1) * cell_w, (row + 1) * cell_h))
             cell.thumbnail((260, 220), Image.Resampling.LANCZOS)
@@ -85,13 +85,13 @@ def main():
             source_draw.text((col * 270 + 8, row * 250 + 6), f"row {row + 1}, col {col + 1}", fill=(255, 255, 255))
     source_grid.save(OUT / "mattijuana_monster_source_grid.png", optimize=True)
 
-    joint_source_path = ROOT / "images" / "Gemini_Generated_Image_g9722kg9722kg972.jpeg"
+    joint_source_path = ROOT / "images" / "Matty Joint.png"
     joint_source = Image.open(joint_source_path).convert("RGB")
-    joint_cell_w, joint_cell_h = joint_source.width // 5, joint_source.height // 3
-    joint_grid = Image.new("RGB", (5 * 300, 3 * 280), (40, 43, 49))
+    joint_cell_w, joint_cell_h = joint_source.width // 6, joint_source.height // 4
+    joint_grid = Image.new("RGB", (6 * 300, 4 * 280), (40, 43, 49))
     joint_draw = ImageDraw.Draw(joint_grid)
-    for row in range(3):
-        for col in range(5):
+    for row in range(4):
+        for col in range(6):
             cell = joint_source.crop((col * joint_cell_w, row * joint_cell_h,
                                       (col + 1) * joint_cell_w, (row + 1) * joint_cell_h))
             cell.thumbnail((290, 250), Image.Resampling.LANCZOS)

@@ -51,8 +51,14 @@ func _ready() -> void:
 	actor_probe.free()
 	remove_child(atmosphere_probe)
 	atmosphere_probe.free()
-	for matt_asset in ["mattijuana_front_walk.png", "mattijuana_human_walk.png", "mattijuana_human_attack.png", "mattijuana_human_fall.png", "mattijuana_human_recover.png", "mattijuana_joint_phase.png", "mattijuana_monster_phase.png"]:
+	for matt_source in ["Matty Intro.png", "Matty Human.png", "Matty Joint.png", "Matty Demon.png"]:
+		if not _check(ResourceLoader.exists("res://images/" + matt_source), "New Matt-ijuana source sheet missing: " + matt_source): return
+	for matt_asset in ["mattijuana_front_walk.png", "mattijuana_human_walk.png", "mattijuana_human_attack.png", "mattijuana_human_fall.png", "mattijuana_human_recover.png", "mattijuana_human_to_joint.png", "mattijuana_joint_idle.png", "mattijuana_joint_walk.png", "mattijuana_joint_attack.png", "mattijuana_joint_recovery.png", "mattijuana_joint_phase.png", "mattijuana_joint_to_monster.png", "mattijuana_monster_idle.png", "mattijuana_monster_walk.png", "mattijuana_monster_attack.png", "mattijuana_monster_fire_breath.png", "mattijuana_monster_recovery.png", "mattijuana_monster_phase.png"]:
 		if not _check(ResourceLoader.exists("res://images/sprites/" + matt_asset), "Matt-ijuana phase animation asset missing: " + matt_asset): return
+	var matt_human_visual := load("res://scripts/mattijuana_human_visual.gd") as GDScript
+	var matt_joint_visual := load("res://scripts/mattijuana_joint_visual.gd") as GDScript
+	var matt_monster_visual := load("res://scripts/mattijuana_monster_visual.gd") as GDScript
+	if not _check(matt_human_visual.source_code.contains('"attack": 12') and matt_joint_visual.source_code.contains('"walk": 6') and matt_joint_visual.source_code.contains('"attack": 9') and matt_monster_visual.source_code.contains('"walk": 6') and matt_monster_visual.source_code.contains('"attack": 6') and matt_monster_visual.source_code.contains('"fire": 3'), "Matt-ijuana playback must use the expanded authored animation cells."): return
 	if not _check(ResourceLoader.exists("res://images/10_Angel With The Scabbed Wings.mp3"), "Matt-ijuana's supplied entrance soundtrack is missing."): return
 	if not _check(davy_script_text.contains("func _transition_mattijuana_to_joint") and davy_script_text.contains("func _transition_mattijuana_to_monster") and davy_script_text.contains("func _show_mattijuana_fire_breath") and davy_script_text.contains("func _finish_mattijuana_encounter") and davy_script_text.contains("mattijuana_boss_state in [\"human_fight\", \"joint_fight\", \"monster_fight\"]"), "Matt-ijuana must have three connected combat phases, fire breath, and a victory sequence."): return
 	for phone_asset in ["scene 1.jpeg", "scene 2.jpeg", "1 ringing phone.mp3", "2 Gil phone answer.mp3", "3 Johnny Phone.mp3", "4 Gil Phone.mp3"]:

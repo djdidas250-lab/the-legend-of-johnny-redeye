@@ -89,7 +89,6 @@ const MATTIJUANA_HUMAN_VISUAL := preload("res://scripts/mattijuana_human_visual.
 const MATTIJUANA_JOINT_VISUAL := preload("res://scripts/mattijuana_joint_visual.gd")
 const MATTIJUANA_TRANSFORM_VISUAL := preload("res://scripts/mattijuana_transform_visual.gd")
 const MATTIJUANA_MONSTER_VISUAL := preload("res://scripts/mattijuana_monster_visual.gd")
-const MATTIJUANA_MONSTER_FIRE_VISUAL := preload("res://scripts/mattijuana_monster_fire_visual.gd")
 const MATTIJUANA_MONSTER_TRANSFORM_VISUAL := preload("res://scripts/mattijuana_monster_transform_visual.gd")
 const MATTIJUANA_HEALTH_BAR := preload("res://scripts/davy_boss_health_bar.gd")
 const DAVY_INTRO_VOICE := preload("res://images/Davy Jones.mp3")
@@ -5101,7 +5100,7 @@ func _create_mattijuana_waiting() -> void:
 	mattijuana_boss_visual.use_parent_material = false
 	mattijuana_boss_visual.set_script(MATTIJUANA_VISUAL)
 	mattijuana_boss_visual.position = Vector2(0.0, -105.0)
-	mattijuana_boss_visual.scale = Vector2(0.62, 0.62)
+	mattijuana_boss_visual.scale = Vector2(0.68, 0.68)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
 	# Match Davy Jones exactly: a fixed screen-space HUD at the top, shown only
 	# once the spoken introduction ends and combat begins.
@@ -5211,7 +5210,7 @@ func _transition_mattijuana_to_joint() -> void:
 	mattijuana_boss_visual.light_mask = 1
 	mattijuana_boss_visual.set_script(MATTIJUANA_TRANSFORM_VISUAL)
 	mattijuana_boss_visual.position = Vector2(0.0, -105.0)
-	mattijuana_boss_visual.scale = Vector2(0.82, 0.82)
+	mattijuana_boss_visual.scale = Vector2(0.78, 0.78)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
 	mattijuana_boss_visual.call("play_animation", "transform", 3.0, false)
 	while is_instance_valid(mattijuana_boss_visual) and not mattijuana_boss_visual.call("is_animation_finished"):
@@ -5274,19 +5273,11 @@ func _transition_mattijuana_to_monster() -> void:
 
 
 func _show_mattijuana_fire_breath(direction: float) -> void:
-	if not is_instance_valid(mattijuana_boss):
+	if not is_instance_valid(mattijuana_boss_visual):
 		return
-	# Use the supplied fire stream and smoke animation, aligned to
-	# the monster's mouth. The monster body remains visible behind the effect.
-	var fire := Sprite2D.new()
-	fire.name = "MattijuanaFireBreath"
-	fire.set_script(MATTIJUANA_MONSTER_FIRE_VISUAL)
-	fire.position = Vector2(direction * 140.0, -108.0)
-	fire.scale = Vector2(0.85, 0.85)
-	fire.flip_h = direction < 0.0
-	fire.z_index = 35
-	mattijuana_boss.add_child(fire)
-	fire.call("play_animation", "fire", 3.5, false)
+	# Fire breath is authored as full-body poses in Matty Demon.png.
+	mattijuana_boss_visual.flip_h = direction < 0.0
+	mattijuana_boss_visual.call("play_animation", "fire", 7.0, false)
 
 
 func _update_mattijuana_boss(delta: float) -> void:
