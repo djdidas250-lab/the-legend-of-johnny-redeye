@@ -7,6 +7,7 @@ const JOHN_WALK := preload("res://images/sprites/john_walk.png")
 const JOHN_WALK_AWAY := preload("res://images/sprites/john_walk_away.png")
 const JOHN_WALK_TOWARD := preload("res://images/sprites/john_walk_toward.png")
 const JOHN_PUNCH := preload("res://images/sprites/john_punch.png")
+const JOHN_WALK_ATTACK := preload("res://images/sprites/john_walk_attack.png")
 const JOHN_HURT_RECOVERY := preload("res://images/sprites/john_hurt_recovery.png")
 const JOHN_SLINGSHOT := preload("res://images/sprites/john_slingshot.png")
 const ENEMY_UPDATED_SHEET := preload("res://images/sprites/enemy_updated.png")
@@ -249,11 +250,18 @@ func _update_pose() -> void:
 			_apply_clown_frame(CLOWN_IDLE, idle_frame, "clown_idle")
 		return
 
-	if action_kind == "attack":
-		var elapsed := action_duration - action_timer
-		var local_frame := clampi(int(elapsed / maxf(action_duration, 0.001) * action_frame_count), 0, action_frame_count - 1)
-		var frame := action_frame_start + local_frame
-		_apply_frame(JOHN_PUNCH, frame, "john_punch")
+\tif action_kind == "attack":
+		if walking:
+			# Follow the authored bottom-row walk-combat cycle while the player
+			# is moving. Its changing leg poses keep the feet animated mid-attack.
+			# Stationary attacks continue to use the original punch atlas.
+			var walk_attack_frame := posmod(side_walk_frame_index, 7) if side_walk_active else posmod(int(floor(frame_timer * SIDE_WALK_FPS)), 7)
+			_apply_frame(JOHN_WALK_ATTACK, walk_attack_frame, "john_walk_attack")
+		else:
+			var elapsed := action_duration - action_timer
+			var local_frame := clampi(int(elapsed / maxf(action_duration, 0.001) * action_frame_count), 0, action_frame_count - 1)
+			var frame := action_frame_start + local_frame
+			_apply_frame(JOHN_PUNCH, frame, "john_punch")
 	elif action_kind == "hurt":
 		var elapsed := action_duration - action_timer
 		var frame := clampi(int(elapsed / maxf(action_duration, 0.001) * 3.0), 0, 2)
