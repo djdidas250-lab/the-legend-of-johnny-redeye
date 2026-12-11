@@ -5314,6 +5314,13 @@ func _update_mattijuana_boss(delta: float) -> void:
 	var dx := player.position.x - mattijuana_boss.position.x
 	var dy := player.position.y - mattijuana_boss.position.y
 	var visual := mattijuana_boss_visual
+	# Let a committed attack/fire animation finish before movement logic can
+	# replace it with walk/idle on the next physics tick. Otherwise a single
+	# attack pose can flash and the authored sequence is cut short.
+	if is_instance_valid(visual):
+		var active_animation := String(visual.get("animation_name"))
+		if active_animation in ["attack", "fire"] and not bool(visual.call("is_animation_finished")):
+			return
 	# The authored fire-breath pose is the attack animation; do not start the
 	# generic claw strip immediately before replacing it with the fire strip.
 	# Damage is confined to the actual forward breath lane, not the old 235px
