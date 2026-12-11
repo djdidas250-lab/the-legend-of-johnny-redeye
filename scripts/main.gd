@@ -5253,8 +5253,8 @@ func _transition_mattijuana_to_monster() -> void:
 	mattijuana_boss_visual = Sprite2D.new()
 	mattijuana_boss_visual.light_mask = 1
 	mattijuana_boss_visual.set_script(MATTIJUANA_MONSTER_TRANSFORM_VISUAL)
-	mattijuana_boss_visual.position = Vector2(0.0, -108.0)
-	mattijuana_boss_visual.scale = Vector2(0.82, 0.82)
+	mattijuana_boss_visual.position = Vector2(0.0, -100.0)
+	mattijuana_boss_visual.scale = Vector2(0.656, 0.656)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
 	mattijuana_boss_visual.call("play_animation", "transform", 3.0, false)
 	while is_instance_valid(mattijuana_boss_visual) and not bool(mattijuana_boss_visual.call("is_animation_finished")):
@@ -5267,7 +5267,7 @@ func _transition_mattijuana_to_monster() -> void:
 	mattijuana_boss_visual.light_mask = 1
 	mattijuana_boss_visual.set_script(MATTIJUANA_MONSTER_VISUAL)
 	mattijuana_boss_visual.position = Vector2(0.0, -108.0)
-	mattijuana_boss_visual.scale = Vector2(0.88, 0.88)
+	mattijuana_boss_visual.scale = Vector2(0.704, 0.704)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
 	mattijuana_phase = 3
 	mattijuana_health = 10
