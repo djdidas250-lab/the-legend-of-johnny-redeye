@@ -3265,31 +3265,9 @@ func _complete_game_return(destination: String) -> void:
 		push_error("Could not save the active slot; staying in gameplay instead of losing progress.")
 		return
 	_reset_davy_boss_state()
-	# Remove Matt-ijuana and every attached phase visual/fire effect before
-	# switching screens; asynchronous phase timers then fail their validity
-	# guards and cannot resurrect a boss after navigation.
-	if is_instance_valid(mattijuana_dialogue_layer):
-		mattijuana_dialogue_layer.queue_free()
-	mattijuana_dialogue_layer = null
-	if is_instance_valid(mattijuana_voice_player):
-		mattijuana_voice_player.stop()
-		mattijuana_voice_player.queue_free()
-	mattijuana_voice_player = null
-	if is_instance_valid(mattijuana_boss):
-		remove_child(mattijuana_boss)
-		mattijuana_boss.free()
-	mattijuana_boss = null
-	mattijuana_boss_visual = null
-	if is_instance_valid(mattijuana_boss_hud_layer):
-		mattijuana_boss_hud_layer.queue_free()
-	mattijuana_boss_hud_layer = null
-	mattijuana_health_bar = null
-	mattijuana_boss_active = false
-	mattijuana_boss_state = "inactive"
-	mattijuana_health = 10
-	mattijuana_phase = 1
-	mattijuana_attack_cooldown = 1.4
-	mattijuana_fire_cooldown = 2.8
+	# Remove the entire encounter before switching screens. The Continue route
+	# uses a separate menu teardown, so both exits share the same cleanup helper.
+	_clear_mattijuana_encounter(false)
 	_clear_touch_directions()
 	direction_touch_buttons.clear()
 	game_started = false
@@ -3358,6 +3336,37 @@ func _complete_game_return(destination: String) -> void:
 	else:
 		_show_map_screen()
 	queue_redraw()
+
+
+func _clear_mattijuana_encounter(reset_progress: bool = false) -> void:
+	# Free synchronously: queue_free() would leave the old boss visible through
+	# the map/first gameplay frame after Continue is pressed.
+	if is_instance_valid(mattijuana_dialogue_layer):
+		mattijuana_dialogue_layer.queue_free()
+	mattijuana_dialogue_layer = null
+	if is_instance_valid(mattijuana_voice_player):
+		mattijuana_voice_player.stop()
+		mattijuana_voice_player.queue_free()
+	mattijuana_voice_player = null
+	if is_instance_valid(mattijuana_boss):
+		var old_parent := mattijuana_boss.get_parent()
+		if old_parent != null:
+			old_parent.remove_child(mattijuana_boss)
+		mattijuana_boss.free()
+	mattijuana_boss = null
+	mattijuana_boss_visual = null
+	if is_instance_valid(mattijuana_boss_hud_layer):
+		mattijuana_boss_hud_layer.queue_free()
+	mattijuana_boss_hud_layer = null
+	mattijuana_health_bar = null
+	mattijuana_boss_active = false
+	mattijuana_boss_state = "inactive"
+	mattijuana_health = 10
+	mattijuana_phase = 1
+	mattijuana_attack_cooldown = 1.4
+	mattijuana_fire_cooldown = 2.8
+	if reset_progress:
+		mattijuana_defeated = false
 
 
 func _build_game(start_x: float, start_y: float) -> void:
@@ -4452,6 +4461,9 @@ func _show_death_screen() -> void:
 
 func _clear_gameplay_for_menu() -> void:
 	_reset_davy_boss_state()
+	# Continue after game-over must discard the previous boss instance and
+	# entrance/combat state before the checkpoint map can start a new run.
+	_clear_mattijuana_encounter(true)
 	game_started = false
 	street_transition_active = false
 	player_recovery_active = false
@@ -5095,8 +5107,10 @@ func _begin_woodlawn_park_transition() -> void:
 func _create_mattijuana_waiting() -> void:
 	if current_street != "WOODLAWN PARK PLAYGROUND":
 		return
-	if is_instance_valid(mattijuana_boss):
-		mattijuana_boss.queue_free()
+	# Every entry into this playground segment starts a fresh encounter. Place
+	# Matt-ijuana back at his original upper-left waiting point; the final clown
+	# defeat remains the only trigger for his entrance walk.
+	_clear_mattijuana_encounter(true)
 	mattijuana_boss = Node2D.new()
 	mattijuana_boss.light_mask = 1
 	mattijuana_boss.use_parent_material = false
