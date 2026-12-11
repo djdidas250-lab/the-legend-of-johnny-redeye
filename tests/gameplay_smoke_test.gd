@@ -677,9 +677,11 @@ func _ready() -> void:
 		var attack_texture: Texture2D = visual.call("_frame_texture", walk_attack_atlas, frame_index)
 		walk_attack_visible_heights.append(attack_texture.get_image().get_used_rect().size.y)
 	walk_attack_visible_heights.sort()
-	var reference_median_height: int = reference_walk_heights[reference_walk_heights.size() / 2]
-	var attack_median_height: int = walk_attack_visible_heights[walk_attack_visible_heights.size() / 2]
+	var reference_median_height: int = reference_walk_heights[int(reference_walk_heights.size() / 2)]
+	var attack_median_height: int = walk_attack_visible_heights[int(walk_attack_visible_heights.size() / 2)]
 	if not _check(absf(float(attack_median_height - reference_median_height)) <= maxf(2.0, float(reference_median_height) * 0.08), "Johnny's moving punch/kick frames must match his normal side-walk sprite height; they must not shrink while advancing."): return
+	for visible_height in walk_attack_visible_heights:
+		if not _check(absf(float(visible_height - reference_median_height)) <= maxf(3.0, float(reference_median_height) * 0.18), "Every moving punch/kick pose must maintain a consistent full-body sprite height."): return
 	visual.set("walking", true)
 	visual.set("side_walk_active", true)
 	visual.set("side_walk_frame_index", 0)
