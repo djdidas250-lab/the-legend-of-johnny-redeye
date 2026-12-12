@@ -3499,14 +3499,15 @@ func _build_game(start_x: float, start_y: float) -> void:
 	_save_game()
 
 func _setup_horror_atmosphere() -> void:
-	# The panorama is the only canvas item that receives environmental lights.
-	# Actors retain their normal light mask and render above the atmosphere layers.
+	# Stage One street panoramas now retain their supplied, ungraded artwork.
+	# The atmosphere node is kept only to preserve the falling-leaves effect in
+	# Leaside Drive Part 2 and Woodlawn Park; all other street effects are off.
 	if is_instance_valid(horror_atmosphere):
 		remove_child(horror_atmosphere)
 		horror_atmosphere.free()
 	horror_atmosphere = null
-	light_mask = 2
-	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material()
+	light_mask = 1
+	material = null
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
 	horror_atmosphere.name = "WorldOnlyHorrorAtmosphere"
 	horror_atmosphere.call("configure", world_end, current_street)
