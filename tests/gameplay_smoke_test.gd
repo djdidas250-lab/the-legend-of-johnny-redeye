@@ -387,7 +387,7 @@ func _ready() -> void:
 	if not _check(splash != null and not bool(game.get("game_started")), "John's House briefing missing."): return
 	var house_art := splash.get_node_or_null("StageOneBackground") as TextureRect
 	var house_material := house_art.material as ShaderMaterial if house_art != null else null
-	if not _check(house_art != null and house_art.texture.resource_path == "res://images/image_a06e5bc7.jpg", "New John's House briefing artwork missing."): return
+	if not _check(house_art != null and house_art.texture.resource_path == "res://images/Stage 1 Begin Mission.jpg", "New John's House briefing artwork missing."): return
 	if not _check(house_art.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED and house_material != null and house_material.shader.code.contains("fog_alpha") and game.get_script().source_code.contains("ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material()"), "Stage One house artwork must use the shared transition-screen framing and atmospheric treatment."): return
 	var stage_panel := splash.get_node_or_null("StageOneBriefingPanel") as PanelContainer
 	var stage_heading := stage_panel.find_child("StageOneHeading", true, false) as Label if stage_panel != null else null
