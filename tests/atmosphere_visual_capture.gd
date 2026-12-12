@@ -132,11 +132,11 @@ func _run_visual_capture() -> void:
 		var firelight_count := 0
 		var rolling_smoke_count := 0
 		for effect in atmosphere.get_children():
-			if effect is PointLight2D and effect.name.begins_with("StreetlightGlow_"):
+			if effect is PointLight2D and str(effect.name).begins_with("StreetlightGlow_"):
 				streetlight_count += 1
-			elif effect is PointLight2D and effect.name.begins_with("DistantFireGlow_"):
+			elif effect is PointLight2D and str(effect.name).begins_with("DistantFireGlow_"):
 				firelight_count += 1
-			elif effect is CPUParticles2D and effect.name.begins_with("RollingFireSmoke_"):
+			elif effect is CPUParticles2D and str(effect.name).begins_with("RollingFireSmoke_"):
 				rolling_smoke_count += 1
 		if streetlight_count < 5 or firelight_count < 2 or rolling_smoke_count < 2:
 			push_error("Localized Stage One streetlight/fire/smoke treatment is incomplete (%s): lights=%d fires=%d smoke=%d" % [transition["street"], streetlight_count, firelight_count, rolling_smoke_count])
