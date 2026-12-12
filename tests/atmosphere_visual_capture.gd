@@ -128,13 +128,21 @@ func _run_visual_capture() -> void:
 			push_error("Destination street has no active environmental atmosphere: %s" % transition["street"])
 			quit(1)
 			return
-		for bank_name in ["DriftingFogDepth_0", "DriftingFogDepth_2", "DriftingFogDepth_4"]:
-			var bank := atmosphere.get_node_or_null(bank_name) as Sprite2D
-			if bank == null or not is_equal_approx(bank.scale.x, maxf(float(game.get("world_end")), 960.0)):
-				push_error("Atmospheric fog does not cover the full destination panorama (%s): %s" % [transition["street"], bank_name])
-				quit(1)
-				return
-		print("ATMOSPHERE_FULL_WIDTH_VERIFIED=", transition["street"], " width=", game.get("world_end"))
+		var streetlight_count := 0
+		var firelight_count := 0
+		var rolling_smoke_count := 0
+		for effect in atmosphere.get_children():
+			if effect is PointLight2D and effect.name.begins_with("StreetlightGlow_"):
+				streetlight_count += 1
+			elif effect is PointLight2D and effect.name.begins_with("DistantFireGlow_"):
+				firelight_count += 1
+			elif effect is CPUParticles2D and effect.name.begins_with("RollingFireSmoke_"):
+				rolling_smoke_count += 1
+		if streetlight_count < 5 or firelight_count < 2 or rolling_smoke_count < 2:
+			push_error("Localized Stage One streetlight/fire/smoke treatment is incomplete (%s): lights=%d fires=%d smoke=%d" % [transition["street"], streetlight_count, firelight_count, rolling_smoke_count])
+			quit(1)
+			return
+		print("STAGE_ONE_LOCALIZED_ATMOSPHERE_VERIFIED=", transition["street"], " lights=", streetlight_count, " fires=", firelight_count, " smoke=", rolling_smoke_count)
 
 	# Render a real Stage 2 road encounter and capture the supplied clown's
 	# truck-impact animation while it overlaps the pickup's front bumper.
