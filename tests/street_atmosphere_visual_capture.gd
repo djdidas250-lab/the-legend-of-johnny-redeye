@@ -70,11 +70,11 @@ func _run_capture() -> void:
 		var fires := 0
 		var smoke := 0
 		for effect in atmosphere.get_children():
-			if effect is PointLight2D and effect.name.begins_with("StreetlightGlow_"):
+			if effect is PointLight2D and str(effect.name).begins_with("StreetlightGlow_"):
 				streetlights += 1
-			elif effect is PointLight2D and effect.name.begins_with("DistantFireGlow_"):
+			elif effect is PointLight2D and str(effect.name).begins_with("DistantFireGlow_"):
 				fires += 1
-			elif effect is CPUParticles2D and effect.name.begins_with("RollingFireSmoke_"):
+			elif effect is CPUParticles2D and str(effect.name).begins_with("RollingFireSmoke_"):
 				smoke += 1
 		if streetlights < 5 or fires < 2 or smoke < 2:
 			push_error("Incomplete atmosphere layers for %s: lights=%d fire=%d smoke=%d" % [panorama["label"], streetlights, fires, smoke])
