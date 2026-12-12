@@ -3668,8 +3668,18 @@ func _begin_davy_boss_encounter() -> void:
 	boss.position = Vector2(world_end - 185.0, 330.0)
 	boss.collision_layer = 4
 	boss.collision_mask = 1
+	# Match the regular fighter rendering setup so Davy's dialogue idle and
+	# human movement sprites cannot inherit unintended tint/material settings.
+	boss.light_mask = 1
+	boss.use_parent_material = false
+	boss.modulate = Color.WHITE
+	boss.self_modulate = Color.WHITE
 	var visual := Sprite2D.new()
 	visual.set_script(DAVY_VISUAL)
+	visual.light_mask = 1
+	visual.use_parent_material = false
+	visual.modulate = Color.WHITE
+	visual.self_modulate = Color.WHITE
 	visual.position = Vector2(0, -121)
 	visual.scale = Vector2(0.72, 0.72)
 	# Do not start the animation until the sprite is inside the scene tree.
