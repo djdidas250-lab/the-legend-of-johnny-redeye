@@ -59,12 +59,12 @@ func _ready() -> void:
 		var firelight_count := 0
 		var rolling_smoke_count := 0
 		for effect in atmosphere_probe.get_children():
-			if effect is PointLight2D and effect.name.begins_with("StreetlightGlow_"):
+			if effect is PointLight2D and str(effect.name).begins_with("StreetlightGlow_"):
 				streetlight_count += 1
 				if not _check(effect.range_item_cull_mask == 2 and effect.energy > 0.0, "Streetlight glows must illuminate only the background panorama in " + str(section["label"]) + "."): return
-			elif effect is PointLight2D and effect.name.begins_with("DistantFireGlow_"):
+			elif effect is PointLight2D and str(effect.name).begins_with("DistantFireGlow_"):
 				firelight_count += 1
-			elif effect is CPUParticles2D and effect.name.begins_with("RollingFireSmoke_"):
+			elif effect is CPUParticles2D and str(effect.name).begins_with("RollingFireSmoke_"):
 				rolling_smoke_count += 1
 		var retained_leaves := atmosphere_probe.get_node_or_null("WindblownParkLeaves") as CPUParticles2D
 		if not _check(streetlight_count >= 5 and firelight_count >= 2 and rolling_smoke_count >= 2, "Each Stage One panorama must have individually pulsing practical lights, localized fire glow, and restrained rolling smoke: " + str(section["label"]) + "."): return
