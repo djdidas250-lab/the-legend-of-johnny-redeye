@@ -3505,7 +3505,7 @@ func _setup_horror_atmosphere() -> void:
 		remove_child(horror_atmosphere)
 		horror_atmosphere.free()
 	horror_atmosphere = null
-	var stage_one_environment := current_street in [
+	var stage_one_environment := current_street.to_upper() in [
 		"LEASIDE DRIVE",
 		"MCRAE DRIVE",
 		"NEWLEAF CRESCENT",
