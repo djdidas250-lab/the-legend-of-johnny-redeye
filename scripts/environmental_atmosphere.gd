@@ -218,12 +218,10 @@ var _elapsed := 0.0
 func configure(world_width: float, street_name: String = "") -> void:
     _world_width = maxf(world_width, 960.0)
     _street_name = street_name.to_upper()
+    # The only retained street-view atmosphere is the falling-leaves effect
+    # on the two Woodlawn-named sections (Leaside Drive Part 2 and the park).
     _park_mode = _street_name.contains("WOODLAWN")
-    # Keep atmospheric fog behind character sprites, including Davy's entrance and idle frames.
     z_index = 200
-    _build_fog_banks()
-    _build_tree_occluders()
-    _build_ambient_lights()
     _build_falling_leaves()
 
 func _white_pixel() -> Texture2D:
