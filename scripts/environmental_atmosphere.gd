@@ -402,10 +402,10 @@ func _build_rolling_smoke() -> void:
         smoke.z_index = 12
         smoke.position = Vector2(_world_width * float(spec["x"]), float(spec["y"]))
         var fade := Gradient.new()
-        fade.add_point(0.0, Color(1.0, 1.0, 1.0, 0.0))
+        fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+        fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
         fade.add_point(0.18, Color(1.0, 1.0, 1.0, 0.62))
         fade.add_point(0.72, Color(1.0, 1.0, 1.0, 0.30))
-        fade.add_point(1.0, Color(1.0, 1.0, 1.0, 0.0))
         smoke.color_ramp = fade
         add_child(smoke)
         _smoke_emitters.append(smoke)
