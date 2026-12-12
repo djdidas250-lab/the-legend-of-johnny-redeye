@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-12-12 (America/Toronto). Read the latest addendum at the end of this file first: it records the preserved Build #873 starting point on `development/stage2-driving`, with an immutable backup branch at `preserved/build-873-2026-12-12`.
+> **Last handoff update:** 2026-12-12 (America/Toronto). Read the final addendum at the end of this file first: the current save state is Android Build #880, commit `4f3a30326a4aa3819c75686cca23ac290cb96088`, with immutable recovery branch `preserved/build-880-2026-12-12`. The earlier Build #873 preserve remains untouched as a secondary fallback.
 
 ## 1. Project identity and repository
 
