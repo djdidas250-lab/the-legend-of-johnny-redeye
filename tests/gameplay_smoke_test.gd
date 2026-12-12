@@ -1,6 +1,6 @@
 extends Node
 
-const LEASIDE_PANORAMA_TEST_TEXTURE := preload("res://images/image_928e623e.jpg")
+const LEASIDE_PANORAMA_TEST_TEXTURE := preload("res://images/Leaside Part 2.png")
 
 func _ready() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
@@ -918,16 +918,16 @@ func _ready() -> void:
 	game.call("_begin_mcrae_transition")
 	await get_tree().create_timer(7.0).timeout
 	if not _check(not bool(game.get("street_transition_active")) and str(game.get("current_street")) == "McRAE DRIVE", "McRae transition did not complete."): return
-	if not _check(game.get("street_panorama").resource_path == "res://images/Gemini_Generated_Image_sa7xzcsa7xzcsa7x.jpeg", "McRae panorama was not installed after the transition."): return
+	if not _check(game.get("street_panorama").resource_path == "res://images/MCrae.png", "McRae panorama was not installed after the transition."): return
 	if not _check(absf(player.position.x - (float(game.get("world_end")) - 45.0)) < 1.0 and float(visual.get("facing")) < 0.0 and visual.visible and visual.modulate == Color.WHITE, "John must enter near McRae's far-right end, visibly on-screen and facing left toward Newleaf."): return
 	if not _check(game_script.source_code.contains("var previous_camera := player.get_node_or_null(\"Camera2D\") as Camera2D") and game_script.source_code.contains("previous_camera.free()") and game_script.source_code.contains("var camera := Camera2D.new()") and game_script.source_code.contains("camera.position = Vector2(0.0, -35.0)") and game_script.source_code.contains("camera.zoom = Vector2(1.35, 1.35)") and game_script.source_code.contains("camera.make_current()") and game_script.source_code.contains("camera.force_update_scroll()"), "McRae transition must replace Leaside's retained camera with a fresh camera matching the Mission Select setup."): return
 	# Verify the McRae-to-Newleaf handoff, supplied transition artwork, and rightward entry.
-	if not _check(game_script.source_code.contains('const NEWLEAF_FORWARD_IMAGE := preload("res://images/Gemini_Generated_Image_qkfscoqkfscoqkfs.jpeg")') and game_script.source_code.contains('street_title.text = "NOW ENTERING NEWLEAF CRESCENT"') and game_script.source_code.contains('objective.text = "Make your way down Newleaf Crescent to find the secret shortcut."'), "Newleaf briefing must use the supplied transition image, exact heading, and shortcut objective."): return
+	if not _check(game_script.source_code.contains('const NEWLEAF_FORWARD_IMAGE := preload("res://images/McRae to NewLeaf.png")') and game_script.source_code.contains('street_title.text = "NOW ENTERING NEWLEAF CRESCENT"') and game_script.source_code.contains('objective.text = "Make your way down Newleaf Crescent to find the secret shortcut."'), "Newleaf briefing must use the supplied transition image, exact heading, and shortcut objective."): return
 	game.call("_begin_newleaf_transition")
 	await get_tree().create_timer(7.0).timeout
 	if not _check(not bool(game.get("street_transition_active")) and str(game.get("current_street")) == "NEWLEAF CRESCENT", "Newleaf transition did not complete."): return
 	var newleaf_panorama: Texture2D = game.get("street_panorama")
-	if not _check(newleaf_panorama.resource_path == "res://images/image_54ce9940.jpg" and absf(float(game.get("world_end")) - float(newleaf_panorama.get_width())) < 1.0, "Newleaf must restore the supplied continuous street panorama and matching world bounds."): return
+	if not _check(newleaf_panorama.resource_path == "res://images/Newleaf.png" and absf(float(game.get("world_end")) - float(newleaf_panorama.get_width())) < 1.0, "Newleaf must restore the supplied continuous street panorama and matching world bounds."): return
 	if not _check(absf(player.position.x - 55.0) < 1.0 and float(visual.get("facing")) > 0.0, "John must enter Newleaf at the far left, facing right down the street."): return
 	if not _check(game_script.source_code.contains('forward_view.texture = NEWLEAF_FORWARD_IMAGE') and game_script.source_code.contains('street_panorama = STREET_PANORAMA_IMAGE'), "Newleaf transition must use its dedicated forward image and original continuous panorama."): return
 	if not _check(game_script.source_code.contains("const BRIEFING_DISPLAY_SECONDS := 4.5") and game_script.source_code.contains("create_timer(BRIEFING_DISPLAY_SECONDS)"), "Automatic street briefings must use the shared 4.5-second reading interval."): return
@@ -942,7 +942,7 @@ func _ready() -> void:
 	if not _check(bool(get_tree().paused), "Collecting the slingshot must pause gameplay while its notification is visible."): return
 	game.call("_dismiss_slingshot_notification")
 	if not _check(not get_tree().paused and game.get("slingshot_notice") == null, "Dismissing the slingshot notification must resume gameplay."): return
-	if not _check(game_script.source_code.contains('const WOODLAWN_BRIEFING_IMAGE := preload("res://images/Gemini_Generated_Image_hk86sthk86sthk86.jpeg")') and game_script.source_code.contains('const WOODLAWN_PARK_IMAGE := preload("res://images/image_4e2da26f.jpg")') and game_script.source_code.contains('street_title.text = "SECRET SHORTCUT PATH TO LEASIDE DRIVE"') and game_script.source_code.contains('objective.text = "Make your way to Woodlawn Park."'), "Woodlawn briefing must use both supplied assets and the exact heading/objective."): return
+	if not _check(game_script.source_code.contains('const WOODLAWN_BRIEFING_IMAGE := preload("res://images/Newleaf to Leaside (Secret Path).png")') and game_script.source_code.contains('const WOODLAWN_PARK_IMAGE := preload("res://images/Woodlawn Park.png")') and game_script.source_code.contains('street_title.text = "SECRET SHORTCUT PATH TO LEASIDE DRIVE"') and game_script.source_code.contains('objective.text = "Make your way to Woodlawn Park."'), "Woodlawn briefing must use both supplied assets and the exact heading/objective."): return
 	if not _check(game_script.source_code.contains('if current_street == "NEWLEAF CRESCENT" and player.position.x >= world_end - 45.0:') and game_script.source_code.contains("func _begin_woodlawn_park_transition() -> void:"), "Reaching the far-right edge of Newleaf must trigger the Woodlawn transition."): return
 	var viewport_before_woodlawn := game.get_viewport()
 	var previous_park_camera := viewport_before_woodlawn.get_camera_2d()
@@ -966,7 +966,7 @@ func _ready() -> void:
 	var park_screen_center_x := park_camera.get_screen_center_position().x
 	if not _check(park_screen_center_x - park_visible_half_width >= float(park_camera.limit_left) - 1.0 and park_screen_center_x + park_visible_half_width <= float(park_camera.limit_right) + 1.0, "Woodlawn camera's actual visible world bounds must remain inside the panorama."): return
 	# The first Woodlawn section must lead into a distinct second section.
-	if not _check(game_script.source_code.contains('const WOODLAWN_PLAYGROUND_BRIEFING_IMAGE := preload("res://images/Gemini_Generated_Image_glbu70glbu70glbu.jpeg")') and game_script.source_code.contains('const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Gemini_Generated_Image_pn9mnhpn9mnhpn9m.jpeg")'), "The two newly uploaded Woodlawn assets must be wired into the game."): return
+	if not _check(game_script.source_code.contains('const WOODLAWN_PLAYGROUND_BRIEFING_IMAGE := preload("res://images/Woodlawn Enter.png")') and game_script.source_code.contains('const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Woodlawn Park.png")'), "The two newly uploaded Woodlawn assets must be wired into the game."): return
 	if not _check(game_script.source_code.contains('if current_street == "WOODLAWN PARK" and player.position.x <= 42.0:') and game_script.source_code.contains("_begin_woodlawn_playground_transition()"), "Reaching the left edge of the first Woodlawn section must trigger the playground briefing."): return
 	var camera_before_playground := game.get_viewport().get_camera_2d()
 	if not _check(camera_before_playground != null, "The first Woodlawn section must have an active camera before the playground handoff."): return
