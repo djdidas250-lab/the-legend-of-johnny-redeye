@@ -283,6 +283,18 @@ jobs:
               print(f"PREVIEW_{name}_BASE64=" + base64.b64encode(data).decode("ascii"))
           PY
 
+      - name: Upload generated Davy Jones idle and walk strips for direct comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: davy-idle-walk-strip-diagnostic
+          path: |
+            images/sprites/davy_human_idle.png
+            images/sprites/davy_human_walk.png
+            build/davy_previews/davy_human_walk_contact.png
+            build/davy_previews/davy_human_attack_contact.png
+          retention-days: 5
+          if-no-files-found: error
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
