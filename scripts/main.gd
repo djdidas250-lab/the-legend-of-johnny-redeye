@@ -3397,8 +3397,8 @@ func _build_game(start_x: float, start_y: float) -> void:
 		_create_brick_stash_pickup()
 	var camera := Camera2D.new()
 	# Keep the camera looking ahead along the opening rightward Leaside run.
-	camera.position = Vector2(180, -35)
-	camera.zoom = Vector2(1.35, 1.35)
+	camera.position = Vector2(180, 256)
+	camera.zoom = Vector2(1.0546875, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -4763,8 +4763,8 @@ func _begin_mcrae_transition() -> void:
 		player.remove_child(previous_camera)
 		previous_camera.free()
 	var camera := Camera2D.new()
-	camera.position = Vector2(0.0, -35.0)
-	camera.zoom = Vector2(1.35, 1.35)
+	camera.position = Vector2(0.0, 256.0)
+	camera.zoom = Vector2(1.0546875, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -5105,8 +5105,8 @@ func _begin_woodlawn_park_transition() -> void:
 			old_camera.free()
 
 	var camera := Camera2D.new()
-	camera.position = Vector2(0.0, -35.0)
-	camera.zoom = Vector2(1.35, 1.35)
+	camera.position = Vector2(0.0, 256.0)
+	camera.zoom = Vector2(1.0546875, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -5125,7 +5125,7 @@ func _begin_woodlawn_park_transition() -> void:
 	var min_camera_center := float(camera.limit_left) + visible_half_width
 	var max_camera_center := float(camera.limit_right) - visible_half_width
 	var camera_center_x := clampf(player.global_position.x, min_camera_center, max_camera_center)
-	camera.position = Vector2(camera_center_x - player.global_position.x, -35.0)
+	camera.position = Vector2(camera_center_x - player.global_position.x, 256.0)
 	camera.make_current()
 	camera.reset_smoothing()
 	camera.force_update_scroll()
@@ -5913,8 +5913,8 @@ func _begin_woodlawn_playground_transition() -> void:
 			old_camera.free()
 
 	var camera := Camera2D.new()
-	camera.position = Vector2(0.0, -35.0)
-	camera.zoom = Vector2(1.35, 1.35)
+	camera.position = Vector2(0.0, 256.0)
+	camera.zoom = Vector2(1.0546875, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -5928,7 +5928,7 @@ func _begin_woodlawn_playground_transition() -> void:
 	var min_camera_center := float(camera.limit_left) + visible_half_width
 	var max_camera_center := float(camera.limit_right) - visible_half_width
 	var camera_center_x := clampf(player.global_position.x, min_camera_center, max_camera_center)
-	camera.position = Vector2(camera_center_x - player.global_position.x, -35.0)
+	camera.position = Vector2(camera_center_x - player.global_position.x, 256.0)
 	camera.make_current()
 	camera.reset_smoothing()
 	camera.force_update_scroll()
@@ -6824,16 +6824,6 @@ func _draw_world() -> void:
 	# Never draw generated houses, trees, sidewalks or pavement over them.
 	if street_panorama != null:
 		draw_texture_rect(street_panorama, Rect2(0.0, 0.0, float(world_end), float(street_panorama.get_height())), false)
-		# Continue the asphalt below the 512px panorama using an actual
-		# textured road strip rather than repeating one scanline as a gray blur.
-		draw_texture_rect_region(
-			street_panorama,
-			Rect2(0.0, 512.0, float(world_end), 28.0),
-			Rect2(0.0, 480.0, float(world_end), 32.0),
-			Color.WHITE,
-			false,
-			true
-		)
 	# All supplied street and house views are part of the panorama itself.
 	# Do not add a second house image or decorative scenery over the roadway.
 
