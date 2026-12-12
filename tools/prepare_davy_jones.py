@@ -22,6 +22,10 @@ PREVIEW_DIR = ROOT / "build" / "davy_previews"
 
 def remove_white_matte(cell: Image.Image) -> Image.Image:
     rgba = np.asarray(cell.convert("RGBA")).copy()
+    # Preserve the authored alpha channel in the new transparent PNG sheets.
+    # The white-matte cleanup below remains only for the legacy JPEG sources.
+    if cell.mode == "RGBA" and np.any(rgba[:, :, 3] < 255):
+        return Image.fromarray(rgba, "RGBA")
     rgb = rgba[:, :, :3].astype(np.int16)
     spread = rgb.max(axis=2) - rgb.min(axis=2)
     # The source is a white-background JPEG. Flood-fill alone misses white
@@ -271,19 +275,19 @@ def main() -> None:
     human_path = ROOT / "images" / "Gemini_Generated_Image_gkr9pigkr9pigkr9.jpeg"
     change_path = ROOT / "images" / "Gemini_Generated_Image_4twrrc4twrrc4twr.jpeg"
     octopus_path = ROOT / "images" / "Gemini_Generated_Image_tly5t5tly5t5tly5.jpeg"
-    new_walk_path = ROOT / "images" / "davy_human_walk_new.jpg"
-    new_attack_path = ROOT / "images" / "Gemini_Generated_Image_64t6pk64t6pk64t6.jpeg"
-    new_down_walk_path = ROOT / "images" / "Gemini_Generated_Image_6fewhx6fewhx6few.jpeg"
-    new_fall_path = ROOT / "images" / "Gemini_Generated_Image_lkic3ylkic3ylkic.jpeg"
+    new_walk_path = ROOT / "images" / "Davy New Walk.png"
+    new_attack_path = ROOT / "images" / "Davy New Attack.png"
+    new_down_walk_path = ROOT / "images" / "Davy New Downward Walk.png"
+    new_fall_path = ROOT / "images" / "Davy New Fall.png"
     for path in (human_path, change_path, octopus_path, new_walk_path, new_attack_path, new_down_walk_path, new_fall_path):
         if not path.is_file():
             raise SystemExit(f"Missing Davy Jones source sheet: {path.name}")
     human, change = [Image.open(p).convert("RGB") for p in (human_path, change_path)]
     octopus = Image.open(octopus_path).convert("RGB")
-    new_walk = Image.open(new_walk_path).convert("RGB")
-    new_attack = Image.open(new_attack_path).convert("RGB")
-    new_down_walk = Image.open(new_down_walk_path).convert("RGB")
-    new_fall = Image.open(new_fall_path).convert("RGB")
+    new_walk = Image.open(new_walk_path).convert("RGBA")
+    new_attack = Image.open(new_attack_path).convert("RGBA")
+    new_down_walk = Image.open(new_down_walk_path).convert("RGBA")
+    new_fall = Image.open(new_fall_path).convert("RGBA")
     if new_walk.size != (1408, 704):
         raise SystemExit(f"Unexpected replacement human-walk sheet size {new_walk.size}; expected (1408, 704)")
     for label, sheet in (("human attack", new_attack), ("human downward walk", new_down_walk), ("human hit/fall", new_fall)):
