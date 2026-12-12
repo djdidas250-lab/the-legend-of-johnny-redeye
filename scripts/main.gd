@@ -3666,6 +3666,10 @@ func _begin_davy_boss_encounter() -> void:
 	var boss := CharacterBody2D.new()
 	boss.name = "DavyJonesMiniBoss"
 	boss.position = Vector2(world_end - 185.0, 330.0)
+	# Match the street depth immediately: Davy must render in front of the
+	# atmospheric fog during his entrance and spoken introduction, not only
+	# after the combat update begins.
+	boss.z_index = clampi(roundi(boss.position.y), 0, 1024)
 	boss.collision_layer = 4
 	boss.collision_mask = 1
 	# Match the regular fighter rendering setup so Davy's dialogue idle and
@@ -3765,6 +3769,8 @@ func _update_davy_boss(delta: float) -> void:
 	var visual := davy_boss.get_child(0)
 	if davy_boss_state == "entrance":
 		davy_boss.position.y = move_toward(davy_boss.position.y, 475.0, 58.0 * delta)
+		# Keep Davy's draw order synchronized with his feet while he walks down.
+		davy_boss.z_index = clampi(roundi(davy_boss.position.y), 0, 1024)
 		var entrance_progress := clampf(inverse_lerp(330.0, 475.0, davy_boss.position.y), 0.0, 1.0)
 		visual.call("set_entrance_depth", entrance_progress)
 		if davy_boss.position.y >= 474.0:
