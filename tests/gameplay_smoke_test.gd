@@ -35,13 +35,13 @@ func _ready() -> void:
 	if not _check(atmosphere_script != null, "Street atmosphere controller is missing."): return
 	var atmosphere_source := atmosphere_script.source_code
 	var atmosphere_configure_start := atmosphere_source.find("func configure(")
-	var atmosphere_configure_end := atmosphere_source.find("func _white_pixel()", atmosphere_configure_start)
+	var atmosphere_configure_end := atmosphere_source.find("func _streetlight_specs()", atmosphere_configure_start)
 	var atmosphere_configure_block := atmosphere_source.substr(atmosphere_configure_start, atmosphere_configure_end - atmosphere_configure_start)
-	if not _check(atmosphere_configure_block.contains("_build_falling_leaves()") and not atmosphere_configure_block.contains("_build_fog_banks()") and not atmosphere_configure_block.contains("_build_tree_occluders()") and not atmosphere_configure_block.contains("_build_ambient_lights()"), "Street atmosphere must create only the specifically retained falling-leaves effect."): return
+	if not _check(atmosphere_configure_block.contains("_build_streetlight_glows()") and atmosphere_configure_block.contains("_build_fire_glows()") and atmosphere_configure_block.contains("_build_rolling_smoke()") and atmosphere_configure_block.contains("_build_falling_leaves()"), "Stage One atmosphere must build localized streetlight, fire-glow, rolling-smoke and retained-leaf layers."): return
 	var atmosphere_setup_start := davy_script_text.find("func _setup_horror_atmosphere() -> void:")
 	var atmosphere_setup_end := davy_script_text.find("func _process(", atmosphere_setup_start)
 	var atmosphere_setup_block := davy_script_text.substr(atmosphere_setup_start, atmosphere_setup_end - atmosphere_setup_start)
-	if not _check(atmosphere_setup_block.contains("material = null") and atmosphere_setup_block.contains("light_mask = 1") and not atmosphere_setup_block.contains("create_background_grade_material"), "Street panoramas must render with their original artwork and no environmental grade or lighting mask."): return
+	if not _check(atmosphere_setup_block.contains("material = null") and atmosphere_setup_block.contains("light_mask = 2 if stage_one_environment else 1") and atmosphere_setup_block.contains('"WOODLAWN PARK PLAYGROUND"') and not atmosphere_setup_block.contains("create_background_grade_material"), "Only the five Stage One panoramas may receive localized background lighting; original artwork remains ungraded."): return
 	if not _check(davy_script_text.contains("player.z_index = clampi") and davy_script_text.contains("rival.z_index = clampi") and davy_script_text.contains("mattijuana_boss.light_mask = 1") and davy_script_text.contains("mattijuana_boss_visual.light_mask = 1") and davy_script_text.contains("body.use_parent_material = false") and davy_script_text.contains("visual.use_parent_material = false") and davy_script_text.contains("mattijuana_boss_visual.use_parent_material = false"), "Player, enemy, and boss rendering isolation must remain unchanged."): return
 	var stage_one_sections := [
 		{"street": "LEASIDE DRIVE", "label": "Leaside Drive", "leaves": false},
