@@ -468,7 +468,7 @@ func _ready() -> void:
 			camera = child
 			break
 	if not _check(camera != null and camera.position.x > 0.0 and camera.zoom.x >= 1.3 and is_equal_approx(camera.zoom.y, 1.0546875), "Camera must look ahead and frame a closer section of the street."): return
-	if not _check(game_script.source_code.contains("camera.limit_bottom = 540") and not game_script.source_code.contains("draw_texture_rect_region"), "Street background must cover the bottom edge without a gray viewport gap."): return
+	if not _check(game_script.source_code.contains("camera.limit_bottom = 512") and not game_script.source_code.contains("draw_texture_rect_region"), "Street background must cover the bottom edge without a gray viewport gap."): return
 	var visual_script := load("res://scripts/character_visual.gd") as Script
 	if not _check(visual_script.source_code.contains("const SIDE_WALK_FPS := 10.0") and visual_script.source_code.contains("const SIDE_WALK_FRAME_COUNT := 14") and visual_script.source_code.contains("const DEPTH_WALK_FPS := 9.0") and visual_script.source_code.contains("func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool)"), "John's side gait must cycle through all 14 supplied poses at a stable cadence."): return
 	if not _check(visual_script.source_code.contains("const JOHN_WALK := preload(\"res://images/sprites/john_walk.png\")") and visual_script.source_code.contains("const PUNCH_FRAME_COUNT := 14") and visual_script.source_code.contains("const JOHN_PUNCH := preload") and visual_script.source_code.contains("const HURT_FRAME_COUNT := 14"), "John's new 14-frame walk, punch/kick, and fall/recovery sheets must be wired into the animation system."): return
@@ -731,7 +731,7 @@ func _ready() -> void:
 	if not _check(bool(player.call("attack_window_active")), "Attack hit window did not activate during extension."): return
 	if not _check(game.get("street_panorama") != null and absf(world_end - game.get("street_panorama").get_width()) < 1.0 and game.get("street_panorama").get_height() == 512, "Newleaf panorama and playable world bounds do not match."): return
 	if not _check(player.position.y >= 420.0 and player.position.y <= 540.0, "John must stay between the curb and the bottom edge of the playable road."): return
-	if not _check(game_script.source_code.contains("const PLAYER_DEPTH_MIN := 420.0") and game_script.source_code.contains("const PLAYER_DEPTH_MAX := 540.0"), "Street depth boundaries must stop John at the curb and allow him to reach the bottom edge."): return
+	if not _check(game_script.source_code.contains("const PLAYER_DEPTH_MIN := 420.0") and game_script.source_code.contains("const PLAYER_DEPTH_MAX := 512.0"), "Street depth boundaries must stop John at the curb and allow him to reach the bottom edge."): return
 	if not _check(game_script.source_code.contains("player.velocity = direction * 76.0"), "Stage One walking pace must make the house-to-corner journey last roughly 24 seconds."): return
 	if not _check(game_script.source_code.contains("[676.0, 395.0, 100.0, 34.0]") and game_script.source_code.contains("[1260.0, 395.0, 128.0, 34.0]"), "Vehicle collision footprints must cover the complete visible bumpers and body depth."): return
 
@@ -974,7 +974,7 @@ func _ready() -> void:
 		if child is Camera2D:
 			player_camera_count += 1
 	if not _check(player_camera_count == 1 and park_camera.is_current(), "Woodlawn must leave exactly one camera attached to Johnny, and it must be the active camera."): return
-	if not _check(is_equal_approx(park_camera.zoom.x, 1.35) and is_equal_approx(park_camera.zoom.y, 1.0546875) and park_camera.limit_left == 0 and park_camera.limit_right == int(game.get("world_end")) and park_camera.limit_top == 0 and park_camera.limit_bottom == 540, "Woodlawn camera must use the verified zoom and complete panorama limits."): return
+	if not _check(is_equal_approx(park_camera.zoom.x, 1.35) and is_equal_approx(park_camera.zoom.y, 1.0546875) and park_camera.limit_left == 0 and park_camera.limit_right == int(game.get("world_end")) and park_camera.limit_top == 0 and park_camera.limit_bottom == 512, "Woodlawn camera must use the verified zoom and complete panorama limits."): return
 	var park_visible_half_width := park_camera.get_viewport_rect().size.x / (2.0 * park_camera.zoom.x)
 	var park_screen_center_x := park_camera.get_screen_center_position().x
 	if not _check(park_screen_center_x - park_visible_half_width >= float(park_camera.limit_left) - 1.0 and park_screen_center_x + park_visible_half_width <= float(park_camera.limit_right) + 1.0, "Woodlawn camera's actual visible world bounds must remain inside the panorama."): return
