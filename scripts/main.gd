@@ -5067,7 +5067,8 @@ func _begin_woodlawn_park_transition() -> void:
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
 	await cover.finished
 
-	street_panorama = _make_woodlawn_park_panorama()
+	# After Davy Jones's secret path, load the specifically designated Leaside Part 2 street.
+	street_panorama = _make_leaside_part2_panorama()
 	world_end = float(street_panorama.get_width())
 	current_street = "WOODLAWN PARK"
 	_setup_horror_atmosphere()
