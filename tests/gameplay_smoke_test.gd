@@ -32,25 +32,38 @@ func _ready() -> void:
 	var slingshot_block := davy_script_text.substr(slingshot_start, slingshot_end - slingshot_start)
 	if not _check(slingshot_block.contains("if player.velocity.length() > 1.0:") and slingshot_block.contains("play_walk_slingshot") and not slingshot_block.contains("player.velocity = Vector2.ZERO"), "Firing the slingshot while advancing must use its walking animation without stopping movement."): return
 	var atmosphere_script := load("res://scripts/environmental_atmosphere.gd") as GDScript
-	if not _check(atmosphere_script != null, "Layered environmental atmosphere script is missing."): return
+	if not _check(atmosphere_script != null, "Street atmosphere controller is missing."): return
 	var atmosphere_source := atmosphere_script.source_code
-	if not _check(atmosphere_source.contains("DriftingFogDepth") and atmosphere_source.contains("wave_a") and atmosphere_source.contains("center") and not atmosphere_source.contains("noise2") and not atmosphere_source.contains("DriftingEnvironmentalDust") and atmosphere_source.contains("TreeCanopyOccluder") and atmosphere_source.contains("PointLight2D") and atmosphere_source.contains("range_item_cull_mask = 2") and atmosphere_source.contains("create_background_grade_material") and atmosphere_source.contains("sky_region") and atmosphere_source.contains("foliage_region") and atmosphere_source.contains("horizon_haze"), "The environment must use smooth moving fog, animated canopy shadows, park particles, and isolated 2D lighting."): return
-	if not _check(davy_script_text.contains("light_mask = 2") and davy_script_text.contains("material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material()") and davy_script_text.contains("player.z_index = clampi") and davy_script_text.contains("rival.z_index = clampi") and davy_script_text.contains("mattijuana_boss.light_mask = 1") and davy_script_text.contains("mattijuana_boss_visual.light_mask = 1") and davy_script_text.contains("body.use_parent_material = false") and davy_script_text.contains("visual.use_parent_material = false") and davy_script_text.contains("mattijuana_boss_visual.use_parent_material = false") and not davy_script_text.contains("CanvasModulate.new()") and not davy_script_text.contains("NightmareWorldGrade"), "Environmental lighting must target the scenery only, with no global darkening overlay."): return
-	var atmosphere_probe := atmosphere_script.new() as Node2D
-	atmosphere_probe.call("configure", 3600.0, "WOODLAWN PARK PLAYGROUND")
-	add_child(atmosphere_probe)
-	await get_tree().process_frame
-	var fog_probe := atmosphere_probe.get_node_or_null("DriftingFogDepth_0") as Sprite2D
-	var leaves_probe := atmosphere_probe.get_node_or_null("WindblownParkLeaves") as CPUParticles2D
-	var light_probe := atmosphere_probe.get_node_or_null("EnvironmentalBounceLight_00") as PointLight2D
-	var occluder_probe := atmosphere_probe.get_node_or_null("TreeCanopyOccluder_00") as LightOccluder2D
-	if not _check(atmosphere_probe.z_index == 200 and fog_probe != null and fog_probe.material is ShaderMaterial and leaves_probe != null and leaves_probe.emitting and light_probe != null and light_probe.range_item_cull_mask == 2 and light_probe.shadow_enabled and light_probe.shadow_item_cull_mask == 2 and occluder_probe != null and occluder_probe.occluder_light_mask == 2, "The atmosphere must instantiate visible shader-driven rolling mist, park leaves, real masked tree shadows, and scenery-only lights."): return
+	var atmosphere_configure_start := atmosphere_source.find("func configure(")
+	var atmosphere_configure_end := atmosphere_source.find("func _white_pixel()", atmosphere_configure_start)
+	var atmosphere_configure_block := atmosphere_source.substr(atmosphere_configure_start, atmosphere_configure_end - atmosphere_configure_start)
+	if not _check(atmosphere_configure_block.contains("_build_falling_leaves()") and not atmosphere_configure_block.contains("_build_fog_banks()") and not atmosphere_configure_block.contains("_build_tree_occluders()") and not atmosphere_configure_block.contains("_build_ambient_lights()"), "Street atmosphere must create only the specifically retained falling-leaves effect."): return
+	var atmosphere_setup_start := davy_script_text.find("func _setup_horror_atmosphere() -> void:")
+	var atmosphere_setup_end := davy_script_text.find("func _process(", atmosphere_setup_start)
+	var atmosphere_setup_block := davy_script_text.substr(atmosphere_setup_start, atmosphere_setup_end - atmosphere_setup_start)
+	if not _check(atmosphere_setup_block.contains("material = null") and atmosphere_setup_block.contains("light_mask = 1") and not atmosphere_setup_block.contains("create_background_grade_material"), "Street panoramas must render with their original artwork and no environmental grade or lighting mask."): return
+	if not _check(davy_script_text.contains("player.z_index = clampi") and davy_script_text.contains("rival.z_index = clampi") and davy_script_text.contains("mattijuana_boss.light_mask = 1") and davy_script_text.contains("mattijuana_boss_visual.light_mask = 1") and davy_script_text.contains("body.use_parent_material = false") and davy_script_text.contains("visual.use_parent_material = false") and davy_script_text.contains("mattijuana_boss_visual.use_parent_material = false"), "Player, enemy, and boss rendering isolation must remain unchanged."): return
+	for retained_street in ["WOODLAWN PARK", "WOODLAWN PARK PLAYGROUND"]:
+		var retained_probe := atmosphere_script.new() as Node2D
+		retained_probe.call("configure", 3600.0, retained_street)
+		add_child(retained_probe)
+		await get_tree().process_frame
+		var retained_leaves := retained_probe.get_node_or_null("WindblownParkLeaves") as CPUParticles2D
+		if not _check(retained_probe.z_index == 200 and retained_leaves != null and retained_leaves.emitting and retained_probe.get_node_or_null("DriftingFogDepth_0") == null and retained_probe.get_node_or_null("EnvironmentalBounceLight_00") == null and retained_probe.get_node_or_null("TreeCanopyOccluder_00") == null, "Only falling leaves may remain in " + retained_street + "; fog, lighting, and canopy shadows must be absent."): return
+		remove_child(retained_probe)
+		retained_probe.free()
+	for cleared_street in ["LEASIDE DRIVE", "MCRAE DRIVE", "NEWLEAF CRESCENT"]:
+		var cleared_probe := atmosphere_script.new() as Node2D
+		cleared_probe.call("configure", 3600.0, cleared_street)
+		add_child(cleared_probe)
+		await get_tree().process_frame
+		if not _check(cleared_probe.get_child_count() == 0, "All street atmosphere must be removed from " + cleared_street + "."): return
+		remove_child(cleared_probe)
+		cleared_probe.free()
 	var actor_probe := game.call("_make_character", Vector2(200.0, 475.0), Color.WHITE, false) as CharacterBody2D
 	var actor_sprite_probe := actor_probe.get_child(0) as Sprite2D
-	if not _check(actor_probe.light_mask == 1 and actor_sprite_probe.light_mask == 1 and actor_probe.z_index == 0, "Player and enemy character canvases must remain excluded from environmental lights."): return
+	if not _check(actor_probe.light_mask == 1 and actor_sprite_probe.light_mask == 1 and actor_probe.z_index == 0, "Player and enemy character rendering must remain unchanged."): return
 	actor_probe.free()
-	remove_child(atmosphere_probe)
-	atmosphere_probe.free()
 	for matt_source in ["Matty Intro.png", "Matty Human.png", "Matty Joint.png", "Matty Demon.png"]:
 		if not _check(ResourceLoader.exists("res://images/" + matt_source), "New Matt-ijuana source sheet missing: " + matt_source): return
 	for matt_asset in ["mattijuana_front_walk.png", "mattijuana_human_walk.png", "mattijuana_human_attack.png", "mattijuana_human_fall.png", "mattijuana_human_recover.png", "mattijuana_human_to_joint.png", "mattijuana_joint_idle.png", "mattijuana_joint_walk.png", "mattijuana_joint_attack.png", "mattijuana_joint_recovery.png", "mattijuana_joint_phase.png", "mattijuana_joint_to_monster.png", "mattijuana_monster_idle.png", "mattijuana_monster_walk.png", "mattijuana_monster_attack.png", "mattijuana_monster_fire_breath.png", "mattijuana_monster_recovery.png", "mattijuana_monster_phase.png"]:
