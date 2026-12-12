@@ -1140,3 +1140,14 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - **Change-control rule from this point forward:** treat the preserved branch and commit above as immutable. Continue requested work on `development/stage2-driving` only. Before each change batch, verify the active branch/head and inspect the relevant code/tests. Do not make changes on the preserved branch. If later work breaks the project, restore or branch from `preserved/build-873-2026-12-12` / commit `9b6b9e95e008bc1a5e1ac6383e0d2992d0bcfbcd`. Keep this master file updated after meaningful milestones, without rewriting historical notes.
 
 This is the user's explicit safety checkpoint for all upcoming development. Preserve it as-is.
+
+
+## 2026-12-12 — Fix bottom gray strip when walking down Stage 1 streets
+
+- User reported that, after the Stage 1 panoramas were normalized to 512px high, walking toward the bottom of the screen caused the camera to reveal a gray strip below the artwork.
+- Root cause: the gameplay camera viewport is 512 world pixels high at its established vertical zoom, and the panoramas are 512px high, but all street camera setups used `limit_bottom = 540` and player depth allowed `y = 540`. This permitted the camera to move 28 world pixels beyond the panorama's lower edge.
+- Corrected every Stage 1 street camera setup to use `limit_bottom = 512` and set `PLAYER_DEPTH_MAX := 512.0`. This keeps the vertical camera view within the panorama and stops the player at the visible lower edge. Horizontal camera tracking, zoom, panorama artwork, street width, atmosphere cleanup, and gameplay assets are unchanged.
+- Updated `tests/gameplay_smoke_test.gd` assertions to require the 512px camera boundary and player depth limit, including the Woodlawn camera check.
+- Commits: main gameplay correction `52866efc234ac10446aa06f9e236a69ab9964256`; smoke-test correction `1bcc269adaf3bad8d0ccdc8c52a9040225b33a5e`.
+- Android workflow run #879 (`49035949820`) was queued for the smoke-test commit. Verify the latest run and APK publication before distributing an APK. The user has not yet device-tested this correction.
+- The immutable `preserved/build-873-2026-12-12` branch remains untouched.
