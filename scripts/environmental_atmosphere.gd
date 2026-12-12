@@ -211,144 +211,231 @@ var _street_name := ""
 var _park_mode := false
 var _leaves: CPUParticles2D
 var _lights: Array[PointLight2D] = []
-var _occluders: Array[LightOccluder2D] = []
-var _occluder_origins: Array[Vector2] = []
+var _smoke_emitters: Array[CPUParticles2D] = []
 var _elapsed := 0.0
 
 func configure(world_width: float, street_name: String = "") -> void:
-    _world_width = maxf(world_width, 960.0)
-    _street_name = street_name.to_upper()
-    # The only retained street-view atmosphere is the falling-leaves effect
-    # on the two Woodlawn-named sections (Leaside Drive Part 2 and the park).
-    _park_mode = _street_name.contains("WOODLAWN")
-    z_index = 200
-    _build_falling_leaves()
+	_world_width = maxf(world_width, 960.0)
+	_street_name = street_name.to_upper()
+	_park_mode = _street_name.contains("WOODLAWN")
+	z_index = 200
+	_build_streetlight_glows()
+	_build_fire_glows()
+	_build_rolling_smoke()
+	_build_falling_leaves()
 
-func _white_pixel() -> Texture2D:
-    var image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
-    image.fill(Color.WHITE)
-    return ImageTexture.create_from_image(image)
+func _streetlight_specs() -> Array[Dictionary]:
+	# Coordinates are measured against each supplied 512px-high panorama.
+	# Small warm sources sit directly on the visible lamps and festoon bulbs.
+	if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
+		return [
+			{"x": 0.10, "y": 255.0, "energy": 0.22, "scale": 0.58},
+			{"x": 0.22, "y": 248.0, "energy": 0.20, "scale": 0.56},
+			{"x": 0.34, "y": 246.0, "energy": 0.20, "scale": 0.56},
+			{"x": 0.46, "y": 250.0, "energy": 0.22, "scale": 0.60},
+			{"x": 0.58, "y": 252.0, "energy": 0.20, "scale": 0.56},
+			{"x": 0.70, "y": 249.0, "energy": 0.20, "scale": 0.56},
+			{"x": 0.82, "y": 252.0, "energy": 0.20, "scale": 0.56},
+			{"x": 0.94, "y": 255.0, "energy": 0.18, "scale": 0.54}
+		]
+	if _street_name.contains("WOODLAWN"):
+		return [
+			{"x": 0.12, "y": 252.0, "energy": 0.18, "scale": 0.54},
+			{"x": 0.27, "y": 248.0, "energy": 0.19, "scale": 0.56},
+			{"x": 0.43, "y": 244.0, "energy": 0.20, "scale": 0.58},
+			{"x": 0.55, "y": 210.0, "energy": 0.42, "scale": 1.12},
+			{"x": 0.68, "y": 250.0, "energy": 0.19, "scale": 0.56},
+			{"x": 0.84, "y": 252.0, "energy": 0.18, "scale": 0.54}
+		]
+	if _street_name.contains("NEWLEAF"):
+		return [
+			{"x": 0.08, "y": 250.0, "energy": 0.18, "scale": 0.54},
+			{"x": 0.22, "y": 246.0, "energy": 0.19, "scale": 0.56},
+			{"x": 0.36, "y": 238.0, "energy": 0.38, "scale": 1.00},
+			{"x": 0.50, "y": 242.0, "energy": 0.20, "scale": 0.58},
+			{"x": 0.64, "y": 246.0, "energy": 0.19, "scale": 0.56},
+			{"x": 0.78, "y": 250.0, "energy": 0.18, "scale": 0.54},
+			{"x": 0.92, "y": 252.0, "energy": 0.18, "scale": 0.54}
+		]
+	if _street_name.contains("MCRAE"):
+		return [
+			{"x": 0.16, "y": 244.0, "energy": 0.18, "scale": 0.54},
+			{"x": 0.31, "y": 240.0, "energy": 0.19, "scale": 0.56},
+			{"x": 0.46, "y": 238.0, "energy": 0.18, "scale": 0.54},
+			{"x": 0.61, "y": 242.0, "energy": 0.19, "scale": 0.56},
+			{"x": 0.77, "y": 228.0, "energy": 0.44, "scale": 1.18},
+			{"x": 0.90, "y": 246.0, "energy": 0.18, "scale": 0.54}
+		]
+	# Leaside Drive: the individual warm bulbs strung above the homes.
+	return [
+		{"x": 0.08, "y": 238.0, "energy": 0.18, "scale": 0.54},
+		{"x": 0.21, "y": 232.0, "energy": 0.19, "scale": 0.56},
+		{"x": 0.34, "y": 226.0, "energy": 0.20, "scale": 0.58},
+		{"x": 0.47, "y": 222.0, "energy": 0.20, "scale": 0.58},
+		{"x": 0.60, "y": 224.0, "energy": 0.19, "scale": 0.56},
+		{"x": 0.73, "y": 230.0, "energy": 0.19, "scale": 0.56},
+		{"x": 0.86, "y": 236.0, "energy": 0.18, "scale": 0.54}
+	]
 
-func _build_fog_banks() -> void:
-    var pixel := _white_pixel()
-    var density := 1.0
-    var fog_palette := [Color("#778398"), Color("#667287"), Color("#929baa")]
-    if _park_mode:
-        density = 1.16
-        fog_palette = [Color("#71839d"), Color("#596a83"), Color("#8998ad")]
-    elif _street_name.contains("LEASIDE"):
-        density = 1.08
-        fog_palette = [Color("#778398"), Color("#665d70"), Color("#a19a9d")]
-    elif _street_name.contains("MCRAE"):
-        density = 0.96
-        fog_palette = [Color("#7b899c"), Color("#657286"), Color("#9aa4ad")]
-    var settings := [
-        {"speed": 0.010, "opacity": 0.27 * density, "sx": 0.85, "sy": 1.0, "offset": 0.00, "tint": fog_palette[0], "z": 0},
-        {"speed": -0.008, "opacity": 0.19 * density, "sx": 1.10, "sy": 1.0, "offset": -0.055, "tint": fog_palette[1], "z": 2},
-        {"speed": 0.014, "opacity": 0.13 * density, "sx": 1.35, "sy": 1.0, "offset": 0.045, "tint": fog_palette[2], "z": 4}
-    ]
-    for setting in settings:
-        var bank := Sprite2D.new()
-        bank.name = "DriftingFogDepth_%d" % int(setting["z"])
-        bank.texture = pixel
-        bank.centered = false
-        bank.position = Vector2.ZERO
-        bank.scale = Vector2(_world_width, 540.0)
-        bank.z_index = int(setting["z"])
-        bank.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-        var material := ShaderMaterial.new()
-        material.shader = _make_fog_shader()
-        material.set_shader_parameter("drift_speed", float(setting["speed"]))
-        material.set_shader_parameter("opacity", float(setting["opacity"]))
-        material.set_shader_parameter("scale_x", float(setting["sx"]))
-        material.set_shader_parameter("scale_y", float(setting["sy"]))
-        material.set_shader_parameter("vertical_offset", float(setting["offset"]))
-        material.set_shader_parameter("fog_tint", setting["tint"])
-        bank.material = material
-        add_child(bank)
+func _fire_specs() -> Array[Dictionary]:
+	# These are deliberately localized to the distant fire line, not the road
+	# or foreground. Each glow is a soft light source, not a painted orange disc.
+	if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
+		return [
+			{"x": 0.34, "y": 245.0, "energy": 0.20, "scale": 1.55},
+			{"x": 0.48, "y": 225.0, "energy": 0.25, "scale": 1.85},
+			{"x": 0.63, "y": 245.0, "energy": 0.20, "scale": 1.55},
+			{"x": 0.80, "y": 250.0, "energy": 0.18, "scale": 1.45}
+		]
+	if _street_name.contains("WOODLAWN"):
+		return [
+			{"x": 0.20, "y": 270.0, "energy": 0.18, "scale": 1.50},
+			{"x": 0.39, "y": 264.0, "energy": 0.21, "scale": 1.65},
+			{"x": 0.62, "y": 268.0, "energy": 0.20, "scale": 1.60},
+			{"x": 0.82, "y": 270.0, "energy": 0.18, "scale": 1.45}
+		]
+	if _street_name.contains("NEWLEAF"):
+		return [
+			{"x": 0.10, "y": 292.0, "energy": 0.18, "scale": 1.45},
+			{"x": 0.25, "y": 288.0, "energy": 0.20, "scale": 1.55},
+			{"x": 0.42, "y": 286.0, "energy": 0.19, "scale": 1.50},
+			{"x": 0.58, "y": 286.0, "energy": 0.21, "scale": 1.60},
+			{"x": 0.75, "y": 290.0, "energy": 0.20, "scale": 1.55},
+			{"x": 0.91, "y": 294.0, "energy": 0.18, "scale": 1.45}
+		]
+	if _street_name.contains("MCRAE"):
+		return [
+			{"x": 0.20, "y": 292.0, "energy": 0.19, "scale": 1.50},
+			{"x": 0.35, "y": 286.0, "energy": 0.22, "scale": 1.65},
+			{"x": 0.53, "y": 288.0, "energy": 0.20, "scale": 1.55},
+			{"x": 0.68, "y": 292.0, "energy": 0.19, "scale": 1.50},
+			{"x": 0.86, "y": 294.0, "energy": 0.18, "scale": 1.45}
+		]
+	return [
+		{"x": 0.05, "y": 280.0, "energy": 0.22, "scale": 1.75},
+		{"x": 0.14, "y": 278.0, "energy": 0.18, "scale": 1.45}
+	]
 
-func _make_fog_shader() -> Shader:
-    var shader := Shader.new()
-    shader.code = FOG_SHADER
-    return shader
+func _smoke_specs() -> Array[Dictionary]:
+	if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
+		return [{"x": 0.38, "y": 286.0}, {"x": 0.62, "y": 292.0}, {"x": 0.82, "y": 294.0}]
+	if _street_name.contains("WOODLAWN"):
+		return [{"x": 0.23, "y": 298.0}, {"x": 0.62, "y": 294.0}, {"x": 0.82, "y": 300.0}]
+	if _street_name.contains("NEWLEAF"):
+		return [{"x": 0.24, "y": 306.0}, {"x": 0.58, "y": 302.0}, {"x": 0.84, "y": 308.0}]
+	if _street_name.contains("MCRAE"):
+		return [{"x": 0.22, "y": 304.0}, {"x": 0.54, "y": 300.0}, {"x": 0.82, "y": 306.0}]
+	return [{"x": 0.08, "y": 294.0}, {"x": 0.15, "y": 300.0}]
 
-func _build_tree_occluders() -> void:
-    # Invisible occluder silhouettes are aligned to the supplied panorama's
-    # tree groups. Their soft shadows fall onto the scenery only.
-    var anchors := [0.08, 0.20, 0.32, 0.49, 0.64, 0.81, 0.92] if _street_name.contains("NEWLEAF") else (
-        [0.12, 0.28, 0.43, 0.59, 0.75, 0.90] if _park_mode else (
-        [0.07, 0.38, 0.58, 0.78, 0.93] if _street_name.contains("MCRAE") else [0.18, 0.34, 0.51, 0.68, 0.86]))
-    var tree_shape := OccluderPolygon2D.new()
-    tree_shape.closed = true
-    tree_shape.cull_mode = OccluderPolygon2D.CULL_DISABLED
-    tree_shape.polygon = PackedVector2Array([
-        Vector2(-14.0, 132.0), Vector2(-22.0, 38.0),
-        Vector2(-82.0, 20.0), Vector2(-103.0, -17.0),
-        Vector2(-91.0, -61.0), Vector2(-57.0, -100.0),
-        Vector2(-22.0, -124.0), Vector2(18.0, -121.0),
-        Vector2(60.0, -93.0), Vector2(96.0, -49.0),
-        Vector2(88.0, -8.0), Vector2(47.0, 21.0),
-        Vector2(22.0, 38.0), Vector2(14.0, 132.0)
-    ])
-    for i in range(anchors.size()):
-        var occluder := LightOccluder2D.new()
-        occluder.name = "TreeCanopyOccluder_%02d" % i
-        occluder.occluder = tree_shape
-        occluder.occluder_light_mask = 2
-        # Draw the occluder before the panorama so it can cast onto it.
-        occluder.z_as_relative = false
-        occluder.z_index = -1
-        occluder.position = Vector2(_world_width * float(anchors[i]), 175.0 + float(i % 2) * 22.0)
-        add_child(occluder)
-        _occluders.append(occluder)
-        _occluder_origins.append(occluder.position)
+func _build_streetlight_glows() -> void:
+	var texture := _make_soft_light_texture()
+	var specs := _streetlight_specs()
+	for i in range(specs.size()):
+		var spec: Dictionary = specs[i]
+		var light := PointLight2D.new()
+		light.name = "StreetlightGlow_%02d" % i
+		light.texture = texture
+		light.texture_scale = float(spec["scale"])
+		light.color = Color("#ffc987")
+		light.energy = float(spec["energy"])
+		light.range_item_cull_mask = 2
+		light.shadow_item_cull_mask = 2
+		light.shadow_enabled = false
+		light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		light.position = Vector2(_world_width * float(spec["x"]), float(spec["y"]))
+		light.set_meta("base_energy", light.energy)
+		light.set_meta("pulse_speed", 0.34 + float(i % 3) * 0.055)
+		light.set_meta("pulse_phase", float(i) * 1.73)
+		light.set_meta("effect_kind", "streetlight")
+		add_child(light)
+		_lights.append(light)
 
-func _build_ambient_lights() -> void:
-    var light_texture := _make_organic_light_texture()
-    var positions := [0.18, 0.48, 0.82] if _park_mode else (
-        [0.36, 0.61, 0.76] if _street_name.contains("NEWLEAF") else (
-        [0.43, 0.76] if _street_name.contains("MCRAE") else (
-        [0.39, 0.67] if _street_name.contains("LEASIDE") else [0.20, 0.51, 0.82])))
-    for i in range(positions.size()):
-        var light := PointLight2D.new()
-        light.name = "EnvironmentalBounceLight_%02d" % i
-        light.texture = light_texture
-        light.texture_scale = 2.2
-        light.offset = Vector2(0.0, 58.0)
-        if _park_mode:
-            light.color = Color("#8fa7c8") if i % 2 == 0 else Color("#a8b3c4")
-            light.energy = 0.18 if i % 2 == 0 else 0.14
-        elif _street_name.contains("LEASIDE"):
-            light.color = Color("#a6a6bd") if i != 1 else Color("#c1a58d")
-            light.energy = 0.18 if i != 1 else 0.15
-        else:
-            light.color = Color("#9aacc5") if i != 1 else Color("#c1a58d")
-            light.energy = 0.20 if i != 1 else 0.16
-        light.range_item_cull_mask = 2
-        light.shadow_item_cull_mask = 2
-        light.shadow_enabled = i < 2
-        light.shadow_filter = Light2D.SHADOW_FILTER_PCF5
-        light.shadow_filter_smooth = 1.25
-        light.shadow_color = Color(0.012, 0.018, 0.032, 0.42)
-        light.set_meta("base_energy", light.energy)
-        light.position = Vector2(_world_width * float(positions[i]), 135.0 if _park_mode else 150.0)
-        add_child(light)
-        _lights.append(light)
+func _build_fire_glows() -> void:
+	var texture := _make_soft_light_texture()
+	var specs := _fire_specs()
+	for i in range(specs.size()):
+		var spec: Dictionary = specs[i]
+		var light := PointLight2D.new()
+		light.name = "DistantFireGlow_%02d" % i
+		light.texture = texture
+		light.texture_scale = float(spec["scale"])
+		light.color = Color("#ff8248")
+		light.energy = float(spec["energy"])
+		light.range_item_cull_mask = 2
+		light.shadow_item_cull_mask = 2
+		light.shadow_enabled = false
+		light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		light.position = Vector2(_world_width * float(spec["x"]), float(spec["y"]))
+		light.set_meta("base_energy", light.energy)
+		light.set_meta("pulse_speed", 1.55 + float(i % 3) * 0.27)
+		light.set_meta("pulse_phase", float(i) * 2.17 + 0.6)
+		light.set_meta("effect_kind", "fire")
+		add_child(light)
+		_lights.append(light)
 
-func _make_organic_light_texture() -> Texture2D:
-    var image := Image.create(128, 256, false, Image.FORMAT_RGBA8)
-    var center := Vector2(63.5, 127.5)
-    for y in range(256):
-        for x in range(128):
-            var delta := Vector2((float(x) - center.x) / 63.5, (float(y) - center.y) / 127.5)
-            var radius := delta.length()
-            var angle := atan2(delta.y, delta.x)
-            var irregularity := 0.035 * sin(angle * 5.0 + 0.8) + 0.022 * sin(angle * 9.0 - 1.1)
-            var adjusted_radius := maxf(0.0, radius + irregularity)
-            var falloff := 1.0 - smoothstep(0.10, 1.0, adjusted_radius)
-            var alpha := pow(maxf(falloff, 0.0), 2.15)
-            image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
-    return ImageTexture.create_from_image(image)
+func _build_rolling_smoke() -> void:
+	var smoke_texture := _make_smoke_texture()
+	var specs := _smoke_specs()
+	for i in range(specs.size()):
+		var spec: Dictionary = specs[i]
+		var smoke := CPUParticles2D.new()
+		smoke.name = "RollingFireSmoke_%02d" % i
+		smoke.amount = 7
+		smoke.lifetime = 8.5
+		smoke.preprocess = 3.0
+		smoke.emitting = true
+		smoke.local_coords = false
+		smoke.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		smoke.emission_rect_extents = Vector2(22.0, 5.0)
+		smoke.direction = Vector2(-1.0, -0.12)
+		smoke.spread = 24.0
+		smoke.gravity = Vector2(-0.8, -0.35)
+		smoke.initial_velocity_min = 4.0
+		smoke.initial_velocity_max = 8.5
+		smoke.angular_velocity_min = -8.0
+		smoke.angular_velocity_max = 8.0
+		smoke.scale_amount_min = 1.05
+		smoke.scale_amount_max = 1.8
+		smoke.color = Color(0.57, 0.58, 0.62, 0.15)
+		smoke.texture = smoke_texture
+		smoke.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		smoke.z_index = 12
+		smoke.position = Vector2(_world_width * float(spec["x"]), float(spec["y"]))
+		var fade := Gradient.new()
+		fade.add_point(0.0, Color(1.0, 1.0, 1.0, 0.0))
+		fade.add_point(0.18, Color(1.0, 1.0, 1.0, 0.62))
+		fade.add_point(0.72, Color(1.0, 1.0, 1.0, 0.30))
+		fade.add_point(1.0, Color(1.0, 1.0, 1.0, 0.0))
+		var fade_texture := GradientTexture1D.new()
+		fade_texture.gradient = fade
+		smoke.color_ramp = fade_texture
+		add_child(smoke)
+		_smoke_emitters.append(smoke)
+
+func _make_soft_light_texture() -> Texture2D:
+	var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	var center := Vector2(63.5, 63.5)
+	for y in range(128):
+		for x in range(128):
+			var radius := Vector2(float(x) - center.x, float(y) - center.y).length() / 63.5
+			var falloff := 1.0 - smoothstep(0.02, 1.0, radius)
+			var alpha := pow(maxf(falloff, 0.0), 2.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return ImageTexture.create_from_image(image)
+
+func _make_smoke_texture() -> Texture2D:
+	var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	var center := Vector2(31.5, 31.5)
+	for y in range(64):
+		for x in range(64):
+			var point := Vector2((float(x) - center.x) / 31.5, (float(y) - center.y) / 31.5)
+			var radius := point.length()
+			var angle := atan2(point.y, point.x)
+			var edge_variation := 0.035 * sin(angle * 4.0 + 0.7) + 0.022 * sin(angle * 7.0 - 1.2)
+			var falloff := 1.0 - smoothstep(0.08, 1.0, maxf(0.0, radius + edge_variation))
+			var alpha := pow(maxf(falloff, 0.0), 1.7) * 0.62
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return ImageTexture.create_from_image(image)
 
 func _make_leaf_texture() -> Texture2D:
     var image := Image.create(24, 12, false, Image.FORMAT_RGBA8)
@@ -394,18 +481,17 @@ func follow_camera(camera_position: Vector2) -> void:
         _leaves.global_position = camera_position
 
 func _process(delta: float) -> void:
-    _elapsed += delta
-    for i in range(_lights.size()):
-        var light := _lights[i]
-        if not is_instance_valid(light):
-            continue
-        var slow_breath := sin(_elapsed * (0.31 + float(i) * 0.07) + float(i) * 1.9)
-        var gentle_flicker := sin(_elapsed * (2.7 + float(i) * 0.8) + float(i) * 2.4)
-        var base_energy := float(light.get_meta("base_energy", 0.20))
-        light.energy = base_energy + slow_breath * 0.012 + gentle_flicker * 0.006
-    for i in range(_occluders.size()):
-        var occluder := _occluders[i]
-        if not is_instance_valid(occluder):
-            continue
-        var wind_phase := _elapsed * 0.34 + float(i) * 1.61
-        occluder.position = _occluder_origins[i] + Vector2(sin(wind_phase) * 2.2, cos(wind_phase * 0.73) * 0.8)
+	_elapsed += delta
+	for i in range(_lights.size()):
+		var light := _lights[i]
+		if not is_instance_valid(light):
+			continue
+		var base_energy := float(light.get_meta("base_energy", 0.20))
+		var pulse_speed := float(light.get_meta("pulse_speed", 0.4))
+		var pulse_phase := float(light.get_meta("pulse_phase", 0.0))
+		var is_fire := str(light.get_meta("effect_kind", "streetlight")) == "fire"
+		var slow_breath := sin(_elapsed * pulse_speed + pulse_phase)
+		var gentle_flicker := sin(_elapsed * (pulse_speed * (3.1 if is_fire else 2.0)) + pulse_phase * 1.7)
+		var pulse_amount := 0.030 if is_fire else 0.014
+		var flicker_amount := 0.018 if is_fire else 0.006
+		light.energy = maxf(0.0, base_energy + slow_breath * pulse_amount + gentle_flicker * flicker_amount)
