@@ -406,9 +406,7 @@ func _build_rolling_smoke() -> void:
         fade.add_point(0.18, Color(1.0, 1.0, 1.0, 0.62))
         fade.add_point(0.72, Color(1.0, 1.0, 1.0, 0.30))
         fade.add_point(1.0, Color(1.0, 1.0, 1.0, 0.0))
-        var fade_texture := GradientTexture1D.new()
-        fade_texture.gradient = fade
-        smoke.color_ramp = fade_texture
+        smoke.color_ramp = fade
         add_child(smoke)
         _smoke_emitters.append(smoke)
 
