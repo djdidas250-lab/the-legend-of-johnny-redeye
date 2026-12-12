@@ -3397,8 +3397,8 @@ func _build_game(start_x: float, start_y: float) -> void:
 		_create_brick_stash_pickup()
 	var camera := Camera2D.new()
 	# Keep the camera looking ahead along the opening rightward Leaside run.
-	camera.position = Vector2(180, 256)
-	camera.zoom = Vector2(1.0546875, 1.0546875)
+	camera.position = Vector2(180, 256.0 - player.position.y)
+	camera.zoom = Vector2(1.35, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -4763,8 +4763,8 @@ func _begin_mcrae_transition() -> void:
 		player.remove_child(previous_camera)
 		previous_camera.free()
 	var camera := Camera2D.new()
-	camera.position = Vector2(0.0, 256.0)
-	camera.zoom = Vector2(1.0546875, 1.0546875)
+	camera.position = Vector2(0.0, 256.0 - player.position.y)
+	camera.zoom = Vector2(1.35, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -5105,8 +5105,8 @@ func _begin_woodlawn_park_transition() -> void:
 			old_camera.free()
 
 	var camera := Camera2D.new()
-	camera.position = Vector2(0.0, 256.0)
-	camera.zoom = Vector2(1.0546875, 1.0546875)
+	camera.position = Vector2(0.0, 256.0 - player.position.y)
+	camera.zoom = Vector2(1.35, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -5125,7 +5125,7 @@ func _begin_woodlawn_park_transition() -> void:
 	var min_camera_center := float(camera.limit_left) + visible_half_width
 	var max_camera_center := float(camera.limit_right) - visible_half_width
 	var camera_center_x := clampf(player.global_position.x, min_camera_center, max_camera_center)
-	camera.position = Vector2(camera_center_x - player.global_position.x, 256.0)
+	camera.position = Vector2(camera_center_x - player.global_position.x, 256.0 - player.position.y)
 	camera.make_current()
 	camera.reset_smoothing()
 	camera.force_update_scroll()
@@ -5913,8 +5913,8 @@ func _begin_woodlawn_playground_transition() -> void:
 			old_camera.free()
 
 	var camera := Camera2D.new()
-	camera.position = Vector2(0.0, 256.0)
-	camera.zoom = Vector2(1.0546875, 1.0546875)
+	camera.position = Vector2(0.0, 256.0 - player.position.y)
+	camera.zoom = Vector2(1.35, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -5928,7 +5928,7 @@ func _begin_woodlawn_playground_transition() -> void:
 	var min_camera_center := float(camera.limit_left) + visible_half_width
 	var max_camera_center := float(camera.limit_right) - visible_half_width
 	var camera_center_x := clampf(player.global_position.x, min_camera_center, max_camera_center)
-	camera.position = Vector2(camera_center_x - player.global_position.x, 256.0)
+	camera.position = Vector2(camera_center_x - player.global_position.x, 256.0 - player.position.y)
 	camera.make_current()
 	camera.reset_smoothing()
 	camera.force_update_scroll()
