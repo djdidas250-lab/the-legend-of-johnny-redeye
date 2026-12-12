@@ -930,7 +930,7 @@ func _ready() -> void:
 	if not _check(newleaf_panorama.resource_path == "res://images/Newleaf.png" and absf(float(game.get("world_end")) - float(newleaf_panorama.get_width())) < 1.0, "Newleaf must restore the supplied continuous street panorama and matching world bounds."): return
 	if not _check(absf(player.position.x - 55.0) < 1.0 and float(visual.get("facing")) > 0.0, "John must enter Newleaf at the far left, facing right down the street."): return
 	if not _check(game_script.source_code.contains('forward_view.texture = NEWLEAF_FORWARD_IMAGE') and game_script.source_code.contains('street_panorama = STREET_PANORAMA_IMAGE'), "Newleaf transition must use its dedicated forward image and original continuous panorama."): return
-	if not _check(game_script.source_code.contains("const BRIEFING_DISPLAY_SECONDS := 4.5") and game_script.source_code.contains("create_timer(BRIEFING_DISPLAY_SECONDS)"), "Automatic street briefings must use the shared 4.5-second reading interval."): return
+	if not _check(game_script.source_code.contains("const BRIEFING_DISPLAY_SECONDS := 3.0") and game_script.source_code.contains("create_timer(BRIEFING_DISPLAY_SECONDS)"), "Automatic street briefings must total four seconds, including reveal and cover fades."): return
 	# The live McRae-to-Newleaf transition must restore the original pickup
 	# automatically, at its original world position, without test-side spawning.
 	if not _check(not bool(game.get("has_slingshot")) and game.get("slingshot_pickup") != null, "Entering Newleaf from McRae must automatically spawn the slingshot pickup."): return
