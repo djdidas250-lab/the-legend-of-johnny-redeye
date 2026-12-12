@@ -404,7 +404,11 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
-          mkdir -p build/atmosphere-captures
+          mkdir -p build/atmosphere-captures build/davy-runtime-captures
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --script res://tests/davy_runtime_visual_capture.gd --audio-driver Dummy 2>&1 | tee davy-runtime-capture.log
+          grep -q "DAVY_RUNTIME_CAPTURE_COMPLETE" davy-runtime-capture.log
+          test -s build/davy-runtime-captures/davy_dialogue_idle_runtime.png
+          test -s build/davy-runtime-captures/davy_walk_runtime.png
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --script res://tests/atmosphere_visual_capture.gd --audio-driver Dummy 2>&1 | tee atmosphere-capture.log
           grep -q "ATMOSPHERE_VISUAL_CAPTURE_COMPLETE" atmosphere-capture.log
           grep -q "CUTSCENE_CAPTURE_COUNT=5" atmosphere-capture.log
@@ -415,6 +419,16 @@ jobs:
           for frame in build/atmosphere-captures/cutscene_stage_one_intro.png build/atmosphere-captures/cutscene_mcrae.png build/atmosphere-captures/cutscene_newleaf.png build/atmosphere-captures/cutscene_woodlawn_road.png build/atmosphere-captures/cutscene_woodlawn_park.png; do
             test -s "$frame"
           done
+
+      - name: Upload Davy Jones runtime idle-to-walk captures
+        uses: actions/upload-artifact@v4
+        with:
+          name: davy-runtime-idle-walk-captures
+          path: |
+            build/davy-runtime-captures/*.png
+            davy-runtime-capture.log
+          retention-days: 5
+          if-no-files-found: error
 
       - name: Upload rendered cutscene frames for visual inspection
         uses: actions/upload-artifact@v4
