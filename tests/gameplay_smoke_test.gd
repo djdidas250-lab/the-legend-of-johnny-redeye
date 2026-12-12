@@ -43,23 +43,35 @@ func _ready() -> void:
 	var atmosphere_setup_block := davy_script_text.substr(atmosphere_setup_start, atmosphere_setup_end - atmosphere_setup_start)
 	if not _check(atmosphere_setup_block.contains("material = null") and atmosphere_setup_block.contains("light_mask = 1") and not atmosphere_setup_block.contains("create_background_grade_material"), "Street panoramas must render with their original artwork and no environmental grade or lighting mask."): return
 	if not _check(davy_script_text.contains("player.z_index = clampi") and davy_script_text.contains("rival.z_index = clampi") and davy_script_text.contains("mattijuana_boss.light_mask = 1") and davy_script_text.contains("mattijuana_boss_visual.light_mask = 1") and davy_script_text.contains("body.use_parent_material = false") and davy_script_text.contains("visual.use_parent_material = false") and davy_script_text.contains("mattijuana_boss_visual.use_parent_material = false"), "Player, enemy, and boss rendering isolation must remain unchanged."): return
-	for retained_street in ["WOODLAWN PARK", "WOODLAWN PARK PLAYGROUND"]:
-		var retained_probe := atmosphere_script.new() as Node2D
-		retained_probe.call("configure", 3600.0, retained_street)
-		add_child(retained_probe)
+	var stage_one_sections := [
+		{"street": "LEASIDE DRIVE", "label": "Leaside Drive", "leaves": false},
+		{"street": "MCRAE DRIVE", "label": "McRae", "leaves": false},
+		{"street": "NEWLEAF CRESCENT", "label": "Newleaf Crescent", "leaves": false},
+		{"street": "WOODLAWN PARK", "label": "Leaside Drive Part 2", "leaves": true},
+		{"street": "WOODLAWN PARK PLAYGROUND", "label": "Woodlawn Park", "leaves": true}
+	]
+	for section in stage_one_sections:
+		var atmosphere_probe := atmosphere_script.new() as Node2D
+		atmosphere_probe.call("configure", 3600.0, str(section["street"]))
+		add_child(atmosphere_probe)
 		await get_tree().process_frame
-		var retained_leaves := retained_probe.get_node_or_null("WindblownParkLeaves") as CPUParticles2D
-		if not _check(retained_probe.z_index == 200 and retained_leaves != null and retained_leaves.emitting and retained_probe.get_node_or_null("DriftingFogDepth_0") == null and retained_probe.get_node_or_null("EnvironmentalBounceLight_00") == null and retained_probe.get_node_or_null("TreeCanopyOccluder_00") == null, "Only falling leaves may remain in " + retained_street + "; fog, lighting, and canopy shadows must be absent."): return
-		remove_child(retained_probe)
-		retained_probe.free()
-	for cleared_street in ["LEASIDE DRIVE", "MCRAE DRIVE", "NEWLEAF CRESCENT"]:
-		var cleared_probe := atmosphere_script.new() as Node2D
-		cleared_probe.call("configure", 3600.0, cleared_street)
-		add_child(cleared_probe)
-		await get_tree().process_frame
-		if not _check(cleared_probe.get_child_count() == 0, "All street atmosphere must be removed from " + cleared_street + "."): return
-		remove_child(cleared_probe)
-		cleared_probe.free()
+		var streetlight_count := 0
+		var firelight_count := 0
+		var rolling_smoke_count := 0
+		for effect in atmosphere_probe.get_children():
+			if effect is PointLight2D and effect.name.begins_with("StreetlightGlow_"):
+				streetlight_count += 1
+				if not _check(effect.range_item_cull_mask == 2 and effect.energy > 0.0, "Streetlight glows must illuminate only the background panorama in " + str(section["label"]) + "."): return
+			elif effect is PointLight2D and effect.name.begins_with("DistantFireGlow_"):
+				firelight_count += 1
+			elif effect is CPUParticles2D and effect.name.begins_with("RollingFireSmoke_"):
+				rolling_smoke_count += 1
+		var retained_leaves := atmosphere_probe.get_node_or_null("WindblownParkLeaves") as CPUParticles2D
+		if not _check(streetlight_count >= 5 and firelight_count >= 2 and rolling_smoke_count >= 2, "Each Stage One panorama must have individually pulsing practical lights, localized fire glow, and restrained rolling smoke: " + str(section["label"]) + "."): return
+		if not _check((retained_leaves != null and retained_leaves.emitting) == bool(section["leaves"]), "The existing falling-leaves effect must remain only on Leaside Drive Part 2 and Woodlawn Park."): return
+		if not _check(atmosphere_probe.z_index == 200 and atmosphere_probe.get_node_or_null("DriftingFogDepth_0") == null and atmosphere_probe.get_node_or_null("TreeCanopyOccluder_00") == null and atmosphere_probe.get_node_or_null("EnvironmentalBounceLight_00") == null, "The new localized treatment must not restore broad fog banks, generic bounce lights, or canopy shadows."): return
+		remove_child(atmosphere_probe)
+		atmosphere_probe.free()
 	var actor_probe := game.call("_make_character", Vector2(200.0, 475.0), Color.WHITE, false) as CharacterBody2D
 	var actor_sprite_probe := actor_probe.get_child(0) as Sprite2D
 	if not _check(actor_probe.light_mask == 1 and actor_sprite_probe.light_mask == 1 and actor_probe.z_index == 0, "Player and enemy character rendering must remain unchanged."): return
