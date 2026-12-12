@@ -101,7 +101,7 @@ const MUSIC_RATE := 22050
 # 0.55s reveal + 3.0s hold + 0.45s cover = 4.0s total visible transition.
 const BRIEFING_DISPLAY_SECONDS := 3.0
 const PLAYER_DEPTH_MIN := 420.0
-const PLAYER_DEPTH_MAX := 540.0
+const PLAYER_DEPTH_MAX := 512.0
 var world_end := 0.0
 var stage2_driving_active := false
 var stage2_drive_scroll := 0.0
@@ -3404,7 +3404,7 @@ func _build_game(start_x: float, start_y: float) -> void:
 	camera.limit_left = 0
 	camera.limit_right = int(world_end)
 	camera.limit_top = 0
-	camera.limit_bottom = 540
+	camera.limit_bottom = 512
 	player.add_child(camera)
 	camera.make_current()
 
@@ -4771,7 +4771,7 @@ func _begin_mcrae_transition() -> void:
 	camera.limit_left = 0
 	camera.limit_right = int(world_end)
 	camera.limit_top = 0
-	camera.limit_bottom = 540
+	camera.limit_bottom = 512
 	player.add_child(camera)
 	await get_tree().process_frame
 	camera.make_current()
@@ -5113,7 +5113,7 @@ func _begin_woodlawn_park_transition() -> void:
 	camera.limit_left = 0
 	camera.limit_right = int(world_end)
 	camera.limit_top = 0
-	camera.limit_bottom = 540
+	camera.limit_bottom = 512
 	player.add_child(camera)
 	await get_tree().process_frame
 
@@ -5921,7 +5921,7 @@ func _begin_woodlawn_playground_transition() -> void:
 	camera.limit_left = 0
 	camera.limit_right = int(world_end)
 	camera.limit_top = 0
-	camera.limit_bottom = 540
+	camera.limit_bottom = 512
 	player.add_child(camera)
 	await get_tree().process_frame
 
