@@ -1151,3 +1151,35 @@ This is the user's explicit safety checkpoint for all upcoming development. Pres
 - Commits: main gameplay correction `52866efc234ac10446aa06f9e236a69ab9964256`; smoke-test correction `1bcc269adaf3bad8d0ccdc8c52a9040225b33a5e`.
 - Android workflow run #879 (`49035949820`) was queued for the smoke-test commit. Verify the latest run and APK publication before distributing an APK. The user has not yet device-tested this correction.
 - The immutable `preserved/build-873-2026-12-12` branch remains untouched.
+
+
+## 2026-12-12 — CURRENT SAFE SAVE STATE: Android Build #880
+
+<badge color="success">GitHub Actions: SUCCESS</badge>
+
+- **User-designated current save state for all future development:** Android Build **#880**.
+- **Repository:** `djdidas250-lab/the-legend-of-johnny-redeye`.
+- **Active development branch:** `development/stage2-driving`.
+- **Exact preserved source commit:** `4f3a30326a4aa3819c75686cca23ac290cb96088` — `Document Stage 1 bottom camera boundary fix`.
+- **Verified Android workflow:** run **#880**, ID `49035986840`; completed with conclusion **success** on `development/stage2-driving` at the exact commit above.
+- **Build run:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/49035986840
+- **Direct APK:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- **New immutable recovery branch:** `preserved/build-880-2026-12-12`, created directly from commit `4f3a30326a4aa3819c75686cca23ac290cb96088`. This branch is the current safe preserve and must never be advanced, force-updated, or used for ordinary development.
+- **Previous preserve:** `preserved/build-873-2026-12-12` remains an earlier immutable fallback and must also remain untouched.
+
+### Included and verified project state
+
+1. **Stage 1 atmosphere cleanup:** Leaside Drive, McRae, and Newleaf Crescent have no atmospheric effects. Leaside Drive Part 2 and Woodlawn Park retain only the falling-leaves effect. No replacement effects were added, and the updated panorama artwork was not changed.
+2. **Stage 1 bottom-edge/camera correction:** all Stage 1 street camera bottom limits and the player depth maximum are now 512px, matching the normalized 512px-high panoramas. This prevents the camera from revealing the gray strip below the background when the player walks toward the bottom of the street.
+3. **Gameplay smoke tests:** updated to assert the 512px camera/depth boundaries and the intended atmosphere cleanup.
+4. **Build #880:** the complete Android workflow finished successfully and the rolling Android APK release asset was published. The APK is a verified build output for this source commit.
+
+### Device-test status and change control
+
+- The atmosphere cleanup was previously tested by the user and confirmed to behave as intended.
+- The Build #880 gray-strip correction has passed the GitHub Android workflow, but the user has not yet reported the on-device test result. Do not call the gray-strip fix device-confirmed until the user does.
+- **All new development proceeds only on `development/stage2-driving`, starting from this Build #880 state.**
+- If a future change breaks the project, recover from `preserved/build-880-2026-12-12` / commit `4f3a30326a4aa3819c75686cca23ac290cb96088`. The older Build #873 preserve remains available as a secondary fallback.
+- Never modify either preservation branch. Keep this master file updated after meaningful milestones, appending new dated notes rather than rewriting historical records.
+
+This Build #880 checkpoint supersedes the earlier Build #873 starting-point note as the **current** user-designated save state. Build #873 remains preserved as a secondary rollback point.
