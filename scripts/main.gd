@@ -3499,14 +3499,20 @@ func _build_game(start_x: float, start_y: float) -> void:
 	_save_game()
 
 func _setup_horror_atmosphere() -> void:
-	# Stage One street panoramas now retain their supplied, ungraded artwork.
-	# The atmosphere node is kept only to preserve the falling-leaves effect in
-	# Leaside Drive Part 2 and Woodlawn Park; all other street effects are off.
+	# Stage One environmental lights affect only the panorama drawn by this
+	# world node. Player/enemy/boss sprites retain light mask 1 and stay crisp.
 	if is_instance_valid(horror_atmosphere):
 		remove_child(horror_atmosphere)
 		horror_atmosphere.free()
 	horror_atmosphere = null
-	light_mask = 1
+	var stage_one_environment := current_street in [
+		"LEASIDE DRIVE",
+		"MCRAE DRIVE",
+		"NEWLEAF CRESCENT",
+		"WOODLAWN PARK",
+		"WOODLAWN PARK PLAYGROUND"
+	]
+	light_mask = 2 if stage_one_environment else 1
 	material = null
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
 	horror_atmosphere.name = "WorldOnlyHorrorAtmosphere"
