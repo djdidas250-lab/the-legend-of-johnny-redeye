@@ -2795,7 +2795,9 @@ func _show_woodlawn_checkpoint_from_map() -> void:
 	if title_layer != null:
 		title_layer.queue_free()
 		title_layer = null
-	street_panorama = _make_woodlawn_park_panorama()
+	# The street immediately beyond Davy Jones's secret pathway uses the
+	# second supplied Leaside image; keep the existing Woodlawn handoff flow intact.
+	street_panorama = _make_leaside_part2_panorama()
 	world_end = float(street_panorama.get_width())
 	current_street = "WOODLAWN PARK"
 	# Rebuild fog, lighting and canopy shadows for the road-to-park panorama.
@@ -4791,6 +4793,17 @@ func _make_leaside_panorama() -> Texture2D:
 	if panorama == null or panorama.is_empty() or panorama.get_height() <= 0:
 		push_error("The Leaside Drive panorama could not be loaded.")
 		return LEASIDE_FORWARD_IMAGE
+	var target_width := int(round(float(panorama.get_width()) * 512.0 / float(panorama.get_height())))
+	panorama.resize(target_width, 512, Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(panorama)
+
+
+func _make_leaside_part2_panorama() -> Texture2D:
+	# Preserve the complete supplied Leaside Part 2 image while matching the game's 512px street canvas.
+	var panorama := LEASIDE_PANORAMA_IMAGE.get_image()
+	if panorama == null or panorama.is_empty() or panorama.get_height() <= 0:
+		push_error("The Leaside Part 2 panorama could not be loaded.")
+		return LEASIDE_PANORAMA_IMAGE
 	var target_width := int(round(float(panorama.get_width()) * 512.0 / float(panorama.get_height())))
 	panorama.resize(target_width, 512, Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(panorama)
