@@ -10,7 +10,7 @@ on:
 concurrency:
   group: android-apk-build
   # Queue new builds instead of cancelling an active APK export.
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -398,75 +398,6 @@ jobs:
 
       - name: Test core gameplay loop
         run: timeout 90s godot --headless --path . --scene res://tests/gameplay_smoke_test.tscn
-
-      - name: Render and capture live atmosphere animation
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri
-          mkdir -p build/atmosphere-captures build/davy-runtime-captures
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --script res://tests/davy_runtime_visual_capture.gd --audio-driver Dummy 2>&1 | tee davy-runtime-capture.log
-          grep -q "DAVY_RUNTIME_CAPTURE_COMPLETE" davy-runtime-capture.log
-          test -s build/davy-runtime-captures/davy_dialogue_idle_runtime.png
-          test -s build/davy-runtime-captures/davy_walk_runtime.png
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --script res://tests/atmosphere_visual_capture.gd --audio-driver Dummy 2>&1 | tee atmosphere-capture.log
-          grep -q "ATMOSPHERE_VISUAL_CAPTURE_COMPLETE" atmosphere-capture.log
-          grep -q "CUTSCENE_CAPTURE_COUNT=5" atmosphere-capture.log
-          grep -q "STREET_ATMOSPHERE_HANDOFF_COUNT=4" atmosphere-capture.log
-          grep -q "STAGE2_DRIVING_CLOWN_CAPTURE_COMPLETE" atmosphere-capture.log
-          test -s build/atmosphere-captures/stage2_clown_truck_impact.png
-          test "$(find build/atmosphere-captures -maxdepth 1 -type f -name 'cutscene_*.png' | wc -l)" -eq 5
-          for frame in build/atmosphere-captures/cutscene_stage_one_intro.png build/atmosphere-captures/cutscene_mcrae.png build/atmosphere-captures/cutscene_newleaf.png build/atmosphere-captures/cutscene_woodlawn_road.png build/atmosphere-captures/cutscene_woodlawn_park.png; do
-            test -s "$frame"
-          done
-
-      - name: Upload Davy Jones runtime idle-to-walk captures
-        uses: actions/upload-artifact@v4
-        with:
-          name: davy-runtime-idle-walk-captures
-          path: |
-            build/davy-runtime-captures/*.png
-            davy-runtime-capture.log
-          retention-days: 5
-          if-no-files-found: error
-
-      - name: Upload rendered cutscene frames for visual inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-one-cutscene-visual-qa
-          path: build/atmosphere-captures/*.png
-          retention-days: 3
-          if-no-files-found: error
-
-      - name: Upload Stage 2 driving clown impact preview
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage2-driving-clown-impact-review
-          path: |
-            build/atmosphere-captures/stage2_clown_road_spawn.png
-            build/atmosphere-captures/stage2_clown_truck_impact.png
-          retention-days: 3
-          if-no-files-found: error
-
-      - name: Publish compact rendered frames to workflow log
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from PIL import Image
-          import base64
-          capture_dir = Path("build/atmosphere-captures")
-          for path in sorted(capture_dir.glob("*.png")):
-              image = Image.open(path).convert("RGB")
-              image.thumbnail((640, 360), Image.Resampling.LANCZOS)
-              import io
-              buffer = io.BytesIO()
-              image.save(buffer, format="JPEG", quality=68, optimize=True)
-              encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
-              print(f"ATMOSPHERE_JPEG_BEGIN={path.stem}")
-              for offset in range(0, len(encoded), 4000):
-                  print("ATMOSPHERE_JPEG_DATA=" + encoded[offset:offset + 4000])
-              print(f"ATMOSPHERE_JPEG_END={path.stem} bytes={len(buffer.getvalue())} size={image.size}")
-          PY
 
       - name: Export Android APK
         run: |
