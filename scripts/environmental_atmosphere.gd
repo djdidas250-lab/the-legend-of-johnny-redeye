@@ -282,17 +282,17 @@ func _fire_specs() -> Array[Dictionary]:
 	# or foreground. Each glow is a soft light source, not a painted orange disc.
 	if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
 		return [
-			{"x": 0.34, "y": 245.0, "energy": 0.20, "scale": 1.55},
-			{"x": 0.48, "y": 225.0, "energy": 0.25, "scale": 1.85},
-			{"x": 0.63, "y": 245.0, "energy": 0.20, "scale": 1.55},
-			{"x": 0.80, "y": 250.0, "energy": 0.18, "scale": 1.45}
+			{"x": 0.34, "y": 170.0, "energy": 0.20, "scale": 1.55},
+			{"x": 0.48, "y": 158.0, "energy": 0.25, "scale": 1.85},
+			{"x": 0.63, "y": 176.0, "energy": 0.20, "scale": 1.55},
+			{"x": 0.80, "y": 180.0, "energy": 0.18, "scale": 1.45}
 		]
 	if _street_name.contains("WOODLAWN"):
 		return [
-			{"x": 0.20, "y": 270.0, "energy": 0.18, "scale": 1.50},
-			{"x": 0.39, "y": 264.0, "energy": 0.21, "scale": 1.65},
-			{"x": 0.62, "y": 268.0, "energy": 0.20, "scale": 1.60},
-			{"x": 0.82, "y": 270.0, "energy": 0.18, "scale": 1.45}
+			{"x": 0.20, "y": 214.0, "energy": 0.18, "scale": 1.50},
+			{"x": 0.39, "y": 208.0, "energy": 0.21, "scale": 1.65},
+			{"x": 0.62, "y": 212.0, "energy": 0.20, "scale": 1.60},
+			{"x": 0.82, "y": 218.0, "energy": 0.18, "scale": 1.45}
 		]
 	if _street_name.contains("NEWLEAF"):
 		return [
@@ -312,20 +312,20 @@ func _fire_specs() -> Array[Dictionary]:
 			{"x": 0.86, "y": 294.0, "energy": 0.18, "scale": 1.45}
 		]
 	return [
-		{"x": 0.05, "y": 280.0, "energy": 0.22, "scale": 1.75},
-		{"x": 0.14, "y": 278.0, "energy": 0.18, "scale": 1.45}
+		{"x": 0.05, "y": 248.0, "energy": 0.22, "scale": 1.75},
+		{"x": 0.14, "y": 246.0, "energy": 0.18, "scale": 1.45}
 	]
 
 func _smoke_specs() -> Array[Dictionary]:
 	if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
-		return [{"x": 0.38, "y": 286.0}, {"x": 0.62, "y": 292.0}, {"x": 0.82, "y": 294.0}]
+		return [{"x": 0.38, "y": 210.0}, {"x": 0.62, "y": 216.0}, {"x": 0.82, "y": 220.0}]
 	if _street_name.contains("WOODLAWN"):
-		return [{"x": 0.23, "y": 298.0}, {"x": 0.62, "y": 294.0}, {"x": 0.82, "y": 300.0}]
+		return [{"x": 0.23, "y": 254.0}, {"x": 0.62, "y": 250.0}, {"x": 0.82, "y": 256.0}]
 	if _street_name.contains("NEWLEAF"):
 		return [{"x": 0.24, "y": 306.0}, {"x": 0.58, "y": 302.0}, {"x": 0.84, "y": 308.0}]
 	if _street_name.contains("MCRAE"):
 		return [{"x": 0.22, "y": 304.0}, {"x": 0.54, "y": 300.0}, {"x": 0.82, "y": 306.0}]
-	return [{"x": 0.08, "y": 294.0}, {"x": 0.15, "y": 300.0}]
+	return [{"x": 0.08, "y": 266.0}, {"x": 0.15, "y": 272.0}]
 
 func _build_streetlight_glows() -> void:
 	var texture := _make_soft_light_texture()
