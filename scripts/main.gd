@@ -4784,12 +4784,12 @@ func _begin_mcrae_transition() -> void:
 
 
 func _make_leaside_panorama() -> Texture2D:
-	# Use the newly supplied complete Leaside panorama as one uninterrupted image.
+	# Use the supplied Leaside Drive image for the first Leaside gameplay segment.
 	# Normalize its height to the game's 512px street canvas without cropping,
 	# flipping, splitting, or joining any other capture.
-	var panorama := LEASIDE_PANORAMA_IMAGE.get_image()
+	var panorama := LEASIDE_FORWARD_IMAGE.get_image()
 	if panorama == null or panorama.is_empty() or panorama.get_height() <= 0:
-		push_error("The complete Leaside panorama could not be loaded.")
+		push_error("The Leaside Drive panorama could not be loaded.")
 		return LEASIDE_FORWARD_IMAGE
 	var target_width := int(round(float(panorama.get_width()) * 512.0 / float(panorama.get_height())))
 	panorama.resize(target_width, 512, Image.INTERPOLATE_LANCZOS)
