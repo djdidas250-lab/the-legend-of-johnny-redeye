@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-12-09 (America/Toronto). Read the latest addendum at the end of this file first: it records the protected Build #483 baseline and the separate Stage 2 driving development branch.
+> **Last handoff update:** 2026-12-12 (America/Toronto). Read the latest addendum at the end of this file first: it records the preserved Build #873 starting point on `development/stage2-driving`, with an immutable backup branch at `preserved/build-873-2026-12-12`.
 
 ## 1. Project identity and repository
 
@@ -1120,3 +1120,23 @@ The speech-panel UI is hidden; the underlying voice/audio playback and its callb
 - Build #857 was spending excessive time in the unrelated **Render and capture live atmosphere animation** workflow step. The routine Android workflow was simplified: remove the visual capture/review block from the normal APK build path, retain the basic gameplay smoke test and Android APK export/verification, and set workflow concurrency to cancel an in-progress older run when a newer push arrives. This reflects the user's explicit preference: apply the requested change and build the Android APK without lengthy visual-capture tests in routine builds. Do not reintroduce those capture tests into the normal APK workflow unless the user explicitly requests them.
 - Successful Android Build #858 completed with a green check. User installed/tested that APK and confirmed the Davy fog-layer fix works. The rolling Android release asset is published at `https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk`; verify its current commit/timestamp before reusing the link for a future build.
 - Current development branch remains `development/stage2-driving`. Preserve this verified checkpoint. No further Davy changes are pending unless the user requests them.
+
+
+## 2026-12-12 — PRESERVED STARTING POINT: Android Build #873
+
+<badge color="success">GitHub Actions: SUCCESS</badge>
+
+- **User-designated preserved starting point:** Android Build **#873** for The Legend of Johnny Redeye.
+- **Repository:** `djdidas250-lab/the-legend-of-johnny-redeye`.
+- **Development branch:** `development/stage2-driving`.
+- **Build workflow:** `.github/workflows/build-android.yml`.
+- **Workflow run:** `49031846316` — completed with conclusion `success`; all 30 listed job steps completed successfully, including project import, script validation, startup smoke test, core gameplay smoke test, Android APK export, package/launcher verification, and GitHub Release publication.
+- **Exact preserved source commit:** `9b6b9e95e008bc1a5e1ac6383e0d2992d0bcfbcd`.
+- **Commit message:** `Restore forward camera framing and fit Stage 1 panorama height`.
+- **Direct Android APK release asset:** `https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk`. This rolling release URL can be overwritten by later successful builds; use the preserved commit/backup branch below to recover this exact source state.
+- **Preservation branch:** `preserved/build-873-2026-12-12`, created directly from commit `9b6b9e95e008bc1a5e1ac6383e0d2992d0bcfbcd`. This branch is the recovery point and must not be advanced or force-updated.
+- **Visual-review artifacts:** the same workflow run also published separate Johnny animation, clown enemy animation, Davy Jones animation, and Matt-ijuana demon review packages. These are QA artifacts, not APKs.
+- **Device-test status:** GitHub Actions and APK export are verified green. The user has downloaded the APK and is about to test it on their Android device; do not describe Build #873 as device-tested until the user confirms.
+- **Change-control rule from this point forward:** treat the preserved branch and commit above as immutable. Continue requested work on `development/stage2-driving` only. Before each change batch, verify the active branch/head and inspect the relevant code/tests. Do not make changes on the preserved branch. If later work breaks the project, restore or branch from `preserved/build-873-2026-12-12` / commit `9b6b9e95e008bc1a5e1ac6383e0d2992d0bcfbcd`. Keep this master file updated after meaningful milestones, without rewriting historical notes.
+
+This is the user's explicit safety checkpoint for all upcoming development. Preserve it as-is.
