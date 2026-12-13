@@ -37,11 +37,11 @@ func _ready() -> void:
 	var atmosphere_configure_start := atmosphere_source.find("func configure(")
 	var atmosphere_configure_end := atmosphere_source.find("func _streetlight_specs()", atmosphere_configure_start)
 	var atmosphere_configure_block := atmosphere_source.substr(atmosphere_configure_start, atmosphere_configure_end - atmosphere_configure_start)
-	if not _check(atmosphere_configure_block.contains("_build_streetlight_glows()") and atmosphere_configure_block.contains("_build_fire_glows()") and atmosphere_configure_block.contains("_build_rolling_smoke()") and atmosphere_configure_block.contains("_build_drifting_fog()") and atmosphere_configure_block.contains("_build_falling_leaves()"), "Stage One atmosphere must build localized streetlight, fire-glow, rolling-smoke and retained-leaf layers."): return
+	if not _check(atmosphere_configure_block.contains("_build_streetlight_glows()") and atmosphere_configure_block.contains("_build_fire_glows()") and atmosphere_configure_block.contains("_build_fire_particles()") and atmosphere_configure_block.contains("_build_rolling_smoke()") and atmosphere_configure_block.contains("_build_drifting_fog()") and atmosphere_configure_block.contains("_build_falling_leaves()"), "Stage One atmosphere must build localized streetlight, fire-glow, rolling-smoke and retained-leaf layers."): return
 	var atmosphere_setup_start := davy_script_text.find("func _setup_horror_atmosphere() -> void:")
 	var atmosphere_setup_end := davy_script_text.find("func _process(", atmosphere_setup_start)
 	var atmosphere_setup_block := davy_script_text.substr(atmosphere_setup_start, atmosphere_setup_end - atmosphere_setup_start)
-	if not _check(atmosphere_setup_block.contains("material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material() if stage_one_environment else null") and atmosphere_setup_block.contains("current_street.to_upper() in [") and atmosphere_setup_block.contains("light_mask = 2 if stage_one_environment else 1") and atmosphere_setup_block.contains('"LEASIDE DRIVE"') and atmosphere_setup_block.contains('"MCRAE DRIVE"') and atmosphere_setup_block.contains('"NEWLEAF CRESCENT"') and atmosphere_setup_block.contains('"WOODLAWN PARK"') and atmosphere_setup_block.contains('"WOODLAWN PARK PLAYGROUND"') and atmosphere_setup_block.count("create_background_grade_material") == 1, "Only the five Stage One panoramas may receive localized background lighting; original artwork remains ungraded."): return
+	if not _check(atmosphere_setup_block.contains("material = null") and not atmosphere_setup_block.contains("create_background_grade_material") and atmosphere_setup_block.contains("current_street.to_upper() in [") and atmosphere_setup_block.contains("light_mask = 2 if stage_one_environment else 1") and atmosphere_setup_block.contains('"LEASIDE DRIVE"') and atmosphere_setup_block.contains('"MCRAE DRIVE"') and atmosphere_setup_block.contains('"NEWLEAF CRESCENT"') and atmosphere_setup_block.contains('"WOODLAWN PARK"') and atmosphere_setup_block.contains('"WOODLAWN PARK PLAYGROUND"'), "Only the five Stage One panoramas receive practical lighting; the supplied sky and source artwork remain untouched."): return
 	if not _check(davy_script_text.contains("player.z_index = clampi") and davy_script_text.contains("rival.z_index = clampi") and davy_script_text.contains("mattijuana_boss.light_mask = 1") and davy_script_text.contains("mattijuana_boss_visual.light_mask = 1") and davy_script_text.contains("body.use_parent_material = false") and davy_script_text.contains("visual.use_parent_material = false") and davy_script_text.contains("mattijuana_boss_visual.use_parent_material = false"), "Player, enemy, and boss rendering isolation must remain unchanged."): return
 	var stage_one_sections := [
 		{"street": "LEASIDE DRIVE", "label": "Leaside Drive", "leaves": false},
@@ -58,6 +58,7 @@ func _ready() -> void:
 		var streetlight_count := 0
 		var firelight_count := 0
 		var rolling_smoke_count := 0
+		var flame_particle_count := 0
 		for effect in atmosphere_probe.get_children():
 			if effect is PointLight2D and str(effect.name).begins_with("StreetlightGlow_"):
 				streetlight_count += 1
@@ -66,10 +67,15 @@ func _ready() -> void:
 				firelight_count += 1
 			elif effect is CPUParticles2D and str(effect.name).begins_with("RollingFireSmoke_"):
 				rolling_smoke_count += 1
+			elif effect is CPUParticles2D and str(effect.name).begins_with("DistantFireFlames_"):
+				flame_particle_count += 1
 		var retained_leaves := atmosphere_probe.get_node_or_null("WindblownParkLeaves") as CPUParticles2D
-		if not _check(streetlight_count >= 5 and firelight_count >= 2 and rolling_smoke_count >= 2, "Each Stage One panorama must have individually pulsing practical lights, localized fire glow, and restrained rolling smoke: " + str(section["label"]) + "."): return
+		if not _check(streetlight_count >= 5 and firelight_count >= 2 and flame_particle_count >= 2 and rolling_smoke_count >= 2, "Each Stage One panorama must have bright practical-light halos, pulsing fire glow, animated flame particles, and rolling smoke: " + str(section["label"]) + "."): return
 		if not _check((retained_leaves != null and retained_leaves.emitting) == bool(section["leaves"]), "The existing falling-leaves effect must remain only on Leaside Drive Part 2 and Woodlawn Park."): return
-		if not _check(atmosphere_probe.z_index == 200 and atmosphere_probe.get_node_or_null("DriftingFogDepth_0") is Sprite2D and atmosphere_probe.get_node_or_null("DriftingFogDepth_1") is Sprite2D and atmosphere_probe.get_node_or_null("DriftingFogDepth_2") is Sprite2D and atmosphere_probe.get_node_or_null("TreeCanopyOccluder_00") == null and atmosphere_probe.get_node_or_null("EnvironmentalBounceLight_00") == null, "The new localized treatment must not restore broad fog banks, generic bounce lights, or canopy shadows."): return
+		var fog_front := atmosphere_probe.get_node_or_null("DriftingFogDepth_0") as Sprite2D
+		var fog_mid := atmosphere_probe.get_node_or_null("DriftingFogDepth_1") as Sprite2D
+		var fog_back := atmosphere_probe.get_node_or_null("DriftingFogDepth_2") as Sprite2D
+		if not _check(atmosphere_probe.z_index == 200 and fog_front != null and fog_mid != null and fog_back != null and fog_front.scale.x >= 4000.0 and fog_mid.scale.x >= 4000.0 and fog_back.scale.x >= 4000.0 and atmosphere_probe.get_node_or_null("TreeCanopyOccluder_00") == null and atmosphere_probe.get_node_or_null("EnvironmentalBounceLight_00") == null, "Each street must use three overlapping full-width drifting fog banks without generic bounce lights or canopy shadows."): return
 		remove_child(atmosphere_probe)
 		atmosphere_probe.free()
 	var actor_probe := game.call("_make_character", Vector2(200.0, 475.0), Color.WHITE, false) as CharacterBody2D
