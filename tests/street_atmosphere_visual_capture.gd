@@ -75,7 +75,7 @@ func _run_capture() -> void:
 		background.centered = false
 		background.light_mask = 2
 		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		background.material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material()
+		# Keep the source sky and panorama untouched, matching the actual game.
 		world.add_child(background)
 
 		var atmosphere := ENVIRONMENTAL_ATMOSPHERE.new() as Node2D
