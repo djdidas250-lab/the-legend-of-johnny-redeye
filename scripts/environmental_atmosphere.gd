@@ -229,42 +229,42 @@ func _streetlight_specs() -> Array[Dictionary]:
     # Small warm sources sit directly on the visible lamps and festoon bulbs.
     if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
         return [
-            {"x": 0.10, "y": 255.0, "energy": 0.22, "scale": 0.58},
-            {"x": 0.22, "y": 248.0, "energy": 0.20, "scale": 0.56},
-            {"x": 0.34, "y": 246.0, "energy": 0.20, "scale": 0.56},
-            {"x": 0.46, "y": 250.0, "energy": 0.22, "scale": 0.60},
-            {"x": 0.58, "y": 252.0, "energy": 0.20, "scale": 0.56},
-            {"x": 0.70, "y": 249.0, "energy": 0.20, "scale": 0.56},
-            {"x": 0.82, "y": 252.0, "energy": 0.20, "scale": 0.56},
-            {"x": 0.94, "y": 255.0, "energy": 0.18, "scale": 0.54}
+            {"x": 0.10, "y": 255.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.22, "y": 248.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.34, "y": 246.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.46, "y": 250.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.58, "y": 252.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.70, "y": 249.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.82, "y": 252.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.94, "y": 255.0, "energy": 0.48, "scale": 1.08}
         ]
     if _street_name.contains("WOODLAWN"):
         return [
-            {"x": 0.12, "y": 252.0, "energy": 0.18, "scale": 0.54},
-            {"x": 0.27, "y": 248.0, "energy": 0.19, "scale": 0.56},
-            {"x": 0.43, "y": 244.0, "energy": 0.20, "scale": 0.58},
-            {"x": 0.55, "y": 210.0, "energy": 0.42, "scale": 1.12},
-            {"x": 0.68, "y": 250.0, "energy": 0.19, "scale": 0.56},
-            {"x": 0.84, "y": 252.0, "energy": 0.18, "scale": 0.54}
+            {"x": 0.12, "y": 252.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.27, "y": 248.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.43, "y": 244.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.55, "y": 210.0, "energy": 0.62, "scale": 1.55},
+            {"x": 0.68, "y": 250.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.84, "y": 252.0, "energy": 0.48, "scale": 1.08}
         ]
     if _street_name.contains("NEWLEAF"):
         return [
-            {"x": 0.08, "y": 250.0, "energy": 0.18, "scale": 0.54},
-            {"x": 0.22, "y": 246.0, "energy": 0.19, "scale": 0.56},
-            {"x": 0.36, "y": 238.0, "energy": 0.38, "scale": 1.00},
-            {"x": 0.50, "y": 242.0, "energy": 0.20, "scale": 0.58},
-            {"x": 0.64, "y": 246.0, "energy": 0.19, "scale": 0.56},
-            {"x": 0.78, "y": 250.0, "energy": 0.18, "scale": 0.54},
-            {"x": 0.92, "y": 252.0, "energy": 0.18, "scale": 0.54}
+            {"x": 0.08, "y": 250.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.22, "y": 246.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.36, "y": 238.0, "energy": 0.62, "scale": 1.55},
+            {"x": 0.50, "y": 242.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.64, "y": 246.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.78, "y": 250.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.92, "y": 252.0, "energy": 0.48, "scale": 1.08}
         ]
     if _street_name.contains("MCRAE"):
         return [
-            {"x": 0.16, "y": 244.0, "energy": 0.18, "scale": 0.54},
-            {"x": 0.31, "y": 240.0, "energy": 0.19, "scale": 0.56},
-            {"x": 0.46, "y": 238.0, "energy": 0.18, "scale": 0.54},
-            {"x": 0.61, "y": 242.0, "energy": 0.19, "scale": 0.56},
-            {"x": 0.77, "y": 228.0, "energy": 0.44, "scale": 1.18},
-            {"x": 0.90, "y": 246.0, "energy": 0.18, "scale": 0.54}
+            {"x": 0.16, "y": 244.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.31, "y": 240.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.46, "y": 238.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.61, "y": 242.0, "energy": 0.48, "scale": 1.08},
+            {"x": 0.77, "y": 228.0, "energy": 0.62, "scale": 1.55},
+            {"x": 0.90, "y": 246.0, "energy": 0.48, "scale": 1.08}
         ]
     # Leaside Drive: the individual warm bulbs strung above the homes.
     return [
@@ -282,38 +282,38 @@ func _fire_specs() -> Array[Dictionary]:
     # or foreground. Each glow is a soft light source, not a painted orange disc.
     if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
         return [
-            {"x": 0.34, "y": 170.0, "energy": 0.20, "scale": 1.55},
-            {"x": 0.48, "y": 158.0, "energy": 0.25, "scale": 1.85},
-            {"x": 0.63, "y": 176.0, "energy": 0.20, "scale": 1.55},
-            {"x": 0.80, "y": 180.0, "energy": 0.18, "scale": 1.45}
+            {"x": 0.34, "y": 170.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.48, "y": 158.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.63, "y": 176.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.80, "y": 180.0, "energy": 0.42, "scale": 2.05}
         ]
     if _street_name.contains("WOODLAWN"):
         return [
-            {"x": 0.20, "y": 214.0, "energy": 0.18, "scale": 1.50},
-            {"x": 0.39, "y": 208.0, "energy": 0.21, "scale": 1.65},
-            {"x": 0.62, "y": 212.0, "energy": 0.20, "scale": 1.60},
-            {"x": 0.82, "y": 218.0, "energy": 0.18, "scale": 1.45}
+            {"x": 0.20, "y": 214.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.39, "y": 208.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.62, "y": 212.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.82, "y": 218.0, "energy": 0.42, "scale": 2.05}
         ]
     if _street_name.contains("NEWLEAF"):
         return [
-            {"x": 0.10, "y": 292.0, "energy": 0.18, "scale": 1.45},
-            {"x": 0.25, "y": 288.0, "energy": 0.20, "scale": 1.55},
-            {"x": 0.42, "y": 286.0, "energy": 0.19, "scale": 1.50},
-            {"x": 0.58, "y": 286.0, "energy": 0.21, "scale": 1.60},
-            {"x": 0.75, "y": 290.0, "energy": 0.20, "scale": 1.55},
-            {"x": 0.91, "y": 294.0, "energy": 0.18, "scale": 1.45}
+            {"x": 0.10, "y": 292.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.25, "y": 288.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.42, "y": 286.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.58, "y": 286.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.75, "y": 290.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.91, "y": 294.0, "energy": 0.42, "scale": 2.05}
         ]
     if _street_name.contains("MCRAE"):
         return [
-            {"x": 0.20, "y": 292.0, "energy": 0.19, "scale": 1.50},
-            {"x": 0.35, "y": 286.0, "energy": 0.22, "scale": 1.65},
-            {"x": 0.53, "y": 288.0, "energy": 0.20, "scale": 1.55},
-            {"x": 0.68, "y": 292.0, "energy": 0.19, "scale": 1.50},
-            {"x": 0.86, "y": 294.0, "energy": 0.18, "scale": 1.45}
+            {"x": 0.20, "y": 292.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.35, "y": 286.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.53, "y": 288.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.68, "y": 292.0, "energy": 0.42, "scale": 2.05},
+            {"x": 0.86, "y": 294.0, "energy": 0.42, "scale": 2.05}
         ]
     return [
-        {"x": 0.05, "y": 248.0, "energy": 0.22, "scale": 1.75},
-        {"x": 0.14, "y": 246.0, "energy": 0.18, "scale": 1.45}
+        {"x": 0.05, "y": 248.0, "energy": 0.42, "scale": 2.05},
+        {"x": 0.14, "y": 246.0, "energy": 0.42, "scale": 2.05}
     ]
 
 func _smoke_specs() -> Array[Dictionary]:
