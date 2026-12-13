@@ -138,6 +138,7 @@ var stage2_driving_music_elapsed := 0.0
 var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
 const STAGE2_ROAD_TOP_RATIO := 0.925
+const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.90
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_ROAD_EDGE_MARGIN := 6.0
@@ -4251,9 +4252,12 @@ func _start_stage2_driving_music() -> void:
 func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 	var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * viewport_height * 0.5
 	var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
-	# Negative lane values move the truck upward. Extend only that side;
-	# preserve the established lower/downward boundary exactly.
-	return Vector2(-lane_limit * 1.5, lane_limit)
+	var current_road_center_y := (STAGE2_ROAD_TOP_RATIO + STAGE2_ROAD_BOTTOM_RATIO) * 0.5 * viewport_height
+	var extended_upper_road_y := STAGE2_TRUCK_UPPER_ROAD_RATIO * viewport_height
+	var upper_lane_limit := maxf(0.0, current_road_center_y - extended_upper_road_y - STAGE2_ROAD_EDGE_MARGIN)
+	# Negative lane values move the truck upward. Extend the usable road area
+	# to the upper road section while preserving the established lower boundary.
+	return Vector2(-upper_lane_limit, lane_limit)
 
 
 func _physics_process(delta: float) -> void:
