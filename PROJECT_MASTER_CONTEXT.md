@@ -1344,3 +1344,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Commit `6cc27b2a9cf1ebfb64f1fe7cd142bd102e5ae7e9`: replaced full-width sheets with three compact, separated, low-opacity drifting wisps at distinct positions and sizes, and aligned node names with the test contract. No test assertion was relaxed.
 - Build #921's other project import, script validation, startup and asset extraction stages passed; core gameplay smoke test failed; APK export was skipped. Do not retry #921 unchanged.
 - Next verification must run the full gameplay smoke test and separate five-street atmosphere QA. Do not claim visual success until rendered captures are inspected; do not send an APK before then.
+
+
+## 2026-12-13 — Stage One atmosphere rework: preserve skies, strengthen practical lights, restore continuous fog and animated fire
+
+- User clarified that no sky effect or sky redesign was requested. All Stage One gameplay and cutscene atmosphere shaders now preserve the supplied sky pixels; the gameplay world no longer attaches the background-grade material. No artificial sky tint, darkening, brightening, or overlay is intended.
+- Replaced three small separated fog wisps with three overlapping, full-panorama-width, differently tinted and differently drifting fog layers positioned along the street/road depth. This is intended to read as continuous layered street mist rather than isolated patches.
+- Increased the size and energy of the warm PointLight2D halos at the existing streetlight/festoon coordinates and strengthened the orange-red distant-fire light pulses.
+- Added a dedicated CPUParticles2D flame layer over each existing distant-fire source, using tapered flame particles that rise and fade through yellow/orange/red, in addition to the existing smoke emitters and pulsing fire lights.
+- Updated the independent five-scene visual-capture QA to leave source sky art untouched and require flame-particle emitters. Updated the gameplay smoke test to require the new fire-particle layers, bright practical-light layers, and three full-width fog sprites; it no longer expects the obsolete sky-grade material.
+- Relevant commits: atmosphere implementation `7e94da2ca919d7d777afdf6b5a2840b840c8d7a0`, gameplay sky preservation `1c63727ced01053bbb2b8ab70f74250603ddb1d0`, visual QA `64515c228be181ac26387b599cf7815cf1c4596f`, gameplay smoke-test contract `26a7a665bb500226172be429a098be3ff3ebfcaa`, and cutscene sky preservation `03cc5a23413a5b775f27a58f1aa651cc95cc33fb`.
+- Verification is pending. Do not claim the visual changes are successful until the independent five-street captures are rendered and inspected, and do not claim the Android APK is ready until the latest Android workflow passes and publishes it. A green Android build is not visual proof.
+- Protected recovery branch `preserved/build-901-2026-12-12` remains untouched.
