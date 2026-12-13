@@ -1325,3 +1325,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Reduced the independent capture harness maximum width from 1600 to 1280 pixels and the per-scene render settling frames from 18 to 8 to reduce software-rendering work. It retains all five panorama captures, source comparisons, and atmosphere-layer presence checks.
 - No gameplay scripts, atmosphere runtime implementation, panorama assets, sprites, collision, controls, dialogue, or audio were changed. The protected `preserved/build-901-2026-12-12` branch remains untouched.
 - Current verification: workflow changes committed to `development/stage2-driving`; Android build and independent atmosphere QA must complete before claiming success or distributing an APK.
+
+
+## 2026-12-13 — Actual Stage One environment implementation correction
+
+- User tested Build #918 and reported no visible improvement to the sky, practical lights, fog, or distant flames. Do not describe #918 as containing the requested visual overhaul; it did not.
+- Root cause found in `scripts/environmental_atmosphere.gd`: `FOG_SHADER` was defined but never instantiated or attached to the street atmosphere. The configure method built streetlight/fire lights and smoke only. The existing streetlight flicker modulation was also extremely small (0.006 energy variation), making it effectively imperceptible.
+- Commit `0b85628a773382c68bfd43e54ae5a8f077ed5bac`: instantiated three independently scaled/tinted animated fog-depth Sprite2D banks using the existing continuous FOG_SHADER; raised the night-sky base/blue values to avoid crushed near-black sky; materially increased streetlight and distant-fire glow modulation.
+- Commit `0c702b53684f489d7be972d80bed410c8955a725`: updated gameplay smoke test to require all three runtime fog layers, replacing its previous assertion that DriftingFogDepth_0 must not exist.
+- No panorama art, character art, collision, gameplay flow, UI, audio or protected recovery branch was modified.
+- Next: verify the new Android build and inspect the independent visual QA screenshots. A green APK build alone is not visual proof; do not send the user an APK until the fog/light/sky/fire result has been rendered and inspected. If the new fog layers fail rendering, fix the scene/shader rather than weakening tests.
