@@ -3531,12 +3531,12 @@ func _setup_horror_atmosphere() -> void:
 		"WOODLAWN PARK PLAYGROUND"
 	]
 	light_mask = 2 if stage_one_environment else 1
-	# Apply a restrained night grade to the panorama only. The shader leaves
-	# the supplied sky artwork unchanged and blends in just 30% of the original
-	# cool night treatment, so the street darkens without crushing the scene.
-	# The panorama is drawn by this CanvasItem; actors and practical light layers
-	# remain separate and keep their brightness.
-	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.30) if stage_one_environment else null
+	# Apply a slightly stronger night grade to gameplay panoramas only.
+	# The shader leaves the supplied sky artwork unchanged and blends in 40%
+	# of the cool night treatment for a noticeably darker street while retaining
+	# painted detail. Cutscene/briefing backgrounds use separate materials and
+	# are not changed here; actors and practical light layers keep their brightness.
+	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.40) if stage_one_environment else null
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
 	horror_atmosphere.name = "WorldOnlyHorrorAtmosphere"
 	horror_atmosphere.call("configure", world_end, current_street)
