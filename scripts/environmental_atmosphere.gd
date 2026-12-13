@@ -6,6 +6,7 @@ class_name EnvironmentalAtmosphere
 const BACKGROUND_LIGHT_MASK := 2
 const BACKGROUND_NIGHT_GRADE_SHADER := """
 shader_type canvas_item;
+uniform float grade_strength : hint_range(0.0, 1.0) = 0.30;
 
 float luma(vec3 color) {
     return dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -56,6 +57,9 @@ void fragment() {
     float highlight_detail = smoothstep(0.78, 0.98, brightness) * (1.0 - sky_region);
     graded = mix(graded, source * vec3(0.68, 0.73, 0.84), highlight_detail * 0.20);
 
+    // Blend a restrained portion of the night grade over the original art.
+    // Sky pixels remain exactly as supplied; only street/building/foliage regions shift.
+    graded = mix(source, graded, clamp(grade_strength, 0.0, 1.0));
     COLOR = vec4(max(graded, vec3(0.0)), texel.a);
 }
 """
@@ -100,11 +104,12 @@ void fragment() {
 }
 """
 
-static func create_background_grade_material() -> ShaderMaterial:
+static func create_background_grade_material(grade_strength: float = 0.30) -> ShaderMaterial:
     var shader := Shader.new()
     shader.code = BACKGROUND_NIGHT_GRADE_SHADER
     var grade := ShaderMaterial.new()
     grade.shader = shader
+    grade.set_shader_parameter("grade_strength", clampf(grade_strength, 0.0, 1.0))
     return grade
 
 
