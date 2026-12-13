@@ -129,13 +129,13 @@ void fragment() {
     float sky = 1.0 - smoothstep(0.30, 0.56, UV.y);
     float green_signal = clamp((source.g - max(source.r, source.b)) * 3.4, 0.0, 1.0);
     float foliage = green_signal * smoothstep(0.12, 0.31, UV.y);
-    vec3 night_sky = mix(vec3(0.006, 0.009, 0.024), source * vec3(0.14, 0.20, 0.37), smoothstep(0.14, 0.72, brightness));
+    // Preserve the supplied sky artwork; atmosphere is confined below it.
     vec3 cool_surface = source * vec3(0.24, 0.31, 0.44);
     vec3 night_ground = mix(cool_surface, source * vec3(0.16, 0.28, 0.30), foliage * 0.66);
     float horizon = exp(-pow((UV.y - 0.535) * 13.0, 2.0)) * 0.17;
     night_ground = mix(night_ground, vec3(0.060, 0.074, 0.112), horizon);
-    vec3 graded = mix(night_ground, night_sky, sky);
-    float warm = smoothstep(0.10, 0.30, source.r - source.b) * smoothstep(0.28, 0.68, brightness);
+    vec3 graded = mix(night_ground, source, sky);
+    float warm = smoothstep(0.10, 0.30, source.r - source.b) * smoothstep(0.28, 0.68, brightness) * (1.0 - sky);
     graded = mix(graded, source * vec3(0.78, 0.54, 0.34), warm * 0.34);
     float t = TIME * 0.010;
     float wave_a = sin(UV.x * 9.0 + t + sin(UV.y * 2.4 - t * 0.19) * 0.82);
