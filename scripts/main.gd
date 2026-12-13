@@ -138,7 +138,7 @@ var stage2_driving_music_elapsed := 0.0
 var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
 const STAGE2_ROAD_TOP_RATIO := 0.925
-const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.90
+const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.80
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_ROAD_EDGE_MARGIN := 6.0
@@ -4277,8 +4277,8 @@ func _physics_process(delta: float) -> void:
 				var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
 				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
 				var lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
-				# Keep the existing downward travel limit, but give the truck 50% more
-				# upward travel so it can reach the top lane of the road.
+				# Keep the established downward travel limit and use the expanded upper-road
+				# steering envelope calculated from the visible road section.
 				stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 300.0 * delta, lane_bounds.x, lane_bounds.y)
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				stage2_drive_scroll += stage2_drive_speed * delta
