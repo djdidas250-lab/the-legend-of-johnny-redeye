@@ -65,6 +65,7 @@ func _run_capture() -> void:
 
 		var world := Node2D.new()
 		world.name = "AtmosphereCaptureWorld"
+		world.material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.30)
 		world.light_mask = 2
 		world.scale = Vector2.ONE * capture_scale
 		root.add_child(world)
