@@ -485,7 +485,7 @@ func _ready() -> void:
 		if child is Camera2D:
 			camera = child
 			break
-	if not _check(camera != null and camera.position.x > 0.0 and camera.zoom.x >= 1.3 and is_equal_approx(camera.zoom.y, 1.0546875), "Camera must look ahead and frame a closer section of the street."): return
+	if not _check(camera != null and camera.position.x > 0.0 and is_equal_approx(camera.zoom.x, 1.0546875) and is_equal_approx(camera.zoom.y, 1.0546875), "Camera must look ahead and frame a closer section of the street."): return
 	if not _check(game_script.source_code.contains("camera.limit_bottom = 512") and not game_script.source_code.contains("draw_texture_rect_region"), "Street background must cover the bottom edge without a gray viewport gap."): return
 	var visual_script := load("res://scripts/character_visual.gd") as Script
 	if not _check(visual_script.source_code.contains("const SIDE_WALK_FPS := 10.0") and visual_script.source_code.contains("const SIDE_WALK_FRAME_COUNT := 14") and visual_script.source_code.contains("const DEPTH_WALK_FPS := 9.0") and visual_script.source_code.contains("func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool)"), "John's side gait must cycle through all 14 supplied poses at a stable cadence."): return
