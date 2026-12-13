@@ -2161,8 +2161,12 @@ func _create_stage2_drive_clowns() -> void:
 	var truck_front_x := stage2_truck_root.position.x + 304.0
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
-	var clown_foot_margin := 10.0
-	var lane_offsets := [-22.0, 0.0, 22.0, -12.0, 12.0, 25.0, -25.0, 6.0, -6.0, 18.0, -18.0, 0.0]
+	# Keep feet close to the true road edges; the sprite body extends upward
+	# from this ground point, so it does not need a large inset from the bottom.
+	var clown_foot_margin := 2.0
+	# Spread initial foot positions across the full usable road depth instead
+	# of keeping every clown clustered around the truck's centre line.
+	var lane_offsets := [-34.0, 34.0, -22.0, 22.0, -10.0, 10.0, 0.0, 28.0, -28.0, 16.0, -16.0, 4.0]
 
 	for i in range(encounter_count):
 		var progress := float(i) / float(maxi(encounter_count - 1, 1))
@@ -2207,7 +2211,10 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 	var viewport := get_viewport_rect().size
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
-	var clown_foot_margin := 10.0
+	# Use nearly the full road depth. The clown anchor is calculated from its
+	# feet, so keeping the foot point inside this margin keeps the full sprite
+	# visible without forcing the character into the road's centre.
+	var clown_foot_margin := 2.0
 	var wheel_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y
 	var truck_front_x := stage2_truck_root.position.x + 304.0
 	var truck_rear_x := stage2_truck_root.position.x + 26.0
@@ -2233,7 +2240,7 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
 		# Clowns actively pace and weave across the road while their walk cycle
 		# runs. Each gets a different phase so the group does not move in lockstep.
-		var lane_sway := sin(float(encounter["elapsed"]) * 1.7 + float(encounter.get("lane_phase", 0.0))) * 18.0
+		var lane_sway := sin(float(encounter["elapsed"]) * 1.7 + float(encounter.get("lane_phase", 0.0))) * 14.0
 		var requested_lane_offset := clampf(float(encounter["lane_offset"]) + lane_sway, -42.0, 42.0)
 		# Keep clown foot-contact points on the visible road, inset slightly
 		# from its bottom edge so the full sprite remains on-screen.
