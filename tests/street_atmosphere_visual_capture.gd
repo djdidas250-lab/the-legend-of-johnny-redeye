@@ -39,6 +39,20 @@ func _run_capture() -> void:
 			image.resize(target_width, 512, Image.INTERPOLATE_LANCZOS)
 			texture = ImageTexture.create_from_image(image)
 
+		root.size = Vector2i(texture.get_width(), 512)
+		await process_frame
+
+		var source_frame := source.get_image()
+		if source_frame == null or source_frame.is_empty():
+			push_error("Could not read source panorama for comparison: %s" % panorama["path"])
+			quit(1)
+			return
+		var source_output_path := output_dir.path_join("%s_source.png" % panorama["label"])
+		if source_frame.save_png(source_output_path) != OK:
+			push_error("Could not save source panorama: %s" % source_output_path)
+			quit(1)
+			return
+
 		var world := Node2D.new()
 		world.name = "AtmosphereCaptureWorld"
 		world.light_mask = 2
@@ -50,6 +64,7 @@ func _run_capture() -> void:
 		background.centered = false
 		background.light_mask = 2
 		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		background.material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material()
 		world.add_child(background)
 
 		var atmosphere := ENVIRONMENTAL_ATMOSPHERE.new() as Node2D
