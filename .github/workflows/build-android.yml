@@ -399,6 +399,31 @@ jobs:
       - name: Test core gameplay loop
         run: timeout 90s godot --headless --path . --scene res://tests/gameplay_smoke_test.tscn
 
+      - name: Render all five Stage One street atmospheres
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          mkdir -p build/atmosphere-captures/stage1
+          timeout 240s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot \\
+            --path . --rendering-method gl_compatibility --display-driver x11 \\
+            --script res://tests/street_atmosphere_visual_capture.gd \\
+            2>&1 | tee build/atmosphere-capture.log
+          grep -Fq "STAGE_ONE_ATMOSPHERE_VISUAL_CAPTURE_COMPLETE" build/atmosphere-capture.log
+          test "$(find build/atmosphere-captures/stage1 -maxdepth 1 -type f -name '*_source.png' | wc -l)" -eq 5
+          test "$(find build/atmosphere-captures/stage1 -maxdepth 1 -type f -name '*.png' ! -name '*_source.png' | wc -l)" -eq 5
+          find build/atmosphere-captures/stage1 -type f -name '*.png' -size +0c -print
+
+      - name: Upload five-scene atmosphere visual QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-one-atmosphere-visual-qa
+          path: |
+            build/atmosphere-captures/stage1/*.png
+            build/atmosphere-capture.log
+          retention-days: 3
+          if-no-files-found: error
+
       - name: Export Android APK
         run: |
           mkdir -p build
