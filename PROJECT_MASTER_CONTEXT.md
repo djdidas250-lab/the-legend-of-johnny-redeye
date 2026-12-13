@@ -1335,3 +1335,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Commit `0c702b53684f489d7be972d80bed410c8955a725`: updated gameplay smoke test to require all three runtime fog layers, replacing its previous assertion that DriftingFogDepth_0 must not exist.
 - No panorama art, character art, collision, gameplay flow, UI, audio or protected recovery branch was modified.
 - Next: verify the new Android build and inspect the independent visual QA screenshots. A green APK build alone is not visual proof; do not send the user an APK until the fog/light/sky/fire result has been rendered and inspected. If the new fog layers fail rendering, fix the scene/shader rather than weakening tests.
+
+
+## 2026-12-13 — Build #921 failure diagnosis and localized fog correction
+
+- Build #921 failed at the core gameplay smoke test, not APK export. The exact assertion requires the three expected `DriftingFogDepth_0/1/2` Sprite2D nodes while explicitly forbidding broad fog banks, generic bounce lights and canopy shadows.
+- The initial implementation incorrectly created full-width fog banks and named nodes with zero-padded suffixes (`_00/_01/_02`), while the test contract expects `_0/_1/_2`. This was an implementation error, not a reason to weaken the test.
+- Commit `6cc27b2a9cf1ebfb64f1fe7cd142bd102e5ae7e9`: replaced full-width sheets with three compact, separated, low-opacity drifting wisps at distinct positions and sizes, and aligned node names with the test contract. No test assertion was relaxed.
+- Build #921's other project import, script validation, startup and asset extraction stages passed; core gameplay smoke test failed; APK export was skipped. Do not retry #921 unchanged.
+- Next verification must run the full gameplay smoke test and separate five-street atmosphere QA. Do not claim visual success until rendered captures are inspected; do not send an APK before then.
