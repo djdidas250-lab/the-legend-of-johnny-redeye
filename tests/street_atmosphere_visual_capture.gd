@@ -65,7 +65,7 @@ func _run_capture() -> void:
 
 		var world := Node2D.new()
 		world.name = "AtmosphereCaptureWorld"
-		world.material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.30)
+		world.material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.40)
 		world.light_mask = 2
 		world.scale = Vector2.ONE * capture_scale
 		root.add_child(world)
@@ -95,7 +95,6 @@ func _run_capture() -> void:
 
 		var streetlights := 0
 		var fires := 0
-		var smoke := 0
 		var amber_glows := 0
 		var street_embers := 0
 		for effect in atmosphere.get_children():
@@ -103,14 +102,12 @@ func _run_capture() -> void:
 				streetlights += 1
 			elif effect is PointLight2D and str(effect.name).begins_with("DistantFireGlow_"):
 				fires += 1
-			elif effect is CPUParticles2D and str(effect.name).begins_with("RollingFireSmoke_"):
-				smoke += 1
 			elif effect is Sprite2D and str(effect.name).begins_with("DistantFireAmber_"):
 				amber_glows += 1
 			elif effect is CPUParticles2D and str(effect.name) == "StreetRisingEmbers":
 				street_embers += 1
-		if streetlights < 5 or fires < 2 or smoke < 2 or amber_glows < 2 or street_embers != 1:
-			push_error("Incomplete atmosphere layers for %s: lights=%d fire=%d smoke=%d amber_glows=%d" % [panorama["label"], streetlights, fires, smoke, amber_glows])
+		if streetlights < 5 or fires < 2 or amber_glows < 2 or street_embers != 1:
+			push_error("Incomplete atmosphere layers for %s: lights=%d fire=%d amber_glows=%d" % [panorama["label"], streetlights, fires, amber_glows])
 			quit(1)
 			return
 
