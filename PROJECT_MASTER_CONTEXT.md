@@ -1444,3 +1444,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Files in the fog correction:** `scripts/environmental_atmosphere.gd`, `tests/gameplay_smoke_test.gd`, `tests/street_atmosphere_visual_capture.gd`, and this master handoff.
 - **Current APK:** The successful workflow published the rolling release asset at https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk .
 - **Next-step rule:** No further fog work is pending. Treat Build #970 / commit `8e14ff9ac0e899d527c1a930e34d29ac965ff673` as the latest user-approved checkpoint; make only the next explicitly requested change.
+
+
+## 2026-12-13 — VERIFIED ROLLBACK BASELINE: Android Build #977
+
+- The user explicitly designated Android Build **#977** as the rollback target.
+- **Exact source commit:** `42a4200ae1ca3ee4bec94ec759d3a1dd7f89bb88` — “Widen Stage 2 clown roaming depth while keeping feet visible”.
+- **Verified GitHub Actions run:** `49129540514`, run number **977**, on `development/stage2-driving`; completed with conclusion **success**.
+- The run passed project import, script validation, startup and core gameplay smoke tests, Android APK export, package/launcher verification, and GitHub Release publication.
+- On 2026-12-13, the branch was restored to the exact Build #977 source commit. The previous branch head was preserved at `recovery/pre-rollback-build-977-2026-12-13`.
+- This section is a documentation-only commit after the rollback. No game source, assets, gameplay, visuals, audio, collision, or tests were changed by this handoff update.
+- Rebuild Android from this restored state and verify the new run and published APK before sharing a download link.
+- Treat Build #977 as the requested baseline; do not substitute Build #970, #992, or later clown movement experiments unless the user asks.
