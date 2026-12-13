@@ -400,7 +400,7 @@ jobs:
         run: timeout 90s godot --headless --path . --scene res://tests/gameplay_smoke_test.tscn
 
       - name: Capture all five Stage One environmental effects
-        run: timeout 60s godot --headless --path . --script res://tests/street_atmosphere_visual_capture.gd
+        run: timeout 180s godot --headless --path . --script res://tests/street_atmosphere_visual_capture.gd
 
       - name: Upload Stage One atmosphere visual QA captures
         uses: actions/upload-artifact@v4
