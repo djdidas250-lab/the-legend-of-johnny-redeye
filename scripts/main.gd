@@ -3558,6 +3558,11 @@ func _process(delta: float) -> void:
 		return
 	var active_camera := get_viewport().get_camera_2d()
 	if active_camera != null:
+		# Street cameras are children of the player so horizontal tracking follows
+		# naturally. Counteract the player's vertical movement every frame so the
+		# camera stays locked to the full-height panorama instead of revealing its edges.
+		if is_instance_valid(player) and active_camera.get_parent() == player:
+			active_camera.position.y = 256.0 - player.position.y
 		horror_atmosphere.call("follow_camera", active_camera.global_position)
 
 func _make_hud_label(caption: String, at: Vector2, font_size: int) -> Label:
