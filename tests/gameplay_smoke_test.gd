@@ -292,7 +292,7 @@ func _ready() -> void:
 	var viewport_height := get_viewport().get_visible_rect().size.y
 	var old_road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
 	var old_downward_limit := maxf(0.0, old_road_half_depth - 6.0)
-	var expected_upper_limit := maxf(0.0, ((0.925 + 0.995) * 0.5 - 0.90) * viewport_height - 6.0)
+	var expected_upper_limit := maxf(0.0, ((0.925 + 0.995) * 0.5 - 0.80) * viewport_height - 6.0)
 	if not _check(truck_lane_bounds.y > 0.0 and is_equal_approx(truck_lane_bounds.y, old_downward_limit) and is_equal_approx(absf(truck_lane_bounds.x), expected_upper_limit) and absf(truck_lane_bounds.x) > truck_lane_bounds.y * 1.5, "Stage 2 truck must reach farther into the upper road section while preserving its exact previous downward limit."): return
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
