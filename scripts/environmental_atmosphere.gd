@@ -335,10 +335,12 @@ func _build_drifting_fog() -> void:
     var white_image := Image.create(2, 2, false, Image.FORMAT_RGBA8)
     white_image.fill(Color.WHITE)
     var white_texture := ImageTexture.create_from_image(white_image)
+    # Three compact, separated wisps: localized depth accents, never a full-width
+    # fog sheet or continuous horizon bank. Each has its own drift and tint.
     var profiles := [
-        {"speed": 0.72, "opacity": 0.23, "sx": 2.2, "sy": 1.0, "offset": 0.015, "tint": Color(0.42, 0.49, 0.62, 1.0)},
-        {"speed": 0.43, "opacity": 0.19, "sx": 1.45, "sy": 1.0, "offset": -0.035, "tint": Color(0.55, 0.58, 0.68, 1.0)},
-        {"speed": 0.25, "opacity": 0.13, "sx": 0.92, "sy": 1.0, "offset": -0.075, "tint": Color(0.66, 0.62, 0.62, 1.0)}
+        {"speed": 0.34, "opacity": 0.105, "width": 520.0, "height": 72.0, "x": 0.16, "y": 344.0, "tint": Color(0.48, 0.54, 0.66, 1.0)},
+        {"speed": 0.25, "opacity": 0.085, "width": 430.0, "height": 64.0, "x": 0.48, "y": 372.0, "tint": Color(0.58, 0.60, 0.68, 1.0)},
+        {"speed": 0.19, "opacity": 0.070, "width": 360.0, "height": 58.0, "x": 0.73, "y": 326.0, "tint": Color(0.66, 0.62, 0.64, 1.0)}
     ]
     for i in range(profiles.size()):
         var profile: Dictionary = profiles[i]
@@ -348,16 +350,13 @@ func _build_drifting_fog() -> void:
         material.shader = shader
         material.set_shader_parameter("drift_speed", float(profile["speed"]))
         material.set_shader_parameter("opacity", float(profile["opacity"]))
-        material.set_shader_parameter("scale_x", float(profile["sx"]))
-        material.set_shader_parameter("scale_y", float(profile["sy"]))
-        material.set_shader_parameter("vertical_offset", float(profile["offset"]))
         material.set_shader_parameter("fog_tint", profile["tint"])
         var bank := Sprite2D.new()
-        bank.name = "DriftingFogDepth_%02d" % i
+        bank.name = "DriftingFogDepth_%d" % i
         bank.texture = white_texture
         bank.centered = false
-        bank.position = Vector2.ZERO
-        bank.scale = Vector2(_world_width / 2.0, 256.0)
+        bank.position = Vector2(_world_width * float(profile["x"]), float(profile["y"]))
+        bank.scale = Vector2(float(profile["width"]), float(profile["height"]))
         bank.material = material
         bank.light_mask = BACKGROUND_LIGHT_MASK
         bank.z_index = 18 + i
