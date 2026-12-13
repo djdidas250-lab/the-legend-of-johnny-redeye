@@ -1384,3 +1384,18 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Routed Leaside, McRae, Newleaf, Leaside Part 2, and Woodlawn Playground assignments through the shared helper. Existing Woodlawn Park/Leaside panorama helpers already use proportional scaling.
 - Draw the texture at its native normalized width and height; camera scrolling reveals the full horizontal panorama progressively.
 - Do not change night grading, fog, streetlights, fire glows, or other visual effects in this fix.
+
+
+
+## 2026-12-13 — CURRENT USER-TESTED CHECKPOINT: Android Build #958 (510px player depth limit)
+
+- **User-designated current working checkpoint:** Android Build **#958** on `development/stage2-driving`.
+- **Exact source commit:** `287c095009fe807b758e055cac2cc2f93f1bf55e`.
+- **Verified Android workflow run:** ID `49085722068`; completed successfully. The `Export Android APK` job passed all steps, including project import, script validation, startup smoke test, core gameplay loop test, Android APK export, package/launcher verification, and GitHub Release publication.
+- **User's on-device result:** The user installed and tested Build #958 and explicitly confirmed: **“it's perfect.”** The revised lower movement range now works as intended.
+- **Player movement boundary:** `PLAYER_DEPTH_MAX := 510.0`. This permits Johnny to move farther down the road than the prior 490px limit while preventing the earlier excessive movement that allowed him to clip partly off-screen.
+- **Build failure root cause and correction:** The gameplay smoke test still expected the old source constant `490.0` after the gameplay value had been raised to `510.0`. Updated that single stale test assertion to expect `510.0`; no gameplay test was weakened.
+- **Correction commit:** `287c095009fe807b758e055cac2cc2f93f1bf55e` — `Align gameplay test with 510px player depth limit`.
+- **Scope protection:** This checkpoint changes only the stale test assertion relative to the already-implemented 510px gameplay boundary. No camera positioning, panorama scaling, panorama artwork, movement logic beyond the already-requested 510px limit, collision, controls, sprites, audio, or other gameplay systems were changed for this correction.
+- **Current Android APK:** The successful workflow published `TheLegendOfJohnnyRedeye.apk` to the rolling `android-latest` release. Direct download: https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- **Change control:** Treat Build #958 / commit `287c095009fe807b758e055cac2cc2f93f1bf55e` as the latest user-tested working checkpoint. Preserve the 510px depth limit exactly. Do not alter the movement boundary, camera positioning, or panorama scaling unless the user explicitly requests it. Continue future development only on `development/stage2-driving`, verify the current branch head before edits, and make the smallest requested change.
