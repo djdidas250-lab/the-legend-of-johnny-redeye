@@ -3416,7 +3416,7 @@ func _build_game(start_x: float, start_y: float) -> void:
 	var camera := Camera2D.new()
 	# Keep the camera looking ahead along the opening rightward Leaside run.
 	camera.position = Vector2(180, 256.0 - player.position.y)
-	camera.zoom = Vector2(1.35, 1.0546875)
+	camera.zoom = Vector2(1.35, 1.35)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -4794,7 +4794,7 @@ func _begin_mcrae_transition() -> void:
 		previous_camera.free()
 	var camera := Camera2D.new()
 	camera.position = Vector2(0.0, 256.0 - player.position.y)
-	camera.zoom = Vector2(1.35, 1.0546875)
+	camera.zoom = Vector2(1.35, 1.35)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -5136,7 +5136,7 @@ func _begin_woodlawn_park_transition() -> void:
 
 	var camera := Camera2D.new()
 	camera.position = Vector2(0.0, 256.0 - player.position.y)
-	camera.zoom = Vector2(1.35, 1.0546875)
+	camera.zoom = Vector2(1.35, 1.35)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
@@ -5944,7 +5944,7 @@ func _begin_woodlawn_playground_transition() -> void:
 
 	var camera := Camera2D.new()
 	camera.position = Vector2(0.0, 256.0 - player.position.y)
-	camera.zoom = Vector2(1.35, 1.0546875)
+	camera.zoom = Vector2(1.35, 1.35)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
