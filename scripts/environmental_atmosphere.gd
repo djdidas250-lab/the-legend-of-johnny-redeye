@@ -80,26 +80,27 @@ void fragment() {
     float t = TIME * drift_speed;
     float x = uv.x * scale_x;
 
-    // Broad, smoothly blended cloud masses. No cellular/value noise or hard
-    // thresholds: layered low-frequency waves create continuous mist banks.
+    // Long, overlapping low-frequency waves create continuous mist banks
+    // that travel laterally across the playable street.
     float wave_a = sin(x * 3.2 + t * 1.00 + sin(uv.y * 2.4 - t * 0.19) * 0.82);
     float wave_b = sin(x * 5.0 - t * 0.62 + sin(uv.y * 1.7 + t * 0.14) * 0.68);
     float wave_c = cos(x * 1.75 + t * 0.38 + sin(uv.y * 3.1 - t * 0.11) * 0.52);
     float cloud_form = wave_a * 0.46 + wave_b * 0.25 + wave_c * 0.29;
     float cloud_density = 0.56 + cloud_form * 0.38;
 
-    // The mist body hugs the road, with a gently undulating upper boundary.
-    float center = 0.585 + vertical_offset
+    // UV.y increases toward the bottom of the sprite. Keep the fog body
+    // concentrated across the lower road plane where Johnny walks.
+    float upper_boundary = 0.70 + vertical_offset
         + sin(uv.x * 2.2 + t * 0.31) * 0.045
         + sin(uv.x * 4.1 - t * 0.21) * 0.020;
-    float ground_edge = smoothstep(0.385 + vertical_offset, 0.505 + vertical_offset, uv.y);
-    float top_edge = 1.0 - smoothstep(center + 0.035, center + 0.255, uv.y);
+    float ground_edge = smoothstep(0.27 + vertical_offset, 0.46 + vertical_offset, uv.y);
+    float top_edge = 1.0 - smoothstep(upper_boundary, upper_boundary + 0.22, uv.y);
     float body = ground_edge * top_edge;
 
-    // Preserve a soft continuous base while allowing broad banks to gather
-    // and thin naturally. Density never forms isolated pixel-like patches.
-    float density = mix(0.34, 1.0, smoothstep(0.20, 0.86, cloud_density));
-    float alpha = body * density * opacity * 1.18;
+    // A visible soft base with slow density changes reads as rolling mist,
+    // not separate circular smoke puffs.
+    float density = mix(0.52, 1.0, smoothstep(0.20, 0.86, cloud_density));
+    float alpha = body * density * opacity * 1.20;
     COLOR = vec4(fog_tint, clamp(alpha, 0.0, 0.34));
 }
 """
@@ -218,7 +219,6 @@ var _street_name := ""
 var _park_mode := false
 var _leaves: CPUParticles2D
 var _lights: Array[PointLight2D] = []
-var _smoke_emitters: Array[CPUParticles2D] = []
 var _elapsed := 0.0
 
 func configure(world_width: float, street_name: String = "") -> void:
@@ -229,7 +229,6 @@ func configure(world_width: float, street_name: String = "") -> void:
     _build_streetlight_glows()
     _build_fire_glows()
     _build_amber_fire_glows()
-    _build_rolling_smoke()
     _build_drifting_fog()
     _build_floating_embers()
     _build_falling_leaves()
@@ -326,28 +325,17 @@ func _fire_specs() -> Array[Dictionary]:
         {"x": 0.14, "y": 246.0, "energy": 0.72, "scale": 3.0}
     ]
 
-func _smoke_specs() -> Array[Dictionary]:
-    if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
-        return [{"x": 0.38, "y": 210.0}, {"x": 0.62, "y": 216.0}, {"x": 0.82, "y": 220.0}]
-    if _street_name.contains("WOODLAWN"):
-        return [{"x": 0.23, "y": 254.0}, {"x": 0.62, "y": 250.0}, {"x": 0.82, "y": 256.0}]
-    if _street_name.contains("NEWLEAF"):
-        return [{"x": 0.24, "y": 306.0}, {"x": 0.58, "y": 302.0}, {"x": 0.84, "y": 308.0}]
-    if _street_name.contains("MCRAE"):
-        return [{"x": 0.22, "y": 304.0}, {"x": 0.54, "y": 300.0}, {"x": 0.82, "y": 306.0}]
-    return [{"x": 0.08, "y": 266.0}, {"x": 0.15, "y": 272.0}]
-
-
 func _build_drifting_fog() -> void:
     var white_image := Image.create(2, 2, false, Image.FORMAT_RGBA8)
     white_image.fill(Color.WHITE)
     var white_texture := ImageTexture.create_from_image(white_image)
-    # Broad banks are centered over the panorama and placed on the road plane.
-    # Their UV cloud bodies occupy the lower half of each soft, feathered sheet.
+    # All three banks occupy the lower street plane, rather than the distant
+    # skyline. Their absolute z values keep them above the panorama but below
+    # actors whose depth z-index follows their y-position.
     var profiles := [
-        {"speed": 0.105, "opacity": 0.17, "width": _world_width + 420.0, "height": 360.0, "y": 390.0, "tint": Color(0.43, 0.49, 0.62, 1.0), "z": 12},
-        {"speed": 0.155, "opacity": 0.14, "width": _world_width + 420.0, "height": 320.0, "y": 410.0, "tint": Color(0.55, 0.57, 0.66, 1.0), "z": 16},
-        {"speed": 0.215, "opacity": 0.11, "width": _world_width + 420.0, "height": 280.0, "y": 430.0, "tint": Color(0.66, 0.61, 0.61, 1.0), "z": 300}
+        {"speed": 0.105, "opacity": 0.30, "width": _world_width + 420.0, "height": 340.0, "y": 455.0, "tint": Color(0.43, 0.49, 0.62, 1.0), "z": 212},
+        {"speed": 0.155, "opacity": 0.25, "width": _world_width + 420.0, "height": 320.0, "y": 475.0, "tint": Color(0.55, 0.57, 0.66, 1.0), "z": 216},
+        {"speed": 0.215, "opacity": 0.20, "width": _world_width + 420.0, "height": 300.0, "y": 490.0, "tint": Color(0.66, 0.61, 0.61, 1.0), "z": 220}
     ]
     for i in range(profiles.size()):
         var profile: Dictionary = profiles[i]
@@ -367,6 +355,7 @@ func _build_drifting_fog() -> void:
         bank.scale = Vector2(float(profile["width"]) * 0.5, float(profile["height"]) * 0.5)
         bank.material = material
         bank.light_mask = BACKGROUND_LIGHT_MASK
+        bank.z_as_relative = false
         bank.z_index = int(profile["z"])
         bank.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
         add_child(bank)
@@ -506,43 +495,6 @@ void fragment() {
         glow.material = material
         add_child(glow)
 
-func _build_rolling_smoke() -> void:
-    var smoke_texture := _make_smoke_texture()
-    var specs := _smoke_specs()
-    for i in range(specs.size()):
-        var spec: Dictionary = specs[i]
-        var smoke := CPUParticles2D.new()
-        smoke.name = "RollingFireSmoke_%02d" % i
-        smoke.amount = 14
-        smoke.lifetime = 8.5
-        smoke.preprocess = 3.0
-        smoke.emitting = true
-        smoke.local_coords = false
-        smoke.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-        smoke.emission_rect_extents = Vector2(54.0, 10.0)
-        smoke.direction = Vector2(-1.0, -0.12)
-        smoke.spread = 24.0
-        smoke.gravity = Vector2(-0.8, -0.35)
-        smoke.initial_velocity_min = 5.5
-        smoke.initial_velocity_max = 11.5
-        smoke.angular_velocity_min = -8.0
-        smoke.angular_velocity_max = 8.0
-        smoke.scale_amount_min = 2.0
-        smoke.scale_amount_max = 3.6
-        smoke.color = Color(0.57, 0.60, 0.68, 0.34)
-        smoke.texture = smoke_texture
-        smoke.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-        smoke.z_index = 12
-        smoke.position = Vector2(_world_width * float(spec["x"]), float(spec["y"]))
-        var fade := Gradient.new()
-        fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-        fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-        fade.add_point(0.18, Color(1.0, 1.0, 1.0, 0.78))
-        fade.add_point(0.72, Color(1.0, 1.0, 1.0, 0.42))
-        smoke.color_ramp = fade
-        add_child(smoke)
-        _smoke_emitters.append(smoke)
-
 func _make_soft_light_texture() -> Texture2D:
     var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
     var center := Vector2(63.5, 63.5)
@@ -551,20 +503,6 @@ func _make_soft_light_texture() -> Texture2D:
             var radius := Vector2(float(x) - center.x, float(y) - center.y).length() / 63.5
             var falloff := 1.0 - smoothstep(0.02, 1.0, radius)
             var alpha := pow(maxf(falloff, 0.0), 2.0)
-            image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
-    return ImageTexture.create_from_image(image)
-
-func _make_smoke_texture() -> Texture2D:
-    var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-    var center := Vector2(31.5, 31.5)
-    for y in range(64):
-        for x in range(64):
-            var point := Vector2((float(x) - center.x) / 31.5, (float(y) - center.y) / 31.5)
-            var radius := point.length()
-            var angle := atan2(point.y, point.x)
-            var edge_variation := 0.035 * sin(angle * 4.0 + 0.7) + 0.022 * sin(angle * 7.0 - 1.2)
-            var falloff := 1.0 - smoothstep(0.08, 1.0, maxf(0.0, radius + edge_variation))
-            var alpha := pow(maxf(falloff, 0.0), 1.7) * 0.62
             image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
     return ImageTexture.create_from_image(image)
 
