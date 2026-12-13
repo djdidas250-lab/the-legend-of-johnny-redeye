@@ -1456,3 +1456,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - This section is a documentation-only commit after the rollback. No game source, assets, gameplay, visuals, audio, collision, or tests were changed by this handoff update.
 - Rebuild Android from this restored state and verify the new run and published APK before sharing a download link.
 - Treat Build #977 as the requested baseline; do not substitute Build #970, #992, or later clown movement experiments unless the user asks.
+
+
+## 2026-12-13 — Stage 2 truck upward steering range adjustment
+
+- User requested that pressing Up in the Stage 2 driving sequence move the pickup truck farther toward the top segment of the road; the previous range stopped around the road's middle.
+- Updated only the truck's vertical lane clamp: upward travel is now 1.5 times the previous lane limit. The downward limit is unchanged.
+- The forward scrolling speed, truck starting position, road/panorama bounds, clown roaming/spawn ranges, collision behavior, truck art, controls, audio, and all other gameplay remain unchanged.
+- Added a gameplay smoke-test assertion that verifies the 50% upward-range increase and preservation of the existing downward boundary.
+- Source and test verification is pending the next Android workflow run. Do not distribute an APK until that run passes and the rolling release asset is verified.

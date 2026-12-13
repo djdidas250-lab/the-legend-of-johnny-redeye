@@ -4248,6 +4248,14 @@ func _start_stage2_driving_music() -> void:
 	stage2_driving_music_player.play()
 
 
+func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
+	var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * viewport_height * 0.5
+	var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
+	# Negative lane values move the truck upward. Extend only that side;
+	# preserve the established lower/downward boundary exactly.
+	return Vector2(-lane_limit * 1.5, lane_limit)
+
+
 func _physics_process(delta: float) -> void:
 	if stage2_driving_active:
 		var viewport := get_viewport_rect().size
@@ -4264,11 +4272,10 @@ func _physics_process(delta: float) -> void:
 			else:
 				var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
 				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
-				var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * viewport.y * 0.5
-				var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
-				# Higher direct lane speed makes vertical steering respond more immediately;
-				# keep the existing road clamp and forward scroll speed unchanged.
-				stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 300.0 * delta, -lane_limit, lane_limit)
+				var lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
+				# Keep the existing downward travel limit, but give the truck 50% more
+				# upward travel so it can reach the top lane of the road.
+				stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 300.0 * delta, lane_bounds.x, lane_bounds.y)
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				stage2_drive_scroll += stage2_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
