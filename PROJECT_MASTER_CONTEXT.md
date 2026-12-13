@@ -1306,3 +1306,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **GitHub Actions Android build:** Build #908, run ID `49055009180`, is triggered for commit `ad99616a2dd928a15aceb4c8473e4bc294552cd2`. Run status at time of this note: pending. Monitor before distributing an APK.
 - **Verification still required:** successful Android export, inspect rendered screenshots for all five environments, then user device test. Do not claim the effects visually complete until these checks pass.
 
+
+
+## 2026-12-13 — Build #913 failure diagnosis and bounded visual-capture correction
+
+- Build #913 (run `49059625440`) failed on `development/stage2-driving` at commit `6faa3a5125adfdf28a10ba601ed51524afd0bdea`. Project import, script validation, startup smoke test, and core gameplay smoke test passed. The five-street atmosphere visual-capture step reached its 240-second timeout and exited with code 124; APK export, package verification, and release publication were skipped.
+- The failing test expanded the Godot root viewport to each panorama's entire multi-thousand-pixel width, forcing the software renderer in CI to render very large framebuffers instead of the bounded camera viewport used by the game. The failure is in the QA capture harness, not Android export or a gameplay smoke-test failure.
+- Correction: `tests/street_atmosphere_visual_capture.gd` now caps capture width at 1600 pixels and uniformly scales the capture world and source comparison image together. This preserves the full panorama, aspect ratio, lighting coordinates, and effect positions while bounding software-rendering cost. The test still requires five nonempty rendered captures and all expected streetlight/fire/smoke layers.
+- No game scripts, gameplay logic, panorama assets, or immutable recovery branches are changed by this correction. Build #901 remains the protected gameplay rollback point at `a75442d5ab691316f9676127872e58aec2af796c`, branch `preserved/build-901-2026-12-12`.
+- Verification is pending the next Android workflow run. Do not distribute an APK or call this corrected until the new run completes successfully and publishes the APK.

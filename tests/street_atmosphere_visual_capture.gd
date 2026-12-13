@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
+const MAX_CAPTURE_WIDTH := 1600
 
 const PANORAMAS := [
 	{"label": "leaside_drive", "street": "LEASIDE DRIVE", "path": "res://images/Leaside Drive.png", "normalize": true},
@@ -39,14 +40,23 @@ func _run_capture() -> void:
 			image.resize(target_width, 512, Image.INTERPOLATE_LANCZOS)
 			texture = ImageTexture.create_from_image(image)
 
-		root.size = Vector2i(texture.get_width(), 512)
+		# Bound the software-rendered QA viewport while keeping the complete panorama visible.
+		# Uniform scaling preserves aspect ratio and all effect coordinates, unlike cropping.
+		var capture_scale := minf(1.0, float(MAX_CAPTURE_WIDTH) / float(texture.get_width()))
+		var capture_size := Vector2i(
+			maxi(1, int(round(float(texture.get_width()) * capture_scale))),
+			maxi(1, int(round(512.0 * capture_scale)))
+		)
+		root.size = capture_size
 		await process_frame
 
-		var source_frame := source.get_image()
+		var source_frame := texture.get_image()
 		if source_frame == null or source_frame.is_empty():
 			push_error("Could not read source panorama for comparison: %s" % panorama["path"])
 			quit(1)
 			return
+		if source_frame.get_width() != capture_size.x or source_frame.get_height() != capture_size.y:
+			source_frame.resize(capture_size.x, capture_size.y, Image.INTERPOLATE_LANCZOS)
 		var source_output_path := output_dir.path_join("%s_source.png" % panorama["label"])
 		if source_frame.save_png(source_output_path) != OK:
 			push_error("Could not save source panorama: %s" % source_output_path)
@@ -56,6 +66,7 @@ func _run_capture() -> void:
 		var world := Node2D.new()
 		world.name = "AtmosphereCaptureWorld"
 		world.light_mask = 2
+		world.scale = Vector2.ONE * capture_scale
 		root.add_child(world)
 
 		var background := Sprite2D.new()
@@ -107,7 +118,7 @@ func _run_capture() -> void:
 			push_error("Could not save panorama capture: %s" % output_path)
 			quit(1)
 			return
-		print("STAGE_ONE_ATMOSPHERE_CAPTURE_SAVED=", output_path, " lights=", streetlights, " fires=", fires, " smoke=", smoke)
+		print("STAGE_ONE_ATMOSPHERE_CAPTURE_SAVED=", output_path, " size=", capture_size, " scale=", capture_scale, " lights=", streetlights, " fires=", fires, " smoke=", smoke)
 		world.queue_free()
 		await process_frame
 
