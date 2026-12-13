@@ -1475,3 +1475,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Preserved the exact prior downward steering limit, steering speed, forward scroll speed, truck artwork, road/panorama, clown behavior, collision, controls, and audio.
 - Updated the gameplay smoke test to verify the new upper bound and exact preservation of the prior downward bound.
 - Await Android workflow verification; do not distribute an APK until the build passes and the rolling release asset is checked.
+
+
+## 2026-12-13 — Stage 2 truck upward steering extension, third adjustment
+
+- User tested Build #1004 and reported that the pickup still could not move far enough upward.
+- Extended the upper steering target from 90% to 80% of viewport height, giving the wheel contact point substantially more upward travel into the upper visible scene while retaining the six-pixel margin.
+- Preserved the exact downward limit, starting position, steering speed, forward scroll speed, truck artwork, road/panorama, clown behavior, collision, controls, audio, and all other gameplay.
+- Updated the gameplay smoke test to assert the new upper limit and unchanged downward boundary.
+- Await the Android workflow result and verify the published APK before distributing it.
