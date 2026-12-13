@@ -1315,3 +1315,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Correction: `tests/street_atmosphere_visual_capture.gd` now caps capture width at 1600 pixels and uniformly scales the capture world and source comparison image together. This preserves the full panorama, aspect ratio, lighting coordinates, and effect positions while bounding software-rendering cost. The test still requires five nonempty rendered captures and all expected streetlight/fire/smoke layers.
 - No game scripts, gameplay logic, panorama assets, or immutable recovery branches are changed by this correction. Build #901 remains the protected gameplay rollback point at `a75442d5ab691316f9676127872e58aec2af796c`, branch `preserved/build-901-2026-12-12`.
 - Verification is pending the next Android workflow run. Do not distribute an APK or call this corrected until the new run completes successfully and publishes the APK.
+
+
+## 2026-12-13 — Separate atmosphere visual QA from Android APK builds
+
+- Build #913 and #914 both failed in the five-street atmosphere screenshot step before APK export. The previous 1600-pixel cap did not resolve the timeout; do not retry that same arrangement.
+- The atmosphere screenshot test has been removed from `.github/workflows/build-android.yml`. The Android workflow now proceeds from the core gameplay smoke test directly to Android APK export and package verification; five-street screenshot rendering is no longer a release-build gate.
+- Added independent manual/path-triggered workflow `.github/workflows/stage-one-atmosphere-qa.yml`. It imports the project, runs the five-scene capture under Xvfb/software rendering with its own 8-minute command timeout, and uploads the screenshots/log as the `stage-one-atmosphere-visual-qa` artifact. It can be run separately from the Actions tab.
+- Reduced the independent capture harness maximum width from 1600 to 1280 pixels and the per-scene render settling frames from 18 to 8 to reduce software-rendering work. It retains all five panorama captures, source comparisons, and atmosphere-layer presence checks.
+- No gameplay scripts, atmosphere runtime implementation, panorama assets, sprites, collision, controls, dialogue, or audio were changed. The protected `preserved/build-901-2026-12-12` branch remains untouched.
+- Current verification: workflow changes committed to `development/stage2-driving`; Android build and independent atmosphere QA must complete before claiming success or distributing an APK.
