@@ -231,6 +231,7 @@ func configure(world_width: float, street_name: String = "") -> void:
     _build_amber_fire_glows()
     _build_rolling_smoke()
     _build_drifting_fog()
+    _build_floating_embers()
     _build_falling_leaves()
 
 func _streetlight_specs() -> Array[Dictionary]:
@@ -338,17 +339,15 @@ func _smoke_specs() -> Array[Dictionary]:
 
 
 func _build_drifting_fog() -> void:
-    # FOG_SHADER existed previously but was never instantiated, so none of its
-    # intended animated mist could appear in the actual street scene.
     var white_image := Image.create(2, 2, false, Image.FORMAT_RGBA8)
     white_image.fill(Color.WHITE)
     var white_texture := ImageTexture.create_from_image(white_image)
-    # Three overlapping full-width banks create continuous road-hugging mist.
-    # Their broad, offset layers drift at different speeds to create depth.
+    # Broad banks are centered over the panorama and placed on the road plane.
+    # Their UV cloud bodies occupy the lower half of each soft, feathered sheet.
     var profiles := [
-        {"speed": 0.105, "opacity": 0.17, "width": _world_width + 420.0, "height": 210.0, "x": -210.0, "y": 242.0, "tint": Color(0.43, 0.49, 0.62, 1.0)},
-        {"speed": 0.155, "opacity": 0.13, "width": _world_width + 420.0, "height": 188.0, "x": -210.0, "y": 266.0, "tint": Color(0.55, 0.57, 0.66, 1.0)},
-        {"speed": 0.215, "opacity": 0.095, "width": _world_width + 420.0, "height": 166.0, "x": -210.0, "y": 286.0, "tint": Color(0.66, 0.61, 0.61, 1.0)}
+        {"speed": 0.105, "opacity": 0.17, "width": _world_width + 420.0, "height": 360.0, "y": 390.0, "tint": Color(0.43, 0.49, 0.62, 1.0), "z": 12},
+        {"speed": 0.155, "opacity": 0.14, "width": _world_width + 420.0, "height": 320.0, "y": 410.0, "tint": Color(0.55, 0.57, 0.66, 1.0), "z": 16},
+        {"speed": 0.215, "opacity": 0.11, "width": _world_width + 420.0, "height": 280.0, "y": 430.0, "tint": Color(0.66, 0.61, 0.61, 1.0), "z": 300}
     ]
     for i in range(profiles.size()):
         var profile: Dictionary = profiles[i]
@@ -362,14 +361,58 @@ func _build_drifting_fog() -> void:
         var bank := Sprite2D.new()
         bank.name = "DriftingFogDepth_%d" % i
         bank.texture = white_texture
-        bank.centered = false
-        bank.position = Vector2(_world_width * float(profile["x"]), float(profile["y"]))
-        bank.scale = Vector2(float(profile["width"]), float(profile["height"]))
+        bank.centered = true
+        bank.position = Vector2(_world_width * 0.5, float(profile["y"]))
+        # The source is 2x2, so half-size scaling gives the requested pixel bounds.
+        bank.scale = Vector2(float(profile["width"]) * 0.5, float(profile["height"]) * 0.5)
         bank.material = material
         bank.light_mask = BACKGROUND_LIGHT_MASK
-        bank.z_index = 18 + i
+        bank.z_index = int(profile["z"])
         bank.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
         add_child(bank)
+
+func _make_street_ember_texture(size: int = 32) -> Texture2D:
+    var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+    var center := Vector2((size - 1) * 0.5, (size - 1) * 0.5)
+    for y in range(size):
+        for x in range(size):
+            var radius := Vector2(float(x), float(y)).distance_to(center) / (float(size) * 0.5)
+            var alpha := pow(1.0 - smoothstep(0.04, 1.0, radius), 2.1)
+            image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+    return ImageTexture.create_from_image(image)
+
+func _make_street_ember_ramp() -> Gradient:
+    var ramp := Gradient.new()
+    ramp.set_color(0, Color(1.0, 0.82, 0.40, 0.90))
+    ramp.add_point(0.46, Color(1.0, 0.28, 0.045, 0.65))
+    ramp.set_color(ramp.get_point_count() - 1, Color(0.65, 0.08, 0.01, 0.0))
+    return ramp
+
+func _build_floating_embers() -> void:
+    # Reuse the Stage Select ember look at a lower, restrained street density.
+    var embers := CPUParticles2D.new()
+    embers.name = "StreetRisingEmbers"
+    embers.amount = 30
+    embers.lifetime = 4.0
+    embers.preprocess = 1.5
+    embers.emitting = true
+    embers.local_coords = false
+    embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+    embers.emission_rect_extents = Vector2(_world_width * 0.46, 22.0)
+    embers.direction = Vector2(-0.08, -1.0)
+    embers.spread = 26.0
+    embers.gravity = Vector2(0.8, -3.5)
+    embers.initial_velocity_min = 6.0
+    embers.initial_velocity_max = 16.0
+    embers.scale_amount_min = 0.10
+    embers.scale_amount_max = 0.35
+    embers.color = Color(1.0, 0.55, 0.20, 0.82)
+    embers.color_ramp = _make_street_ember_ramp()
+    embers.texture = _make_street_ember_texture()
+    embers.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+    embers.position = Vector2(_world_width * 0.5, 500.0)
+    embers.z_index = 40
+    add_child(embers)
 
 func _build_streetlight_glows() -> void:
     var texture := _make_soft_light_texture()
