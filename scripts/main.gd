@@ -6854,7 +6854,7 @@ func _draw_world() -> void:
 	# Never draw generated houses, trees, sidewalks or pavement over them.
 	if street_panorama != null:
 		# Native normalized dimensions preserve the full panorama as the camera scrolls.
-	draw_texture_rect(street_panorama, Rect2(0.0, 0.0, float(street_panorama.get_width()), float(street_panorama.get_height())), false)
+		draw_texture_rect(street_panorama, Rect2(0.0, 0.0, float(street_panorama.get_width()), float(street_panorama.get_height())), false)
 	# All supplied street and house views are part of the panorama itself.
 	# Do not add a second house image or decorative scenery over the roadway.
 
