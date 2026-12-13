@@ -1431,3 +1431,16 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Removed the distant floating fire-smoke particle emitters and their unused texture/spec helpers. Existing amber fire glows, practical lights, floating embers, falling leaves, approved 40% gameplay-only night grade, panorama scaling, camera, and 510px player depth boundary are unchanged.
 - Updated gameplay smoke-test contracts for the new fog positions/depths and absence of floating fire-smoke particles. Updated the independent five-panorama capture to use the approved 40% grade and no longer require those particles.
 - This is a proposed correction only. Wait for the Android workflow to pass and for the user to test the APK; do not mark fog visually approved until then.
+
+
+## 2026-12-13 — USER-APPROVED CHECKPOINT: Android Build #970 (road-level rolling fog)
+
+- **User-tested result:** The user installed/tested Android Build **#970** and confirmed: “the fog looks good now.” The road-level rolling fog correction is now visually approved; do not continue tuning it unless the user asks.
+- **Verified workflow:** Build #970, run ID `49119919250`, completed successfully on `development/stage2-driving` at commit `8e14ff9ac0e899d527c1a930e34d29ac965ff673`. Android export, package/launcher verification, and release publication passed.
+- **Fog implementation:** Three smooth, independently drifting fog banks occupy the lower road plane, with centers around y=455/475/490 and absolute draw depths 212/216/220. The shader's soft fog body is concentrated at road level so Johnny visibly walks through the mist.
+- **Floating puffs:** Removed the high-positioned `RollingFireSmoke_*` particle emitters that had appeared as isolated white/gray circles. Keep these removed unless explicitly requested.
+- **Approved atmosphere baseline:** Preserve the 40% gameplay-only panorama night grade, amber fire glows, practical streetlights, and restrained floating embers. Cutscene/briefing backgrounds remain excluded from the gameplay grade.
+- **Protected gameplay baseline:** Preserve the 510px player depth boundary, camera position, panorama aspect/scaling, movement, collision, sprites, HUD, audio, and all existing gameplay/progression behavior.
+- **Files in the fog correction:** `scripts/environmental_atmosphere.gd`, `tests/gameplay_smoke_test.gd`, `tests/street_atmosphere_visual_capture.gd`, and this master handoff.
+- **Current APK:** The successful workflow published the rolling release asset at https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk .
+- **Next-step rule:** No further fog work is pending. Treat Build #970 / commit `8e14ff9ac0e899d527c1a930e34d29ac965ff673` as the latest user-approved checkpoint; make only the next explicitly requested change.
