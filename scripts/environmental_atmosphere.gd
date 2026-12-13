@@ -43,15 +43,17 @@ void fragment() {
     float horizon_haze = exp(-pow((UV.y - 0.535) * 13.0, 2.0)) * 0.17;
     night_ground = mix(night_ground, vec3(0.060, 0.074, 0.112), horizon_haze);
 
-    vec3 graded = mix(night_ground, night_sky, sky_region);
+    // The sky is authored artwork and must remain pixel-for-pixel unchanged.
+    // Grade only the street, buildings and foliage below the sky boundary.
+    vec3 graded = mix(night_ground, source, sky_region);
 
-    // Retain small warm details in windows, signs and existing practical lights.
+    // Retain small warm details in windows and practical lights below the sky.
     float warm_detail = smoothstep(0.10, 0.30, source.r - source.b)
-        * smoothstep(0.28, 0.68, brightness);
+        * smoothstep(0.28, 0.68, brightness) * (1.0 - sky_region);
     graded = mix(graded, source * vec3(0.78, 0.54, 0.34), warm_detail * 0.34);
 
-    // Keep the brightest painted details legible without lifting the whole image.
-    float highlight_detail = smoothstep(0.78, 0.98, brightness) * (1.0 - sky_region * 0.35);
+    // Preserve bright painted details on buildings and the roadway only.
+    float highlight_detail = smoothstep(0.78, 0.98, brightness) * (1.0 - sky_region);
     graded = mix(graded, source * vec3(0.68, 0.73, 0.84), highlight_detail * 0.20);
 
     COLOR = vec4(max(graded, vec3(0.0)), texel.a);
@@ -212,6 +214,7 @@ var _park_mode := false
 var _leaves: CPUParticles2D
 var _lights: Array[PointLight2D] = []
 var _smoke_emitters: Array[CPUParticles2D] = []
+var _fire_emitters: Array[CPUParticles2D] = []
 var _elapsed := 0.0
 
 func configure(world_width: float, street_name: String = "") -> void:
@@ -221,6 +224,7 @@ func configure(world_width: float, street_name: String = "") -> void:
     z_index = 200
     _build_streetlight_glows()
     _build_fire_glows()
+    _build_fire_particles()
     _build_rolling_smoke()
     _build_drifting_fog()
     _build_falling_leaves()
@@ -230,52 +234,52 @@ func _streetlight_specs() -> Array[Dictionary]:
     # Small warm sources sit directly on the visible lamps and festoon bulbs.
     if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
         return [
-            {"x": 0.10, "y": 255.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.22, "y": 248.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.34, "y": 246.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.46, "y": 250.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.58, "y": 252.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.70, "y": 249.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.82, "y": 252.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.94, "y": 255.0, "energy": 0.48, "scale": 1.08}
+            {"x": 0.10, "y": 255.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.22, "y": 248.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.34, "y": 246.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.46, "y": 250.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.58, "y": 252.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.70, "y": 249.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.82, "y": 252.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.94, "y": 255.0, "energy": 0.78, "scale": 2.05}
         ]
     if _street_name.contains("WOODLAWN"):
         return [
-            {"x": 0.12, "y": 252.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.27, "y": 248.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.43, "y": 244.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.55, "y": 210.0, "energy": 0.62, "scale": 1.55},
-            {"x": 0.68, "y": 250.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.84, "y": 252.0, "energy": 0.48, "scale": 1.08}
+            {"x": 0.12, "y": 252.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.27, "y": 248.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.43, "y": 244.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.55, "y": 210.0, "energy": 1.00, "scale": 2.65},
+            {"x": 0.68, "y": 250.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.84, "y": 252.0, "energy": 0.78, "scale": 2.05}
         ]
     if _street_name.contains("NEWLEAF"):
         return [
-            {"x": 0.08, "y": 250.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.22, "y": 246.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.36, "y": 238.0, "energy": 0.62, "scale": 1.55},
-            {"x": 0.50, "y": 242.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.64, "y": 246.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.78, "y": 250.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.92, "y": 252.0, "energy": 0.48, "scale": 1.08}
+            {"x": 0.08, "y": 250.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.22, "y": 246.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.36, "y": 238.0, "energy": 1.00, "scale": 2.65},
+            {"x": 0.50, "y": 242.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.64, "y": 246.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.78, "y": 250.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.92, "y": 252.0, "energy": 0.78, "scale": 2.05}
         ]
     if _street_name.contains("MCRAE"):
         return [
-            {"x": 0.16, "y": 244.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.31, "y": 240.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.46, "y": 238.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.61, "y": 242.0, "energy": 0.48, "scale": 1.08},
-            {"x": 0.77, "y": 228.0, "energy": 0.62, "scale": 1.55},
-            {"x": 0.90, "y": 246.0, "energy": 0.48, "scale": 1.08}
+            {"x": 0.16, "y": 244.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.31, "y": 240.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.46, "y": 238.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.61, "y": 242.0, "energy": 0.78, "scale": 2.05},
+            {"x": 0.77, "y": 228.0, "energy": 1.00, "scale": 2.65},
+            {"x": 0.90, "y": 246.0, "energy": 0.78, "scale": 2.05}
         ]
     # Leaside Drive: the individual warm bulbs strung above the homes.
     return [
-        {"x": 0.08, "y": 238.0, "energy": 0.48, "scale": 1.08},
-        {"x": 0.21, "y": 232.0, "energy": 0.50, "scale": 1.12},
-        {"x": 0.34, "y": 226.0, "energy": 0.52, "scale": 1.16},
-        {"x": 0.47, "y": 222.0, "energy": 0.52, "scale": 1.16},
-        {"x": 0.60, "y": 224.0, "energy": 0.50, "scale": 1.12},
-        {"x": 0.73, "y": 230.0, "energy": 0.50, "scale": 1.12},
-        {"x": 0.86, "y": 236.0, "energy": 0.48, "scale": 1.08}
+        {"x": 0.08, "y": 238.0, "energy": 0.78, "scale": 2.05},
+        {"x": 0.21, "y": 232.0, "energy": 0.82, "scale": 2.15},
+        {"x": 0.34, "y": 226.0, "energy": 0.86, "scale": 2.25},
+        {"x": 0.47, "y": 222.0, "energy": 0.86, "scale": 2.25},
+        {"x": 0.60, "y": 224.0, "energy": 0.82, "scale": 2.15},
+        {"x": 0.73, "y": 230.0, "energy": 0.82, "scale": 2.15},
+        {"x": 0.86, "y": 236.0, "energy": 0.78, "scale": 2.05}
     ]
 
 func _fire_specs() -> Array[Dictionary]:
@@ -283,38 +287,38 @@ func _fire_specs() -> Array[Dictionary]:
     # or foreground. Each glow is a soft light source, not a painted orange disc.
     if _street_name.contains("WOODLAWN") and _street_name.contains("PLAYGROUND"):
         return [
-            {"x": 0.34, "y": 170.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.48, "y": 158.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.63, "y": 176.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.80, "y": 180.0, "energy": 0.42, "scale": 2.05}
+            {"x": 0.34, "y": 170.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.48, "y": 158.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.63, "y": 176.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.80, "y": 180.0, "energy": 0.72, "scale": 3.0}
         ]
     if _street_name.contains("WOODLAWN"):
         return [
-            {"x": 0.20, "y": 214.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.39, "y": 208.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.62, "y": 212.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.82, "y": 218.0, "energy": 0.42, "scale": 2.05}
+            {"x": 0.20, "y": 214.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.39, "y": 208.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.62, "y": 212.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.82, "y": 218.0, "energy": 0.72, "scale": 3.0}
         ]
     if _street_name.contains("NEWLEAF"):
         return [
-            {"x": 0.10, "y": 292.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.25, "y": 288.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.42, "y": 286.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.58, "y": 286.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.75, "y": 290.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.91, "y": 294.0, "energy": 0.42, "scale": 2.05}
+            {"x": 0.10, "y": 292.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.25, "y": 288.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.42, "y": 286.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.58, "y": 286.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.75, "y": 290.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.91, "y": 294.0, "energy": 0.72, "scale": 3.0}
         ]
     if _street_name.contains("MCRAE"):
         return [
-            {"x": 0.20, "y": 292.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.35, "y": 286.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.53, "y": 288.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.68, "y": 292.0, "energy": 0.42, "scale": 2.05},
-            {"x": 0.86, "y": 294.0, "energy": 0.42, "scale": 2.05}
+            {"x": 0.20, "y": 292.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.35, "y": 286.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.53, "y": 288.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.68, "y": 292.0, "energy": 0.72, "scale": 3.0},
+            {"x": 0.86, "y": 294.0, "energy": 0.72, "scale": 3.0}
         ]
     return [
-        {"x": 0.05, "y": 248.0, "energy": 0.42, "scale": 2.05},
-        {"x": 0.14, "y": 246.0, "energy": 0.42, "scale": 2.05}
+        {"x": 0.05, "y": 248.0, "energy": 0.72, "scale": 3.0},
+        {"x": 0.14, "y": 246.0, "energy": 0.72, "scale": 3.0}
     ]
 
 func _smoke_specs() -> Array[Dictionary]:
@@ -335,12 +339,12 @@ func _build_drifting_fog() -> void:
     var white_image := Image.create(2, 2, false, Image.FORMAT_RGBA8)
     white_image.fill(Color.WHITE)
     var white_texture := ImageTexture.create_from_image(white_image)
-    # Three compact, separated wisps: localized depth accents, never a full-width
-    # fog sheet or continuous horizon bank. Each has its own drift and tint.
+    # Three overlapping full-width banks create continuous road-hugging mist.
+    # Their broad, offset layers drift at different speeds to create depth.
     var profiles := [
-        {"speed": 0.34, "opacity": 0.105, "width": 520.0, "height": 72.0, "x": 0.16, "y": 344.0, "tint": Color(0.48, 0.54, 0.66, 1.0)},
-        {"speed": 0.25, "opacity": 0.085, "width": 430.0, "height": 64.0, "x": 0.48, "y": 372.0, "tint": Color(0.58, 0.60, 0.68, 1.0)},
-        {"speed": 0.19, "opacity": 0.070, "width": 360.0, "height": 58.0, "x": 0.73, "y": 326.0, "tint": Color(0.66, 0.62, 0.64, 1.0)}
+        {"speed": 0.105, "opacity": 0.17, "width": _world_width + 420.0, "height": 210.0, "x": -210.0, "y": 242.0, "tint": Color(0.43, 0.49, 0.62, 1.0)},
+        {"speed": 0.155, "opacity": 0.13, "width": _world_width + 420.0, "height": 188.0, "x": -210.0, "y": 266.0, "tint": Color(0.55, 0.57, 0.66, 1.0)},
+        {"speed": 0.215, "opacity": 0.095, "width": _world_width + 420.0, "height": 166.0, "x": -210.0, "y": 286.0, "tint": Color(0.66, 0.61, 0.61, 1.0)}
     ]
     for i in range(profiles.size()):
         var profile: Dictionary = profiles[i]
@@ -372,8 +376,8 @@ func _build_streetlight_glows() -> void:
         light.name = "StreetlightGlow_%02d" % i
         light.texture = texture
         light.texture_scale = float(spec["scale"])
-        light.color = Color("#ffc987")
-        light.energy = float(spec["energy"])
+        light.color = Color("#ffbd68")
+        light.energy = float(spec["energy"]) * 2.4
         light.range_item_cull_mask = 2
         light.shadow_item_cull_mask = 2
         light.shadow_enabled = false
@@ -395,8 +399,8 @@ func _build_fire_glows() -> void:
         light.name = "DistantFireGlow_%02d" % i
         light.texture = texture
         light.texture_scale = float(spec["scale"])
-        light.color = Color("#ff8248")
-        light.energy = float(spec["energy"])
+        light.color = Color("#ff6a24")
+        light.energy = float(spec["energy"]) * 3.0
         light.range_item_cull_mask = 2
         light.shadow_item_cull_mask = 2
         light.shadow_enabled = false
@@ -408,6 +412,58 @@ func _build_fire_glows() -> void:
         light.set_meta("effect_kind", "fire")
         add_child(light)
         _lights.append(light)
+
+func _build_fire_particles() -> void:
+    # Animated upward tongues and embers sit directly over each distant fire.
+    var flame_texture := _make_flame_texture()
+    var specs := _fire_specs()
+    for i in range(specs.size()):
+        var spec: Dictionary = specs[i]
+        var flames := CPUParticles2D.new()
+        flames.name = "DistantFireFlames_%02d" % i
+        flames.amount = 26
+        flames.lifetime = 1.25
+        flames.preprocess = 1.0
+        flames.emitting = true
+        flames.local_coords = false
+        flames.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+        flames.emission_rect_extents = Vector2(25.0, 5.0)
+        flames.direction = Vector2(0.0, -1.0)
+        flames.spread = 19.0
+        flames.gravity = Vector2(0.0, -17.0)
+        flames.initial_velocity_min = 13.0
+        flames.initial_velocity_max = 34.0
+        flames.angular_velocity_min = -18.0
+        flames.angular_velocity_max = 18.0
+        flames.scale_amount_min = 0.55
+        flames.scale_amount_max = 1.20
+        flames.color = Color(1.0, 0.43, 0.12, 0.9)
+        flames.texture = flame_texture
+        flames.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+        flames.z_index = 15
+        flames.position = Vector2(_world_width * float(spec["x"]), float(spec["y"]))
+        var flame_ramp := Gradient.new()
+        flame_ramp.set_color(0, Color(1.0, 0.92, 0.54, 0.92))
+        flame_ramp.add_point(0.28, Color(1.0, 0.55, 0.12, 0.88))
+        flame_ramp.add_point(0.68, Color(1.0, 0.20, 0.045, 0.55))
+        flame_ramp.set_color(1, Color(0.55, 0.055, 0.025, 0.0))
+        flames.color_ramp = flame_ramp
+        add_child(flames)
+        _fire_emitters.append(flames)
+
+func _make_flame_texture() -> Texture2D:
+    var image := Image.create(32, 48, false, Image.FORMAT_RGBA8)
+    var center_x := 15.5
+    for y in range(48):
+        var vertical := float(y) / 47.0
+        var width := lerpf(0.08, 0.48, vertical)
+        for x in range(32):
+            var horizontal := absf((float(x) - center_x) / 15.5)
+            var edge := 1.0 - smoothstep(width - 0.10, width + 0.10, horizontal)
+            var tip_fade := smoothstep(0.0, 0.16, vertical)
+            var base_fade := 1.0 - smoothstep(0.78, 1.0, vertical)
+            image.set_pixel(x, y, Color(1.0, 1.0, 1.0, edge * tip_fade * base_fade))
+    return ImageTexture.create_from_image(image)
 
 func _build_rolling_smoke() -> void:
     var smoke_texture := _make_smoke_texture()
