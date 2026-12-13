@@ -1223,3 +1223,41 @@ This Build #880 checkpoint supersedes the earlier Build #873 starting-point note
 - Build #901 remains the current approved starting point and primary rollback checkpoint: commit `a75442d5ab691316f9676127872e58aec2af796c`, immutable recovery branch `preserved/build-901-2026-12-12`.
 - Continue all new changes on `development/stage2-driving`; do not modify the preserved branch.
 
+## 2026-12-12 — Planned atmospheric-effects upgrade for the five street backgrounds
+
+### User's goal and visual direction
+
+The user wants the existing street-background artwork for **Leaside, McRae, Newleaf Crescent, Leaside Part 2, and Woodlawn Park** to feel more alive, immersive, and realistically illuminated by the fires burning in the surrounding neighbourhood. The streets already contain streetlights, houses/buildings, trees, and fire imagery. The goal is to bring those existing elements to life with restrained, high-quality environmental animation: a polished AAA-game presentation, not an overdone screen full of effects.
+
+### Planned effect groups
+
+1. **Streetlights that appear switched on**
+   - Add warm light halos/glows around the existing streetlight fixtures, positioned to match each background's actual lamps.
+   - Give the glow a very subtle, organic intensity variation or slow pulse so the lights feel powered and alive rather than static.
+   - Keep the effect localized to the lamp and its immediate surroundings; avoid large opaque circles, harsh flashing, or distracting synchronized pulses.
+
+2. **Living firelight around the burning neighbourhood**
+   - Animate the illumination from the fires already depicted around houses, buildings, and trees, so the surrounding environment feels as though it is actively burning.
+   - Use restrained, irregular firelight flicker / warm reflected glow on nearby structures and foliage, aligned with the visible fire sources in each background.
+   - Preserve the existing background artwork and fire placement; do not replace or redesign the street scenes.
+
+3. **Rolling street-level fog and smoke**
+   - Add a soft, layered rolling fog/smoke effect that drifts through the streets, creating the impression that the player is walking through smoke-filled streets while fires burn in the distance.
+   - Let smoke/fog move slowly and organically across the scene, with depth and layering rather than a single flat opaque overlay.
+   - Where appropriate, allow distant smoke to visually connect with the existing burning areas, while keeping the street and gameplay space readable.
+
+### Quality, restraint, and implementation safeguards
+
+- The desired result is immersive and atmospheric, with subtle motion and lighting that makes the existing environments feel real; **do not go overboard with effects**.
+- Keep the player, enemies, pickups, street layout, and important background details clearly visible. Environmental effects must not obscure gameplay or dialogue.
+- Use the five named backgrounds as the scope of this planned upgrade. Match effect placement to the actual lamps, fires, buildings, and trees in each image rather than applying arbitrary screen-wide effects.
+- Preserve the supplied panorama/background images. Implement effects as separate runtime visual layers/overlays wherever practical, so the artwork remains unchanged and the effects can be tuned independently.
+- Keep rendering lightweight for Android: avoid unnecessarily large numbers of particles, expensive full-screen processing, or excessive overdraw. Prefer reusable, configurable effects and restrained opacity.
+- Check render order carefully so fog/smoke sits behind characters where appropriate and does not repeat the previously corrected Davy Jones issue. Maintain clear character silhouettes and depth.
+- Keep the effects coherent across all five streets while allowing their placement and intensity to suit each background.
+- Build and verify an Android APK before calling the work complete; the user will test the installed build. Do not change unrelated gameplay, collision, controls, dialogue/audio, or background artwork as part of this visual-effects task.
+
+### Status
+
+This is the agreed direction captured from the user's explanation on 2026-12-12. The detailed visual placement and tuning are to be determined by inspecting the five actual background images and existing atmosphere implementation before coding. No implementation is authorized by this planning note alone. Build #901 remains the protected starting point and primary rollback checkpoint.
+
