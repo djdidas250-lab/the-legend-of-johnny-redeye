@@ -748,8 +748,8 @@ func _ready() -> void:
 	player.set("attack_elapsed", 0.06)
 	if not _check(bool(player.call("attack_window_active")), "Attack hit window did not activate during extension."): return
 	if not _check(game.get("street_panorama") != null and absf(world_end - game.get("street_panorama").get_width()) < 1.0 and game.get("street_panorama").get_height() == 512, "Newleaf panorama and playable world bounds do not match."): return
-	if not _check(player.position.y >= 420.0 and player.position.y <= 475.0, "John must stay between the curb and the bottom edge of the playable road."): return
-	if not _check(game_script.source_code.contains("const PLAYER_DEPTH_MIN := 420.0") and game_script.source_code.contains("const PLAYER_DEPTH_MAX := 475.0"), "Street depth boundaries must stop John at the curb and allow him to reach the bottom edge."): return
+	if not _check(player.position.y >= 420.0 and player.position.y <= 490.0, "John must stay between the curb and the bottom edge of the playable road."): return
+	if not _check(game_script.source_code.contains("const PLAYER_DEPTH_MIN := 420.0") and game_script.source_code.contains("const PLAYER_DEPTH_MAX := 490.0"), "Street depth boundaries must stop John at the curb and allow him to reach the bottom edge."): return
 	if not _check(game_script.source_code.contains("player.velocity = direction * 76.0"), "Stage One walking pace must make the house-to-corner journey last roughly 24 seconds."): return
 	if not _check(game_script.source_code.contains("[676.0, 395.0, 100.0, 34.0]") and game_script.source_code.contains("[1260.0, 395.0, 128.0, 34.0]"), "Vehicle collision footprints must cover the complete visible bumpers and body depth."): return
 
