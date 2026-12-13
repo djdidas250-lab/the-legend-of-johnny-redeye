@@ -4240,7 +4240,9 @@ func _physics_process(delta: float) -> void:
 				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
 				var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * viewport.y * 0.5
 				var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
-				stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 190.0 * delta, -lane_limit, lane_limit)
+				# Higher direct lane speed makes vertical steering respond more immediately;
+				# keep the existing road clamp and forward scroll speed unchanged.
+				stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 300.0 * delta, -lane_limit, lane_limit)
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				stage2_drive_scroll += stage2_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
