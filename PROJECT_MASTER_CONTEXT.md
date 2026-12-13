@@ -1466,3 +1466,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Added a gameplay smoke-test assertion that verifies the 50% upward-range increase and preservation of the existing downward boundary.
 - Source and test verification is pending the next Android workflow run. Do not distribute an APK until that run passes and the rolling release asset is verified.
 - The code and test changes are committed together in `3154d9e87a28b690ebdaaa35fc0d7925bb5f1bca`; the following documentation-only push is used to start the repository's Android build workflow.
+
+## 2026-12-13 — Stage 2 truck upward steering extension, second adjustment
+
+- User tested Build #1001 and reported the truck still could not move far enough upward.
+- The previous 50% multiplier was already near the former upper road boundary, so merely increasing it would risk sending the truck outside the road.
+- Extended the truck's upward steering envelope to the upper road section beginning at 90% of viewport height, retaining the existing six-pixel edge margin. The truck's starting position remains unchanged.
+- Preserved the exact prior downward steering limit, steering speed, forward scroll speed, truck artwork, road/panorama, clown behavior, collision, controls, and audio.
+- Updated the gameplay smoke test to verify the new upper bound and exact preservation of the prior downward bound.
+- Await Android workflow verification; do not distribute an APK until the build passes and the rolling release asset is checked.
