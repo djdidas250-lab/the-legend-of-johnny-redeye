@@ -3513,7 +3513,10 @@ func _setup_horror_atmosphere() -> void:
 		"WOODLAWN PARK PLAYGROUND"
 	]
 	light_mask = 2 if stage_one_environment else 1
-	material = null
+	# The panorama is drawn by this CanvasItem, so its material must be set here.
+	# This applies the night grade to the actual street texture while preserving
+	# Light2D response on mask 2; actors remain on mask 1 and stay unaffected.
+	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material() if stage_one_environment else null
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
 	horror_atmosphere.name = "WorldOnlyHorrorAtmosphere"
 	horror_atmosphere.call("configure", world_end, current_street)
