@@ -1356,3 +1356,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Relevant commits: atmosphere implementation `7e94da2ca919d7d777afdf6b5a2840b840c8d7a0`, gameplay sky preservation `1c63727ced01053bbb2b8ab70f74250603ddb1d0`, visual QA `64515c228be181ac26387b599cf7815cf1c4596f`, gameplay smoke-test contract `26a7a665bb500226172be429a098be3ff3ebfcaa`, and cutscene sky preservation `03cc5a23413a5b775f27a58f1aa651cc95cc33fb`.
 - Verification is pending. Do not claim the visual changes are successful until the independent five-street captures are rendered and inspected, and do not claim the Android APK is ready until the latest Android workflow passes and publishes it. A green Android build is not visual proof.
 - Protected recovery branch `preserved/build-901-2026-12-12` remains untouched.
+
+
+## 2026-12-13 — Replace rejected triangular fire particles with amber firelight
+
+- User reviewed the latest street build and rejected the rising orange triangle/tongue particles as visibly artificial.
+- Remove the particle emitters and generated pointed flame texture entirely. Retain existing soft PointLight2D fire sources, gentle flicker, and rolling smoke.
+- Replace particles with a broad, soft-edged, layered amber/gold glow at each existing distant fire position. The new glow uses low-frequency movement and restrained additive blending; it must read as warm firelight, not discrete illustrated flame shapes.
+- Keep supplied-sky preservation, fog banks, and streetlight lighting untouched.
+- Update smoke-test and rendered-capture assertions to require amber glow sprites. Do not claim visual approval until actual rendered captures are retrieved and inspected.
