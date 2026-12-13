@@ -1421,3 +1421,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Build #965 was verified through Android workflow run `49118016271`, head commit `f2586963dadadba4900a89807f0df9c4ad3599a4`, with successful Android export, package/launcher verification, and release publication.
 - Current APK URL: https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
 - Note: the user's approval concerns the overall appearance of this build/40% background grade; the previously reported invisible rolling fog is still a separate unresolved visual issue and must not be marked fixed without independent rendered inspection and user confirmation.
+
+
+## 2026-12-13 — Road-level rolling fog correction (in progress)
+
+- User approved a focused attempt to make the rolling fog clearly visible at Johnny's walking depth and to eliminate the confusing isolated white/gray smoke puffs.
+- Diagnosis: the previous fog shader's UV mask faded out toward the bottom edge of each sprite, so the effect was nearly transparent at the playable road depth. The separate `RollingFireSmoke_*` emitters were positioned high on the panorama and produced the isolated floating circles the user noticed.
+- Reworked the three full-width fog banks so their soft cloud body occupies the lower road plane, increased their restrained opacity, and placed their centers around y=455/475/490. Their absolute draw depths (212/216/220) keep the fog over the panorama but behind y-sorted actors, allowing Johnny to pass through the mist without obscuring his sprite.
+- Removed the distant floating fire-smoke particle emitters and their unused texture/spec helpers. Existing amber fire glows, practical lights, floating embers, falling leaves, approved 40% gameplay-only night grade, panorama scaling, camera, and 510px player depth boundary are unchanged.
+- Updated gameplay smoke-test contracts for the new fog positions/depths and absence of floating fire-smoke particles. Updated the independent five-panorama capture to use the approved 40% grade and no longer require those particles.
+- This is a proposed correction only. Wait for the Android workflow to pass and for the user to test the APK; do not mark fog visually approved until then.
