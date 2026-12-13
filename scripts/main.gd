@@ -3515,6 +3515,7 @@ func _setup_horror_atmosphere() -> void:
 	light_mask = 2 if stage_one_environment else 1
 	# Preserve the supplied sky and panorama artwork exactly. Only the separate
 	# light, flame and fog nodes add atmosphere; no sky grading is applied.
+	# Keep the world on the background-only light mask so actors are unaffected.
 	material = null
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
 	horror_atmosphere.name = "WorldOnlyHorrorAtmosphere"
