@@ -97,6 +97,7 @@ func _run_capture() -> void:
 		var fires := 0
 		var smoke := 0
 		var amber_glows := 0
+		var street_embers := 0
 		for effect in atmosphere.get_children():
 			if effect is PointLight2D and str(effect.name).begins_with("StreetlightGlow_"):
 				streetlights += 1
@@ -106,7 +107,9 @@ func _run_capture() -> void:
 				smoke += 1
 			elif effect is Sprite2D and str(effect.name).begins_with("DistantFireAmber_"):
 				amber_glows += 1
-		if streetlights < 5 or fires < 2 or smoke < 2 or amber_glows < 2:
+			elif effect is CPUParticles2D and str(effect.name) == "StreetRisingEmbers":
+				street_embers += 1
+		if streetlights < 5 or fires < 2 or smoke < 2 or amber_glows < 2 or street_embers != 1:
 			push_error("Incomplete atmosphere layers for %s: lights=%d fire=%d smoke=%d amber_glows=%d" % [panorama["label"], streetlights, fires, smoke, amber_glows])
 			quit(1)
 			return
@@ -122,7 +125,7 @@ func _run_capture() -> void:
 			push_error("Could not save panorama capture: %s" % output_path)
 			quit(1)
 			return
-		print("STAGE_ONE_ATMOSPHERE_CAPTURE_SAVED=", output_path, " size=", capture_size, " scale=", capture_scale, " lights=", streetlights, " fires=", fires, " smoke=", smoke, " amber_glows=", amber_glows)
+		print("STAGE_ONE_ATMOSPHERE_CAPTURE_SAVED=", output_path, " size=", capture_size, " scale=", capture_scale, " lights=", streetlights, " fires=", fires, " smoke=", smoke, " amber_glows=", amber_glows, " street_embers=", street_embers)
 		world.queue_free()
 		await process_frame
 
