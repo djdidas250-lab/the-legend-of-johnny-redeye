@@ -1484,3 +1484,11 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Preserved the exact downward limit, starting position, steering speed, forward scroll speed, truck artwork, road/panorama, clown behavior, collision, controls, audio, and all other gameplay.
 - Updated the gameplay smoke test to assert the new upper limit and unchanged downward boundary.
 - Await the Android workflow result and verify the published APK before distributing it.
+
+
+## 2026-12-13 — Stage 2 truck upper stop refined by screenshot
+- User reviewed Build #1007 and reported that the truck could steer too far upward.
+- User supplied a gameplay screenshot as the position reference, then clarified the screenshot position was approximately 40 pixels higher than the desired maximum (the desired stop is 40 pixels lower on screen).
+- Added a 40-pixel inset to the existing upper steering limit in `scripts/main.gd`. This reduces upward travel by 40 viewport pixels relative to the previous upper bound; the lower/downward steering limit and other gameplay behaviour are unchanged.
+- Updated the gameplay smoke-test expectation to verify the 40-pixel upper-stop inset while retaining the exact previous downward limit.
+- Build verification is pending; do not treat this adjustment as user-tested until the new APK is installed and checked.
