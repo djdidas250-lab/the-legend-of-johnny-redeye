@@ -2159,6 +2159,9 @@ func _create_stage2_drive_clowns() -> void:
 	var first_hit_scroll := 112.0
 	var last_hit_scroll := maxf(first_hit_scroll + 180.0, road_scroll_limit - 90.0)
 	var truck_front_x := stage2_truck_root.position.x + 304.0
+	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
+	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
+	var clown_foot_margin := 10.0
 	var lane_offsets := [-22.0, 0.0, 22.0, -12.0, 12.0, 25.0, -25.0, 6.0, -6.0, 18.0, -18.0, 0.0]
 
 	for i in range(encounter_count):
@@ -2179,7 +2182,7 @@ func _create_stage2_drive_clowns() -> void:
 		clown_visual.set("frame_timer", float(i) * 0.13)
 		clown_visual.call("_update_pose")
 		var initial_screen_x := truck_front_x + hit_scroll
-		var initial_ground_y: float = stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + float(lane_offsets[i % lane_offsets.size()])
+		var initial_ground_y: float = clampf(stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + float(lane_offsets[i % lane_offsets.size()]), road_top_y + clown_foot_margin, road_bottom_y - clown_foot_margin)
 		clown_visual.set("base_position", Vector2(initial_screen_x, initial_ground_y - 45.0))
 		clown_visual.position = Vector2(initial_screen_x, initial_ground_y - 45.0)
 		stage2_drive_clowns.append({
@@ -2222,12 +2225,15 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 		# Clowns actively pace and weave across the road while their walk cycle
 		# runs. Each gets a different phase so the group does not move in lockstep.
 		var lane_sway := sin(float(encounter["elapsed"]) * 1.7 + float(encounter.get("lane_phase", 0.0))) * 18.0
-		var current_lane_offset := clampf(float(encounter["lane_offset"]) + lane_sway, -42.0, 42.0)
+		var requested_lane_offset := clampf(float(encounter["lane_offset"]) + lane_sway, -42.0, 42.0)
+		# Keep clown foot-contact points on the visible road, inset slightly
+		# from its bottom edge so the full sprite remains on-screen.
+		var clown_ground_y := clampf(wheel_y + requested_lane_offset, road_top_y + clown_foot_margin, road_bottom_y - clown_foot_margin)
+		var current_lane_offset := clown_ground_y - wheel_y
 		encounter["current_lane_offset"] = current_lane_offset
 		stage2_drive_clowns[i] = encounter
 		# Clown cells are 192px tall, scaled to 0.82, with the shared foot
 		# baseline at source y=186. Keep the sprite's anchor synced each tick.
-		var clown_ground_y := wheel_y + current_lane_offset
 		# CharacterVisual._process() restores its base_position every frame.
 		# Keep that anchor synchronized with the driving position or the clown
 		# snaps back to the origin immediately after the first render tick.
