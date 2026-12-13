@@ -1412,3 +1412,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Updated `tests/gameplay_smoke_test.gd` to assert the 40% gameplay-only grade.
 - Source commit: `cd18087568694aea05a00ec97083974c1e25a7fc`; test update commit: `aa1b0c6fcdd886c0ac8c14cbd7fe6140f954a787`.
 - This is a proposed visual adjustment, not yet user-approved. Verify the Android workflow and let the user inspect the gameplay result before treating 40% as the new visual baseline.
+
+
+## 2026-12-13 — User approval: 40% gameplay-only night grade (Build #965)
+
+- User installed/reviewed Build #965 and confirmed: “everything looks pretty fucking good.” Treat the 40% gameplay-only panorama night grade as approved and lock it as the current visual baseline.
+- The adjustment remains limited to the five Stage One playable street panoramas; cutscene and briefing backgrounds remain unchanged. Player/enemy sprites, HUD, practical lights, fog/embers, camera, 510px player depth limit, and panorama scaling remain protected and unchanged.
+- Build #965 was verified through Android workflow run `49118016271`, head commit `f2586963dadadba4900a89807f0df9c4ad3599a4`, with successful Android export, package/launcher verification, and release publication.
+- Current APK URL: https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- Note: the user's approval concerns the overall appearance of this build/40% background grade; the previously reported invisible rolling fog is still a separate unresolved visual issue and must not be marked fixed without independent rendered inspection and user confirmation.
