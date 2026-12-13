@@ -214,7 +214,6 @@ var _park_mode := false
 var _leaves: CPUParticles2D
 var _lights: Array[PointLight2D] = []
 var _smoke_emitters: Array[CPUParticles2D] = []
-var _fire_emitters: Array[CPUParticles2D] = []
 var _elapsed := 0.0
 
 func configure(world_width: float, street_name: String = "") -> void:
@@ -224,7 +223,7 @@ func configure(world_width: float, street_name: String = "") -> void:
     z_index = 200
     _build_streetlight_glows()
     _build_fire_glows()
-    _build_fire_particles()
+    _build_amber_fire_glows()
     _build_rolling_smoke()
     _build_drifting_fog()
     _build_falling_leaves()
@@ -413,57 +412,51 @@ func _build_fire_glows() -> void:
         add_child(light)
         _lights.append(light)
 
-func _build_fire_particles() -> void:
-    # Animated upward tongues and embers sit directly over each distant fire.
-    var flame_texture := _make_flame_texture()
+func _build_amber_fire_glows() -> void:
+    # Soft, layered amber firelight replaces the sharp particle tongues.
+    # No discrete flame shapes or bright triangular sprites are drawn.
+    var glow_image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+    glow_image.fill(Color.WHITE)
+    var glow_texture := ImageTexture.create_from_image(glow_image)
     var specs := _fire_specs()
     for i in range(specs.size()):
         var spec: Dictionary = specs[i]
-        var flames := CPUParticles2D.new()
-        flames.name = "DistantFireFlames_%02d" % i
-        flames.amount = 26
-        flames.lifetime = 1.25
-        flames.preprocess = 1.0
-        flames.emitting = true
-        flames.local_coords = false
-        flames.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-        flames.emission_rect_extents = Vector2(25.0, 5.0)
-        flames.direction = Vector2(0.0, -1.0)
-        flames.spread = 19.0
-        flames.gravity = Vector2(0.0, -17.0)
-        flames.initial_velocity_min = 13.0
-        flames.initial_velocity_max = 34.0
-        flames.angular_velocity_min = -18.0
-        flames.angular_velocity_max = 18.0
-        flames.scale_amount_min = 0.55
-        flames.scale_amount_max = 1.20
-        flames.color = Color(1.0, 0.43, 0.12, 0.9)
-        flames.texture = flame_texture
-        flames.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-        flames.z_index = 15
-        flames.position = Vector2(_world_width * float(spec["x"]), float(spec["y"]))
-        var flame_ramp := Gradient.new()
-        flame_ramp.set_color(0, Color(1.0, 0.92, 0.54, 0.92))
-        flame_ramp.add_point(0.28, Color(1.0, 0.55, 0.12, 0.88))
-        flame_ramp.add_point(0.68, Color(1.0, 0.20, 0.045, 0.55))
-        flame_ramp.set_color(1, Color(0.55, 0.055, 0.025, 0.0))
-        flames.color_ramp = flame_ramp
-        add_child(flames)
-        _fire_emitters.append(flames)
-
-func _make_flame_texture() -> Texture2D:
-    var image := Image.create(32, 48, false, Image.FORMAT_RGBA8)
-    var center_x := 15.5
-    for y in range(48):
-        var vertical := float(y) / 47.0
-        var width := lerpf(0.08, 0.48, vertical)
-        for x in range(32):
-            var horizontal := absf((float(x) - center_x) / 15.5)
-            var edge := 1.0 - smoothstep(width - 0.10, width + 0.10, horizontal)
-            var tip_fade := smoothstep(0.0, 0.16, vertical)
-            var base_fade := 1.0 - smoothstep(0.78, 1.0, vertical)
-            image.set_pixel(x, y, Color(1.0, 1.0, 1.0, edge * tip_fade * base_fade))
-    return ImageTexture.create_from_image(image)
+        var glow := Sprite2D.new()
+        glow.name = "DistantFireAmber_%02d" % i
+        glow.texture = glow_texture
+        glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+        glow.scale = Vector2(1.55, 0.92)
+        glow.z_index = 14
+        glow.position = Vector2(_world_width * float(spec["x"]), float(spec["y"]) - 5.0)
+        var shader := Shader.new()
+        shader.code = """
+shader_type canvas_item;
+render_mode unshaded, blend_add;
+void fragment() {
+    vec2 p = (UV - vec2(0.5)) * vec2(1.55, 1.0);
+    float t = TIME;
+    float slow_breath = 0.90 + 0.07 * sin(t * 1.7) + 0.035 * sin(t * 3.1 + UV.x * 4.0);
+    float soft_wave = sin(UV.x * 8.5 + t * 1.15 + sin(UV.y * 5.0 - t * 0.62) * 0.75);
+    float secondary_wave = sin(UV.x * 13.0 - t * 0.78 + sin(UV.y * 7.0 + t * 0.44) * 0.52);
+    float contour = (soft_wave * 0.65 + secondary_wave * 0.35) * 0.035;
+    float distance_field = length(vec2(p.x, p.y * 1.12));
+    float aura = 1.0 - smoothstep(0.12, 0.76, distance_field + contour);
+    float lower_bloom = 1.0 - smoothstep(0.05, 0.48, length(vec2(p.x * 0.88, (p.y + 0.16) * 1.65)));
+    float heart = exp(-length(vec2(p.x * 2.0, (p.y + 0.12) * 2.8)) * 2.1);
+    float flicker = 0.91 + 0.06 * sin(t * 5.0 + UV.x * 3.2) + 0.03 * sin(t * 9.4 + UV.y * 4.1);
+    vec3 outer_amber = vec3(1.0, 0.19, 0.025);
+    vec3 warm_amber = vec3(1.0, 0.36, 0.065);
+    vec3 golden_core = vec3(1.0, 0.66, 0.22);
+    vec3 color = mix(outer_amber, warm_amber, clamp(lower_bloom * 0.72, 0.0, 1.0));
+    color = mix(color, golden_core, clamp(heart * 0.58, 0.0, 0.72));
+    float alpha = (aura * 0.075 + lower_bloom * 0.055 + heart * 0.035) * flicker * slow_breath;
+    COLOR = vec4(color, clamp(alpha, 0.0, 0.16));
+}
+"""
+        var material := ShaderMaterial.new()
+        material.shader = shader
+        glow.material = material
+        add_child(glow)
 
 func _build_rolling_smoke() -> void:
     var smoke_texture := _make_smoke_texture()
