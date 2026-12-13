@@ -949,7 +949,11 @@ func _ready() -> void:
 	game.call("_begin_mcrae_transition")
 	await get_tree().create_timer(7.0).timeout
 	if not _check(not bool(game.get("street_transition_active")) and str(game.get("current_street")) == "McRAE DRIVE", "McRae transition did not complete."): return
-	if not _check(game.get("street_panorama").resource_path == "res://images/MCrae.png", "McRae panorama was not installed after the transition."): return
+	var mcrae_panorama: Texture2D = game.get("street_panorama")
+	var mcrae_source: Texture2D = load("res://images/MCrae.png")
+	var mcrae_ratio := float(mcrae_panorama.get_width()) / maxf(float(mcrae_panorama.get_height()), 1.0) if mcrae_panorama != null else 0.0
+	var mcrae_source_ratio := float(mcrae_source.get_width()) / maxf(float(mcrae_source.get_height()), 1.0) if mcrae_source != null else -1.0
+	if not _check(mcrae_panorama != null and mcrae_panorama.get_height() == 512 and absf(mcrae_ratio - mcrae_source_ratio) < 0.002 and absf(float(game.get("world_end")) - float(mcrae_panorama.get_width())) < 1.0, "McRae panorama must be installed at the normalized height with its original full-width aspect ratio."): return
 	if not _check(absf(player.position.x - (float(game.get("world_end")) - 45.0)) < 1.0 and float(visual.get("facing")) < 0.0 and visual.visible and visual.modulate == Color.WHITE, "John must enter near McRae's far-right end, visibly on-screen and facing left toward Newleaf."): return
 	if not _check(game_script.source_code.contains("var previous_camera := player.get_node_or_null(\"Camera2D\") as Camera2D") and game_script.source_code.contains("previous_camera.free()") and game_script.source_code.contains("var camera := Camera2D.new()") and game_script.source_code.contains("camera.position = Vector2(0.0, 256.0 - player.position.y)") and game_script.source_code.contains("camera.zoom = Vector2(1.35, 1.0546875)") and game_script.source_code.contains("camera.make_current()") and game_script.source_code.contains("camera.force_update_scroll()"), "McRae transition must replace Leaside's retained camera with a fresh camera matching the Mission Select setup."): return
 	# Verify the McRae-to-Newleaf handoff, supplied transition artwork, and rightward entry.
@@ -958,7 +962,10 @@ func _ready() -> void:
 	await get_tree().create_timer(7.0).timeout
 	if not _check(not bool(game.get("street_transition_active")) and str(game.get("current_street")) == "NEWLEAF CRESCENT", "Newleaf transition did not complete."): return
 	var newleaf_panorama: Texture2D = game.get("street_panorama")
-	if not _check(newleaf_panorama.resource_path == "res://images/Newleaf.png" and absf(float(game.get("world_end")) - float(newleaf_panorama.get_width())) < 1.0, "Newleaf must restore the supplied continuous street panorama and matching world bounds."): return
+	var newleaf_source: Texture2D = load("res://images/Newleaf.png")
+	var newleaf_ratio := float(newleaf_panorama.get_width()) / maxf(float(newleaf_panorama.get_height()), 1.0) if newleaf_panorama != null else 0.0
+	var newleaf_source_ratio := float(newleaf_source.get_width()) / maxf(float(newleaf_source.get_height()), 1.0) if newleaf_source != null else -1.0
+	if not _check(newleaf_panorama != null and newleaf_panorama.get_height() == 512 and absf(newleaf_ratio - newleaf_source_ratio) < 0.002 and absf(float(game.get("world_end")) - float(newleaf_panorama.get_width())) < 1.0, "Newleaf must retain the supplied continuous panorama at normalized height without cropping or changing its aspect ratio."): return
 	if not _check(absf(player.position.x - 55.0) < 1.0 and float(visual.get("facing")) > 0.0, "John must enter Newleaf at the far left, facing right down the street."): return
 	if not _check(game_script.source_code.contains('forward_view.texture = NEWLEAF_FORWARD_IMAGE') and game_script.source_code.contains('street_panorama = STREET_PANORAMA_IMAGE'), "Newleaf transition must use its dedicated forward image and original continuous panorama."): return
 	if not _check(game_script.source_code.contains("const BRIEFING_DISPLAY_SECONDS := 3.0") and game_script.source_code.contains("create_timer(BRIEFING_DISPLAY_SECONDS)"), "Automatic street briefings must total four seconds, including reveal and cover fades."): return
