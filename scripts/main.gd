@@ -2199,6 +2199,10 @@ func _create_stage2_drive_clowns() -> void:
 func _update_stage2_drive_clowns(delta: float) -> void:
 	if not is_instance_valid(stage2_drive_clown_layer) or not is_instance_valid(stage2_truck_root):
 		return
+	var viewport := get_viewport_rect().size
+	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
+	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
+	var clown_foot_margin := 10.0
 	var wheel_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y
 	var truck_front_x := stage2_truck_root.position.x + 304.0
 	var truck_rear_x := stage2_truck_root.position.x + 26.0
