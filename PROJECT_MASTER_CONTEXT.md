@@ -1293,3 +1293,16 @@ Inspection of Build #901 commit `a75442d5ab691316f9676127872e58aec2af796c` confi
 
 All atmosphere QA/refinement work must start from the current `development/stage2-driving` branch, whose Build #901 source checkpoint is commit `a75442d5ab691316f9676127872e58aec2af796c`. Keep `preserved/build-901-2026-12-12` immutable and available for rollback.
 
+## 2026-12-12/13 — First visible-atmosphere implementation pass (Build #908)
+
+- **Baseline remains protected:** Build #901 commit `a75442d5ab691316f9676127872e58aec2af796c`, branch `preserved/build-901-2026-12-12`. No edits were made to that branch.
+- **Development branch:** `development/stage2-driving`.
+- **Root cause addressed:** the night-grade shader factory existed, but `_setup_horror_atmosphere()` explicitly assigned `material = null` to the world CanvasItem that actually draws the panorama. The world node is also configured with light mask 2 for Stage One, but without the material the supplied panorama did not receive the intended night grade. The setup now assigns `EnvironmentalAtmosphere.create_background_grade_material()` for the five Stage One environments, and clears it for other scenes.
+- **Streetlight visibility pass:** increased the glow energy and texture scale for the streetlight layout across all five environment variants; retained warm color and independent subtle animation.
+- **Firelight visibility pass:** increased localized orange PointLight2D energy and glow scale across the five environment variants; retained irregular animated flicker.
+- **Rolling smoke visibility pass:** increased each emitter from 7 to 14 particles, widened emission, increased drift speed/scale, and raised the smoke alpha/ramp so the effect is actually perceptible without becoming an opaque screen overlay.
+- **Render order:** the atmosphere node remains a child of the world at z-index 200; smoke emitters are at local z-index 12 (effective z 212). Gameplay actors use y-based z-indices (roughly their lane depth), so street-level smoke at the configured y positions is generally behind the actors. Light2D culling remains restricted to mask 2 so actors stay unaffected.
+- **Commits in this implementation pass:** `e174b5339cc0c6ea351acf2a8e92775c494db503` (assign night grade), `60b134dcce55da0959fe2da714fadcdbe5908eb3` (initial smoke/light visibility tuning), `ad99616a2dd928a15aceb4c8473e4bc294552cd2` (tune light and fire glows across all five streets).
+- **GitHub Actions Android build:** Build #908, run ID `49055009180`, is triggered for commit `ad99616a2dd928a15aceb4c8473e4bc294552cd2`. Run status at time of this note: pending. Monitor before distributing an APK.
+- **Verification still required:** successful Android export, inspect rendered screenshots for all five environments, then user device test. Do not claim the effects visually complete until these checks pass.
+
