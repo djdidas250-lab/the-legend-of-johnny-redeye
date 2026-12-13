@@ -1183,3 +1183,35 @@ This is the user's explicit safety checkpoint for all upcoming development. Pres
 - Never modify either preservation branch. Keep this master file updated after meaningful milestones, appending new dated notes rather than rewriting historical records.
 
 This Build #880 checkpoint supersedes the earlier Build #873 starting-point note as the **current** user-designated save state. Build #873 remains preserved as a secondary rollback point.
+
+## 2026-12-12 — CURRENT ROLLBACK CHECKPOINT: Android Build #901
+
+<badge color="success">GitHub Actions: SUCCESS</badge>
+
+- **User-designated current rollback checkpoint and starting point for all new development:** Android Build **#901**.
+- **Repository:** `djdidas250-lab/the-legend-of-johnny-redeye`.
+- **Active development branch:** `development/stage2-driving`.
+- **Exact checkpoint commit:** `a75442d5ab691316f9676127872e58aec2af796c` — `Remove timed-out atmosphere capture from APK build`.
+- **Verified Android workflow:** run **#901**, ID `49046890250`; completed with conclusion **success** on `development/stage2-driving` at the exact commit above.
+- **Build run:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/49046890250
+- **Direct APK:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk. This is a rolling release URL and may be overwritten by later successful builds; use the preserved commit/branch below for this exact source state.
+- **New immutable recovery branch:** `preserved/build-901-2026-12-12`, created directly from commit `a75442d5ab691316f9676127872e58aec2af796c`. Never advance, force-update, or use this branch for ordinary development.
+- **Previous immutable recovery points:** `preserved/build-880-2026-12-12` remains available as the previous safe save state; `preserved/build-873-2026-12-12` remains an older secondary fallback. Leave both untouched.
+
+### What Build #901 contains
+
+- The commit changes only `.github/workflows/build-android.yml`: it removes the timed-out 180-second Stage One atmosphere visual-capture step and its associated capture-artifact upload from the routine Android APK workflow.
+- The Android workflow completed its project import, script validation, startup and gameplay smoke tests, Android APK export, APK/package verification, and release publication successfully.
+- The run also extracted and published visual-review packages for Johnny, clown enemy, Davy Jones, and Matt-ijuana animation assets, along with intro source frames and other diagnostic material. These are review artifacts; their presence does **not** prove that the clown animation assets (or any other reviewed animation assets) were newly integrated into playable gameplay by Build #901.
+- This checkpoint records a successful build pipeline and APK export. It does not claim new gameplay implementation or a physical-device test. The user should confirm on-device behaviour separately.
+
+### Change control from Build #901 onward
+
+- **All new requested changes must start from the current `development/stage2-driving` line at Build #901 and be committed to that development branch.**
+- Before each change batch, verify the branch head and inspect the relevant source/tests. Preserve all existing working behaviour and make only the requested, minimal changes.
+- If any future change breaks the project, roll back to `preserved/build-901-2026-12-12` / commit `a75442d5ab691316f9676127872e58aec2af796c`. This is now the primary recovery point.
+- Do not modify the Build #901 preservation branch. Keep the older Build #880 and Build #873 preservation branches unchanged as secondary recovery options.
+- After each meaningful milestone, append a dated handoff note here without rewriting prior historical records.
+
+**This Build #901 checkpoint supersedes Build #880 as the user's current starting point and primary rollback target.**
+
