@@ -2183,8 +2183,13 @@ func _create_stage2_drive_clowns() -> void:
 		clown_visual.call("_update_pose")
 		var initial_screen_x := truck_front_x + hit_scroll
 		var initial_ground_y: float = clampf(stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + float(lane_offsets[i % lane_offsets.size()]), road_top_y + clown_foot_margin, road_bottom_y - clown_foot_margin)
-		clown_visual.set("base_position", Vector2(initial_screen_x, initial_ground_y - 45.0))
-		clown_visual.position = Vector2(initial_screen_x, initial_ground_y - 45.0)
+		# Sprite2D is centered: position is the image centre, not the feet.
+		# Use the actual rendered texture height and scale so the complete
+		# clown frame stays above the road's lower edge.
+		var clown_half_height := float(clown_visual.texture.get_height()) * clown_visual.scale.y * 0.5
+		var initial_anchor_y := initial_ground_y - clown_half_height
+		clown_visual.set("base_position", Vector2(initial_screen_x, initial_anchor_y))
+		clown_visual.position = Vector2(initial_screen_x, initial_anchor_y)
 		stage2_drive_clowns.append({
 			"visual": clown_visual,
 			"world_x": truck_front_x + hit_scroll,
@@ -2236,13 +2241,17 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 		var current_lane_offset := clown_ground_y - wheel_y
 		encounter["current_lane_offset"] = current_lane_offset
 		stage2_drive_clowns[i] = encounter
-		# Clown cells are 192px tall, scaled to 0.82, with the shared foot
-		# baseline at source y=186. Keep the sprite's anchor synced each tick.
-		# CharacterVisual._process() restores its base_position every frame.
-		# Keep that anchor synchronized with the driving position or the clown
-		# snaps back to the origin immediately after the first render tick.
-		clown_visual.base_position = Vector2(screen_x, clown_ground_y - 45.0)
+		# Sprite2D uses a centred origin. Clamp the full rendered frame, not
+		# an assumed foot offset: the bottom edge of the texture must remain
+		# inside the road even when the clown's feet are near the screen edge.
+		var clown_half_height := float(clown_visual.texture.get_height()) * clown_visual.scale.y * 0.5
+		var clown_anchor_y := clown_ground_y - clown_half_height
+		# CharacterVisual._process() restores base_position every frame, so
+		# keep its anchor synchronized with the driving position.
+		clown_visual.base_position = Vector2(screen_x, clown_anchor_y)
 		clown_visual.position = clown_visual.base_position
+		encounter["current_ground_y"] = clown_ground_y
+		stage2_drive_clowns[i] = encounter
 		# If the truck passes in another lane, this clown is missed and leaves
 		# behind the vehicle. A successful bumper contact plays all 14 impact
 		# cells once, then removes the character after the animation completes.
@@ -2250,7 +2259,7 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 			clown_visual.queue_free()
 			stage2_drive_clowns.remove_at(i)
 			continue
-		var clown_contact_y := clown_visual.position.y + 45.0
+		var clown_contact_y := float(encounter.get("current_ground_y", clown_ground_y))
 		var same_lane := absf(clown_contact_y - truck_wheel_y) <= 22.0
 		# The pickup bumper and clown art both have transparent margins. Use a
 		# generous physical contact window so lane overlap cannot tunnel through.
