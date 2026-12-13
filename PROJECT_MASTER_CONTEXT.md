@@ -1261,3 +1261,35 @@ The user wants the existing street-background artwork for **Leaside, McRae, Newl
 
 This is the agreed direction captured from the user's explanation on 2026-12-12. The detailed visual placement and tuning are to be determined by inspecting the five actual background images and existing atmosphere implementation before coding. No implementation is authorized by this planning note alone. Build #901 remains the protected starting point and primary rollback checkpoint.
 
+## 2026-12-12 — Atmospheric system implementation audit (Build #901 baseline)
+
+### Important finding: atmospheric effects are already implemented in the protected baseline
+
+Inspection of Build #901 commit `a75442d5ab691316f9676127872e58aec2af796c` confirms that `scripts/environmental_atmosphere.gd` and its integration in `scripts/main.gd` are already present in the playable game. The same file blob is present on the current development branch. Do not create a second competing atmosphere system or re-add these features from scratch.
+
+### Existing runtime implementation
+
+- `main.gd` preloads `environmental_atmosphere.gd` and calls `_setup_horror_atmosphere()` when each of the five Stage One street environments is initialized.
+- The setup function creates and configures an `EnvironmentalAtmosphere` node for Leaside Drive, McRae Drive, Newleaf Crescent, Woodlawn Park (Leaside Part 2 route), and Woodlawn Park Playground (Woodlawn Park scene).
+- The atmosphere node is inserted into the world rendering layer. Background-only light masks are used so the lighting affects the panorama without washing out player/enemy/boss sprites.
+- Streetlight glows are implemented as warm `PointLight2D` sources with small, independent, slow energy variations.
+- Distant fire glows are implemented as orange `PointLight2D` sources with quicker, restrained flicker.
+- Rolling smoke is implemented with low-count `CPUParticles2D` emitters, soft generated smoke textures, long lifetimes, and gradual fade-in/fade-out colour ramps.
+- Falling leaves remain enabled in park mode.
+- The five backgrounds have per-scene coordinate/energy/scale specifications for streetlights, fires, and smoke rather than one generic effect layout.
+- `main.gd` updates the atmosphere's camera-follow behaviour during gameplay.
+- A separate `tests/street_atmosphere_visual_capture.gd` test already exists. It creates captures for all five panorama/effect combinations and checks for minimum streetlight, fire, and smoke emitter counts.
+
+### Current status and next work
+
+- The effects are part of Build #901 and were not newly introduced by the recent documentation commits. The user has confirmed the clown enemies work in Build #901; that test does not itself confirm the visual quality of the atmospheric effects.
+- The current Android workflow validates import, scripts, startup, core gameplay, APK export and package integrity. It does not currently run the five-scene atmosphere visual-capture test; the old atmosphere capture step was removed from the Android workflow after timing out at 180 seconds.
+- **Next development task is visual QA and refinement of the existing system**, not wholesale replacement: run the five-scene capture independently, inspect the actual screenshots against the source backgrounds, correct any misplaced light/smoke coordinates, and tune subtlety/density/brightness to the user's requested polished, immersive AAA look.
+- Preserve the original five panorama images and all gameplay systems. Do not change unrelated gameplay, collision, controls, dialogue/audio, or assets.
+- Keep the effects restrained and Android-friendly. Maintain background-only lighting masks and correct draw order so smoke remains behind actors and gameplay stays readable.
+- Do not call the atmosphere work visually complete until captures have been inspected and the user has tested the resulting Android APK.
+
+### Protected baseline
+
+All atmosphere QA/refinement work must start from the current `development/stage2-driving` branch, whose Build #901 source checkpoint is commit `a75442d5ab691316f9676127872e58aec2af796c`. Keep `preserved/build-901-2026-12-12` immutable and available for rollback.
+
