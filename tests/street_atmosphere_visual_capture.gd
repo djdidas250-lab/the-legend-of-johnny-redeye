@@ -1,7 +1,7 @@
 extends SceneTree
 
 const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
-const MAX_CAPTURE_WIDTH := 1600
+const MAX_CAPTURE_WIDTH := 1280
 
 const PANORAMAS := [
 	{"label": "leaside_drive", "street": "LEASIDE DRIVE", "path": "res://images/Leaside Drive.png", "normalize": true},
@@ -88,7 +88,7 @@ func _run_capture() -> void:
 		world.add_child(camera)
 		camera.make_current()
 
-		for _frame in range(18):
+		for _frame in range(8):
 			await process_frame
 		await RenderingServer.frame_post_draw
 
