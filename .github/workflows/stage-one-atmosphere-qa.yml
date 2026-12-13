@@ -1,0 +1,65 @@
+name: Stage One Atmosphere Visual QA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["development/stage2-driving"]
+    paths:
+      - "scripts/environmental_atmosphere.gd"
+      - "tests/street_atmosphere_visual_capture.gd"
+      - "images/Leaside Drive.png"
+      - "images/MCrae.png"
+      - "images/Newleaf.png"
+      - "images/Leaside Part 2.png"
+      - "images/Woodlawn Park.png"
+      - ".github/workflows/stage-one-atmosphere-qa.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage-one-atmosphere-visual-qa
+  cancel-in-progress: false
+
+jobs:
+  atmosphere-visual-qa:
+    name: Render five Stage One street atmospheres
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out game
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.4.1
+        uses: solarlabyrinth/action-setup-godot@v3
+        with:
+          version: 4.4.1-stable
+          export-templates: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Render five panorama and atmosphere captures
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          mkdir -p build/atmosphere-captures/stage1
+          timeout 480s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot \
+            --path . --rendering-method gl_compatibility --display-driver x11 \
+            --script res://tests/street_atmosphere_visual_capture.gd \
+            2>&1 | tee build/atmosphere-capture.log
+          grep -Fq "STAGE_ONE_ATMOSPHERE_VISUAL_CAPTURE_COMPLETE" build/atmosphere-capture.log
+          test "$(find build/atmosphere-captures/stage1 -maxdepth 1 -type f -name '*_source.png' | wc -l)" -eq 5
+          test "$(find build/atmosphere-captures/stage1 -maxdepth 1 -type f -name '*.png' ! -name '*_source.png' | wc -l)" -eq 5
+          find build/atmosphere-captures/stage1 -type f -name '*.png' -size +0c -print
+
+      - name: Upload five-scene atmosphere visual QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-one-atmosphere-visual-qa
+          path: |
+            build/atmosphere-captures/stage1/*.png
+            build/atmosphere-capture.log
+          retention-days: 5
+          if-no-files-found: error
