@@ -1374,3 +1374,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - The grade is attached only to the world CanvasItem that draws the panorama. Its shader blends the original artwork with the night treatment at 0.30 strength, and preserves the supplied sky pixels unchanged.
 - Separate atmosphere lights, amber fire glows, fog and character sprites remain on their existing independent layers and are not darkened by the panorama grade.
 - Visual QA now renders the same 30% grade and gameplay smoke test asserts the setup. Inspect rendered captures before claiming the final visual balance is approved.
+
+
+## 2026-12-13 — Stage 1 panorama aspect-ratio consistency fix
+
+- User's first requested fix: some backgrounds show a vertically compressed/elongated red moon and stretched cars. Preserve every panorama in full; no horizontal cropping because gameplay scrolls left-to-right.
+- Found inconsistent loading paths in `scripts/main.gd`: McRae and Newleaf were assigned directly, while other street sections used separate fixed-height resize helpers.
+- Added shared `_normalize_street_panorama`: normalize each street capture to the same 512px gameplay canvas height and derive width strictly from source aspect ratio (Lanczos resampling; no crop or independent axis scaling).
+- Routed Leaside, McRae, Newleaf, Leaside Part 2, and Woodlawn Playground assignments through the shared helper. Existing Woodlawn Park/Leaside panorama helpers already use proportional scaling.
+- Draw the texture at its native normalized width and height; camera scrolling reveals the full horizontal panorama progressively.
+- Do not change night grading, fog, streetlights, fire glows, or other visual effects in this fix.
