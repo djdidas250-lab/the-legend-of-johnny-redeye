@@ -76,6 +76,24 @@ const WOODLAWN_PARK_IMAGE := preload("res://images/Woodlawn Park.png")
 const WOODLAWN_PLAYGROUND_BRIEFING_IMAGE := preload("res://images/Woodlawn Enter.png")
 const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Woodlawn Park.png")
 const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
+
+const STREET_CANVAS_HEIGHT := 512.0
+
+func _normalize_street_panorama(source: Texture2D, street_name: String) -> Texture2D:
+	# Normalize full-width captures to a shared canvas height while deriving
+	# width from the source aspect ratio. Never crop or scale axes independently.
+	if source == null:
+		push_error("%s panorama texture is missing." % street_name)
+		return source
+	var panorama := source.get_image()
+	if panorama == null or panorama.is_empty() or panorama.get_height() <= 0:
+		push_error("%s panorama image is empty." % street_name)
+		return source
+	var target_width := maxi(1, int(round(float(panorama.get_width()) * STREET_CANVAS_HEIGHT / float(panorama.get_height()))))
+	if panorama.get_height() != int(STREET_CANVAS_HEIGHT) or panorama.get_width() != target_width:
+		panorama.resize(target_width, int(STREET_CANVAS_HEIGHT), Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(panorama)
+
 const MISSION_SELECT_ATMOSPHERE := preload("res://scripts/mission_select_atmosphere.gd")
 const CHARACTER_VISUAL := preload("res://scripts/character_visual.gd")
 const FIGHTER_BASE := preload("res://scripts/fighter_base.gd")
@@ -2739,7 +2757,7 @@ func _show_mcrae_checkpoint_from_map() -> void:
 	if title_layer != null:
 		title_layer.queue_free()
 		title_layer = null
-	street_panorama = MCRAE_PANORAMA_IMAGE
+	street_panorama = _normalize_street_panorama(MCRAE_PANORAMA_IMAGE, "McRae Drive")
 	world_end = float(street_panorama.get_width())
 	current_street = "McRAE DRIVE"
 	active_slot_area = "McCrae Drive"
@@ -2767,7 +2785,7 @@ func _show_newleaf_checkpoint_from_map() -> void:
 	if title_layer != null:
 		title_layer.queue_free()
 		title_layer = null
-	street_panorama = STREET_PANORAMA_IMAGE
+	street_panorama = _normalize_street_panorama(STREET_PANORAMA_IMAGE, "Newleaf Crescent")
 	world_end = float(street_panorama.get_width())
 	current_street = "NEWLEAF CRESCENT"
 	# Rebuild the full-world atmosphere for Newleaf before revealing the panorama.
@@ -2798,7 +2816,7 @@ func _show_woodlawn_checkpoint_from_map() -> void:
 		title_layer = null
 	# The street immediately beyond Davy Jones's secret pathway uses the
 	# second supplied Leaside image; keep the existing Woodlawn handoff flow intact.
-	street_panorama = _make_leaside_part2_panorama()
+	street_panorama = _normalize_street_panorama(LEASIDE_PANORAMA_IMAGE, "Leaside Part 2")
 	world_end = float(street_panorama.get_width())
 	current_street = "WOODLAWN PARK"
 	# Rebuild fog, lighting and canopy shadows for the road-to-park panorama.
@@ -2827,7 +2845,7 @@ func _show_woodlawn_park_checkpoint_from_map() -> void:
 	if title_layer != null:
 		title_layer.queue_free()
 		title_layer = null
-	street_panorama = _make_woodlawn_playground_panorama()
+	street_panorama = _normalize_street_panorama(WOODLAWN_PLAYGROUND_IMAGE, "Woodlawn Playground")
 	world_end = float(street_panorama.get_width())
 	current_street = "WOODLAWN PARK PLAYGROUND"
 	active_slot_area = "Woodlawn Park"
@@ -3078,7 +3096,7 @@ func _on_stage_one_cutscene_audio_finished() -> void:
 func _begin_stage_one_mission() -> void:
 	# Stage One now begins at the far end of Leaside, away from McRae.
 	# David travels rightward along Leaside toward the McRae intersection.
-	street_panorama = _make_leaside_panorama()
+	street_panorama = _normalize_street_panorama(LEASIDE_FORWARD_IMAGE, "Leaside Drive")
 	world_end = float(street_panorama.get_width())
 	current_street = "LEASIDE DRIVE"
 	active_slot_unlocked_leaside = true
@@ -3098,7 +3116,7 @@ func _start_leaside_checkpoint_game() -> void:
 	for child in get_children():
 		if child is CanvasLayer and child.name == "LeasideCheckpointBriefing":
 			child.queue_free()
-	street_panorama = _make_leaside_panorama()
+	street_panorama = _normalize_street_panorama(LEASIDE_FORWARD_IMAGE, "Leaside Drive")
 	world_end = float(street_panorama.get_width())
 	current_street = "LEASIDE DRIVE"
 	active_slot_unlocked_leaside = true
@@ -4741,7 +4759,7 @@ func _begin_mcrae_transition() -> void:
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
 	await cover.finished
 
-	street_panorama = MCRAE_PANORAMA_IMAGE
+	street_panorama = _normalize_street_panorama(MCRAE_PANORAMA_IMAGE, "McRae Drive")
 	world_end = float(street_panorama.get_width())
 	current_street = "McRAE DRIVE"
 	# Rebuild all street-sized atmosphere layers while the transition is still black.
@@ -4925,7 +4943,7 @@ func _begin_newleaf_transition() -> void:
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
 	await cover.finished
 
-	street_panorama = STREET_PANORAMA_IMAGE
+	street_panorama = _normalize_street_panorama(STREET_PANORAMA_IMAGE, "Newleaf Crescent")
 	world_end = float(street_panorama.get_width())
 	current_street = "NEWLEAF CRESCENT"
 	_setup_horror_atmosphere()
@@ -5081,7 +5099,7 @@ func _begin_woodlawn_park_transition() -> void:
 	await cover.finished
 
 	# After Davy Jones's secret path, load the specifically designated Leaside Part 2 street.
-	street_panorama = _make_leaside_part2_panorama()
+	street_panorama = _normalize_street_panorama(LEASIDE_PANORAMA_IMAGE, "Leaside Part 2")
 	world_end = float(street_panorama.get_width())
 	current_street = "WOODLAWN PARK"
 	_setup_horror_atmosphere()
@@ -5889,7 +5907,7 @@ func _begin_woodlawn_playground_transition() -> void:
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
 	await cover.finished
 
-	street_panorama = _make_woodlawn_playground_panorama()
+	street_panorama = _normalize_street_panorama(WOODLAWN_PLAYGROUND_IMAGE, "Woodlawn Playground")
 	world_end = float(street_panorama.get_width())
 	current_street = "WOODLAWN PARK PLAYGROUND"
 	# This is a separate panorama: give it its own complete atmosphere coverage.
@@ -6824,7 +6842,7 @@ func _generate_neighborhood() -> void:
 func _build_street_panorama() -> void:
 	# The panorama is ordered intersection-to-home from left to right.
 	# David starts at the right end and follows the street leftward toward the intersection.
-	street_panorama = STREET_PANORAMA_IMAGE
+	street_panorama = _normalize_street_panorama(STREET_PANORAMA_IMAGE, "Newleaf Crescent")
 	world_end = float(street_panorama.get_width())
 
 
@@ -6835,7 +6853,8 @@ func _draw_world() -> void:
 	# The actual Street View captures provide the route scenery and road.
 	# Never draw generated houses, trees, sidewalks or pavement over them.
 	if street_panorama != null:
-		draw_texture_rect(street_panorama, Rect2(0.0, 0.0, float(world_end), float(street_panorama.get_height())), false)
+		# Native normalized dimensions preserve the full panorama as the camera scrolls.
+	draw_texture_rect(street_panorama, Rect2(0.0, 0.0, float(street_panorama.get_width()), float(street_panorama.get_height())), false)
 	# All supplied street and house views are part of the panorama itself.
 	# Do not add a second house image or decorative scenery over the roadway.
 
