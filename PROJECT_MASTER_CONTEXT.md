@@ -1215,3 +1215,11 @@ This Build #880 checkpoint supersedes the earlier Build #873 starting-point note
 
 **This Build #901 checkpoint supersedes Build #880 as the user's current starting point and primary rollback target.**
 
+## 2026-12-12 — Build #901 device test: clown enemies confirmed working
+
+- User installed and tested Android Build #901 on their device.
+- User explicitly confirmed that the clown enemies were present and **functioning as they should** during gameplay.
+- This is now a user-confirmed device-test result, not merely an inference from the workflow's clown animation review artifact.
+- Build #901 remains the current approved starting point and primary rollback checkpoint: commit `a75442d5ab691316f9676127872e58aec2af796c`, immutable recovery branch `preserved/build-901-2026-12-12`.
+- Continue all new changes on `development/stage2-driving`; do not modify the preserved branch.
+
