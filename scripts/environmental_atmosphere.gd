@@ -268,13 +268,13 @@ func _streetlight_specs() -> Array[Dictionary]:
         ]
     # Leaside Drive: the individual warm bulbs strung above the homes.
     return [
-        {"x": 0.08, "y": 238.0, "energy": 0.18, "scale": 0.54},
-        {"x": 0.21, "y": 232.0, "energy": 0.19, "scale": 0.56},
-        {"x": 0.34, "y": 226.0, "energy": 0.20, "scale": 0.58},
-        {"x": 0.47, "y": 222.0, "energy": 0.20, "scale": 0.58},
-        {"x": 0.60, "y": 224.0, "energy": 0.19, "scale": 0.56},
-        {"x": 0.73, "y": 230.0, "energy": 0.19, "scale": 0.56},
-        {"x": 0.86, "y": 236.0, "energy": 0.18, "scale": 0.54}
+        {"x": 0.08, "y": 238.0, "energy": 0.48, "scale": 1.08},
+        {"x": 0.21, "y": 232.0, "energy": 0.50, "scale": 1.12},
+        {"x": 0.34, "y": 226.0, "energy": 0.52, "scale": 1.16},
+        {"x": 0.47, "y": 222.0, "energy": 0.52, "scale": 1.16},
+        {"x": 0.60, "y": 224.0, "energy": 0.50, "scale": 1.12},
+        {"x": 0.73, "y": 230.0, "energy": 0.50, "scale": 1.12},
+        {"x": 0.86, "y": 236.0, "energy": 0.48, "scale": 1.08}
     ]
 
 func _fire_specs() -> Array[Dictionary]:
@@ -380,23 +380,23 @@ func _build_rolling_smoke() -> void:
         var spec: Dictionary = specs[i]
         var smoke := CPUParticles2D.new()
         smoke.name = "RollingFireSmoke_%02d" % i
-        smoke.amount = 7
+        smoke.amount = 14
         smoke.lifetime = 8.5
         smoke.preprocess = 3.0
         smoke.emitting = true
         smoke.local_coords = false
         smoke.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-        smoke.emission_rect_extents = Vector2(22.0, 5.0)
+        smoke.emission_rect_extents = Vector2(54.0, 10.0)
         smoke.direction = Vector2(-1.0, -0.12)
         smoke.spread = 24.0
         smoke.gravity = Vector2(-0.8, -0.35)
-        smoke.initial_velocity_min = 4.0
-        smoke.initial_velocity_max = 8.5
+        smoke.initial_velocity_min = 5.5
+        smoke.initial_velocity_max = 11.5
         smoke.angular_velocity_min = -8.0
         smoke.angular_velocity_max = 8.0
-        smoke.scale_amount_min = 1.05
-        smoke.scale_amount_max = 1.8
-        smoke.color = Color(0.57, 0.58, 0.62, 0.15)
+        smoke.scale_amount_min = 2.0
+        smoke.scale_amount_max = 3.6
+        smoke.color = Color(0.57, 0.60, 0.68, 0.34)
         smoke.texture = smoke_texture
         smoke.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
         smoke.z_index = 12
@@ -404,8 +404,8 @@ func _build_rolling_smoke() -> void:
         var fade := Gradient.new()
         fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
         fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-        fade.add_point(0.18, Color(1.0, 1.0, 1.0, 0.62))
-        fade.add_point(0.72, Color(1.0, 1.0, 1.0, 0.30))
+        fade.add_point(0.18, Color(1.0, 1.0, 1.0, 0.78))
+        fade.add_point(0.72, Color(1.0, 1.0, 1.0, 0.42))
         smoke.color_ramp = fade
         add_child(smoke)
         _smoke_emitters.append(smoke)
