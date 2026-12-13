@@ -1365,3 +1365,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Replace particles with a broad, soft-edged, layered amber/gold glow at each existing distant fire position. The new glow uses low-frequency movement and restrained additive blending; it must read as warm firelight, not discrete illustrated flame shapes.
 - Keep supplied-sky preservation, fog banks, and streetlight lighting untouched.
 - Update smoke-test and rendered-capture assertions to require amber glow sprites. Do not claim visual approval until actual rendered captures are retrieved and inspected.
+
+
+## 2026-12-13 — Restore restrained Stage One night grading
+
+- User requested the original environmental darkening treatment returned because removing it left the streets too bright and oversaturated; specifically wants fire and streetlights to stand out again.
+- Restored the existing background night-grade shader at 30% strength (not its previous full-intensity treatment).
+- The grade is attached only to the world CanvasItem that draws the panorama. Its shader blends the original artwork with the night treatment at 0.30 strength, and preserves the supplied sky pixels unchanged.
+- Separate atmosphere lights, amber fire glows, fog and character sprites remain on their existing independent layers and are not darkened by the panorama grade.
+- Visual QA now renders the same 30% grade and gameplay smoke test asserts the setup. Inspect rendered captures before claiming the final visual balance is approved.
