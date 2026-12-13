@@ -1399,3 +1399,16 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Scope protection:** This checkpoint changes only the stale test assertion relative to the already-implemented 510px gameplay boundary. No camera positioning, panorama scaling, panorama artwork, movement logic beyond the already-requested 510px limit, collision, controls, sprites, audio, or other gameplay systems were changed for this correction.
 - **Current Android APK:** The successful workflow published `TheLegendOfJohnnyRedeye.apk` to the rolling `android-latest` release. Direct download: https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
 - **Change control:** Treat Build #958 / commit `287c095009fe807b758e055cac2cc2f93f1bf55e` as the latest user-tested working checkpoint. Preserve the 510px depth limit exactly. Do not alter the movement boundary, camera positioning, or panorama scaling unless the user explicitly requests it. Continue future development only on `development/stage2-driving`, verify the current branch head before edits, and make the smallest requested change.
+
+
+
+## 2026-12-13 — Gameplay-only background night grade increased to 40%
+
+- User requested a slightly darker look for the actual playable street backgrounds, while explicitly excluding cutscene backgrounds.
+- Increased the existing panorama-only night-grade blend from 30% to 40% in `_setup_horror_atmosphere()` in `scripts/main.gd`.
+- The grade remains attached only to the gameplay world CanvasItem that draws the street panorama. It preserves the supplied sky pixels and retains the existing warm-detail/highlight handling.
+- The five Stage One gameplay street panoramas remain the only backgrounds receiving this treatment. Separate cutscene/briefing background materials and cinematic artwork are untouched.
+- Player/enemy sprites, HUD, practical fire/streetlight effects, fog/embers, camera, movement limits, and panorama sizing/scaling are unchanged.
+- Updated `tests/gameplay_smoke_test.gd` to assert the 40% gameplay-only grade.
+- Source commit: `cd18087568694aea05a00ec97083974c1e25a7fc`; test update commit: `aa1b0c6fcdd886c0ac8c14cbd7fe6140f954a787`.
+- This is a proposed visual adjustment, not yet user-approved. Verify the Android workflow and let the user inspect the gameplay result before treating 40% as the new visual baseline.
