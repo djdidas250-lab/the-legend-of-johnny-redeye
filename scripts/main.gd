@@ -2160,9 +2160,9 @@ func _start_stage2_driving() -> void:
 			wheel_animator.size = Vector2(36.0, 36.0)
 			wheel_animator.position = wheel_spec["center"] - wheel_animator.size * 0.5
 			wheel_animator.angular_speed = stage2_drive_speed / 22.0
-			stage2_truck_root.add_child(wheel_animator)
-		var rear_wheel := stage2_truck_root.get_node("Stage2TruckWheelRear") as Control
-		var front_wheel := stage2_truck_root.get_node("Stage2TruckWheelFront") as Control
+			stage2_truck_layer.add_child(wheel_animator)
+		var rear_wheel := stage2_truck_layer.get_node("Stage2TruckWheelRear") as Control
+		var front_wheel := stage2_truck_layer.get_node("Stage2TruckWheelFront") as Control
 		truck_art.frame_changed.connect(_update_stage2_truck_wheel_positions.bind(truck_art, rear_wheel, front_wheel))
 		_update_stage2_truck_wheel_positions(truck_art, rear_wheel, front_wheel)
 	_create_stage2_drive_clowns()
@@ -2463,14 +2463,14 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 
 
 func _sync_stage2_truck_wheels_to_current_frame() -> void:
-	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
+	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_truck_layer):
 		return
-	var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
-	var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
+	var rear_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelRear") as Control
+	var front_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelFront") as Control
 	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
 
 func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_wheel: Control, front_wheel: Control) -> void:
-	if not is_instance_valid(truck_art) or not is_instance_valid(rear_wheel) or not is_instance_valid(front_wheel):
+	if not is_instance_valid(truck_art) or not is_instance_valid(rear_wheel) or not is_instance_valid(front_wheel) or not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_layer):
 		return
 	var animation_name: String = String(truck_art.animation)
 	if animation_name != "drive" and animation_name != "swerve_up" and animation_name != "swerve_down":
@@ -2480,39 +2480,21 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 	var expected_center_count: int = 16 if animation_name == "drive" else 8
 	if truck_art.frame < 0 or truck_art.frame >= frame_sizes.size() or centers.size() != expected_center_count:
 		return
+	if rear_wheel.get_parent() != stage2_truck_layer or front_wheel.get_parent() != stage2_truck_layer:
+		return
 	var frame_size: Vector2 = frame_sizes[truck_art.frame]
 	var center_index: int = truck_art.frame * 2
-	# Wheel centres are stored in the trimmed AtlasTexture's local pixel space.
-	# First convert each measured hub through the sprite's canvas transform.
-	# Control.position is in its PARENT's local space (not the Control's own
-	# local space), so convert into each overlay parent's canvas space. Derive
-	# the rendered centre offset from the overlay's current local transform so
-	# pivot_offset, scale, and rotation are respected as well.
-	var rear_parent := rear_wheel.get_parent() as CanvasItem
-	var front_parent := front_wheel.get_parent() as CanvasItem
-	if rear_parent == null or front_parent == null:
-		return
-	# Both wheel overlays are children of the truck root, alongside the sprite.
-	# Resolve the wheel centres in that shared parent space from the sprite's
-	# LOCAL transform. Using global/canvas transforms here can read a stale
-	# cached parent transform during the same physics tick that changes the
-	# truck's lane position, leaving the overlays at the previous screen Y.
-	var rear_in_parent: Vector2
-	var front_in_parent: Vector2
-	if rear_parent == truck_art.get_parent():
-		rear_in_parent = truck_art.transform * (centers[center_index] - frame_size * 0.5)
-	else:
-		var rear_sprite_to_parent: Transform2D = rear_parent.get_global_transform_with_canvas().affine_inverse() * truck_art.get_global_transform_with_canvas()
-		rear_in_parent = rear_sprite_to_parent * (centers[center_index] - frame_size * 0.5)
-	if front_parent == truck_art.get_parent():
-		front_in_parent = truck_art.transform * (centers[center_index + 1] - frame_size * 0.5)
-	else:
-		var front_sprite_to_parent: Transform2D = front_parent.get_global_transform_with_canvas().affine_inverse() * truck_art.get_global_transform_with_canvas()
-		front_in_parent = front_sprite_to_parent * (centers[center_index + 1] - frame_size * 0.5)
+	# Overlays are siblings of the moving truck root in the same CanvasLayer.
+	# Convert each measured frame-local hub through the sprite's full local
+	# transform, then add the truck root's CURRENT screen-space position.
+	# Reading root.position here on every sync applies the live lane offset
+	# exactly once for every swerve frame and every interpolation tick.
+	var rear_in_layer: Vector2 = stage2_truck_root.position + truck_art.transform * (centers[center_index] - frame_size * 0.5)
+	var front_in_layer: Vector2 = stage2_truck_root.position + truck_art.transform * (centers[center_index + 1] - frame_size * 0.5)
 	var rear_center_offset: Vector2 = rear_wheel.get_transform() * (rear_wheel.size * 0.5) - rear_wheel.position
 	var front_center_offset: Vector2 = front_wheel.get_transform() * (front_wheel.size * 0.5) - front_wheel.position
-	rear_wheel.position = rear_in_parent - rear_center_offset
-	front_wheel.position = front_in_parent - front_center_offset
+	rear_wheel.position = rear_in_layer - rear_center_offset
+	front_wheel.position = front_in_layer - front_center_offset
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
@@ -2527,8 +2509,8 @@ func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	stage2_truck_art.play(desired_animation)
 	var scale_key := "artwork_scale_" + desired_animation
 	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.sprite_frames.get_meta(scale_key, 1.0))
-	var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
-	var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
+	var rear_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelRear") as Control
+	var front_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelFront") as Control
 	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
 
 
@@ -2541,8 +2523,8 @@ func _on_stage2_truck_animation_finished() -> void:
 		return
 	stage2_truck_art.play("drive")
 	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.get_meta("drive_artwork_scale", 1.0))
-	var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
-	var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
+	var rear_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelRear") as Control
+	var front_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelFront") as Control
 	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
 
 
