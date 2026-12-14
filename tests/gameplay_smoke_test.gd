@@ -1289,6 +1289,19 @@ func _frame_edges_are_clear(texture: Texture2D) -> bool:
 
 func _cleanup_game_under_test() -> void:
 	if is_instance_valid(game_under_test):
+		# Stop every live audio stream and clear its resource reference before
+		# destroying the game tree. This releases both AudioStreamPlayback
+		# objects and the preloaded streams used during the gameplay test.
+		for audio_node in game_under_test.find_children("*", "AudioStreamPlayer", true, false):
+			var audio_player := audio_node as AudioStreamPlayer
+			if audio_player != null:
+				audio_player.stop()
+				audio_player.stream = null
+		for audio_node in game_under_test.find_children("*", "AudioStreamPlayer2D", true, false):
+			var audio_player_2d := audio_node as AudioStreamPlayer2D
+			if audio_player_2d != null:
+				audio_player_2d.stop()
+				audio_player_2d.stream = null
 		if game_under_test.get_parent() != null:
 			game_under_test.get_parent().remove_child(game_under_test)
 		game_under_test.free()
