@@ -301,16 +301,29 @@ func _ready() -> void:
 	var expected_rear_hub: Vector2 = truck_animation.position + (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
 	var expected_front_hub: Vector2 = truck_animation.position + (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
 	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_wheel.position.distance_to(expected_rear_hub) < 0.2 and front_wheel.position.distance_to(expected_front_hub) < 0.2, "The rotating rim overlays must use the measured rear and front wheel hubs for the active straight-driving frame."): return
-	truck_animation.play("swerve_up")
-	truck_animation.frame = 2
-	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
-	var swerve_up_rear_position := rear_wheel.position
-	var swerve_up_front_position := front_wheel.position
-	if not _check(swerve_up_rear_position.distance_to(Vector2(72.0, 95.0)) > 1.0 and swerve_up_front_position.distance_to(Vector2(235.0, 95.0)) > 1.0, "The spinning hubcap overlays must move with the actual tire centres on the angled upward-swerve frame."): return
-	truck_animation.play("swerve_down")
-	truck_animation.frame = 1
-	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
-	if not _check(rear_wheel.position.distance_to(swerve_up_rear_position) > 1.0 and front_wheel.position.distance_to(swerve_up_front_position) > 1.0, "The spinning hubcap overlays must follow the different tire positions in the downward-swerve frames."): return
+	# Validate every authored up/down frame against the tire hubs in the source
+	# sheet, then verify the rendered overlay transform for both wheels.
+	var expected_rear_source_x := [84.0, 85.0, 78.0, 84.0]
+	for animation_name in ["swerve_up", "swerve_down"]:
+		var expected_front_source_x := [262.0, 267.0, 285.0, 252.0] if animation_name == "swerve_up" else [262.0, 244.0, 234.0, 252.0]
+		var expected_source_y := [276.0, 276.0, 280.0, 276.0] if animation_name == "swerve_up" else [237.0, 237.0, 240.0, 237.0]
+		truck_animation.play(animation_name)
+		var centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_" + animation_name, [])
+		var frame_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_" + animation_name, [])
+		for frame_index in range(4):
+			truck_animation.frame = frame_index
+			var atlas_frame := truck_animation.sprite_frames.get_frame_texture(animation_name, frame_index) as AtlasTexture
+			var row_cell_top := 0.0 if animation_name == "swerve_up" else 378.0
+			var crop_x := atlas_frame.region.position.x - float(frame_index * 336)
+			var crop_y := atlas_frame.region.position.y - row_cell_top
+			var expected_rear_source_center := Vector2(expected_rear_source_x[frame_index] - crop_x, expected_source_y[frame_index] - crop_y)
+			var expected_front_source_center := Vector2(expected_front_source_x[frame_index] - crop_x, expected_source_y[frame_index] - crop_y)
+			if not _check(centers[frame_index * 2].distance_to(expected_rear_source_center) < 0.1 and centers[frame_index * 2 + 1].distance_to(expected_front_source_center) < 0.1, "The " + animation_name + " frame " + str(frame_index) + " wheel metadata must match both source-art tire centres."): return
+			game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
+			var frame_size: Vector2 = frame_sizes[frame_index]
+			var expected_rear_position: Vector2 = truck_animation.position + (expected_rear_source_center - frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
+			var expected_front_position: Vector2 = truck_animation.position + (expected_front_source_center - frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
+			if not _check(rear_wheel.position.distance_to(expected_rear_position) < 0.2 and front_wheel.position.distance_to(expected_front_position) < 0.2, "Both spinning hubcap overlays must remain centred on the actual tires in " + animation_name + " frame " + str(frame_index) + "."): return
 	truck_animation.play("drive")
 	truck_animation.frame = 0
 	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
