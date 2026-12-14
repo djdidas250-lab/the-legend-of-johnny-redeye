@@ -304,9 +304,11 @@ func _ready() -> void:
 	var drive_centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_drive", [])
 	var drive_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_drive", [])
 	var drive_frame_size: Vector2 = drive_sizes[truck_animation.frame]
-	var expected_rear_hub: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5)) - rear_wheel.size * 0.5
-	var expected_front_hub: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5)) - front_wheel.size * 0.5
-	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_wheel.position.distance_to(expected_rear_hub) < 0.2 and front_wheel.position.distance_to(expected_front_hub) < 0.2, "The rotating rim overlays must use the measured rear and front wheel hubs for the active straight-driving frame."): return
+	var expected_rear_hub: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5))
+	var expected_front_hub: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5))
+	var rear_rendered_center: Vector2 = rear_wheel.get_transform() * (rear_wheel.size * 0.5)
+	var front_rendered_center: Vector2 = front_wheel.get_transform() * (front_wheel.size * 0.5)
+	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_rendered_center.distance_to(expected_rear_hub) < 0.2 and front_rendered_center.distance_to(expected_front_hub) < 0.2, "The rotating rim overlays must use the measured rear and front wheel hubs for the active straight-driving frame."): return
 	# Validate every authored up/down frame against the tire hubs in the source
 	# sheet, then verify the rendered overlay transform for both wheels.
 	var expected_rear_source_x := [84.0, 85.0, 78.0, 84.0]
@@ -327,9 +329,11 @@ func _ready() -> void:
 			if not _check(centers[frame_index * 2].distance_to(expected_rear_source_center) < 0.1 and centers[frame_index * 2 + 1].distance_to(expected_front_source_center) < 0.1, "The " + animation_name + " frame " + str(frame_index) + " wheel metadata must match both source-art tire centres."): return
 			game.call("_sync_stage2_truck_wheels_to_current_frame")
 			var frame_size: Vector2 = frame_sizes[frame_index]
-			var expected_rear_position: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (expected_rear_source_center - frame_size * 0.5)) - rear_wheel.size * 0.5
-			var expected_front_position: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (expected_front_source_center - frame_size * 0.5)) - front_wheel.size * 0.5
-			if not _check(rear_wheel.position.distance_to(expected_rear_position) < 0.2 and front_wheel.position.distance_to(expected_front_position) < 0.2, "Both spinning hubcap overlays must remain centred on the actual tires in " + animation_name + " frame " + str(frame_index) + "."): return
+			var expected_rear_position: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (expected_rear_source_center - frame_size * 0.5))
+			var expected_front_position: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (expected_front_source_center - frame_size * 0.5))
+			var rendered_rear_center: Vector2 = rear_wheel.get_transform() * (rear_wheel.size * 0.5)
+			var rendered_front_center: Vector2 = front_wheel.get_transform() * (front_wheel.size * 0.5)
+			if not _check(rendered_rear_center.distance_to(expected_rear_position) < 0.2 and rendered_front_center.distance_to(expected_front_position) < 0.2, "Both spinning hubcap overlays must remain centred on the actual tires in " + animation_name + " frame " + str(frame_index) + "."): return
 	truck_animation.play("drive")
 	truck_animation.frame = 0
 	game.call("_sync_stage2_truck_wheels_to_current_frame")
