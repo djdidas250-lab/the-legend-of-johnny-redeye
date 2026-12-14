@@ -298,8 +298,8 @@ func _ready() -> void:
 	var drive_centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_drive", [])
 	var drive_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_drive", [])
 	var drive_frame_size: Vector2 = drive_sizes[truck_animation.frame]
-	var expected_rear_hub := truck_animation.position + (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
-	var expected_front_hub := truck_animation.position + (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
+	var expected_rear_hub: Vector2 = truck_animation.position + (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
+	var expected_front_hub: Vector2 = truck_animation.position + (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
 	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_wheel.position.distance_to(expected_rear_hub) < 0.2 and front_wheel.position.distance_to(expected_front_hub) < 0.2, "The rotating rim overlays must use the measured rear and front wheel hubs for the active straight-driving frame."): return
 	truck_animation.play("swerve_up")
 	truck_animation.frame = 2
