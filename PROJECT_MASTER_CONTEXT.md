@@ -1492,3 +1492,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Added a 40-pixel inset to the existing upper steering limit in `scripts/main.gd`. This reduces upward travel by 40 viewport pixels relative to the previous upper bound; the lower/downward steering limit and other gameplay behaviour are unchanged.
 - Updated the gameplay smoke-test expectation to verify the 40-pixel upper-stop inset while retaining the exact previous downward limit.
 - Build verification is pending; do not treat this adjustment as user-tested until the new APK is installed and checked.
+
+
+## 2026-12-13 — USER-DESIGNATED BASELINE: Android Build #1010
+
+- The user explicitly designated Android Build **#1010** as the current starting point and permanent base build for future development.
+- **Exact baseline source commit:** `3c4f685dee873b32a0f9688f91d55c5d8918302d` (short SHA supplied by the user: `3c4f685`).
+- **Verified GitHub Actions run:** `49174707671`, run number **1010**, completed successfully. This exact source commit is associated with the successful run.
+- On 2026-12-13, `development/stage2-driving` was restored to this exact Build #1010 commit. The previous branch head was preserved as `backup/pre-build-1010-rollback-20261213` before the rollback.
+- This master-file update is documentation-only and is made on top of the restored Build #1010 source. It does not modify game code, assets, truck animations, steering, road boundaries, collision, controls, audio, or gameplay.
+- **Starting-point rule:** All future development must begin from Build #1010 / commit `3c4f685dee873b32a0f9688f91d55c5d8918302d` or a verified descendant. Do not carry forward later truck-animation or steering experiments that caused regressions unless the user explicitly requests them.
+- Preserve Build #1010's truck road boundary, idle vertical stability, existing truck animation behaviour, spinning hubcaps, steering limits, clown movement limits, collisions, panorama, and all other tested gameplay as the baseline.
+- The rollback restores the source branch; it does not itself prove that a fresh Android APK has been exported from the restored branch. Verify a new successful Android workflow and its APK before presenting a new download link.
