@@ -106,6 +106,8 @@ const DAVY_VISUAL := preload("res://scripts/davy_jones_visual.gd")
 const DAVY_HEALTH_BAR := preload("res://scripts/davy_boss_health_bar.gd")
 const DAVY_BOSS_MUSIC := preload("res://images/01 - Falling Apart (Prologue).ogg")
 const MATTIJUANA_BOSS_MUSIC := preload("res://images/10_Angel With The Scabbed Wings.mp3")
+const MATTIJUANA_ENTRANCE_START_SCALE := 0.22
+const MATTIJUANA_HUMAN_FIGHT_SCALE := 0.62
 const MATTIJUANA_INTRO_VOICE := preload("res://images/ElevenLabs_2026-11-25T21_47_21_Angry Rob_pvc_s50_sim75_v4.mp3")
 const MATTIJUANA_VISUAL := preload("res://scripts/mattijuana_visual.gd")
 const MATTIJUANA_HUMAN_VISUAL := preload("res://scripts/mattijuana_human_visual.gd")
@@ -5428,8 +5430,8 @@ func _create_mattijuana_waiting() -> void:
 	mattijuana_boss_visual.light_mask = 1
 	mattijuana_boss_visual.use_parent_material = false
 	mattijuana_boss_visual.set_script(MATTIJUANA_VISUAL)
-	mattijuana_boss_visual.position = Vector2(0.0, -105.0)
-	mattijuana_boss_visual.scale = Vector2(0.68, 0.68)
+	mattijuana_boss_visual.position = Vector2(0.0, -105.0 * (MATTIJUANA_ENTRANCE_START_SCALE / MATTIJUANA_HUMAN_FIGHT_SCALE))
+	mattijuana_boss_visual.scale = Vector2(MATTIJUANA_ENTRANCE_START_SCALE, MATTIJUANA_ENTRANCE_START_SCALE)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
 	# Match Davy Jones exactly: a fixed screen-space HUD at the top, shown only
 	# once the spoken introduction ends and combat begins.
@@ -5482,16 +5484,23 @@ func _begin_mattijuana_entrance() -> void:
 	if is_instance_valid(mattijuana_boss_visual):
 		mattijuana_boss_visual.set("walking", true)
 		mattijuana_boss_visual.set("frame_rate", 4.0)
+		# Start small in the upper-left distance, then grow toward the exact
+		# human-combat scale while keeping the sprite's feet on the same ground line.
+		mattijuana_boss_visual.scale = Vector2(MATTIJUANA_ENTRANCE_START_SCALE, MATTIJUANA_ENTRANCE_START_SCALE)
+		mattijuana_boss_visual.position.y = -105.0 * (MATTIJUANA_ENTRANCE_START_SCALE / MATTIJUANA_HUMAN_FIGHT_SCALE)
 	var target := Vector2(
 		clampf(player.position.x - 105.0, 90.0, world_end - 130.0),
 		clampf(player.position.y - 34.0, PLAYER_DEPTH_MIN + 5.0, PLAYER_DEPTH_MAX - 5.0)
 	)
 	var distance := mattijuana_boss.position.distance_to(target)
 	var duration := maxf(2.0, distance / 72.0)
-	var approach := create_tween()
+	var approach := create_tween().bind_node(mattijuana_boss)
 	approach.set_trans(Tween.TRANS_SINE)
 	approach.set_ease(Tween.EASE_OUT)
 	approach.tween_property(mattijuana_boss, "position", target, duration)
+	if is_instance_valid(mattijuana_boss_visual):
+		approach.parallel().tween_property(mattijuana_boss_visual, "scale", Vector2(MATTIJUANA_HUMAN_FIGHT_SCALE, MATTIJUANA_HUMAN_FIGHT_SCALE), duration)
+		approach.parallel().tween_property(mattijuana_boss_visual, "position:y", -105.0, duration)
 	await approach.finished
 	if not is_instance_valid(mattijuana_boss):
 		return
