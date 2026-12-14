@@ -18,6 +18,8 @@ const CLOWN_SPRITE_COLUMNS := 6
 const CLOWN_SPRITE_ROWS := 3
 const CLOWN_ANIMATION_FRAME_COUNT := 6
 const CLOWN_WALK_FPS := 12.0
+const CLOWN_WALK_BLEND_SECONDS := 0.055
+const CLOWN_WALK_BLEND_ALPHA := 0.52
 const CLOWN_ATTACK_FRAME_DURATION := 0.10
 const CLOWN_DEATH_FRAME_DURATION := 0.22
 const CLOWN_DEATH_GROUND_HOLD := 0.85
@@ -76,6 +78,8 @@ var frame_cache: Dictionary = {}
 var clown_sheet_image: Image
 var clown_sheet_frame_cache: Dictionary = {}
 var clown_walk_uniform_scale := -1.0
+var clown_walk_blend: Sprite2D
+var clown_walk_blend_timer := 0.0
 var base_position := Vector2.ZERO
 
 func _ready() -> void:
@@ -85,6 +89,13 @@ func _ready() -> void:
 	region_filter_clip_enabled = true
 	if is_rival:
 		scale *= 0.5
+		clown_walk_blend = Sprite2D.new()
+		clown_walk_blend.name = "ClownWalkPoseBlend"
+		clown_walk_blend.centered = true
+		clown_walk_blend.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		clown_walk_blend.z_index = 1
+		clown_walk_blend.visible = false
+		add_child(clown_walk_blend)
 	_update_pose()
 
 func _exit_tree() -> void:
@@ -96,6 +107,8 @@ func _exit_tree() -> void:
 	frame_cache.clear()
 	clown_sheet_frame_cache.clear()
 	clown_sheet_image = null
+	if is_instance_valid(clown_walk_blend):
+		clown_walk_blend.texture = null
 	current_frame_key = ""
 
 func _frame_texture(sheet: Texture2D, frame_index: int) -> Texture2D:
@@ -160,12 +173,13 @@ func _clown_walk_frame_scale() -> float:
 	# common limiting dimensions for every frame.
 	var max_visible_width := 1
 	var max_visible_height := 1
-	for frame_index in range(CLOWN_ANIMATION_FRAME_COUNT):
+	for frame_index in range(CLOWN_ANIMATION_FRAME_COUNT * 2):
 		var column := frame_index % CLOWN_SPRITE_COLUMNS
+		var row := int(frame_index / CLOWN_SPRITE_COLUMNS)
 		var x0 := int(floor(float(column * clown_sheet_image.get_width()) / float(CLOWN_SPRITE_COLUMNS)))
 		var x1 := int(floor(float((column + 1) * clown_sheet_image.get_width()) / float(CLOWN_SPRITE_COLUMNS)))
-		var y0 := 0
-		var y1 := int(floor(float(clown_sheet_image.get_height()) / float(CLOWN_SPRITE_ROWS)))
+		var y0 := int(floor(float(row * clown_sheet_image.get_height()) / float(CLOWN_SPRITE_ROWS)))
+		var y1 := int(floor(float((row + 1) * clown_sheet_image.get_height()) / float(CLOWN_SPRITE_ROWS)))
 		var source_frame := clown_sheet_image.get_region(Rect2i(x0, y0, x1 - x0, y1 - y0))
 		_remove_near_white_edge_halo(source_frame)
 		var used := source_frame.get_used_rect()
@@ -212,7 +226,7 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	normalized.fill(Color(0, 0, 0, 0))
 	if used.has_area():
 		var visible := source_frame.get_region(used)
-		var fit_scale := _clown_walk_frame_scale() if safe_index < CLOWN_ANIMATION_FRAME_COUNT else minf(
+		var fit_scale := _clown_walk_frame_scale() if safe_index < CLOWN_ANIMATION_FRAME_COUNT * 2 else minf(
 			float(CLOWN_FRAME_CONTENT_SIZE) / float(visible.get_width()),
 			float(CLOWN_FRAME_CONTENT_SIZE) / float(visible.get_height())
 		)
@@ -234,6 +248,19 @@ func _apply_clown_sheet_frame(frame_index: int, key_prefix: String) -> void:
 	var key := "%s:%d:%s" % [key_prefix, frame_index, str(facing < 0.0)]
 	if current_frame_key == key:
 		return
+	if is_rival and key_prefix == "clown_walk" and current_frame_key.begins_with("clown_walk:") and texture != null and is_instance_valid(clown_walk_blend):
+		# Cross-fade the outgoing walk pose over the incoming pose for a few
+		# milliseconds. This softens hard atlas-cell snaps without changing the
+		# authored stride timing, movement speed, or sprite dimensions.
+		clown_walk_blend.texture = texture
+		clown_walk_blend.flip_h = flip_h
+		clown_walk_blend.modulate = Color(1.0, 1.0, 1.0, CLOWN_WALK_BLEND_ALPHA)
+		clown_walk_blend_timer = CLOWN_WALK_BLEND_SECONDS
+		clown_walk_blend.visible = true
+	elif is_instance_valid(clown_walk_blend):
+		clown_walk_blend.visible = false
+		clown_walk_blend.texture = null
+		clown_walk_blend_timer = 0.0
 	texture = frame_texture
 	current_frame_key = key
 	region_enabled = false
@@ -282,6 +309,12 @@ func _process(delta: float) -> void:
 				death_animation_finished.emit()
 			else:
 				action_kind = "death_fall_hold" if action_kind == "death_fall" else ("truck_impact_hold" if action_kind == "truck_impact" else "")
+	if is_instance_valid(clown_walk_blend) and clown_walk_blend.visible:
+		clown_walk_blend_timer = maxf(0.0, clown_walk_blend_timer - delta)
+		clown_walk_blend.modulate.a = CLOWN_WALK_BLEND_ALPHA * clown_walk_blend_timer / CLOWN_WALK_BLEND_SECONDS
+		if clown_walk_blend_timer <= 0.0:
+			clown_walk_blend.visible = false
+			clown_walk_blend.texture = null
 	if walking and not side_walk_active:
 		# Depth walking advances on elapsed time. Side walking is advanced only
 		# by measured horizontal travel in set_side_walk_motion(), never both.
