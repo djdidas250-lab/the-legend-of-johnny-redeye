@@ -285,8 +285,8 @@ func _ready() -> void:
 	var rear_wheel := driving_truck.get_node_or_null("Stage2TruckWheelRear") as Control
 	var front_wheel := driving_truck.get_node_or_null("Stage2TruckWheelFront") as Control
 	var truck_animation := driving_truck.get_node_or_null("Stage2TruckAnimatedSprite") as AnimatedSprite2D
-	if not _check(truck_animation.sprite_frames.has_animation("swerve_up") and truck_animation.sprite_frames.has_animation("swerve_down") and truck_animation.sprite_frames.get_frame_count("swerve_up") == 4 and truck_animation.sprite_frames.get_frame_count("swerve_down") == 4, "The supplied swerve sheet must provide separate four-frame up and down steering loops."): return
 	if not _check(truck_animation != null and truck_animation.sprite_frames != null and truck_animation.sprite_frames.get_frame_count("drive") == 8 and truck_animation.is_playing(), "The supplied transparent truck sprite sheet must play all eight animation cells in a continuous loop."): return
+	if not _check(truck_animation.sprite_frames.has_animation("swerve_up") and truck_animation.sprite_frames.has_animation("swerve_down") and truck_animation.sprite_frames.get_frame_count("swerve_up") == 4 and truck_animation.sprite_frames.get_frame_count("swerve_down") == 4, "The supplied swerve sheet must provide separate four-frame up and down steering loops."): return
 	var rear_wheel_angle_before := float(rear_wheel.get("spin_angle")) if rear_wheel != null else -1.0
 	var front_wheel_angle_before := float(front_wheel.get("spin_angle")) if front_wheel != null else -1.0
 	if not _check(rear_wheel != null and front_wheel != null and float(rear_wheel.get("angular_speed")) > 0.0 and float(front_wheel.get("angular_speed")) > 0.0, "The Stage 2 pickup must create two active, speed-driven wheel animation overlays."): return
