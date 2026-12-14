@@ -2451,6 +2451,13 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	frames.set_meta("artwork_scale_" + animation_name, minf(278.0 / max_frame_width, 139.0 / max_frame_height))
 
 
+func _sync_stage2_truck_wheels_to_current_frame() -> void:
+	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
+		return
+	var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
+	var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
+	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
+
 func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_wheel: Control, front_wheel: Control) -> void:
 	if not is_instance_valid(truck_art) or not is_instance_valid(rear_wheel) or not is_instance_valid(front_wheel):
 		return
@@ -3723,6 +3730,11 @@ func _setup_horror_atmosphere() -> void:
 	add_child(horror_atmosphere)
 
 func _process(delta: float) -> void:
+	# Keep both wheel overlays synchronized with the exact currently displayed
+	# truck atlas frame. The frame_changed signal handles the post-animation
+	# update; this per-frame pass also covers animation switches and any frame
+	# changes that occur during lane interpolation before other early returns.
+	_sync_stage2_truck_wheels_to_current_frame()
 	# Keep the driving soundtrack timer running through the cinematic transition.
 	if stage2_driving_music_active:
 		stage2_driving_music_elapsed += delta
