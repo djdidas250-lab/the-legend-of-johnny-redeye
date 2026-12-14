@@ -145,6 +145,10 @@ func _ready() -> void:
 	var matt_boss_update_start := matt_boss_source_text.find("func _update_mattijuana_boss(")
 	var matt_boss_update_end := matt_boss_source_text.find("func _finish_mattijuana_encounter(", matt_boss_update_start)
 	var matt_boss_update_block := matt_boss_source_text.substr(matt_boss_update_start, matt_boss_update_end - matt_boss_update_start)
+	var matt_finish_start := matt_boss_source_text.find("func _finish_mattijuana_encounter()")
+	var matt_finish_end := matt_boss_source_text.find("func _show_mattijuana_victory_cutscene()", matt_finish_start)
+	var matt_finish_block := matt_boss_source_text.substr(matt_finish_start, matt_finish_end - matt_finish_start)
+	if not _check(matt_finish_start >= 0 and matt_finish_end > matt_finish_start and matt_finish_block.contains("await _show_mattijuana_victory_cutscene()") and matt_finish_block.contains("await _play_post_boss_phone_cinematic()") and matt_finish_block.contains("_return_to_stage_select()") and not matt_finish_block.contains("_return_to_mission_select()"), "After Matt-ijuana's complete victory and Johnny/Gil phone cinematics finish, return to Stage Select rather than Mission Select."): return
 	if not _check(matt_boss_update_block.contains("MONSTER_FIRE_MAX_RANGE := 110.0") and matt_boss_update_block.contains("MONSTER_FIRE_DEPTH_RANGE := 18.0") and matt_boss_update_block.contains("var preferred_distance := 76.0") and matt_boss_update_block.contains("absf(dx) <= 82.0") and not matt_boss_update_block.contains("else 145.0") and matt_boss_update_block.contains("absf(dx) <= MONSTER_FIRE_MAX_RANGE") and not matt_boss_update_block.contains("absf(dx) <= 235.0"), "Demon fire damage must stay inside its bounded lane and must not be overridden by another animation."): return
 	if not _check(matt_monster_fire.source_code.contains("const FRAME_COUNT := 3"), "The standalone demon fire-breath player must include all three authored frames."): return
 	for phone_asset in ["scene 1.jpeg", "scene 2.jpeg", "1 ringing phone.mp3", "2 Gil phone answer.mp3", "3 Johnny Phone.mp3", "4 Gil Phone.mp3"]:
