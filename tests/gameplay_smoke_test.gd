@@ -291,20 +291,20 @@ func _ready() -> void:
 	var front_wheel_angle_before := float(front_wheel.get("spin_angle")) if front_wheel != null else -1.0
 	if not _check(rear_wheel != null and front_wheel != null and float(rear_wheel.get("angular_speed")) > 0.0 and float(front_wheel.get("angular_speed")) > 0.0, "The Stage 2 pickup must create two active, speed-driven wheel animation overlays."): return
 	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_wheel.position.distance_to(Vector2(72.0, 95.0)) < 0.2 and front_wheel.position.distance_to(Vector2(235.0, 95.0)) < 0.2, "The rotating rim overlays must be centred on the actual rear and front wheel hubs in the fitted truck artwork."): return
-\ttruck_animation.play("swerve_up")
-\ttruck_animation.frame = 2
-\tgame.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
-\tvar swerve_up_rear_position := rear_wheel.position
-\tvar swerve_up_front_position := front_wheel.position
-\tif not _check(swerve_up_rear_position.distance_to(Vector2(72.0, 95.0)) > 1.0 and swerve_up_front_position.distance_to(Vector2(235.0, 95.0)) > 1.0, "The spinning hubcap overlays must move with the actual tire centres on the angled upward-swerve frame."): return
-\ttruck_animation.play("swerve_down")
-\ttruck_animation.frame = 1
-\tgame.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
-\tif not _check(rear_wheel.position.distance_to(swerve_up_rear_position) > 1.0 and front_wheel.position.distance_to(swerve_up_front_position) > 1.0, "The spinning hubcap overlays must follow the different tire positions in the downward-swerve frames."): return
-\ttruck_animation.play("drive")
-\ttruck_animation.frame = 0
-\tgame.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
-\tif not _check(rear_wheel.position.distance_to(Vector2(72.0, 95.0)) < 0.2 and front_wheel.position.distance_to(Vector2(235.0, 95.0)) < 0.2, "The spinning hubcaps must return precisely to the drive-frame wheel positions after steering."): return
+	truck_animation.play("swerve_up")
+	truck_animation.frame = 2
+	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
+	var swerve_up_rear_position := rear_wheel.position
+	var swerve_up_front_position := front_wheel.position
+	if not _check(swerve_up_rear_position.distance_to(Vector2(72.0, 95.0)) > 1.0 and swerve_up_front_position.distance_to(Vector2(235.0, 95.0)) > 1.0, "The spinning hubcap overlays must move with the actual tire centres on the angled upward-swerve frame."): return
+	truck_animation.play("swerve_down")
+	truck_animation.frame = 1
+	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
+	if not _check(rear_wheel.position.distance_to(swerve_up_rear_position) > 1.0 and front_wheel.position.distance_to(swerve_up_front_position) > 1.0, "The spinning hubcap overlays must follow the different tire positions in the downward-swerve frames."): return
+	truck_animation.play("drive")
+	truck_animation.frame = 0
+	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
+	if not _check(rear_wheel.position.distance_to(Vector2(72.0, 95.0)) < 0.2 and front_wheel.position.distance_to(Vector2(235.0, 95.0)) < 0.2, "The spinning hubcaps must return precisely to the drive-frame wheel positions after steering."): return
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
 	var old_road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
