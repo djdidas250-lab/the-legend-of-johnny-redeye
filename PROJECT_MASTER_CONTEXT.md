@@ -1551,3 +1551,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Added a central synchronization pass that reads the truck's current animation name and frame index and updates both spinning hubcap overlays every process frame, in addition to the existing `frame_changed` callback. This closes the timing gap around animation changes and lane interpolation, and keeps the overlays attached to the current frame's front/rear wheel coordinates.
 - Strengthened the gameplay smoke test to exercise the central sync path for every swerve frame and the return to the straight-driving frame.
 - Code commit: `7cebf9fa35df71a11a6bbc1c930fdd34d7d64f78`; test commit recorded separately. Android workflow verification is pending. Do not provide an APK until the latest build passes and the artifact is confirmed.
+
+
+## 2026-12-14 — Full-transform truck hubcap attachment correction
+
+- User reported that the prior per-frame metadata and continuous update still did not visually keep the hubcaps on the wheels during up/down lane changes.
+- Re-inspected the current implementation: it converted each frame's wheel centre using a hand-built position + uniform-X-scale calculation. Replaced that with the truck sprite's full `to_global()` transform and the truck root's `to_local()` transform for each rear/front attachment point. This respects the exact trimmed atlas frame, both scale axes, sprite offset/transform, and the wheel overlay parent's coordinate space.
+- Retained the separate source-space wheel-centre tables for all four up-swerve and all four down-swerve frames, plus the existing eight straight-drive frame centres. No changes to sprite assets, lane movement, lane shift duration, frame weights, or hubcap spin speed.
+- Updated gameplay smoke test expected positions to use the same coordinate-space conversion independently and verify both overlays for every swerve frame and the return to drive frame.
+- Code commit: `5c87ac4f0ab9dbab3244533dd3f2a122b66feedd`; test commit: `b81dd538ce7e37d744a78e54ffc3c6909c4685fe`. Android build verification pending.
