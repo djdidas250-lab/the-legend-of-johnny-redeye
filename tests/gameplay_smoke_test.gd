@@ -10,7 +10,7 @@ func _ready() -> void:
 	if not _check(title_layer != null, "Title screen missing."): return
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
-	for stage_clear_asset in ["Stage Cleared.jpeg", "Stage Clear Theme.mp3", "Skull_crosshair.png", "Brick_1up.png"]:
+	for stage_clear_asset in ["Stage Cleared.jpeg", "Stage Clear Theme.mp3", "Stage Clear Theme.ogg", "Skull_crosshair.png", "Brick_1up.png"]:
 		if not _check(ResourceLoader.exists("res://images/" + stage_clear_asset), "Stage One Clear asset missing: " + stage_clear_asset): return
 	if not _check(davy_script_text.contains("func _show_stage_one_clear_screen()") and davy_script_text.contains("_make_stage_select_font()") and davy_script_text.contains("STAGE_CLEAR_THEME") and davy_script_text.contains("stage_clear_music_player") and davy_script_text.contains("stage_clear_skip_tally"), "Stage One Clear screen must reuse Stage Select typography, play its supplied theme, and support tap-to-finish tally interaction."): return
 	if not _check(davy_script_text.contains("stage_one_kill_count += 1") and davy_script_text.contains("stage_one_kill_count = 0") and davy_script_text.contains("stage_clear_reward_claimed = false") and davy_script_text.contains("player_lives = mini(player_lives + 1, 99)") and davy_script_text.contains("_play_stage_clear_reward_chime"), "Stage One enemy kill tracking must reset on a new run and the clear reward must grant exactly one extra life with procedural arcade feedback."): return
@@ -23,7 +23,7 @@ func _ready() -> void:
 	for source_line in davy_script_text.split("\n"):
 		if source_line.contains("set_loops()"):
 			looping_tween_lines.append(source_line)
-	if not _check(looping_tween_lines.size() == 5 and looping_tween_lines.all(func(source_line: String) -> bool: return source_line.contains("bind_node(")), "Every infinite UI pulse tween must be bound to its animated target so it is cancelled automatically when that target is freed."): return
+	if not _check(looping_tween_lines.size() == 6 and looping_tween_lines.all(func(source_line: String) -> bool: return source_line.contains("bind_node(")), "Every infinite UI pulse tween must be bound to its animated target so it is cancelled automatically when that target is freed."): return
 	var animation_prep_source := FileAccess.get_file_as_string("res://tools/prepare_john_animations.py")
 	var johnny_visual_script := load("res://scripts/character_visual.gd") as GDScript
 	if not _check(johnny_visual_script != null, "Johnny animation controller is missing."): return
