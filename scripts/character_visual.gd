@@ -167,10 +167,10 @@ func _clown_walk_frame_scale() -> float:
 		clown_sheet_image = CLOWN_SPRITE_SHEET.get_image()
 	if clown_sheet_image == null or clown_sheet_image.is_empty():
 		return 1.0
-	# All six walk poses share one source-pixel scale. Per-frame "fit to box"
-	# made compact poses grow while wide poses shrank, despite their identical
-	# 192x192 output canvas. Measure the complete walk row once and use its
-	# common limiting dimensions for every frame.
+	# All six walk and six attack poses share one source-pixel scale. Per-frame
+	# "fit to box" made compact poses grow while wide poses shrank, despite
+	# their identical 192x192 output canvas. Measure both rows once and use the
+	# same limiting dimensions for every locomotion/lunge frame.
 	var max_visible_width := 1
 	var max_visible_height := 1
 	for frame_index in range(CLOWN_ANIMATION_FRAME_COUNT * 2):
