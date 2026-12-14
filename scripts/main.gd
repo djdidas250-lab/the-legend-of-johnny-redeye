@@ -2405,7 +2405,7 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	var cell_height := int(source_image.get_height() / 2)
 	var wheel_rear_x := [84.0, 85.0, 78.0, 84.0]
 	var wheel_front_x := [262.0, 267.0, 285.0, 252.0]
-	var wheel_y := [276.0, 276.0, 280.0, 276.0] if row == 0 else [242.0, 242.0, 247.0, 242.0]
+	var wheel_y := [276.0, 276.0, 280.0, 276.0] if row == 0 else [237.0, 237.0, 240.0, 237.0]
 	var wheel_centers: Array[Vector2] = []
 	var frame_sizes: Array[Vector2] = []
 	var max_frame_width := 0.0
