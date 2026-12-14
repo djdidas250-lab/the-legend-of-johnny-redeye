@@ -594,6 +594,20 @@ func _ready() -> void:
 		var clown_visible_bounds := clown_frame_image.get_used_rect()
 		if not _check(clown_visible_bounds.has_area() and clown_visible_bounds.position.y + clown_visible_bounds.size.y == 190, "Every clown walk pose must share the same near-bottom foot baseline."): return
 		if not _check(clown_frame_image.get_pixel(0, 0).a < 0.01 and clown_frame_image.get_pixel(191, 0).a < 0.01 and clown_frame_image.get_pixel(0, 191).a < 0.01 and clown_frame_image.get_pixel(191, 191).a < 0.01, "Clown walk frames must retain clean transparent outer edges without a white halo."): return
+	# Walk and attack cells share one measured source-pixel scale. Verify
+	# every attack pose retains the same 192px canvas, 0.5 display scale,
+	# and grounded baseline so a lunge cannot visibly puff larger.
+	for clown_attack_index in range(6, 12):
+		clown_test_visual.call("_apply_clown_sheet_frame", clown_attack_index, "clown_attack_scale_regression")
+		var attack_texture := clown_test_visual.texture as Texture2D
+		var attack_bounds := attack_texture.get_image().get_used_rect() if attack_texture != null else Rect2i()
+		if not _check(attack_texture != null and attack_texture.get_width() == 192 and attack_texture.get_height() == 192 and is_equal_approx(clown_test_visual.scale.x, 0.5) and is_equal_approx(clown_test_visual.scale.y, 0.5) and attack_bounds.has_area() and attack_bounds.position.y + attack_bounds.size.y == 190, "Every clown attack/lunge pose must retain the shared walk/attack pixel scale, fixed 0.5 display scale, and grounded baseline."): return
+	# A real walk-to-walk frame change must briefly blend the outgoing pose
+	# instead of snapping abruptly to the next atlas cell.
+	clown_test_visual.call("_apply_clown_sheet_frame", 0, "clown_walk")
+	clown_test_visual.call("_apply_clown_sheet_frame", 1, "clown_walk")
+	var walk_blend := clown_test_visual.get_node_or_null("ClownWalkPoseBlend") as Sprite2D
+	if not _check(walk_blend != null and walk_blend.visible and walk_blend.texture != null and float(clown_test_visual.get("clown_walk_blend_timer")) > 0.0 and is_equal_approx(clown_test_visual.scale.x, 0.5), "Clown walk pose changes must use a brief outgoing-pose cross-fade without changing sprite scale."): return
 	clown_test_visual.queue_free()
 	await get_tree().process_frame
 	if not _check(visual_script.source_code.contains("const JOHN_WALK := preload(\"res://images/sprites/john_walk.png\")") and visual_script.source_code.contains("const PUNCH_FRAME_COUNT := 14") and visual_script.source_code.contains("const JOHN_PUNCH := preload") and visual_script.source_code.contains("const HURT_FRAME_COUNT := 14"), "John's new 14-frame walk, punch/kick, and fall/recovery sheets must be wired into the animation system."): return
