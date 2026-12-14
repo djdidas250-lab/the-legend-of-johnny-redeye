@@ -2203,7 +2203,7 @@ func _create_stage2_drive_clowns() -> void:
 		# the default John/player locomotion pose.
 		clown_visual.set("is_rival", true)
 		clown_visual.set("facing", -1.0)
-		clown_visual.set("rival_display_scale", 0.82)
+		clown_visual.set("rival_display_scale", 0.5)
 		clown_visual.set("walking", true)
 		clown_visual.set("frame_timer", float(i) * 0.13)
 		clown_visual.call("_update_pose")
