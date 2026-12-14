@@ -2338,8 +2338,14 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	frames.add_animation("drive")
 	frames.set_animation_speed("drive", 8.0)
 	frames.set_animation_loop("drive", true)
+	var drive_wheel_centers: Array[Vector2] = []
+	var drive_frame_sizes: Array[Vector2] = []
+	# Tire centers are measured in the source cells, not screen-space guesses.
+	# The lower row is vertically offset in the supplied sheet.
+	var drive_rear_x := [84.0, 84.0, 84.0, 84.0]
+	var drive_front_x := [263.0, 263.0, 263.0, 263.0]
+	var drive_wheel_y := [276.0, 276.0, 276.0, 276.0]
 	for row in range(2):
-		for column in range(4):
 			var cell_left := column * cell_width
 			var cell_top := row * cell_height
 			var min_x := cell_width
@@ -2365,9 +2371,15 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 				max_y - min_y + 1
 			)
 			frames.add_frame("drive", frame)
+			var source_wheel_y := drive_wheel_y[column] if row == 0 else 239.0
+			drive_wheel_centers.append(Vector2(drive_rear_x[column] - float(min_x), source_wheel_y - float(min_y)))
+			drive_wheel_centers.append(Vector2(drive_front_x[column] - float(min_x), source_wheel_y - float(min_y)))
+			drive_frame_sizes.append(Vector2(max_x - min_x + 1, max_y - min_y + 1))
 	if frames.get_frame_count("drive") != 8:
 		push_error("Truck animation sheet did not produce all eight frames.")
 		return null
+	frames.set_meta("wheel_centers_drive", drive_wheel_centers)
+	frames.set_meta("frame_sizes_drive", drive_frame_sizes)
 	return frames
 
 
@@ -2438,13 +2450,12 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 	if not is_instance_valid(truck_art) or not is_instance_valid(rear_wheel) or not is_instance_valid(front_wheel):
 		return
 	var animation_name := String(truck_art.animation)
-	if animation_name != "swerve_up" and animation_name != "swerve_down":
-		rear_wheel.position = Vector2(72.0, 95.0)
-		front_wheel.position = Vector2(235.0, 95.0)
+	if animation_name != "drive" and animation_name != "swerve_up" and animation_name != "swerve_down":
 		return
 	var centers: Array = truck_art.sprite_frames.get_meta("wheel_centers_" + animation_name, [])
 	var frame_sizes: Array = truck_art.sprite_frames.get_meta("frame_sizes_" + animation_name, [])
-	if truck_art.frame < 0 or truck_art.frame >= frame_sizes.size() or centers.size() != 8:
+	var expected_center_count := 16 if animation_name == "drive" else 8
+	if truck_art.frame < 0 or truck_art.frame >= frame_sizes.size() or centers.size() != expected_center_count:
 		return
 	var frame_size: Vector2 = frame_sizes[truck_art.frame]
 	var center_index := truck_art.frame * 2
