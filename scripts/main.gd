@@ -3877,7 +3877,7 @@ func _defeat_regular_rival(rival: CharacterBody2D) -> void:
 		rival.get_child(0).call("play_death")
 	_maybe_begin_mattijuana_entrance()
 	# Let the full clown death strip finish before removing its character body.
-	var removal_timer := get_tree().create_timer(0.82, true, false, true)
+	var removal_timer := get_tree().create_timer(2.25, true, false, true)
 	removal_timer.timeout.connect(func() -> void:
 		if is_instance_valid(rival):
 			rival.queue_free()
