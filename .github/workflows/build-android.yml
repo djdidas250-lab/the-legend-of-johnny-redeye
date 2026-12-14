@@ -23,9 +23,6 @@ jobs:
       - name: Check out game
         uses: actions/checkout@v4
 
-      - name: Audit active game dependencies and unused repository assets
-        run: python3 tools/audit_active_dependencies.py
-
       - name: Extract Stage One opening cutscene assets
         run: |
           test -s "images/cutscene stage 1.zip"
@@ -135,6 +132,16 @@ jobs:
           if difference > 0.5:
               raise RuntimeError(f"Intro playback level does not match Leeside: {difference:.2f} dB")
           PY
+
+      - name: Convert supplied Stage Clear theme to Godot-compatible Ogg
+        run: |
+          test -s "images/Stage Clear Theme.mp3"
+          ffmpeg -hide_banner -y -i "images/Stage Clear Theme.mp3" -vn -c:a libvorbis -q:a 5 "images/Stage Clear Theme.ogg"
+          test -s "images/Stage Clear Theme.ogg"
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "images/Stage Clear Theme.ogg" | grep -qx vorbis
+
+      - name: Audit active game dependencies and unused repository assets
+        run: python3 tools/audit_active_dependencies.py
 
       - name: Upload original intro frames for visual coordinate inspection
         uses: actions/upload-artifact@v4
