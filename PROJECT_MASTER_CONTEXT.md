@@ -1534,3 +1534,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Swerve wheel centres continue to be calculated per individual frame using their source-cell coordinates and trimmed bounds. The same position transform now handles drive, swerve_up, and swerve_down, so the overlays follow the actual displayed frame rather than jumping to fixed screen positions.
 - Updated gameplay smoke tests to verify straight-driving hubcap placement against the frame-specific wheel-centre metadata and confirm return to the correct drive-frame positions after steering.
 - Code commit: `b79579326e6c6722743c764bd2565c3ec31a7bee`; test update follows separately. Android workflow verification is pending. Do not provide an APK until the latest build passes and the published APK corresponds to the latest source commit.
+
+
+## 2026-12-13 — Stage 2 down-swerve hubcap alignment follow-up
+
+- User tested the latest truck animation and confirmed that the hubcaps are correctly positioned during straight-ahead driving, but remain misaligned during upward/downward steering.
+- Re-inspected the supplied `images/Truck Swirve.png` sheet. The bottom/down-swerve row uses a different front-wheel perspective in its middle frames; it cannot reuse the top-row front-hub X coordinates.
+- Corrected only the bottom-row front-wheel source centres to **262, 244, 234, 252 px** for its four frames. The up-swerve coordinates and both rear-wheel coordinates remain unchanged. Truck art, movement, lane limits, steering timing, road, collision, clowns, controls, and audio remain untouched.
+- Strengthened `tests/gameplay_smoke_test.gd` to validate both wheel centres against the source-sheet coordinates and the final overlay transform in all four frames of both swerve animations, rather than merely checking that the overlays moved.
+- Verification is pending. Do not provide an APK until the Android workflow passes and the release asset is confirmed.
