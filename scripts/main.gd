@@ -127,6 +127,9 @@ var stage2_driving_active := false
 var stage2_drive_scroll := 0.0
 var stage2_drive_lane := 0.0
 var stage2_drive_lane_target := 0.0
+var stage2_drive_lane_shift_start := 0.0
+var stage2_drive_lane_shift_elapsed := 0.0
+var stage2_drive_lane_shift_active := false
 var stage2_drive_up_was_held := false
 var stage2_drive_down_was_held := false
 var stage2_drive_speed := 175.0
@@ -146,6 +149,9 @@ var stage2_street3_cinematic_layer: CanvasLayer
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.80
 const STAGE2_TRUCK_UPPER_STOP_INSET := 40.0
+const STAGE2_TRUCK_LANE_SHIFT_PIXELS := 10.0
+const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.52
+const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_ROAD_EDGE_MARGIN := 6.0
@@ -2077,6 +2083,9 @@ func _start_stage2_driving() -> void:
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
 	stage2_drive_lane_target = 0.0
+	stage2_drive_lane_shift_start = 0.0
+	stage2_drive_lane_shift_elapsed = 0.0
+	stage2_drive_lane_shift_active = false
 	stage2_drive_up_was_held = false
 	stage2_drive_down_was_held = false
 	stage2_drive_speed = 175.0
@@ -2390,8 +2399,9 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	var max_frame_width := 0.0
 	var max_frame_height := 0.0
 	frames.add_animation(animation_name)
-	frames.set_animation_speed(animation_name, 12.0)
+	frames.set_animation_speed(animation_name, STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL / STAGE2_TRUCK_LANE_SHIFT_SECONDS)
 	frames.set_animation_loop(animation_name, false)
+	var frame_weights := [0.85, 1.475, 1.475, 0.85]
 	for column in range(4):
 		var cell_left := column * cell_width
 		var cell_top := row * cell_height
@@ -2414,6 +2424,7 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
 		frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
 		frames.add_frame(animation_name, frame)
+		frames.set_frame_duration(animation_name, column, float(frame_weights[column]))
 		wheel_centers.append(Vector2(wheel_rear_x[column] - float(min_x), wheel_y[column] - float(min_y)))
 		wheel_centers.append(Vector2(wheel_front_x[column] - float(min_x), wheel_y[column] - float(min_y)))
 		frame_sizes.append(frame_size)
@@ -2463,6 +2474,10 @@ func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 
 
 func _on_stage2_truck_animation_finished() -> void:
+	# The lane interpolation owns the transition boundary. Ignore the sprite
+	# signal while it is still moving so the artwork cannot level out early.
+	if stage2_drive_lane_shift_active:
+		return
 	if not is_instance_valid(stage2_truck_art) or String(stage2_truck_art.animation) == "drive":
 		return
 	stage2_truck_art.play("drive")
@@ -2470,6 +2485,13 @@ func _on_stage2_truck_animation_finished() -> void:
 	var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
 	var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
 	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
+
+
+func _complete_stage2_truck_lane_shift() -> void:
+	stage2_drive_lane = stage2_drive_lane_target
+	stage2_drive_lane_shift_active = false
+	stage2_drive_lane_shift_elapsed = 0.0
+	_on_stage2_truck_animation_finished()
 
 
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String) -> void:
@@ -4367,13 +4389,10 @@ func _start_stage2_driving_music() -> void:
 
 func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 	var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * viewport_height * 0.5
-	var lane_limit := maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN)
-	var current_road_center_y := (STAGE2_ROAD_TOP_RATIO + STAGE2_ROAD_BOTTOM_RATIO) * 0.5 * viewport_height
-	var extended_upper_road_y := STAGE2_TRUCK_UPPER_ROAD_RATIO * viewport_height
-	var upper_lane_limit := maxf(0.0, current_road_center_y - extended_upper_road_y - STAGE2_ROAD_EDGE_MARGIN - STAGE2_TRUCK_UPPER_STOP_INSET)
-	# Negative lane values move the truck upward. Extend the usable road area
-	# to the upper road section while preserving the established lower boundary.
-	return Vector2(-upper_lane_limit, lane_limit)
+	# The road is only a narrow asphalt strip. Keep both lane stops close to
+	# its centre so the truck's wheel contact line never drifts into the grass.
+	var safe_shift := minf(STAGE2_TRUCK_LANE_SHIFT_PIXELS, maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN))
+	return Vector2(-safe_shift, safe_shift)
 
 
 func _physics_process(delta: float) -> void:
@@ -4397,15 +4416,28 @@ func _physics_process(delta: float) -> void:
 				stage2_drive_up_was_held = up > 0.01
 				stage2_drive_down_was_held = down > 0.01
 				var lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
-				# A fresh press requests one complete lane change. Holding the control
-				# cannot retrigger the swerve after the truck reaches that lane.
-				if up_pressed and stage2_drive_lane > lane_bounds.x + 1.0:
-					_set_stage2_truck_steering_animation(1.0, 0.0)
-					stage2_drive_lane_target = lane_bounds.x
-				elif down_pressed and stage2_drive_lane < lane_bounds.y - 1.0:
-					_set_stage2_truck_steering_animation(0.0, 1.0)
-					stage2_drive_lane_target = lane_bounds.y
-				stage2_drive_lane = move_toward(stage2_drive_lane, stage2_drive_lane_target, 300.0 * delta)
+				# Only accept a new edge press when the previous lane change has
+				# completely finished. Presses during a turn are intentionally dropped.
+				if not stage2_drive_lane_shift_active:
+					if up_pressed and stage2_drive_lane > lane_bounds.x + 1.0:
+						stage2_drive_lane_shift_start = stage2_drive_lane
+						stage2_drive_lane_target = lane_bounds.x
+						_set_stage2_truck_steering_animation(1.0, 0.0)
+						stage2_drive_lane_shift_elapsed = 0.0
+						stage2_drive_lane_shift_active = true
+					elif down_pressed and stage2_drive_lane < lane_bounds.y - 1.0:
+						stage2_drive_lane_shift_start = stage2_drive_lane
+						stage2_drive_lane_target = lane_bounds.y
+						_set_stage2_truck_steering_animation(0.0, 1.0)
+						stage2_drive_lane_shift_elapsed = 0.0
+						stage2_drive_lane_shift_active = true
+				if stage2_drive_lane_shift_active:
+					stage2_drive_lane_shift_elapsed = minf(stage2_drive_lane_shift_elapsed + delta, STAGE2_TRUCK_LANE_SHIFT_SECONDS)
+					var turn_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0)
+					var eased_progress := turn_progress * turn_progress * (3.0 - 2.0 * turn_progress)
+					stage2_drive_lane = lerpf(stage2_drive_lane_shift_start, stage2_drive_lane_target, eased_progress)
+					if turn_progress >= 1.0:
+						_complete_stage2_truck_lane_shift()
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				stage2_drive_scroll += stage2_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
