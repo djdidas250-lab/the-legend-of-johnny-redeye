@@ -21,6 +21,9 @@ const CLOWN_WALK_FPS := 12.0
 const CLOWN_ATTACK_FRAME_DURATION := 0.10
 const CLOWN_DEATH_FRAME_DURATION := 0.22
 const CLOWN_DEATH_GROUND_HOLD := 0.85
+const CLOWN_NORMALIZED_FRAME_SIZE := 192
+const CLOWN_FRAME_CONTENT_SIZE := 188
+const CLOWN_FRAME_GROUND_LINE := 190
 const CLOWN_WALK_FIRST_FRAME := 0
 const CLOWN_ATTACK_FIRST_FRAME := 6
 const CLOWN_DEATH_FIRST_FRAME := 12
@@ -71,7 +74,7 @@ var current_frame_key := ""
 var frame_cache: Dictionary = {}
 var clown_sheet_image: Image
 var clown_sheet_frame_cache: Dictionary = {}
-var clown_walk_frame_scale := -1.0
+var clown_walk_uniform_scale := -1.0
 var base_position := Vector2.ZERO
 
 func _ready() -> void:
@@ -141,8 +144,8 @@ func _remove_near_white_edge_halo(image: Image) -> void:
 
 
 func _clown_walk_frame_scale() -> float:
-	if clown_walk_frame_scale > 0.0:
-		return clown_walk_frame_scale
+	if clown_walk_uniform_scale > 0.0:
+		return clown_walk_uniform_scale
 	if clown_sheet_image == null:
 		clown_sheet_image = CLOWN_SPRITE_SHEET.get_image()
 	if clown_sheet_image == null or clown_sheet_image.is_empty():
@@ -165,11 +168,11 @@ func _clown_walk_frame_scale() -> float:
 		if used.has_area():
 			max_visible_width = maxi(max_visible_width, used.size.x)
 			max_visible_height = maxi(max_visible_height, used.size.y)
-	clown_walk_frame_scale = minf(
+	clown_walk_uniform_scale = minf(
 		float(CLOWN_FRAME_CONTENT_SIZE) / float(max_visible_width),
 		float(CLOWN_FRAME_CONTENT_SIZE) / float(max_visible_height)
 	)
-	return clown_walk_frame_scale
+	return clown_walk_uniform_scale
 
 
 func _clown_sheet_frame(frame_index: int) -> Texture2D:
@@ -201,10 +204,7 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	# Reserve a two-pixel transparent safety border so a faint source matte can
 	# never be stretched onto the outer texture edge. Keep nearest-neighbour art,
 	# horizontal centering, and a shared near-bottom foot baseline.
-	const NORMALIZED_CLOWN_FRAME_SIZE := 192
-	const CLOWN_FRAME_CONTENT_SIZE := 188
-	const CLOWN_FRAME_GROUND_LINE := 190
-	var normalized := Image.create(NORMALIZED_CLOWN_FRAME_SIZE, NORMALIZED_CLOWN_FRAME_SIZE, false, Image.FORMAT_RGBA8)
+	var normalized := Image.create(CLOWN_NORMALIZED_FRAME_SIZE, NORMALIZED_CLOWN_FRAME_SIZE, false, Image.FORMAT_RGBA8)
 	normalized.fill(Color(0, 0, 0, 0))
 	if used.has_area():
 		var visible := source_frame.get_region(used)
