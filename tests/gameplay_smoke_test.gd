@@ -379,6 +379,7 @@ func _ready() -> void:
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:") and bool(first_drive_clown_visual.get("walking")) and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + float(first_drive_clown_visual.call("get_ground_contact_offset"))) - (road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])))) < 1.0, "Stage 2 must visibly spawn an actual clown walk animation cell ahead of the truck on the road."): return
 	game.call("_update_stage2_drive_clowns", 0.2, 35.0)
+	first_drive_clown_visual.call("_process", 0.016)
 	if not _check(str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:1:"), "Stage 2 clown stride must advance when the scrolling street carries it 35 horizontal pixels."): return
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
