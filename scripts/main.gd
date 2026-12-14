@@ -2488,15 +2488,27 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 	# local space), so convert into each overlay parent's canvas space. Derive
 	# the rendered centre offset from the overlay's current local transform so
 	# pivot_offset, scale, and rotation are respected as well.
-	var sprite_to_canvas: Transform2D = truck_art.get_global_transform_with_canvas()
-	var rear_global: Vector2 = sprite_to_canvas * (centers[center_index] - frame_size * 0.5)
-	var front_global: Vector2 = sprite_to_canvas * (centers[center_index + 1] - frame_size * 0.5)
 	var rear_parent := rear_wheel.get_parent() as CanvasItem
 	var front_parent := front_wheel.get_parent() as CanvasItem
 	if rear_parent == null or front_parent == null:
 		return
-	var rear_in_parent: Vector2 = rear_parent.get_global_transform_with_canvas().affine_inverse() * rear_global
-	var front_in_parent: Vector2 = front_parent.get_global_transform_with_canvas().affine_inverse() * front_global
+	# Both wheel overlays are children of the truck root, alongside the sprite.
+	# Resolve the wheel centres in that shared parent space from the sprite's
+	# LOCAL transform. Using global/canvas transforms here can read a stale
+	# cached parent transform during the same physics tick that changes the
+	# truck's lane position, leaving the overlays at the previous screen Y.
+	var rear_in_parent: Vector2
+	var front_in_parent: Vector2
+	if rear_parent == truck_art.get_parent():
+		rear_in_parent = truck_art.transform * (centers[center_index] - frame_size * 0.5)
+	else:
+		var rear_sprite_to_parent: Transform2D = rear_parent.get_global_transform_with_canvas().affine_inverse() * truck_art.get_global_transform_with_canvas()
+		rear_in_parent = rear_sprite_to_parent * (centers[center_index] - frame_size * 0.5)
+	if front_parent == truck_art.get_parent():
+		front_in_parent = truck_art.transform * (centers[center_index + 1] - frame_size * 0.5)
+	else:
+		var front_sprite_to_parent: Transform2D = front_parent.get_global_transform_with_canvas().affine_inverse() * truck_art.get_global_transform_with_canvas()
+		front_in_parent = front_sprite_to_parent * (centers[center_index + 1] - frame_size * 0.5)
 	var rear_center_offset: Vector2 = rear_wheel.get_transform() * (rear_wheel.size * 0.5) - rear_wheel.position
 	var front_center_offset: Vector2 = front_wheel.get_transform() * (front_wheel.size * 0.5) - front_wheel.position
 	rear_wheel.position = rear_in_parent - rear_center_offset
@@ -4456,6 +4468,9 @@ func _physics_process(delta: float) -> void:
 				# on under its own momentum until almost all of it has left screen.
 				stage2_truck_root.position.x += 530.0 * delta
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
+				# Re-sync after the truck's actual lane transform is applied. The
+				# wheel overlays and truck art must use the same current physics pose.
+				_sync_stage2_truck_wheels_to_current_frame()
 				if stage2_truck_root.position.x + 26.0 >= viewport.x - 35.0:
 					queue_redraw()
 					_finish_stage2_driving_sequence()
@@ -4493,6 +4508,9 @@ func _physics_process(delta: float) -> void:
 					if turn_progress >= 1.0 and (not is_instance_valid(stage2_truck_art) or not stage2_truck_art.is_playing()):
 						_complete_stage2_truck_lane_shift()
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
+				# Synchronize again after interpolation moves the truck root. This
+				# covers the in-between lane frames, not only animation frame events.
+				_sync_stage2_truck_wheels_to_current_frame()
 				stage2_drive_scroll += stage2_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
 				var road_end_scroll := maxf(0.0, panorama_width - viewport.x)
