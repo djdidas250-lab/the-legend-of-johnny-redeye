@@ -286,7 +286,12 @@ func _ready() -> void:
 	var front_wheel := driving_truck.get_node_or_null("Stage2TruckWheelFront") as Control
 	var truck_animation := driving_truck.get_node_or_null("Stage2TruckAnimatedSprite") as AnimatedSprite2D
 	if not _check(truck_animation != null and truck_animation.sprite_frames != null and truck_animation.sprite_frames.get_frame_count("drive") == 8 and truck_animation.is_playing(), "The supplied transparent truck sprite sheet must play all eight animation cells in a continuous loop."): return
-	if not _check(truck_animation.sprite_frames.has_animation("swerve_up") and truck_animation.sprite_frames.has_animation("swerve_down") and truck_animation.sprite_frames.get_frame_count("swerve_up") == 4 and truck_animation.sprite_frames.get_frame_count("swerve_down") == 4, "The supplied swerve sheet must provide separate four-frame up and down steering loops."): return
+	if not _check(truck_animation.sprite_frames.has_animation("swerve_up") and truck_animation.sprite_frames.has_animation("swerve_down") and truck_animation.sprite_frames.get_frame_count("swerve_up") == 4 and truck_animation.sprite_frames.get_frame_count("swerve_down") == 4 and not truck_animation.sprite_frames.get_animation_loop("swerve_up") and not truck_animation.sprite_frames.get_animation_loop("swerve_down"), "The supplied swerve sheet must provide separate four-frame, non-looping up and down steering animations."): return
+	var swerve_speed := truck_animation.sprite_frames.get_animation_speed("swerve_up")
+	var swerve_duration := 0.0
+	for frame_index in range(4):
+		swerve_duration += truck_animation.sprite_frames.get_frame_duration("swerve_up", frame_index) / swerve_speed
+	if not _check(is_equal_approx(swerve_duration, 0.52) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 1) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 0) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 2) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 3), "The four swerve frames must take exactly the eased lane-shift duration, with the two middle steering poses held longer."): return
 	var rear_wheel_angle_before := float(rear_wheel.get("spin_angle")) if rear_wheel != null else -1.0
 	var front_wheel_angle_before := float(front_wheel.get("spin_angle")) if front_wheel != null else -1.0
 	if not _check(rear_wheel != null and front_wheel != null and float(rear_wheel.get("angular_speed")) > 0.0 and float(front_wheel.get("angular_speed")) > 0.0, "The Stage 2 pickup must create two active, speed-driven wheel animation overlays."): return
@@ -307,10 +312,9 @@ func _ready() -> void:
 	if not _check(rear_wheel.position.distance_to(Vector2(72.0, 95.0)) < 0.2 and front_wheel.position.distance_to(Vector2(235.0, 95.0)) < 0.2, "The spinning hubcaps must return precisely to the drive-frame wheel positions after steering."): return
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
-	var old_road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
-	var old_downward_limit := maxf(0.0, old_road_half_depth - 6.0)
-	var expected_upper_limit := maxf(0.0, ((0.925 + 0.995) * 0.5 - 0.80) * viewport_height - 6.0 - 40.0)
-	if not _check(truck_lane_bounds.y > 0.0 and is_equal_approx(truck_lane_bounds.y, old_downward_limit) and is_equal_approx(absf(truck_lane_bounds.x), expected_upper_limit) and absf(truck_lane_bounds.x) > truck_lane_bounds.y * 1.5, "Stage 2 truck upper stop must be inset 40 pixels from the prior upper limit while preserving its exact downward limit."): return
+	var road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
+	var expected_lane_shift := minf(10.0, maxf(0.0, road_half_depth - 6.0))
+	if not _check(is_equal_approx(absf(truck_lane_bounds.x), expected_lane_shift) and is_equal_approx(truck_lane_bounds.y, expected_lane_shift), "Stage 2 truck lane travel must stay small, symmetric and safely inside the narrow asphalt strip."): return
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:") and bool(first_drive_clown_visual.get("walking")) and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + float(first_drive_clown_visual.texture.get_height()) * first_drive_clown_visual.scale.y * 0.5) - (road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])))) < 1.0, "Stage 2 must visibly spawn an actual clown idle animation cell ahead of the truck on the road."): return
