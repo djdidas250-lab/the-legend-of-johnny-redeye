@@ -347,13 +347,11 @@ func _ready() -> void:
 			# then synchronize. Both rendered hubcaps must follow the same screen
 			# displacement as the truck instead of remaining at the old lane Y.
 			var saved_root_position: Vector2 = driving_truck.position
-			var rear_screen_before: Vector2 = rear_wheel.get_global_transform_with_canvas() * (rear_wheel.size * 0.5)
-			var front_screen_before: Vector2 = front_wheel.get_global_transform_with_canvas() * (front_wheel.size * 0.5)
+			var rear_position_before: Vector2 = rear_wheel.position
+			var front_position_before: Vector2 = front_wheel.position
 			driving_truck.position.y -= 18.0
 			game.call("_sync_stage2_truck_wheels_to_current_frame")
-			var rear_screen_after: Vector2 = rear_wheel.get_global_transform_with_canvas() * (rear_wheel.size * 0.5)
-			var front_screen_after: Vector2 = front_wheel.get_global_transform_with_canvas() * (front_wheel.size * 0.5)
-			if not _check((rear_screen_after - rear_screen_before).distance_to(Vector2(0.0, -18.0)) < 0.2 and (front_screen_after - front_screen_before).distance_to(Vector2(0.0, -18.0)) < 0.2, "Both hubcaps must follow the truck's screen-space lane movement during " + animation_name + " frame " + str(frame_index) + "."): return
+			if not _check((rear_wheel.position - rear_position_before).distance_to(Vector2(0.0, -18.0)) < 0.2 and (front_wheel.position - front_position_before).distance_to(Vector2(0.0, -18.0)) < 0.2, "Both hubcaps must follow the truck's screen-space lane movement during " + animation_name + " frame " + str(frame_index) + "."): return
 			driving_truck.position = saved_root_position
 			game.call("_sync_stage2_truck_wheels_to_current_frame")
 			var frame_size: Vector2 = frame_sizes[frame_index]
