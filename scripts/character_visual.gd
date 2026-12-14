@@ -17,7 +17,7 @@ const CLOWN_SPRITE_SHEET := preload("res://images/clown_1_new.png")
 const CLOWN_SPRITE_COLUMNS := 6
 const CLOWN_SPRITE_ROWS := 3
 const CLOWN_ANIMATION_FRAME_COUNT := 6
-const CLOWN_WALK_FPS := 15.0
+const CLOWN_WALK_DISTANCE_PER_FRAME := 24.0
 const CLOWN_WALK_BLEND_SECONDS := 0.045
 const CLOWN_WALK_BLEND_ALPHA := 0.52
 const CLOWN_ATTACK_FRAME_DURATION := 0.10
@@ -80,9 +80,8 @@ var clown_sheet_frame_cache: Dictionary = {}
 var clown_walk_uniform_scale := -1.0
 var clown_walk_blend: Sprite2D
 var clown_walk_blend_timer := 0.0
-var clown_walk_elapsed := 0.0
+var clown_walk_distance := 0.0
 var clown_walk_frame_index := 0
-var clown_walk_clock_active := false
 var base_position := Vector2.ZERO
 
 func _ready() -> void:
@@ -294,28 +293,29 @@ func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool) ->
 	# from travelled distance so playback stays foot-locked to movement.
 	frame_timer = side_walk_phase / 76.0
 
+func advance_clown_walk_distance(distance: float) -> void:
+	# The six-frame cycle is locked to distance travelled over the ground,
+	# not render/physics time. At the Stage 2 road speed (175 px/s), each
+	# 24-pixel pose interval takes about 0.137 seconds.
+	if not is_rival or not walking or action_kind != "" or distance <= 0.0:
+		return
+	var cycle_distance := CLOWN_WALK_DISTANCE_PER_FRAME * float(CLOWN_ANIMATION_FRAME_COUNT)
+	clown_walk_distance = fposmod(clown_walk_distance + distance, cycle_distance)
+	clown_walk_frame_index = posmod(int(floor(clown_walk_distance / CLOWN_WALK_DISTANCE_PER_FRAME + 0.0001)), CLOWN_ANIMATION_FRAME_COUNT)
+
+
 func get_ground_contact_offset() -> float:
-	# The normalized clown atlas keeps visible foot pixels on row 189, with
-	# the ground-contact line at row 190. Return that exact offset from the
-	# Sprite2D centre instead of treating the transparent canvas as artwork.
+	# Every normalized clown cell places the visible feet on row 189 and the
+	# common ground-contact line on row 190. Keep that baseline independent
+	# of the selected walk pose and transparent canvas bounds.
 	if is_rival and texture != null and texture.get_width() == CLOWN_NORMALIZED_FRAME_SIZE and texture.get_height() == CLOWN_NORMALIZED_FRAME_SIZE:
 		return (float(CLOWN_FRAME_GROUND_LINE) - float(CLOWN_NORMALIZED_FRAME_SIZE) * 0.5) * scale.y
 	return float(texture.get_height()) * scale.y * 0.5 if texture != null else 0.0
 
 func _process(delta: float) -> void:
-	if is_rival:
-		if walking and action_kind == "":
-			if not clown_walk_clock_active:
-				# Preserve the staggered initial phase assigned to each driving
-				# clown, then advance an independent clock at the walk cadence.
-				clown_walk_elapsed = fposmod(frame_timer, float(CLOWN_ANIMATION_FRAME_COUNT) / CLOWN_WALK_FPS)
-				clown_walk_clock_active = true
-			clown_walk_elapsed = fposmod(clown_walk_elapsed + delta, float(CLOWN_ANIMATION_FRAME_COUNT) / CLOWN_WALK_FPS)
-			clown_walk_frame_index = posmod(int(floor(clown_walk_elapsed * CLOWN_WALK_FPS + 0.0001)), CLOWN_ANIMATION_FRAME_COUNT)
-		else:
-			clown_walk_clock_active = false
-			clown_walk_elapsed = 0.0
-			clown_walk_frame_index = 0
+	if is_rival and (not walking or action_kind != ""):
+		clown_walk_distance = 0.0
+		clown_walk_frame_index = 0
 	if action_timer > 0.0:
 		action_timer = maxf(0.0, action_timer - delta)
 		if action_timer <= 0.0:
@@ -385,9 +385,8 @@ func _update_pose() -> void:
 			var impact_frame := impact_frame_count - 1 if action_kind == "truck_impact_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * impact_frame_count), 0, impact_frame_count - 1)
 			_apply_clown_frame(CLOWN_TRUCK_IMPACT, impact_frame, "clown_truck_impact")
 		elif walking:
-			# Horizontal movement is distance-locked by set_side_walk_motion().
-			# Reuse that exact 10 FPS frame index rather than a second 10.5 FPS
-			# clock, which drifted against the six-frame cycle and visibly jumped.
+			# The owning movement controller advances this pose from actual
+			# horizontal ground travel, so the feet push off in step with motion.
 			var walk_frame := clown_walk_frame_index
 			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME + walk_frame, "clown_walk")
 		else:
