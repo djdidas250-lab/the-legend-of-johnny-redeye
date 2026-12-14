@@ -2471,27 +2471,26 @@ func _sync_stage2_truck_wheels_to_current_frame() -> void:
 func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_wheel: Control, front_wheel: Control) -> void:
 	if not is_instance_valid(truck_art) or not is_instance_valid(rear_wheel) or not is_instance_valid(front_wheel):
 		return
-	var animation_name := String(truck_art.animation)
+	var animation_name: String = String(truck_art.animation)
 	if animation_name != "drive" and animation_name != "swerve_up" and animation_name != "swerve_down":
 		return
 	var centers: Array = truck_art.sprite_frames.get_meta("wheel_centers_" + animation_name, [])
 	var frame_sizes: Array = truck_art.sprite_frames.get_meta("frame_sizes_" + animation_name, [])
-	var expected_center_count := 16 if animation_name == "drive" else 8
+	var expected_center_count: int = 16 if animation_name == "drive" else 8
 	if truck_art.frame < 0 or truck_art.frame >= frame_sizes.size() or centers.size() != expected_center_count:
 		return
 	var frame_size: Vector2 = frame_sizes[truck_art.frame]
-	var center_index := truck_art.frame * 2
-	# Wheel centres are stored in each trimmed AtlasTexture's local pixel space.
-	# Convert through the sprite's complete canvas transform, then back into the
-	# truck root's local space. This accounts for per-animation scale, both axes,
-	# and any sprite offset/transform instead of assuming a straight-drive offset.
-	var rear_center_global: Vector2 = truck_art.to_global(centers[center_index] - frame_size * 0.5)
-	var front_center_global: Vector2 = truck_art.to_global(centers[center_index + 1] - frame_size * 0.5)
-	var rear_center: Vector2 = stage2_truck_root.to_local(rear_center_global)
-	var front_center: Vector2 = stage2_truck_root.to_local(front_center_global)
-	rear_wheel.position = rear_center - rear_wheel.size * 0.5
-	front_wheel.position = front_center - front_wheel.size * 0.5
-
+	var center_index: int = truck_art.frame * 2
+	# Wheel centres are stored in the trimmed AtlasTexture's local pixel space.
+	# Convert each point through the sprite's canvas transform, then into the
+	# destination Control's local canvas coordinates. Control has no to_local().
+	var sprite_to_canvas: Transform2D = truck_art.get_global_transform_with_canvas()
+	var rear_global: Vector2 = sprite_to_canvas * (centers[center_index] - frame_size * 0.5)
+	var front_global: Vector2 = sprite_to_canvas * (centers[center_index + 1] - frame_size * 0.5)
+	var rear_in_control: Vector2 = rear_wheel.get_global_transform_with_canvas().affine_inverse() * rear_global
+	var front_in_control: Vector2 = front_wheel.get_global_transform_with_canvas().affine_inverse() * front_global
+	rear_wheel.position = rear_in_control - rear_wheel.size * 0.5
+	front_wheel.position = front_in_control - front_wheel.size * 0.5
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
