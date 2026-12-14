@@ -1504,3 +1504,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Starting-point rule:** All future development must begin from Build #1010 / commit `3c4f685dee873b32a0f9688f91d55c5d8918302d` or a verified descendant. Do not carry forward later truck-animation or steering experiments that caused regressions unless the user explicitly requests them.
 - Preserve Build #1010's truck road boundary, idle vertical stability, existing truck animation behaviour, spinning hubcaps, steering limits, clown movement limits, collisions, panorama, and all other tested gameplay as the baseline.
 - The rollback restores the source branch; it does not itself prove that a fresh Android APK has been exported from the restored branch. Verify a new successful Android workflow and its APK before presenting a new download link.
+
+
+## 2026-12-13 — Replace Stage 2 truck art with supplied animation sheet
+
+- Starting baseline remains the user-designated Build #1010 source, with no changes to truck movement, lane bounds, road collision, scroll speed, clown movement/collision, steering controls, or audio.
+- Added the user's `images/Truck animations.png` from the main branch to this development branch. It is an RGBA 1344x756 sheet authored as a 4-column by 2-row grid; each cell's transparent padding is trimmed only for display, without keying or altering the art.
+- Replaced the prior static placeholder truck display with an eight-frame looping `AnimatedSprite2D` at 8 FPS. Kept the existing spinning hubcap overlays and repositioned only their centers to align with the new wheel artwork.
+- Updated the gameplay smoke test to require all eight truck frames to be playing and verify the two wheel overlay positions. The existing road boundaries and truck root movement remain untouched.
+- Source commit: `64c933e9d2ffb227625aaa92f7762dfc3e90b891`; follow-up compatibility cleanup: `f18fe0b478f8a5c19e73f5b314f48369f29ea1ee`.
+- Android verification is pending. Do not provide the APK until the latest workflow has completed successfully and its release asset is verified.
