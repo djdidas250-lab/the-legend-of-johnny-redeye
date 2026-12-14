@@ -2481,15 +2481,24 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 	var frame_size: Vector2 = frame_sizes[truck_art.frame]
 	var center_index: int = truck_art.frame * 2
 	# Wheel centres are stored in the trimmed AtlasTexture's local pixel space.
-	# Convert each point through the sprite's canvas transform, then into the
-	# destination Control's local canvas coordinates. Control has no to_local().
+	# First convert each measured hub through the sprite's canvas transform.
+	# Control.position is in its PARENT's local space (not the Control's own
+	# local space), so convert into each overlay parent's canvas space. Derive
+	# the rendered centre offset from the overlay's current local transform so
+	# pivot_offset, scale, and rotation are respected as well.
 	var sprite_to_canvas: Transform2D = truck_art.get_global_transform_with_canvas()
 	var rear_global: Vector2 = sprite_to_canvas * (centers[center_index] - frame_size * 0.5)
 	var front_global: Vector2 = sprite_to_canvas * (centers[center_index + 1] - frame_size * 0.5)
-	var rear_in_control: Vector2 = rear_wheel.get_global_transform_with_canvas().affine_inverse() * rear_global
-	var front_in_control: Vector2 = front_wheel.get_global_transform_with_canvas().affine_inverse() * front_global
-	rear_wheel.position = rear_in_control - rear_wheel.size * 0.5
-	front_wheel.position = front_in_control - front_wheel.size * 0.5
+	var rear_parent := rear_wheel.get_parent() as CanvasItem
+	var front_parent := front_wheel.get_parent() as CanvasItem
+	if rear_parent == null or front_parent == null:
+		return
+	var rear_in_parent: Vector2 = rear_parent.get_global_transform_with_canvas().affine_inverse() * rear_global
+	var front_in_parent: Vector2 = front_parent.get_global_transform_with_canvas().affine_inverse() * front_global
+	var rear_center_offset: Vector2 = rear_wheel.get_transform() * (rear_wheel.size * 0.5) - rear_wheel.position
+	var front_center_offset: Vector2 = front_wheel.get_transform() * (front_wheel.size * 0.5) - front_wheel.position
+	rear_wheel.position = rear_in_parent - rear_center_offset
+	front_wheel.position = front_in_parent - front_center_offset
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
