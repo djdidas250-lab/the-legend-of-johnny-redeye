@@ -2212,8 +2212,8 @@ func _create_stage2_drive_clowns() -> void:
 		# Sprite2D is centered: position is the image centre, not the feet.
 		# Use the actual rendered texture height and scale so the complete
 		# clown frame stays above the road's lower edge.
-		var clown_half_height := float(clown_visual.texture.get_height()) * clown_visual.scale.y * 0.5
-		var initial_anchor_y := initial_ground_y - clown_half_height
+		var clown_foot_offset := float(clown_visual.call("get_ground_contact_offset"))
+		var initial_anchor_y := initial_ground_y - clown_foot_offset
 		clown_visual.set("base_position", Vector2(initial_screen_x, initial_anchor_y))
 		clown_visual.position = Vector2(initial_screen_x, initial_anchor_y)
 		stage2_drive_clowns.append({
@@ -2273,8 +2273,8 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 		# Sprite2D uses a centred origin. Clamp the full rendered frame, not
 		# an assumed foot offset: the bottom edge of the texture must remain
 		# inside the road even when the clown's feet are near the screen edge.
-		var clown_half_height := float(clown_visual.texture.get_height()) * clown_visual.scale.y * 0.5
-		var clown_anchor_y := clown_ground_y - clown_half_height
+		var clown_foot_offset := float(clown_visual.call("get_ground_contact_offset"))
+		var clown_anchor_y := clown_ground_y - clown_foot_offset
 		# CharacterVisual._process() restores base_position every frame, so
 		# keep its anchor synchronized with the driving position.
 		clown_visual.base_position = Vector2(screen_x, clown_anchor_y)
