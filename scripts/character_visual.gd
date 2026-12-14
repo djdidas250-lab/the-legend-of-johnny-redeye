@@ -153,16 +153,24 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 		return null
 	var source_frame := clown_sheet_image.get_region(cell)
 	var used := source_frame.get_used_rect()
-	# All 18 frames share one fixed canvas (ceil of the largest grid cell),
-	# even where the source atlas distributes remainder pixels unevenly.
-	var canvas_width := int(ceil(float(clown_sheet_image.get_width()) / CLOWN_SPRITE_COLUMNS))
-	var canvas_height := int(ceil(float(clown_sheet_image.get_height()) / CLOWN_SPRITE_ROWS))
-	var normalized := Image.create(canvas_width, canvas_height, false, Image.FORMAT_RGBA8)
+	# Normalize every proportional atlas cell to the exact 192x192 canvas
+	# required by the character renderer. Preserve aspect ratio, use nearest-
+	# neighbour scaling for pixel art, center horizontally, and pin the visible
+	# feet to the same bottom baseline so adjacent walk frames cannot bob.
+	const NORMALIZED_CLOWN_FRAME_SIZE := 192
+	var normalized := Image.create(NORMALIZED_CLOWN_FRAME_SIZE, NORMALIZED_CLOWN_FRAME_SIZE, false, Image.FORMAT_RGBA8)
 	normalized.fill(Color(0, 0, 0, 0))
 	if used.has_area():
 		var visible := source_frame.get_region(used)
-		var target_x := clampi(int(round((canvas_width - used.size.x) * 0.5)), 0, canvas_width - used.size.x)
-		var target_y := canvas_height - used.size.y
+		var fit_scale := minf(
+			float(NORMALIZED_CLOWN_FRAME_SIZE) / float(visible.get_width()),
+			float(NORMALIZED_CLOWN_FRAME_SIZE) / float(visible.get_height())
+		)
+		var target_width := clampi(int(round(float(visible.get_width()) * fit_scale)), 1, NORMALIZED_CLOWN_FRAME_SIZE)
+		var target_height := clampi(int(round(float(visible.get_height()) * fit_scale)), 1, NORMALIZED_CLOWN_FRAME_SIZE)
+		visible.resize(target_width, target_height, Image.INTERPOLATE_NEAREST)
+		var target_x := int((NORMALIZED_CLOWN_FRAME_SIZE - target_width) / 2)
+		var target_y := NORMALIZED_CLOWN_FRAME_SIZE - target_height
 		normalized.blit_rect(visible, Rect2i(Vector2i.ZERO, visible.get_size()), Vector2i(target_x, target_y))
 	var frame_texture := ImageTexture.create_from_image(normalized)
 	clown_sheet_frame_cache[safe_index] = frame_texture
@@ -260,7 +268,9 @@ func _update_pose() -> void:
 			var death_frame := CLOWN_ANIMATION_FRAME_COUNT - 1 if action_kind == "death_hold" else clampi(int(death_elapsed / CLOWN_DEATH_FRAME_DURATION), 0, CLOWN_ANIMATION_FRAME_COUNT - 1)
 			_apply_clown_sheet_frame(CLOWN_DEATH_FIRST_FRAME + death_frame, "clown_death")
 			if action_kind == "death_hold":
-				modulate = Color(1.0, 1.0, 1.0, clampf(action_timer / 0.25, 0.0, 1.0))
+				# Keep the final grounded pose fully visible for the entire hold;
+				# fade-out previously made the last authored frame disappear early.
+				modulate = Color.WHITE
 		elif action_kind == "truck_impact" or action_kind == "truck_impact_hold":
 			# The final source cell is the clown straightening back up. Skip it;
 			# hold the last knocked-down pose until the driving code removes it.
