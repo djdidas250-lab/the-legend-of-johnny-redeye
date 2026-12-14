@@ -13,6 +13,11 @@ func _ready() -> void:
 	for stage_clear_asset in ["Stage Cleared.jpeg", "Stage Clear Theme.ogg", "Skull_crosshair.png", "Brick_1up.png"]:
 		if not _check(ResourceLoader.exists("res://images/" + stage_clear_asset), "Stage One Clear asset missing: " + stage_clear_asset): return
 	if not _check(davy_script_text.contains("func _show_stage_one_clear_screen()") and davy_script_text.contains("_make_stage_select_font()") and davy_script_text.contains("STAGE_CLEAR_THEME") and davy_script_text.contains("stage_clear_music_player") and davy_script_text.contains("stage_clear_skip_tally"), "Stage One Clear screen must reuse Stage Select typography, play its supplied theme, and support tap-to-finish tally interaction."): return
+	if not _check(davy_script_text.contains("func _finish_stage_clear_reveal()") and davy_script_text.contains("StageClearBossesHeading") and davy_script_text.contains("StageClearDavyJones") and davy_script_text.contains("StageClearMattijuana") and davy_script_text.contains("StageClearBrickOneUp") and davy_script_text.contains("StageClearContinuePrompt"), "Stage One Clear must expose all lower reveal sections and the tappable continue button."): return
+	var clear_sequence_start := davy_script_text.find("func _run_stage_clear_sequence(")
+	var clear_sequence_end := davy_script_text.find("func _finish_stage_clear_reveal()", clear_sequence_start)
+	var clear_sequence_block := davy_script_text.substr(clear_sequence_start, clear_sequence_end - clear_sequence_start)
+	if not _check(not clear_sequence_block.contains("await count_audio.finished") and not clear_sequence_block.contains("await bosses_pop.finished") and not clear_sequence_block.contains("await davy_pop.finished") and not clear_sequence_block.contains("await matt_pop.finished") and davy_script_text.contains("_complete_game_return(\"stage_select\")"), "Stage One Clear reveal must not wait indefinitely for audio/tween completion and must return directly to Stage Select."): return
 	if not _check(davy_script_text.contains("stage_one_kill_count += 1") and davy_script_text.contains("stage_one_kill_count = 0") and davy_script_text.contains("stage_clear_reward_claimed = false") and davy_script_text.contains("player_lives = mini(player_lives + 1, 99)") and davy_script_text.contains("_play_stage_clear_reward_chime"), "Stage One enemy kill tracking must reset on a new run and the clear reward must grant exactly one extra life with procedural arcade feedback."): return
 	var matt_clear_start := davy_script_text.find("func _finish_mattijuana_encounter()")
 	var matt_clear_end := davy_script_text.find("func _show_stage_one_clear_screen()", matt_clear_start)
@@ -23,7 +28,7 @@ func _ready() -> void:
 	for source_line in davy_script_text.split("\n"):
 		if source_line.contains("set_loops()"):
 			looping_tween_lines.append(source_line)
-	if not _check(looping_tween_lines.size() == 6 and looping_tween_lines.all(func(source_line: String) -> bool: return source_line.contains("bind_node(")), "Every infinite UI pulse tween must be bound to its animated target so it is cancelled automatically when that target is freed."): return
+	if not _check(looping_tween_lines.size() == 7 and looping_tween_lines.all(func(source_line: String) -> bool: return source_line.contains("bind_node(")), "Every infinite UI pulse tween must be bound to its animated target so it is cancelled automatically when that target is freed."): return
 	var animation_prep_source := FileAccess.get_file_as_string("res://tools/prepare_john_animations.py")
 	var johnny_visual_script := load("res://scripts/character_visual.gd") as GDScript
 	if not _check(johnny_visual_script != null, "Johnny animation controller is missing."): return
