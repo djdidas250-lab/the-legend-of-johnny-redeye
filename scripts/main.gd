@@ -2127,7 +2127,6 @@ func _start_stage2_driving() -> void:
 		var frame_size := first_frame.get_size()
 		var artwork_scale := minf(278.0 / frame_size.x, 139.0 / frame_size.y)
 		truck_art.scale = Vector2.ONE * artwork_scale
-		truck_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage2_truck_root.add_child(truck_art)
 		truck_art.play("drive")
 		# Re-centred over the hubs in the new authored truck cells. Keep the
