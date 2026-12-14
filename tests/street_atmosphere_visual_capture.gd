@@ -122,7 +122,7 @@ func _run_capture() -> void:
 			push_error("Could not save panorama capture: %s" % output_path)
 			quit(1)
 			return
-		print("STAGE_ONE_ATMOSPHERE_CAPTURE_SAVED=", output_path, " size=", capture_size, " scale=", capture_scale, " lights=", streetlights, " fires=", fires, " smoke=", smoke, " amber_glows=", amber_glows, " street_embers=", street_embers)
+		print("STAGE_ONE_ATMOSPHERE_CAPTURE_SAVED=", output_path, " size=", capture_size, " scale=", capture_scale, " lights=", streetlights, " fires=", fires, " amber_glows=", amber_glows, " street_embers=", street_embers)
 		world.queue_free()
 		await process_frame
 
