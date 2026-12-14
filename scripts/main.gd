@@ -2346,6 +2346,7 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	var drive_front_x := [263.0, 263.0, 263.0, 263.0]
 	var drive_wheel_y := [276.0, 276.0, 276.0, 276.0]
 	for row in range(2):
+		for column in range(4):
 			var cell_left := column * cell_width
 			var cell_top := row * cell_height
 			var min_x := cell_width
