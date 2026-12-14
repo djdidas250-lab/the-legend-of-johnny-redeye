@@ -1256,3 +1256,4 @@ func _check(condition: bool, message: String) -> bool:
 		get_tree().quit(1)
 		return false
 	return true
+# Regression coverage: clown atlas uses proportional 3x6 bounds for 1349x736 source pixels.
