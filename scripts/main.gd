@@ -41,6 +41,10 @@ const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
 const MAP_MUSIC := preload("res://images/28. Holy Sanctuary.wav")
 const STAGE_ONE_MUSIC := preload("res://images/7. Soldier.mp3")
+const STAGE_CLEAR_IMAGE := preload("res://images/Stage Cleared.jpeg")
+const STAGE_CLEAR_THEME := preload("res://images/Stage Clear Theme.mp3")
+const STAGE_CLEAR_SKULL := preload("res://images/Skull_crosshair.png")
+const STAGE_CLEAR_BRICK := preload("res://images/Brick_1up.png")
 const STAGE_ONE_MUSIC_VOLUME_DB := -15.0
 const INTRO_MUSIC_VOLUME_DB := -9.09
 const MAP_CLICK_SOUND := preload("res://images/sword-shine.mp3")
@@ -284,6 +288,13 @@ var health_label: Control
 var player_health := 5
 var player_bonus_heart := false
 var player_lives := 3
+var stage_one_kill_count := 0
+var stage_clear_reward_claimed := false
+var stage_clear_layer: CanvasLayer
+var stage_clear_music_player: AudioStreamPlayer
+var stage_clear_tally_finished := false
+var stage_clear_sequence_complete := false
+var stage_clear_skip_tally := false
 var game_over_pending := false
 var resurrection_restart_pending := false
 var player_invulnerable := 0.0
@@ -3388,6 +3399,11 @@ func _start_game(start_x: float, start_y: float) -> void:
 				music_player.play()
 		)
 	game_started = true
+	stage_one_kill_count = 0
+	stage_clear_reward_claimed = false
+	stage_clear_tally_finished = false
+	stage_clear_sequence_complete = false
+	stage_clear_skip_tally = false
 	player_health = 5
 	player_bonus_heart = false
 	game_over_pending = false
@@ -3445,6 +3461,10 @@ func _complete_game_return(destination: String) -> void:
 	# mission-map creation; queue_free alone leaves it visible until frame end.
 	if is_instance_valid(mattijuana_boss_hud_layer):
 		mattijuana_boss_hud_layer.visible = false
+	if is_instance_valid(stage_clear_layer):
+		stage_clear_layer.queue_free()
+	stage_clear_layer = null
+	stage_clear_music_player = null
 	# Do not leave gameplay unless the current slot was safely persisted.
 	if not _save_slot_progress():
 		push_error("Could not save the active slot; staying in gameplay instead of losing progress.")
@@ -3838,6 +3858,8 @@ func _spawn_level_enemies() -> void:
 func _defeat_regular_rival(rival: CharacterBody2D) -> void:
 	if not is_instance_valid(rival):
 		return
+	if active_stage_id != "stage_two":
+		stage_one_kill_count += 1
 	rivals.erase(rival)
 	rival.collision_layer = 0
 	rival.collision_mask = 0
@@ -4112,6 +4134,8 @@ func _finish_davy_boss_encounter() -> void:
 	davy_boss_state = "defeated"
 	davy_boss_active = false
 	davy_boss_defeated = true
+	if active_stage_id != "stage_two":
+		stage_one_kill_count += 1
 	if is_instance_valid(davy_boss):
 		davy_boss.queue_free()
 	davy_boss = null
@@ -5633,6 +5657,8 @@ func _finish_mattijuana_encounter() -> void:
 	if is_instance_valid(mattijuana_boss_hud_layer):
 		mattijuana_boss_hud_layer.visible = false
 	mattijuana_defeated = true
+	if active_stage_id != "stage_two":
+		stage_one_kill_count += 1
 	active_slot_unlocked_stage2 = true
 	if active_save_slot >= 0:
 		_save_slot_progress()
@@ -5650,7 +5676,341 @@ func _finish_mattijuana_encounter() -> void:
 		return
 	await _play_post_boss_phone_cinematic()
 	if is_inside_tree() and game_started:
-		_return_to_mission_select()
+		_show_stage_one_clear_screen()
+
+
+func _make_stage_clear_label(caption: String, font_size: int, color: Color = Color("#fffaf6")) -> Label:
+	var label := Label.new()
+	label.text = caption
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", _make_stage_select_font())
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color("#1a090e"))
+	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_color_override("font_shadow_color", Color(0.86, 0.025, 0.09, 0.95))
+	label.add_theme_constant_override("shadow_offset_x", 3)
+	label.add_theme_constant_override("shadow_offset_y", 4)
+	label.add_theme_constant_override("shadow_outline_size", 8)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+func _show_stage_one_clear_screen() -> void:
+	if is_instance_valid(stage_clear_layer):
+		return
+	stage_clear_tally_finished = false
+	stage_clear_sequence_complete = false
+	stage_clear_skip_tally = false
+	stage_clear_layer = CanvasLayer.new()
+	stage_clear_layer.name = "StageOneClearLayer"
+	stage_clear_layer.layer = 120
+	stage_clear_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(stage_clear_layer)
+
+	var viewport_size := get_viewport_rect().size
+	var center_x := viewport_size.x * 0.5
+	var artwork := TextureRect.new()
+	artwork.name = "StageClearArtwork"
+	artwork.texture = STAGE_CLEAR_IMAGE
+	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	artwork.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	artwork.pivot_offset = viewport_size * 0.5
+	artwork.scale = Vector2(1.025, 1.025)
+	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_clear_layer.add_child(artwork)
+	var settle := create_tween()
+	settle.set_trans(Tween.TRANS_SINE)
+	settle.set_ease(Tween.EASE_OUT)
+	settle.tween_property(artwork, "scale", Vector2.ONE, 1.35)
+
+	# A feathered, translucent corridor keeps the center-road typography legible
+	# while leaving the clowns and Gil visible at the edges of the supplied art.
+	var corridor := ColorRect.new()
+	corridor.name = "StageClearCenterCorridor"
+	corridor.position = Vector2(viewport_size.x * 0.245, viewport_size.y * 0.035)
+	corridor.size = Vector2(viewport_size.x * 0.51, viewport_size.y * 0.91)
+	corridor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var corridor_shader := Shader.new()
+	corridor_shader.code = """
+shader_type canvas_item;
+render_mode unshaded, blend_mix;
+void fragment() {
+	float edge = min(UV.x, 1.0 - UV.x);
+	float side_fade = smoothstep(0.0, 0.18, edge);
+	float vertical_fade = smoothstep(0.0, 0.08, UV.y) * (1.0 - smoothstep(0.92, 1.0, UV.y));
+	float alpha = side_fade * vertical_fade * 0.54;
+	COLOR = vec4(0.012, 0.008, 0.018, alpha);
+}
+"""
+	var corridor_material := ShaderMaterial.new()
+	corridor_material.shader = corridor_shader
+	corridor.material = corridor_material
+	stage_clear_layer.add_child(corridor)
+
+	# Catch taps anywhere during the count-up; after the sequence this same
+	# surface becomes the continue interaction.
+	var tap_surface := Button.new()
+	tap_surface.name = "StageClearTapSurface"
+	tap_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tap_surface.focus_mode = Control.FOCUS_NONE
+	tap_surface.text = ""
+	tap_surface.mouse_filter = Control.MOUSE_FILTER_STOP
+	var transparent_style := StyleBoxFlat.new()
+	transparent_style.bg_color = Color(0, 0, 0, 0)
+	transparent_style.border_color = Color(0, 0, 0, 0)
+	tap_surface.add_theme_stylebox_override("normal", transparent_style)
+	tap_surface.add_theme_stylebox_override("hover", transparent_style)
+	tap_surface.add_theme_stylebox_override("pressed", transparent_style)
+	tap_surface.pressed.connect(_on_stage_clear_screen_tapped)
+	stage_clear_layer.add_child(tap_surface)
+
+	var heading := _make_stage_clear_label("STAGE ONE CLEARED", clampi(int(viewport_size.y * 0.085), 34, 66))
+	heading.name = "StageClearHeading"
+	heading.position = Vector2(0, viewport_size.y * 0.045)
+	heading.size = Vector2(viewport_size.x, viewport_size.y * 0.105)
+	heading.scale = Vector2(0.72, 0.72)
+	heading.pivot_offset = heading.size * 0.5
+	stage_clear_layer.add_child(heading)
+	var title_settle := create_tween()
+	title_settle.set_trans(Tween.TRANS_BACK)
+	title_settle.set_ease(Tween.EASE_OUT)
+	title_settle.tween_property(heading, "scale", Vector2.ONE, 0.62)
+
+	var body_caption := _make_stage_clear_label("BODY COUNT:", clampi(int(viewport_size.y * 0.052), 22, 38))
+	body_caption.name = "StageClearBodyCountCaption"
+	body_caption.position = Vector2(center_x - 230.0, viewport_size.y * 0.235)
+	body_caption.size = Vector2(250.0, 56.0)
+	stage_clear_layer.add_child(body_caption)
+	var tally_label := _make_stage_clear_label("0", clampi(int(viewport_size.y * 0.065), 28, 46))
+	tally_label.name = "StageClearKillTally"
+	tally_label.position = Vector2(center_x + 15.0, viewport_size.y * 0.235)
+	tally_label.size = Vector2(100.0, 56.0)
+	stage_clear_layer.add_child(tally_label)
+	var skull := TextureRect.new()
+	skull.name = "StageClearSkullCrosshair"
+	skull.texture = STAGE_CLEAR_SKULL
+	skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	skull.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	skull.position = Vector2(center_x + 118.0, viewport_size.y * 0.235 + 2.0)
+	skull.size = Vector2(54.0, 54.0)
+	skull.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_clear_layer.add_child(skull)
+
+	var bosses_heading := _make_stage_clear_label("BOSSES DEFEATED", clampi(int(viewport_size.y * 0.052), 22, 38), Color("#ffd36a"))
+	bosses_heading.name = "StageClearBossesHeading"
+	bosses_heading.position = Vector2(0, viewport_size.y * 0.405)
+	bosses_heading.size = Vector2(viewport_size.x, 44.0)
+	bosses_heading.visible = false
+	stage_clear_layer.add_child(bosses_heading)
+	var davy_line := _make_stage_clear_label("✓ DAVY JONES", clampi(int(viewport_size.y * 0.046), 20, 32), Color("#75ff9a"))
+	davy_line.name = "StageClearDavyJones"
+	davy_line.position = Vector2(0, viewport_size.y * 0.485)
+	davy_line.size = Vector2(viewport_size.x, 38.0)
+	davy_line.visible = false
+	stage_clear_layer.add_child(davy_line)
+	var matt_line := _make_stage_clear_label("✓ MATTIJUANA", clampi(int(viewport_size.y * 0.046), 20, 32), Color("#75ff9a"))
+	matt_line.name = "StageClearMattijuana"
+	matt_line.position = Vector2(0, viewport_size.y * 0.555)
+	matt_line.size = Vector2(viewport_size.x, 38.0)
+	matt_line.visible = false
+	stage_clear_layer.add_child(matt_line)
+
+	var reward_label := _make_stage_clear_label("YOU'VE EARNED A BRICK OF COCAINE", clampi(int(viewport_size.y * 0.042), 18, 30))
+	reward_label.name = "StageClearBrickRewardText"
+	reward_label.position = Vector2(center_x - 310.0, viewport_size.y * 0.675)
+	reward_label.size = Vector2(520.0, 88.0)
+	reward_label.visible = false
+	stage_clear_layer.add_child(reward_label)
+	var brick := TextureRect.new()
+	brick.name = "StageClearBrickOneUp"
+	brick.texture = STAGE_CLEAR_BRICK
+	brick.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	brick.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	brick.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	brick.position = Vector2(center_x + 210.0, viewport_size.y * 0.655)
+	brick.size = Vector2(104.0, 104.0)
+	brick.modulate = Color(1.0, 0.94, 0.72, 1.0)
+	brick.scale = Vector2(0.45, 0.45)
+	brick.pivot_offset = brick.size * 0.5
+	brick.visible = false
+	brick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_clear_layer.add_child(brick)
+
+	var continue_label := _make_stage_clear_label("Click here to continue", clampi(int(viewport_size.y * 0.043), 20, 30))
+	continue_label.name = "StageClearContinuePrompt"
+	continue_label.position = Vector2(0, viewport_size.y * 0.865)
+	continue_label.size = Vector2(viewport_size.x, 42.0)
+	continue_label.visible = false
+	stage_clear_layer.add_child(continue_label)
+
+	stage_clear_music_player = AudioStreamPlayer.new()
+	stage_clear_music_player.name = "StageClearThemePlayer"
+	stage_clear_music_player.stream = STAGE_CLEAR_THEME
+	stage_clear_music_player.volume_db = -7.0
+	stage_clear_layer.add_child(stage_clear_music_player)
+	stage_clear_music_player.play()
+	if is_instance_valid(music_player):
+		music_player.stop()
+
+	call_deferred("_run_stage_clear_sequence", tally_label, bosses_heading, davy_line, matt_line, reward_label, brick, continue_label)
+
+
+func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick: TextureRect, continue_label: Label) -> void:
+	var count_audio := AudioStreamPlayer.new()
+	count_audio.name = "StageClearProceduralCounterAudio"
+	count_audio.stream = _make_stage_clear_counter_sound()
+	count_audio.volume_db = -3.0
+	stage_clear_layer.add_child(count_audio)
+	count_audio.play()
+	var duration := 1.45
+	var steps := 42
+	for step in range(steps + 1):
+		if not is_instance_valid(stage_clear_layer):
+			return
+		var progress := float(step) / float(steps)
+		var tally := roundi(float(stage_one_kill_count) * progress)
+		tally_label.text = str(tally)
+		if stage_clear_skip_tally:
+			break
+		await get_tree().create_timer(duration / float(steps)).timeout
+	tally_label.text = str(stage_one_kill_count)
+	stage_clear_tally_finished = true
+	if is_instance_valid(count_audio):
+		await count_audio.finished
+		count_audio.queue_free()
+	if not is_instance_valid(stage_clear_layer):
+		return
+
+	bosses_heading.visible = true
+	bosses_heading.scale = Vector2(0.78, 0.78)
+	var bosses_pop := create_tween()
+	bosses_pop.set_trans(Tween.TRANS_BACK)
+	bosses_pop.set_ease(Tween.EASE_OUT)
+	bosses_pop.tween_property(bosses_heading, "scale", Vector2.ONE, 0.28)
+	await bosses_pop.finished
+	davy_line.visible = true
+	davy_line.scale = Vector2(0.72, 0.72)
+	var davy_pop := create_tween()
+	davy_pop.set_trans(Tween.TRANS_BACK)
+	davy_pop.set_ease(Tween.EASE_OUT)
+	davy_pop.tween_property(davy_line, "scale", Vector2.ONE, 0.22)
+	_play_stage_clear_reward_chime(880.0)
+	await davy_pop.finished
+	await get_tree().create_timer(0.22).timeout
+	matt_line.visible = true
+	matt_line.scale = Vector2(0.72, 0.72)
+	var matt_pop := create_tween()
+	matt_pop.set_trans(Tween.TRANS_BACK)
+	matt_pop.set_ease(Tween.EASE_OUT)
+	matt_pop.tween_property(matt_line, "scale", Vector2.ONE, 0.22)
+	_play_stage_clear_reward_chime(1046.5)
+	await matt_pop.finished
+	await get_tree().create_timer(0.28).timeout
+
+	reward_label.visible = true
+	brick.visible = true
+	reward_label.modulate.a = 0.0
+	brick.modulate.a = 0.0
+	var reward_pop := create_tween()
+	reward_pop.set_parallel(true)
+	reward_pop.set_trans(Tween.TRANS_BACK)
+	reward_pop.set_ease(Tween.EASE_OUT)
+	reward_pop.tween_property(reward_label, "modulate:a", 1.0, 0.28)
+	reward_pop.tween_property(brick, "modulate:a", 1.0, 0.28)
+	reward_pop.tween_property(brick, "scale", Vector2.ONE, 0.48)
+	if not stage_clear_reward_claimed:
+		stage_clear_reward_claimed = true
+		player_lives = mini(player_lives + 1, 99)
+		_update_health_display()
+		_save_slot_progress()
+	_play_stage_clear_reward_chime(1318.5)
+	await reward_pop.finished
+	if not is_instance_valid(stage_clear_layer):
+		return
+	continue_label.visible = true
+	var prompt_pulse := create_tween()
+	prompt_pulse.set_loops()
+	prompt_pulse.bind_node(continue_label)
+	prompt_pulse.tween_property(continue_label, "modulate", Color(1.0, 0.76, 0.72, 1.0), 0.72)
+	prompt_pulse.tween_property(continue_label, "modulate", Color.WHITE, 0.72)
+	stage_clear_sequence_complete = true
+
+
+func _on_stage_clear_screen_tapped() -> void:
+	if not stage_clear_tally_finished:
+		stage_clear_skip_tally = true
+		return
+	if stage_clear_sequence_complete:
+		_continue_from_stage_clear()
+
+
+func _continue_from_stage_clear() -> void:
+	if not stage_clear_sequence_complete or not game_started:
+		return
+	if is_instance_valid(stage_clear_music_player):
+		var fade_music := create_tween()
+		fade_music.tween_property(stage_clear_music_player, "volume_db", -48.0, 1.0)
+		await fade_music.finished
+		stage_clear_music_player.stop()
+	_complete_game_return("stage_select")
+
+
+func _make_stage_clear_counter_sound() -> AudioStreamWAV:
+	var duration := 1.72
+	var sample_rate := MUSIC_RATE
+	var sample_count := int(duration * sample_rate)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var sample := 0.0
+		var tick_index := int(time / 0.045)
+		var tick_time := fposmod(time, 0.045)
+		if tick_time < 0.007:
+			var tick_envelope := exp(-tick_time * 620.0)
+			sample += sin(TAU * (1850.0 + float(tick_index % 4) * 115.0) * tick_time) * tick_envelope * 0.22
+		if time >= 1.48:
+			var chime_time := time - 1.48
+			for note in [880.0, 1320.0, 1760.0]:
+				sample += sin(TAU * note * chime_time) * exp(-chime_time * 5.2) * 0.12
+		pcm.encode_s16(i * 2, int(clampf(sample, -0.9, 0.9) * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = pcm
+	return wav
+
+
+func _play_stage_clear_reward_chime(frequency: float) -> void:
+	if not is_instance_valid(stage_clear_layer):
+		return
+	var duration := 0.42
+	var sample_rate := MUSIC_RATE
+	var sample_count := int(duration * sample_rate)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var envelope := minf(1.0, time * 45.0) * exp(-time * 6.0)
+		var tone := sin(TAU * frequency * time) + sin(TAU * frequency * 2.01 * time) * 0.22
+		pcm.encode_s16(i * 2, int(clampf(tone * envelope * 0.22, -0.9, 0.9) * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = pcm
+	var chime := AudioStreamPlayer.new()
+	chime.stream = wav
+	chime.volume_db = -4.0
+	stage_clear_layer.add_child(chime)
+	chime.play()
+	chime.finished.connect(chime.queue_free)
 
 
 func _show_mattijuana_victory_cutscene() -> void:
