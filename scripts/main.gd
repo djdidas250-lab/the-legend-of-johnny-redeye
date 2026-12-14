@@ -3874,14 +3874,26 @@ func _defeat_regular_rival(rival: CharacterBody2D) -> void:
 	rival.collision_mask = 0
 	rival.velocity = Vector2.ZERO
 	if rival.get_child_count() > 0:
-		rival.get_child(0).call("play_death")
+		var visual := rival.get_child(0)
+		if visual.has_signal("death_animation_finished"):
+			visual.death_animation_finished.connect(
+				_on_regular_rival_death_animation_finished.bind(rival),
+				CONNECT_ONE_SHOT
+			)
+		visual.call("play_death")
+	else:
+		# Defensive fallback for a malformed enemy with no visual child.
+		rival.queue_free()
 	_maybe_begin_mattijuana_entrance()
-	# Let the full clown death strip finish before removing its character body.
-	var removal_timer := get_tree().create_timer(2.25, true, false, true)
-	removal_timer.timeout.connect(func() -> void:
-		if is_instance_valid(rival):
-			rival.queue_free()
-	)
+
+
+func _on_regular_rival_death_animation_finished(rival: CharacterBody2D) -> void:
+	# The visual emits only after all six Row 3 frames and the grounded hold.
+	# Removing the body here keeps the sprite alive for the entire animation
+	# without leaving a detached timer or callback behind at scene shutdown.
+	if is_instance_valid(rival):
+		rival.queue_free()
+
 
 func _begin_davy_boss_encounter() -> void:
 	if davy_boss_active or davy_boss_defeated or current_street != "NEWLEAF CRESCENT" or not rivals.is_empty():
