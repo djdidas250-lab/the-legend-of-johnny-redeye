@@ -17,8 +17,8 @@ const CLOWN_SPRITE_SHEET := preload("res://images/clown_1_new.png")
 const CLOWN_SPRITE_COLUMNS := 6
 const CLOWN_SPRITE_ROWS := 3
 const CLOWN_ANIMATION_FRAME_COUNT := 6
-const CLOWN_WALK_FPS := 12.0
-const CLOWN_WALK_BLEND_SECONDS := 0.055
+const CLOWN_WALK_FPS := 15.0
+const CLOWN_WALK_BLEND_SECONDS := 0.045
 const CLOWN_WALK_BLEND_ALPHA := 0.52
 const CLOWN_ATTACK_FRAME_DURATION := 0.10
 const CLOWN_DEATH_FRAME_DURATION := 0.22
@@ -80,6 +80,9 @@ var clown_sheet_frame_cache: Dictionary = {}
 var clown_walk_uniform_scale := -1.0
 var clown_walk_blend: Sprite2D
 var clown_walk_blend_timer := 0.0
+var clown_walk_elapsed := 0.0
+var clown_walk_frame_index := 0
+var clown_walk_clock_active := false
 var base_position := Vector2.ZERO
 
 func _ready() -> void:
@@ -291,7 +294,28 @@ func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool) ->
 	# from travelled distance so playback stays foot-locked to movement.
 	frame_timer = side_walk_phase / 76.0
 
+func get_ground_contact_offset() -> float:
+	# The normalized clown atlas keeps visible foot pixels on row 189, with
+	# the ground-contact line at row 190. Return that exact offset from the
+	# Sprite2D centre instead of treating the transparent canvas as artwork.
+	if is_rival and texture != null and texture.get_width() == CLOWN_NORMALIZED_FRAME_SIZE and texture.get_height() == CLOWN_NORMALIZED_FRAME_SIZE:
+		return (float(CLOWN_FRAME_GROUND_LINE) - float(CLOWN_NORMALIZED_FRAME_SIZE) * 0.5) * scale.y
+	return float(texture.get_height()) * scale.y * 0.5 if texture != null else 0.0
+
 func _process(delta: float) -> void:
+	if is_rival:
+		if walking and action_kind == "":
+			if not clown_walk_clock_active:
+				# Preserve the staggered initial phase assigned to each driving
+				# clown, then advance an independent clock at the walk cadence.
+				clown_walk_elapsed = fposmod(frame_timer, float(CLOWN_ANIMATION_FRAME_COUNT) / CLOWN_WALK_FPS)
+				clown_walk_clock_active = true
+			clown_walk_elapsed = fposmod(clown_walk_elapsed + delta, float(CLOWN_ANIMATION_FRAME_COUNT) / CLOWN_WALK_FPS)
+			clown_walk_frame_index = posmod(int(floor(clown_walk_elapsed * CLOWN_WALK_FPS)), CLOWN_ANIMATION_FRAME_COUNT)
+		else:
+			clown_walk_clock_active = false
+			clown_walk_elapsed = 0.0
+			clown_walk_frame_index = 0
 	if action_timer > 0.0:
 		action_timer = maxf(0.0, action_timer - delta)
 		if action_timer <= 0.0:
@@ -315,9 +339,9 @@ func _process(delta: float) -> void:
 		if clown_walk_blend_timer <= 0.0:
 			clown_walk_blend.visible = false
 			clown_walk_blend.texture = null
-	if walking and not side_walk_active:
-		# Depth walking advances on elapsed time. Side walking is advanced only
-		# by measured horizontal travel in set_side_walk_motion(), never both.
+	if walking and not side_walk_active and not is_rival:
+		# Player depth walking advances on elapsed time. The clown has its own
+		# isolated locomotion clock above so no other gait state can stall it.
 		frame_timer += delta
 	if walking:
 		side_walk_frame_index = posmod(int(floor(frame_timer * SIDE_WALK_FPS)), SIDE_WALK_FRAME_COUNT)
@@ -364,7 +388,7 @@ func _update_pose() -> void:
 			# Horizontal movement is distance-locked by set_side_walk_motion().
 			# Reuse that exact 10 FPS frame index rather than a second 10.5 FPS
 			# clock, which drifted against the six-frame cycle and visibly jumped.
-			var walk_frame := side_walk_frame_index if side_walk_active else posmod(int(floor(frame_timer * CLOWN_WALK_FPS)), CLOWN_ANIMATION_FRAME_COUNT)
+			var walk_frame := clown_walk_frame_index
 			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME + walk_frame, "clown_walk")
 		else:
 			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME, "clown_idle")
