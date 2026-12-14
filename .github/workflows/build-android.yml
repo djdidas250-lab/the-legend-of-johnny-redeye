@@ -136,7 +136,11 @@ jobs:
       - name: Convert supplied Stage Clear theme to Godot-compatible Ogg
         run: |
           test -s "images/Stage Clear Theme.mp3"
-          ffmpeg -hide_banner -y -i "images/Stage Clear Theme.mp3" -vn -c:a libvorbis -q:a 5 "images/Stage Clear Theme.ogg"
+          mkdir -p build/stage_clear_audio
+          # The uploaded .mp3 filename contains a WebM/Opus stream. Move the
+          # untouched source out of Godot's import scan, then make a real Ogg.
+          mv "images/Stage Clear Theme.mp3" "build/stage_clear_audio/Stage Clear Theme.webm"
+          ffmpeg -hide_banner -y -i "build/stage_clear_audio/Stage Clear Theme.webm" -vn -c:a libvorbis -q:a 5 "images/Stage Clear Theme.ogg"
           test -s "images/Stage Clear Theme.ogg"
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "images/Stage Clear Theme.ogg" | grep -qx vorbis
 
