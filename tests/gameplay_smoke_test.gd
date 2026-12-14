@@ -295,7 +295,12 @@ func _ready() -> void:
 	var rear_wheel_angle_before := float(rear_wheel.get("spin_angle")) if rear_wheel != null else -1.0
 	var front_wheel_angle_before := float(front_wheel.get("spin_angle")) if front_wheel != null else -1.0
 	if not _check(rear_wheel != null and front_wheel != null and float(rear_wheel.get("angular_speed")) > 0.0 and float(front_wheel.get("angular_speed")) > 0.0, "The Stage 2 pickup must create two active, speed-driven wheel animation overlays."): return
-	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_wheel.position.distance_to(Vector2(72.0, 95.0)) < 0.2 and front_wheel.position.distance_to(Vector2(235.0, 95.0)) < 0.2, "The rotating rim overlays must be centred on the actual rear and front wheel hubs in the fitted truck artwork."): return
+	var drive_centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_drive", [])
+	var drive_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_drive", [])
+	var drive_frame_size: Vector2 = drive_sizes[truck_animation.frame]
+	var expected_rear_hub := truck_animation.position + (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
+	var expected_front_hub := truck_animation.position + (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
+	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_wheel.position.distance_to(expected_rear_hub) < 0.2 and front_wheel.position.distance_to(expected_front_hub) < 0.2, "The rotating rim overlays must use the measured rear and front wheel hubs for the active straight-driving frame."): return
 	truck_animation.play("swerve_up")
 	truck_animation.frame = 2
 	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
@@ -309,7 +314,10 @@ func _ready() -> void:
 	truck_animation.play("drive")
 	truck_animation.frame = 0
 	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
-	if not _check(rear_wheel.position.distance_to(Vector2(72.0, 95.0)) < 0.2 and front_wheel.position.distance_to(Vector2(235.0, 95.0)) < 0.2, "The spinning hubcaps must return precisely to the drive-frame wheel positions after steering."): return
+	drive_frame_size = drive_sizes[truck_animation.frame]
+	expected_rear_hub = truck_animation.position + (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
+	expected_front_hub = truck_animation.position + (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
+	if not _check(rear_wheel.position.distance_to(expected_rear_hub) < 0.2 and front_wheel.position.distance_to(expected_front_hub) < 0.2, "The spinning hubcaps must return to the measured wheel positions of the active drive frame after steering."): return
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
 	var road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
