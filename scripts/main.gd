@@ -2260,7 +2260,13 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 			continue
 
 		encounter["elapsed"] = float(encounter.get("elapsed", 0.0)) + delta
-		clown_visual.call("advance_clown_walk_distance", clown_travel_distance)
+		# Stage 2 clowns are carried horizontally by the scrolling street rather
+		# than by their own CharacterBody2D velocity. Reassert their locomotion
+		# state before applying that ground travel so an idle-state update cannot
+		# discard the scroll-driven stride between controller and visual ticks.
+		if str(clown_visual.get("action_kind")) == "":
+			clown_visual.set("walking", true)
+			clown_visual.call("advance_clown_walk_distance", clown_travel_distance)
 		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
 		# Clowns actively pace and weave across the road while their walk cycle
 		# runs. Each gets a different phase so the group does not move in lockstep.
