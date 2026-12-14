@@ -371,8 +371,15 @@ func _ready() -> void:
 	driving_truck.scale = Vector2(1.08, 0.92)
 	driving_truck.rotation = deg_to_rad(3.0)
 	game.call("_sync_stage2_truck_wheels_to_current_frame")
-	var scaled_rear_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5)
-	var scaled_front_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5)
+	# Use the metadata for the animation/frame that is ACTUALLY displayed.
+	# The steering-frame checks above leave the sprite on swerve_down frame 3;
+	# indexing drive metadata here compared a different frame's hubs and bounds.
+	var scaled_animation_name: String = String(truck_animation.animation)
+	var scaled_centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_" + scaled_animation_name, [])
+	var scaled_frame_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_" + scaled_animation_name, [])
+	var scaled_frame_size: Vector2 = scaled_frame_sizes[truck_animation.frame]
+	var scaled_rear_local: Vector2 = truck_animation.transform * (scaled_centers[truck_animation.frame * 2] - scaled_frame_size * 0.5)
+	var scaled_front_local: Vector2 = truck_animation.transform * (scaled_centers[truck_animation.frame * 2 + 1] - scaled_frame_size * 0.5)
 	var test_root_basis := Transform2D(driving_truck.rotation, driving_truck.scale, 0.0, Vector2.ZERO)
 	var test_root_origin: Vector2 = driving_truck.position + root_pivot - test_root_basis.basis_xform(root_pivot)
 	var scaled_rear_center: Vector2 = test_root_origin + test_root_basis.basis_xform(scaled_rear_local)
