@@ -204,7 +204,7 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	# Reserve a two-pixel transparent safety border so a faint source matte can
 	# never be stretched onto the outer texture edge. Keep nearest-neighbour art,
 	# horizontal centering, and a shared near-bottom foot baseline.
-	var normalized := Image.create(CLOWN_NORMALIZED_FRAME_SIZE, NORMALIZED_CLOWN_FRAME_SIZE, false, Image.FORMAT_RGBA8)
+	var normalized := Image.create(CLOWN_NORMALIZED_FRAME_SIZE, CLOWN_NORMALIZED_FRAME_SIZE, false, Image.FORMAT_RGBA8)
 	normalized.fill(Color(0, 0, 0, 0))
 	if used.has_area():
 		var visible := source_frame.get_region(used)
@@ -215,7 +215,7 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 		var target_width := clampi(int(round(float(visible.get_width()) * fit_scale)), 1, CLOWN_FRAME_CONTENT_SIZE)
 		var target_height := clampi(int(round(float(visible.get_height()) * fit_scale)), 1, CLOWN_FRAME_CONTENT_SIZE)
 		visible.resize(target_width, target_height, Image.INTERPOLATE_NEAREST)
-		var target_x := int((NORMALIZED_CLOWN_FRAME_SIZE - target_width) / 2)
+		var target_x := int((CLOWN_NORMALIZED_FRAME_SIZE - target_width) / 2)
 		var target_y := CLOWN_FRAME_GROUND_LINE - target_height
 		normalized.blit_rect(visible, Rect2i(Vector2i.ZERO, visible.get_size()), Vector2i(target_x, target_y))
 	var frame_texture := ImageTexture.create_from_image(normalized)
