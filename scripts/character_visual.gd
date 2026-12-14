@@ -311,7 +311,7 @@ func _process(delta: float) -> void:
 				clown_walk_elapsed = fposmod(frame_timer, float(CLOWN_ANIMATION_FRAME_COUNT) / CLOWN_WALK_FPS)
 				clown_walk_clock_active = true
 			clown_walk_elapsed = fposmod(clown_walk_elapsed + delta, float(CLOWN_ANIMATION_FRAME_COUNT) / CLOWN_WALK_FPS)
-			clown_walk_frame_index = posmod(int(floor(clown_walk_elapsed * CLOWN_WALK_FPS)), CLOWN_ANIMATION_FRAME_COUNT)
+			clown_walk_frame_index = posmod(int(floor(clown_walk_elapsed * CLOWN_WALK_FPS + 0.0001)), CLOWN_ANIMATION_FRAME_COUNT)
 		else:
 			clown_walk_clock_active = false
 			clown_walk_elapsed = 0.0
