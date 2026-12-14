@@ -2484,17 +2484,20 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 		return
 	var frame_size: Vector2 = frame_sizes[truck_art.frame]
 	var center_index: int = truck_art.frame * 2
-	# Overlays are siblings of the moving truck root in the same CanvasLayer.
-	# Convert each measured frame-local hub through the sprite's full local
-	# transform, then add the truck root's CURRENT screen-space position.
-	# Reading root.position here on every sync applies the live lane offset
-	# exactly once for every swerve frame and every interpolation tick.
-	var rear_in_layer: Vector2 = stage2_truck_root.position + truck_art.transform * (centers[center_index] - frame_size * 0.5)
-	var front_in_layer: Vector2 = stage2_truck_root.position + truck_art.transform * (centers[center_index + 1] - frame_size * 0.5)
-	var rear_center_offset: Vector2 = rear_wheel.get_transform() * (rear_wheel.size * 0.5) - rear_wheel.position
-	var front_center_offset: Vector2 = front_wheel.get_transform() * (front_wheel.size * 0.5) - front_wheel.position
-	rear_wheel.position = rear_in_layer - rear_center_offset
-	front_wheel.position = front_in_layer - front_center_offset
+	# The wheel overlays are siblings of the truck root in the same CanvasLayer.
+	# Build each tire hub from the CURRENT root position/scale/rotation and the
+	# AnimatedSprite2D's full local transform. Do not query a Control transform
+	# to derive the overlay's centre offset: Control transforms can be cached
+	# until layout, which allowed a stale Y offset to survive a lane change.
+	var root_pivot: Vector2 = stage2_truck_root.pivot_offset
+	var rear_truck_local: Vector2 = truck_art.transform * (centers[center_index] - frame_size * 0.5)
+	var front_truck_local: Vector2 = truck_art.transform * (centers[center_index + 1] - frame_size * 0.5)
+	var rear_in_layer: Vector2 = stage2_truck_root.position + root_pivot + ((rear_truck_local - root_pivot) * stage2_truck_root.scale).rotated(stage2_truck_root.rotation)
+	var front_in_layer: Vector2 = stage2_truck_root.position + root_pivot + ((front_truck_local - root_pivot) * stage2_truck_root.scale).rotated(stage2_truck_root.rotation)
+	# The overlay Controls have no rotation or scale. Their top-left positions
+	# are therefore the measured hub centre minus exactly half their own size.
+	rear_wheel.position = rear_in_layer - rear_wheel.size * 0.5
+	front_wheel.position = front_in_layer - front_wheel.size * 0.5
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
