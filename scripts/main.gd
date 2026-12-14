@@ -5430,7 +5430,7 @@ func _create_mattijuana_waiting() -> void:
 	mattijuana_boss_visual.light_mask = 1
 	mattijuana_boss_visual.use_parent_material = false
 	mattijuana_boss_visual.set_script(MATTIJUANA_VISUAL)
-	mattijuana_boss_visual.position = Vector2(0.0, -105.0 * (MATTIJUANA_ENTRANCE_START_SCALE / MATTIJUANA_HUMAN_FIGHT_SCALE))
+	mattijuana_boss_visual.position = Vector2(0.0, -105.0 + 128.0 * (MATTIJUANA_HUMAN_FIGHT_SCALE - MATTIJUANA_ENTRANCE_START_SCALE))
 	mattijuana_boss_visual.scale = Vector2(MATTIJUANA_ENTRANCE_START_SCALE, MATTIJUANA_ENTRANCE_START_SCALE)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
 	# Match Davy Jones exactly: a fixed screen-space HUD at the top, shown only
@@ -5487,7 +5487,7 @@ func _begin_mattijuana_entrance() -> void:
 		# Start small in the upper-left distance, then grow toward the exact
 		# human-combat scale while keeping the sprite's feet on the same ground line.
 		mattijuana_boss_visual.scale = Vector2(MATTIJUANA_ENTRANCE_START_SCALE, MATTIJUANA_ENTRANCE_START_SCALE)
-		mattijuana_boss_visual.position.y = -105.0 * (MATTIJUANA_ENTRANCE_START_SCALE / MATTIJUANA_HUMAN_FIGHT_SCALE)
+		mattijuana_boss_visual.position.y = -105.0 + 128.0 * (MATTIJUANA_HUMAN_FIGHT_SCALE - MATTIJUANA_ENTRANCE_START_SCALE)
 	var target := Vector2(
 		clampf(player.position.x - 105.0, 90.0, world_end - 130.0),
 		clampf(player.position.y - 34.0, PLAYER_DEPTH_MIN + 5.0, PLAYER_DEPTH_MAX - 5.0)
