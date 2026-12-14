@@ -1543,3 +1543,11 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Corrected only the bottom-row front-wheel source centres to **262, 244, 234, 252 px** for its four frames. The up-swerve coordinates and both rear-wheel coordinates remain unchanged. Truck art, movement, lane limits, steering timing, road, collision, clowns, controls, and audio remain untouched.
 - Strengthened `tests/gameplay_smoke_test.gd` to validate both wheel centres against the source-sheet coordinates and the final overlay transform in all four frames of both swerve animations, rather than merely checking that the overlays moved.
 - Verification is pending. Do not provide an APK until the Android workflow passes and the release asset is confirmed.
+
+
+## 2026-12-13 — Continuous truck hubcap frame synchronization
+
+- Kept the existing frame-specific wheel-centre metadata for all eight straight-driving frames and all four frames of each upward/downward swerve animation. The straight-driving alignment, swerve lane movement, frame weights, and animation timing are unchanged.
+- Added a central synchronization pass that reads the truck's current animation name and frame index and updates both spinning hubcap overlays every process frame, in addition to the existing `frame_changed` callback. This closes the timing gap around animation changes and lane interpolation, and keeps the overlays attached to the current frame's front/rear wheel coordinates.
+- Strengthened the gameplay smoke test to exercise the central sync path for every swerve frame and the return to the straight-driving frame.
+- Code commit: `7cebf9fa35df71a11a6bbc1c930fdd34d7d64f78`; test commit recorded separately. Android workflow verification is pending. Do not provide an APK until the latest build passes and the artifact is confirmed.
