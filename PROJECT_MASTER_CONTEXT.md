@@ -1560,3 +1560,14 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Retained the separate source-space wheel-centre tables for all four up-swerve and all four down-swerve frames, plus the existing eight straight-drive frame centres. No changes to sprite assets, lane movement, lane shift duration, frame weights, or hubcap spin speed.
 - Updated gameplay smoke test expected positions to use the same coordinate-space conversion independently and verify both overlays for every swerve frame and the return to drive frame.
 - Code commit: `5c87ac4f0ab9dbab3244533dd3f2a122b66feedd`; test commit: `b81dd538ce7e37d744a78e54ffc3c6909c4685fe`. Android build verification pending.
+
+
+## 2026-12-14 — Stage 2 swerve hubcap lane-transform synchronization
+
+- User confirmed straight-driving hubcaps are aligned; the visible failure occurs only while the truck is swerving up/down and the truck sprite moves vertically while the overlays remain at the prior straight-driving screen height.
+- Confirmed the steering state names are exactly `swerve_up` and `swerve_down`; `_update_stage2_truck_wheel_positions()` reads the active `AnimatedSprite2D.animation` and `frame`, and both four-frame animations have independent per-wheel source-centre metadata.
+- Corrected wheel-position conversion to use the truck sprite's local transform directly when the wheel overlay and sprite share the same parent (the truck root). This avoids relying on cached global/canvas transforms during the physics tick that changes the truck's lane position. The global-transform fallback remains for differing parents.
+- Added an explicit hubcap synchronization after the truck root's vertical position is applied in both normal lane interpolation and the exit movement path. Frame-change synchronization and the original drive-frame wheel-centre metadata remain in place.
+- Strengthened `tests/gameplay_smoke_test.gd` to assert the exact animation selected by each steering input, verify each of the eight swerve frame indices, and verify both rendered hubcaps follow an 18-pixel truck-root screen displacement for every frame of both animations.
+- Source commit: `6695aa5975a3a8eccd964d306fdaa82a563b2edc`; smoke-test commit: `99b2036420a018407499d87f8fb9dac20145682e`.
+- Android build is pending. Keep this work on `cleanup/purge-unused-assets`; do not merge into `development/stage2-driving` or `main` without the user's explicit approval after APK testing.
