@@ -2411,11 +2411,11 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	# Pixel-measured wheel hub centres in the original 336x378 source cells.
 	# Values are independent for each wheel and each animation frame; row 0 is
 	# swerve_up and row 1 is swerve_down. Do not collapse these into shared Y offsets.
-	var rear_centers_by_row := [
+	var rear_centers_by_row: Array = [
 		[Vector2(84.6, 275.4), Vector2(85.8, 276.6), Vector2(60.6, 244.2), Vector2(65.4, 245.4)],
 		[Vector2(84.6, 239.4), Vector2(82.2, 227.4), Vector2(77.4, 222.6), Vector2(84.6, 233.4)]
 	]
-	var front_centers_by_row := [
+	var front_centers_by_row: Array = [
 		[Vector2(270.6, 263.4), Vector2(282.6, 247.8), Vector2(279.0, 251.4), Vector2(262.2, 251.4)],
 		[Vector2(271.8, 211.8), Vector2(271.8, 211.8), Vector2(281.4, 227.4), Vector2(262.2, 216.6)]
 	]
@@ -2485,10 +2485,10 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 	# Convert through the sprite's complete canvas transform, then back into the
 	# truck root's local space. This accounts for per-animation scale, both axes,
 	# and any sprite offset/transform instead of assuming a straight-drive offset.
-	var rear_center_global := truck_art.to_global(centers[center_index] - frame_size * 0.5)
-	var front_center_global := truck_art.to_global(centers[center_index + 1] - frame_size * 0.5)
-	var rear_center := stage2_truck_root.to_local(rear_center_global)
-	var front_center := stage2_truck_root.to_local(front_center_global)
+	var rear_center_global: Vector2 = truck_art.to_global(centers[center_index] - frame_size * 0.5)
+	var front_center_global: Vector2 = truck_art.to_global(centers[center_index + 1] - frame_size * 0.5)
+	var rear_center: Vector2 = stage2_truck_root.to_local(rear_center_global)
+	var front_center: Vector2 = stage2_truck_root.to_local(front_center_global)
 	rear_wheel.position = rear_center - rear_wheel.size * 0.5
 	front_wheel.position = front_center - front_wheel.size * 0.5
 
