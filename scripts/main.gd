@@ -296,6 +296,7 @@ var stage_clear_tally_finished := false
 var stage_clear_sequence_complete := false
 var stage_clear_skip_tally := false
 var stage_clear_transition_started := false
+var stage_clear_prompt_pulse: Tween
 var game_over_pending := false
 var resurrection_restart_pending := false
 var player_invulnerable := 0.0
@@ -3462,6 +3463,11 @@ func _complete_game_return(destination: String) -> void:
 	# mission-map creation; queue_free alone leaves it visible until frame end.
 	if is_instance_valid(mattijuana_boss_hud_layer):
 		mattijuana_boss_hud_layer.visible = false
+	if stage_clear_prompt_pulse != null and stage_clear_prompt_pulse.is_running():
+		stage_clear_prompt_pulse.kill()
+	stage_clear_prompt_pulse = null
+	if is_instance_valid(stage_clear_music_player):
+		stage_clear_music_player.stop()
 	if is_instance_valid(stage_clear_layer):
 		stage_clear_layer.queue_free()
 	stage_clear_layer = null
@@ -6010,9 +6016,9 @@ func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_l
 		return
 	if is_instance_valid(continue_button):
 		continue_button.visible = true
-		var prompt_pulse := create_tween().bind_node(continue_button).set_loops()
-		prompt_pulse.tween_property(continue_button, "modulate", Color(1.0, 0.76, 0.72, 1.0), 0.72)
-		prompt_pulse.tween_property(continue_button, "modulate", Color.WHITE, 0.72)
+		stage_clear_prompt_pulse = create_tween().bind_node(continue_button).set_loops()
+		stage_clear_prompt_pulse.tween_property(continue_button, "modulate", Color(1.0, 0.76, 0.72, 1.0), 0.72)
+		stage_clear_prompt_pulse.tween_property(continue_button, "modulate", Color.WHITE, 0.72)
 	stage_clear_sequence_complete = true
 
 
