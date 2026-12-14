@@ -288,8 +288,8 @@ func _ready() -> void:
 	var first_drive_clown: Dictionary = stage_two_clowns[0]
 	var first_drive_clown_visual := first_drive_clown.get("visual") as Sprite2D
 	var driving_truck := game.get("stage2_truck_root") as Control
-	var rear_wheel := driving_truck.get_node_or_null("Stage2TruckWheelRear") as Control
-	var front_wheel := driving_truck.get_node_or_null("Stage2TruckWheelFront") as Control
+	var rear_wheel := (game.get("stage2_truck_layer") as CanvasLayer).get_node_or_null("Stage2TruckWheelRear") as Control
+	var front_wheel := (game.get("stage2_truck_layer") as CanvasLayer).get_node_or_null("Stage2TruckWheelFront") as Control
 	var truck_animation := driving_truck.get_node_or_null("Stage2TruckAnimatedSprite") as AnimatedSprite2D
 	if not _check(truck_animation != null and truck_animation.sprite_frames != null and truck_animation.sprite_frames.get_frame_count("drive") == 8 and truck_animation.is_playing(), "The supplied transparent truck sprite sheet must play all eight animation cells in a continuous loop."): return
 	if not _check(truck_animation.sprite_frames.has_animation("swerve_up") and truck_animation.sprite_frames.has_animation("swerve_down") and truck_animation.sprite_frames.get_frame_count("swerve_up") == 4 and truck_animation.sprite_frames.get_frame_count("swerve_down") == 4 and not truck_animation.sprite_frames.get_animation_loop("swerve_up") and not truck_animation.sprite_frames.get_animation_loop("swerve_down"), "The supplied swerve sheet must provide separate four-frame, non-looping up and down steering animations."): return
@@ -304,10 +304,10 @@ func _ready() -> void:
 	var drive_centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_drive", [])
 	var drive_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_drive", [])
 	var drive_frame_size: Vector2 = drive_sizes[truck_animation.frame]
-	var expected_rear_hub: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5))
-	var expected_front_hub: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5))
-	var rear_rendered_center: Vector2 = rear_wheel.get_transform() * (rear_wheel.size * 0.5)
-	var front_rendered_center: Vector2 = front_wheel.get_transform() * (front_wheel.size * 0.5)
+	var expected_rear_hub: Vector2 = driving_truck.position + truck_animation.transform * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5)
+	var expected_front_hub: Vector2 = driving_truck.position + truck_animation.transform * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5)
+	var rear_rendered_center: Vector2 = rear_wheel.position + rear_wheel.get_transform().basis_xform(rear_wheel.size * 0.5)
+	var front_rendered_center: Vector2 = front_wheel.position + front_wheel.get_transform().basis_xform(front_wheel.size * 0.5)
 	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_rendered_center.distance_to(expected_rear_hub) < 0.2 and front_rendered_center.distance_to(expected_front_hub) < 0.2, "The rotating rim overlays must use the measured rear and front wheel hubs for the active straight-driving frame."): return
 	# Validate every authored up/down frame against the tire hubs in the source
 	# sheet, then verify the rendered overlay transform for both wheels.
@@ -357,8 +357,8 @@ func _ready() -> void:
 			driving_truck.position = saved_root_position
 			game.call("_sync_stage2_truck_wheels_to_current_frame")
 			var frame_size: Vector2 = frame_sizes[frame_index]
-			var expected_rear_position: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (expected_rear_source_center - frame_size * 0.5))
-			var expected_front_position: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (expected_front_source_center - frame_size * 0.5))
+			var expected_rear_position: Vector2 = driving_truck.position + truck_animation.transform * (expected_rear_source_center - frame_size * 0.5)
+			var expected_front_position: Vector2 = driving_truck.position + truck_animation.transform * (expected_front_source_center - frame_size * 0.5)
 			var rendered_rear_center: Vector2 = rear_wheel.get_transform() * (rear_wheel.size * 0.5)
 			var rendered_front_center: Vector2 = front_wheel.get_transform() * (front_wheel.size * 0.5)
 			if not _check(rendered_rear_center.distance_to(expected_rear_position) < 0.2 and rendered_front_center.distance_to(expected_front_position) < 0.2, "Both spinning hubcap overlays must remain centred on the actual tires in " + animation_name + " frame " + str(frame_index) + "."): return
@@ -366,8 +366,8 @@ func _ready() -> void:
 	truck_animation.frame = 0
 	game.call("_sync_stage2_truck_wheels_to_current_frame")
 	drive_frame_size = drive_sizes[truck_animation.frame]
-	expected_rear_hub = truck_animation.position + (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
-	expected_front_hub = truck_animation.position + (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
+	expected_rear_hub = driving_truck.position + truck_animation.transform * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5) - rear_wheel.size * 0.5
+	expected_front_hub = driving_truck.position + truck_animation.transform * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5) - front_wheel.size * 0.5
 	if not _check(rear_wheel.position.distance_to(expected_rear_hub) < 0.2 and front_wheel.position.distance_to(expected_front_hub) < 0.2, "The spinning hubcaps must return to the measured wheel positions of the active drive frame after steering."): return
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
