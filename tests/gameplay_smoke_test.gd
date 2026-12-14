@@ -300,22 +300,29 @@ func _ready() -> void:
 	if not _check(is_equal_approx(swerve_duration, 0.52) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 1) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 0) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 2) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 3), "The four swerve frames must take exactly the eased lane-shift duration, with the two middle steering poses held longer."): return
 	if not _check(rear_hubcap != null and front_hubcap != null and rear_hubcap.get_parent() == truck_animation and front_hubcap.get_parent() == truck_animation and rear_hubcap.centered and front_hubcap.centered and rear_hubcap.z_index > truck_animation.z_index and front_hubcap.z_index > truck_animation.z_index and rear_hubcap.texture != null and front_hubcap.texture != null, "Both hubcaps must be centered Sprite2D children of the truck sprite and render above the tire artwork."): return
 	var hubcap_positions: Dictionary = game.get("stage2_truck_hubcap_positions")
-	if not _check(hubcap_positions.has("drive") and hubcap_positions.has("swerve_up") and hubcap_positions.has("swerve_down"), "Every truck animation must provide local front and rear hubcap positions."): return
-	for animation_name in ["drive", "swerve_up", "swerve_down"]:
-		if animation_name == "swerve_up":
-			game.call("_set_stage2_truck_steering_animation", 1.0, 0.0)
-		elif animation_name == "swerve_down":
-			game.call("_set_stage2_truck_steering_animation", 0.0, 1.0)
-		else:
-			truck_animation.play("drive")
-			truck_animation.scale = Vector2.ONE * float(game.get("stage2_truck_drive_scale"))
-		var positions_for_animation: Dictionary = hubcap_positions[animation_name]
-		var rear_positions: Array = positions_for_animation["rear"]
-		var front_positions: Array = positions_for_animation["front"]
-		if not _check(rear_positions.size() == truck_animation.sprite_frames.get_frame_count(animation_name) and front_positions.size() == rear_positions.size(), "Both hubcap position lists must have one local coordinate for every " + animation_name + " frame."): return
-		for frame_index in range(rear_positions.size()):
-			truck_animation.frame = frame_index
-			if not _check(rear_hubcap.position.distance_to(rear_positions[frame_index]) < 0.01 and front_hubcap.position.distance_to(front_positions[frame_index]) < 0.01, "Both Sprite2D hubcaps must update to the authored local tire centres on " + animation_name + " frame " + str(frame_index) + "."): return
+	if not _check(hubcap_positions.has("drive") and not hubcap_positions.has("swerve_up") and not hubcap_positions.has("swerve_down"), "Hubcap position data must exist only for the straight-ahead drive animation."): return
+	var drive_positions: Dictionary = hubcap_positions["drive"]
+	var rear_drive_positions: Array = drive_positions["rear"]
+	var front_drive_positions: Array = drive_positions["front"]
+	if not _check(rear_drive_positions.size() == truck_animation.sprite_frames.get_frame_count("drive") and front_drive_positions.size() == rear_drive_positions.size(), "Forward driving must retain one local hubcap position per drive frame."): return
+	truck_animation.play("drive")
+	game.call("_update_stage2_truck_hubcap_positions")
+	if not _check(rear_hubcap.visible and front_hubcap.visible, "Both hubcaps must be visible during forward driving."): return
+	for frame_index in range(rear_drive_positions.size()):
+		truck_animation.frame = frame_index
+		if not _check(rear_hubcap.position.distance_to(rear_drive_positions[frame_index]) < 0.01 and front_hubcap.position.distance_to(front_drive_positions[frame_index]) < 0.01, "Forward-driving hubcaps must remain at their authored local tire centres on frame " + str(frame_index) + "."): return
+	var saved_rear_drive_position := rear_hubcap.position
+	var saved_front_drive_position := front_hubcap.position
+	game.call("_set_stage2_truck_steering_animation", 1.0, 0.0)
+	if not _check(not rear_hubcap.visible and not front_hubcap.visible, "Both hubcaps must be hidden throughout the up-steering animation."): return
+	truck_animation.frame = 2
+	if not _check(rear_hubcap.position == saved_rear_drive_position and front_hubcap.position == saved_front_drive_position, "Steering frames must not reposition or animate the hidden hubcap overlays."): return
+	game.call("_set_stage2_truck_steering_animation", 0.0, 1.0)
+	if not _check(not rear_hubcap.visible and not front_hubcap.visible, "Both hubcaps must remain hidden throughout the down-steering animation."): return
+	truck_animation.play("drive")
+	truck_animation.scale = Vector2.ONE * float(game.get("stage2_truck_drive_scale"))
+	game.call("_update_stage2_truck_hubcap_positions")
+	if not _check(rear_hubcap.visible and front_hubcap.visible, "Both hubcaps must reappear when forward driving resumes."): return
 	var saved_rear_local := rear_hubcap.position
 	var saved_front_local := front_hubcap.position
 	truck_animation.pause()
@@ -329,7 +336,15 @@ func _ready() -> void:
 	var rear_rotation_before := rear_hubcap.rotation
 	var front_rotation_before := front_hubcap.rotation
 	game.call("_process", 0.1)
-	if not _check(rear_hubcap.rotation > rear_rotation_before and front_hubcap.rotation > front_rotation_before, "Both Sprite2D hubcaps must spin by incrementing their own rotation every frame."): return
+	if not _check(rear_hubcap.rotation > rear_rotation_before and front_hubcap.rotation > front_rotation_before, "Both hubcaps must spin during the forward-driving sequence."): return
+	game.call("_set_stage2_truck_steering_animation", 1.0, 0.0)
+	rear_rotation_before = rear_hubcap.rotation
+	front_rotation_before = front_hubcap.rotation
+	game.call("_process", 0.1)
+	if not _check(is_equal_approx(rear_hubcap.rotation, rear_rotation_before) and is_equal_approx(front_hubcap.rotation, front_rotation_before), "Hidden hubcaps must not continue spinning during steering."): return
+	truck_animation.play("drive")
+	truck_animation.scale = Vector2.ONE * float(game.get("stage2_truck_drive_scale"))
+	game.call("_update_stage2_truck_hubcap_positions")
 	driving_truck.position = saved_truck_position
 	game.set_physics_process(true)
 	if not _check(rear_hubcap.position == saved_rear_local and front_hubcap.position == saved_front_local, "Truck movement and hubcap rotation must not alter local tire-centre coordinates."): return

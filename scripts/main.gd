@@ -2403,16 +2403,8 @@ func _add_stage2_truck_swerve_animations(frames: SpriteFrames) -> void:
 func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, row: int, animation_name: String) -> void:
 	var cell_width := int(source_image.get_width() / 4)
 	var cell_height := int(source_image.get_height() / 2)
-	var rear_centers: Array = [
-		[Vector2(84.6, 275.4), Vector2(85.8, 276.6), Vector2(60.6, 244.2), Vector2(65.4, 245.4)],
-		[Vector2(84.6, 239.4), Vector2(82.2, 227.4), Vector2(77.4, 222.6), Vector2(84.6, 233.4)]
-	]
-	var front_centers: Array = [
-		[Vector2(270.6, 263.4), Vector2(282.6, 247.8), Vector2(279.0, 251.4), Vector2(262.2, 251.4)],
-		[Vector2(271.8, 211.8), Vector2(271.8, 211.8), Vector2(281.4, 227.4), Vector2(262.2, 216.6)]
-	]
-	var rear_positions: Array[Vector2] = []
-	var front_positions: Array[Vector2] = []
+	# Steering frames deliberately have no hubcap overlays. The supplied
+	# swerve artwork is shown cleanly without wheel-position animation.
 	var max_width := 0.0
 	var max_height := 0.0
 	frames.add_animation(animation_name)
@@ -2441,22 +2433,22 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
 		frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
 		frames.add_frame(animation_name, frame, float(weights[column]))
-		var crop_origin := Vector2(float(min_x), float(min_y))
-		rear_positions.append(rear_centers[row][column] - crop_origin - frame_size * 0.5)
-		front_positions.append(front_centers[row][column] - crop_origin - frame_size * 0.5)
 		max_width = maxf(max_width, frame_size.x)
 		max_height = maxf(max_height, frame_size.y)
-	stage2_truck_hubcap_positions[animation_name] = {"rear": rear_positions, "front": front_positions}
 	stage2_truck_swerve_scales[animation_name] = minf(278.0 / max_width, 139.0 / max_height)
 
 
 func _update_stage2_truck_hubcap_positions() -> void:
 	if not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_truck_rear_hubcap) or not is_instance_valid(stage2_truck_front_hubcap):
 		return
-	var animation_name := String(stage2_truck_art.animation)
-	if not stage2_truck_hubcap_positions.has(animation_name):
+	# Hubcaps are only rendered during straight-ahead forward driving. Hide
+	# them for both steering animations instead of trying to track moving wheels.
+	var show_hubcaps := String(stage2_truck_art.animation) == "drive"
+	stage2_truck_rear_hubcap.visible = show_hubcaps
+	stage2_truck_front_hubcap.visible = show_hubcaps
+	if not show_hubcaps or not stage2_truck_hubcap_positions.has("drive"):
 		return
-	var frame_positions: Dictionary = stage2_truck_hubcap_positions[animation_name]
+	var frame_positions: Dictionary = stage2_truck_hubcap_positions["drive"]
 	var rear_positions: Array = frame_positions.get("rear", [])
 	var front_positions: Array = frame_positions.get("front", [])
 	var frame_index := stage2_truck_art.frame
@@ -3715,11 +3707,12 @@ func _setup_horror_atmosphere() -> void:
 	add_child(horror_atmosphere)
 
 func _process(delta: float) -> void:
-	# Parent-child transforms carry both hubcaps; only their own spin changes here.
-	if is_instance_valid(stage2_truck_rear_hubcap):
-		stage2_truck_rear_hubcap.rotation += delta * 7.95
-	if is_instance_valid(stage2_truck_front_hubcap):
-		stage2_truck_front_hubcap.rotation += delta * 7.95
+	# Hubcap rotation is part of the forward-driving sequence only.
+	if is_instance_valid(stage2_truck_art) and String(stage2_truck_art.animation) == "drive":
+		if is_instance_valid(stage2_truck_rear_hubcap):
+			stage2_truck_rear_hubcap.rotation += delta * 7.95
+		if is_instance_valid(stage2_truck_front_hubcap):
+			stage2_truck_front_hubcap.rotation += delta * 7.95
 	# Keep the driving soundtrack timer running through the cinematic transition.
 	if stage2_driving_music_active:
 		stage2_driving_music_elapsed += delta
