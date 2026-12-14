@@ -2423,8 +2423,7 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 		var frame := AtlasTexture.new()
 		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
 		frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
-		frames.add_frame(animation_name, frame)
-		frames.set_frame_duration(animation_name, column, float(frame_weights[column]))
+		frames.add_frame(animation_name, frame, float(frame_weights[column]))
 		wheel_centers.append(Vector2(wheel_rear_x[column] - float(min_x), wheel_y[column] - float(min_y)))
 		wheel_centers.append(Vector2(wheel_front_x[column] - float(min_x), wheel_y[column] - float(min_y)))
 		frame_sizes.append(frame_size)
