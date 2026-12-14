@@ -130,6 +130,7 @@ const PLAYER_DEPTH_MAX := 510.0
 var world_end := 0.0
 var stage2_driving_active := false
 var stage2_drive_scroll := 0.0
+var stage2_drive_scroll_delta := 0.0
 var stage2_drive_lane := 0.0
 var stage2_drive_lane_target := 0.0
 var stage2_drive_lane_shift_start := 0.0
@@ -2205,7 +2206,6 @@ func _create_stage2_drive_clowns() -> void:
 		clown_visual.set("facing", -1.0)
 		clown_visual.set("rival_display_scale", 0.5)
 		clown_visual.set("walking", true)
-		clown_visual.set("frame_timer", float(i) * 0.13)
 		clown_visual.call("_update_pose")
 		var initial_screen_x := truck_front_x + hit_scroll
 		var initial_ground_y: float = clampf(stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + float(lane_offsets[i % lane_offsets.size()]), road_top_y + clown_foot_margin, road_bottom_y - clown_foot_margin)
@@ -2227,9 +2227,10 @@ func _create_stage2_drive_clowns() -> void:
 		})
 
 
-func _update_stage2_drive_clowns(delta: float) -> void:
+func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) -> void:
 	if not is_instance_valid(stage2_drive_clown_layer) or not is_instance_valid(stage2_truck_root):
 		return
+	var clown_travel_distance := stage2_drive_speed * delta if horizontal_travel < 0.0 else maxf(horizontal_travel, 0.0)
 	var viewport := get_viewport_rect().size
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
@@ -2259,6 +2260,7 @@ func _update_stage2_drive_clowns(delta: float) -> void:
 			continue
 
 		encounter["elapsed"] = float(encounter.get("elapsed", 0.0)) + delta
+		clown_visual.call("advance_clown_walk_distance", clown_travel_distance)
 		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
 		# Clowns actively pace and weave across the road while their walk cycle
 		# runs. Each gets a different phase so the group does not move in lockstep.
@@ -4321,8 +4323,11 @@ func _update_rivals(delta: float) -> void:
 				if absf(dy) <= 22.0:
 					chase_vector.y = 0.0
 				rival.velocity = chase_vector.normalized() * 34.0 if chase_vector.length_squared() > 1.0 else Vector2.ZERO
+		var previous_rival_x := rival.position.x
 		rival.move_and_slide()
-		visual.set("walking", rival.velocity.length() > 1.0 and bool(rival.call("can_move")))
+		var rival_walking := rival.velocity.length() > 1.0 and bool(rival.call("can_move"))
+		visual.set("walking", rival_walking)
+		visual.call("advance_clown_walk_distance", absf(rival.position.x - previous_rival_x))
 		if absf(dx) > 1.0:
 			visual.set("facing", signf(dx))
 		if bool(rival.call("attack_window_active")) and not bool(rival.get("attack_hit_confirmed")):
@@ -4446,9 +4451,9 @@ func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 	return Vector2(-safe_shift, safe_shift)
 
 
-func _physics_process(delta: float) -> void:
 	if stage2_driving_active:
 		var viewport := get_viewport_rect().size
+		stage2_drive_scroll_delta = 0.0
 		if is_instance_valid(stage2_truck_root):
 			if stage2_drive_exit_started:
 				# The panorama is now fixed at its final edge; let the truck carry
@@ -4494,13 +4499,15 @@ func _physics_process(delta: float) -> void:
 						_complete_stage2_truck_lane_shift()
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				# Hubcaps inherit interpolated truck movement automatically.
+				var previous_drive_scroll := stage2_drive_scroll
 				stage2_drive_scroll += stage2_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
 				var road_end_scroll := maxf(0.0, panorama_width - viewport.x)
 				if stage2_drive_scroll >= road_end_scroll:
 					stage2_drive_scroll = road_end_scroll
 					stage2_drive_exit_started = true
-		_update_stage2_drive_clowns(delta)
+				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
+		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
