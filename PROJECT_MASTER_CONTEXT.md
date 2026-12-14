@@ -1581,3 +1581,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Kept the authored wheel-centre metadata, sprite sheets, truck scale, lane interpolation, swerve timing, wheel spin speed, and road boundaries unchanged. Updated smoke-test references and expected positions for the sibling overlay layout, retaining per-frame source-art and vertical displacement checks.
 - Android build verification is pending. Do not merge this cleanup branch into `development/stage2-driving` or `main` until the user installs and approves the APK.
 
+
+
+## 2026-12-14 — Remove cached Control offsets from Stage 2 hubcap placement
+
+- Re-inspected the complete Stage 2 truck setup, frame construction, animation switching, process synchronization, physics lane interpolation, and all callers of `_update_stage2_truck_wheel_positions()`.
+- Identified a remaining transform-cache dependency in the wheel placement itself: the updater used each overlay Control's `get_transform()` to calculate its centre offset, then subtracted its current position. That Control transform can lag a same-frame position change until layout updates, reintroducing a stale vertical offset even though the truck root has moved.
+- Removed that dependency. Each hubcap's top-left position is now calculated directly as the measured wheel centre transformed through the active AnimatedSprite2D frame, live truck-root position, pivot, scale, and rotation, minus exactly half the overlay's size. No cached overlay transform, static Y value, or inherited parent offset participates in placement.
+- Updated the smoke test to calculate expected centres independently from the root and sprite properties, use the overlay's explicit half-size for its rendered centre, and additionally exercise non-default truck-root scale and rotation. Existing checks still cover all eight swerve frames and the live 18-pixel lane displacement.
+- Implementation commit: `83fbfab39303ce0a758c87b6e76487bf476f021e`; smoke-test commits: `2277847b12de04a2ef4fa2bc88fc3535abb4dab3` and `c2c7baafffa7f6749dd8d6304c8c69629f61e6a0`.
+- The source sprite sheets are unchanged. The earlier source-coordinate arrays are still used as frame-local hub measurements; the smoke test's historical coordinate assertions mirror them, so these assertions establish metadata consistency rather than independently measuring the artwork. Build and device verification are pending. Keep this work on `cleanup/purge-unused-assets`; do not merge without explicit user approval.
