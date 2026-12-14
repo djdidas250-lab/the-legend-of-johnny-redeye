@@ -1411,7 +1411,7 @@ void fragment() {
 	stage_button.pressed.connect(func() -> void:
 		_run_title_button_action(stage_button, Callable(self, "_on_stage_selected").bind("woodlawn_suburbs"))
 	)
-	var stage_pulse := create_tween().set_loops()
+	var stage_pulse := create_tween().bind_node(stage_button).set_loops()
 	stage_pulse.tween_property(stage_button, "modulate", Color(1.0, 1.0, 1.0, 0.70), 1.25)
 	stage_pulse.tween_property(stage_button, "modulate", Color.WHITE, 1.25)
 
@@ -1448,7 +1448,7 @@ void fragment() {
 		stage_two_button.pressed.connect(func() -> void:
 			_run_title_button_action(stage_two_button, Callable(self, "_on_stage_selected").bind("stage_two"))
 		)
-		var stage_two_pulse := create_tween().set_loops()
+		var stage_two_pulse := create_tween().bind_node(stage_two_button).set_loops()
 		stage_two_pulse.tween_property(stage_two_button, "modulate", Color(1.0, 1.0, 1.0, 0.70), 1.25)
 		stage_two_pulse.tween_property(stage_two_button, "modulate", Color.WHITE, 1.25)
 
@@ -2025,7 +2025,7 @@ func _show_map_screen() -> void:
 		stage_return.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	stage_return.pressed.connect(_return_to_stage_select)
 	map_layer.add_child(stage_return)
-	var stage_return_pulse := stage_return.create_tween().set_loops()
+	var stage_return_pulse := stage_return.create_tween().bind_node(stage_return).set_loops()
 	stage_return_pulse.tween_property(stage_return, "modulate:a", 0.70, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	stage_return_pulse.tween_property(stage_return, "modulate:a", 1.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -2038,7 +2038,7 @@ func _add_stage_two_mission_one_marker() -> void:
 	var marker := _make_checkpoint_marker(0.873, 0.1625, 0.943, 0.3025, false)
 	marker.name = "StageTwoMissionOneMarker"
 	map_layer.add_child(marker)
-	var pulse := create_tween().set_loops()
+	var pulse := create_tween().bind_node(marker).set_loops()
 	pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var hitbox := Button.new()
@@ -2940,7 +2940,7 @@ func _make_checkpoint_marker(left: float, top: float, right: float, bottom: floa
 	marker.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if should_pulse:
-		var pulse := create_tween().set_loops()
+		var pulse := create_tween().bind_node(marker).set_loops()
 		pulse.tween_property(marker, "modulate:a", 0.48, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		pulse.tween_property(marker, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return marker
