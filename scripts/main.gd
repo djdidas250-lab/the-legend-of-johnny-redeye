@@ -50,7 +50,6 @@ const SIX_BRICK_PICKUP_IMAGE := preload("res://images/six_brick_stash_source.jpg
 const BRICK_COKE_NOTICE_IMAGE := preload("res://images/Gemini_Generated_Image_mnuc8bmnuc8bmnuc.jpeg")
 const BAGGY_NOTICE_IMAGE := preload("res://images/image_108a4396.jpg")
 const BAGGY_CLOSE_SOUND := preload("res://images/long sniff.mp3")
-const SLINGSHOT_NOTICE_IMAGE := preload("res://images/slingshot_notice.png")
 const SLINGSHOT_FIRE_SOUND := preload("res://images/freesound_community-ricochet-4-101446.mp3")
 const ITEM_COLLECTED_SOUND := preload("res://images/alexis_gaming_cam-item-collected-1-367087.mp3")
 const STAGE_ONE_IMAGE := preload("res://images/Stage 1 Begin Mission.jpg")
