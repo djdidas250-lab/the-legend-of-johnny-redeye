@@ -239,7 +239,6 @@ class HeartMeter extends Control:
 
 
 var player: CharacterBody2D
-var player: CharacterBody2D
 var rivals: Array[CharacterBody2D] = []
 var davy_boss: CharacterBody2D
 var davy_boss_active := false
