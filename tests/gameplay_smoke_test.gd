@@ -612,6 +612,10 @@ func _ready() -> void:
 	if not _check(game_script.source_code.contains("player_recovery_pulse_timer = 3.0") and not game_script.source_code.contains("player.position = Vector2(maxf(40.0, world_end - 1200.0), 650.0)"), "John must recover in place with three seconds of immunity, not respawn up the road."): return
 	for rival in rivals:
 		if not _check(int(rival.get_child(0).get("rival_variant")) == 0, "Every enemy must use the single newly updated enemy design."): return
+	var clown_frame_probe := rivals[0].get_child(0) as Sprite2D
+	for clown_frame_index in range(18):
+		var clown_frame_texture := clown_frame_probe.call("_clown_sheet_frame", clown_frame_index) as Texture2D
+		if not _check(clown_frame_texture != null and clown_frame_texture.get_width() == 192 and clown_frame_texture.get_height() == 192 and _frame_edges_are_clear(clown_frame_texture), "Every normalized clown atlas frame must retain a 192x192 canvas with a fully transparent outer border."): return
 	for rival in rivals:
 		var rival_visual: Sprite2D = rival.get_child(0)
 		if not _check(rival_visual.texture != null and rival_visual.texture.get_width() == 192 and rival_visual.texture.get_height() == 192 and is_equal_approx(rival_visual.scale.x, 0.5) and is_equal_approx(rival_visual.scale.y, 0.5), "Clown enemy frame must use the normalized 192x192 sprite-cell canvas and 0.5 display scale."): return
@@ -1269,7 +1273,15 @@ func _check(condition: bool, message: String) -> bool:
 	if not condition:
 		push_error(message)
 		_cleanup_game_under_test()
-		get_tree().quit(1)
+		# Let the failed assertion unwind its local node/texture references before
+		# shutting down the SceneTree, otherwise Resource/ObjectDB reports are noisy.
+		call_deferred("_quit_after_failed_check")
 		return false
 	return true
+
+func _quit_after_failed_check() -> void:
+	await get_tree().process_frame
+	_cleanup_game_under_test()
+	await get_tree().process_frame
+	get_tree().quit(1)
 # Regression coverage: clown atlas uses proportional 3x6 bounds for 1349x736 source pixels.
