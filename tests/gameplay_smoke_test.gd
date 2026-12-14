@@ -578,6 +578,24 @@ func _ready() -> void:
 	if not _check(game_script.source_code.contains("camera.limit_bottom = 512") and not game_script.source_code.contains("draw_texture_rect_region"), "Street background must cover the bottom edge without a gray viewport gap."): return
 	var visual_script := load("res://scripts/character_visual.gd") as Script
 	if not _check(visual_script.source_code.contains("const SIDE_WALK_FPS := 10.0") and visual_script.source_code.contains("const SIDE_WALK_FRAME_COUNT := 14") and visual_script.source_code.contains("const DEPTH_WALK_FPS := 9.0") and visual_script.source_code.contains("func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool)"), "John's side gait must cycle through all 14 supplied poses at a stable cadence."): return
+	if not _check(visual_script.source_code.contains("const CLOWN_WALK_FPS := 12.0") and visual_script.source_code.contains("func _clown_walk_frame_scale() -> float") and game_script.source_code.contains('clown_visual.set("rival_display_scale", 0.5)') and game_script.source_code.contains("var stage2_drive_speed := 175.0"), "Clown gait cadence and 0.5 display scale must be tuned without changing the Stage 2 truck's 175 px/s driving speed."): return
+	var clown_test_visual := visual_script.new() as Sprite2D
+	clown_test_visual.set("is_rival", true)
+	clown_test_visual.set("rival_display_scale", 0.5)
+	add_child(clown_test_visual)
+	await get_tree().process_frame
+	var shared_clown_walk_scale := float(clown_test_visual.call("_clown_walk_frame_scale"))
+	if not _check(shared_clown_walk_scale > 0.0, "Clown walk frames must share a valid common source-pixel scale."): return
+	for clown_frame_index in range(6):
+		clown_test_visual.call("_apply_clown_sheet_frame", clown_frame_index, "clown_walk_regression")
+		var clown_frame_texture := clown_test_visual.texture as Texture2D
+		if not _check(clown_frame_texture != null and clown_frame_texture.get_width() == 192 and clown_frame_texture.get_height() == 192 and is_equal_approx(clown_test_visual.scale.x, 0.5) and is_equal_approx(clown_test_visual.scale.y, 0.5), "Every clown walk pose must retain its 192x192 canvas and 0.5 display scale."): return
+		var clown_frame_image := clown_frame_texture.get_image()
+		var clown_visible_bounds := clown_frame_image.get_used_rect()
+		if not _check(clown_visible_bounds.has_area() and clown_visible_bounds.position.y + clown_visible_bounds.size.y == 190, "Every clown walk pose must share the same near-bottom foot baseline."): return
+		if not _check(clown_frame_image.get_pixel(0, 0).a < 0.01 and clown_frame_image.get_pixel(191, 0).a < 0.01 and clown_frame_image.get_pixel(0, 191).a < 0.01 and clown_frame_image.get_pixel(191, 191).a < 0.01, "Clown walk frames must retain clean transparent outer edges without a white halo."): return
+	clown_test_visual.queue_free()
+	await get_tree().process_frame
 	if not _check(visual_script.source_code.contains("const JOHN_WALK := preload(\"res://images/sprites/john_walk.png\")") and visual_script.source_code.contains("const PUNCH_FRAME_COUNT := 14") and visual_script.source_code.contains("const JOHN_PUNCH := preload") and visual_script.source_code.contains("const HURT_FRAME_COUNT := 14"), "John's new 14-frame walk, punch/kick, and fall/recovery sheets must be wired into the animation system."): return
 	if not _check(visual_script.source_code.contains("john_walk_toward.png") and visual_script.source_code.contains("john_walk_away.png"), "Front and back walk crops must exclude the sprite-sheet heading above John."): return
 	var john_visual: Sprite2D = player.get_child(0)
