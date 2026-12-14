@@ -10,6 +10,7 @@ func _ready() -> void:
 	if not _check(title_layer != null, "Title screen missing."): return
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
+	if not _check(davy_script_text.contains("func _sync_stage2_truck_wheels_to_current_frame()") and davy_script_text.contains("_sync_stage2_truck_wheels_to_current_frame()\n\t# Keep the driving soundtrack timer"), "Truck hubcap overlays must be synchronized continuously with the active sprite frame, including animation transitions."): return
 	var animation_prep_source := FileAccess.get_file_as_string("res://tools/prepare_john_animations.py")
 	var johnny_visual_script := load("res://scripts/character_visual.gd") as GDScript
 	if not _check(johnny_visual_script != null, "Johnny animation controller is missing."): return
@@ -319,14 +320,14 @@ func _ready() -> void:
 			var expected_rear_source_center := Vector2(expected_rear_source_x[frame_index] - crop_x, expected_source_y[frame_index] - crop_y)
 			var expected_front_source_center := Vector2(expected_front_source_x[frame_index] - crop_x, expected_source_y[frame_index] - crop_y)
 			if not _check(centers[frame_index * 2].distance_to(expected_rear_source_center) < 0.1 and centers[frame_index * 2 + 1].distance_to(expected_front_source_center) < 0.1, "The " + animation_name + " frame " + str(frame_index) + " wheel metadata must match both source-art tire centres."): return
-			game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
+			game.call("_sync_stage2_truck_wheels_to_current_frame")
 			var frame_size: Vector2 = frame_sizes[frame_index]
 			var expected_rear_position: Vector2 = truck_animation.position + (expected_rear_source_center - frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
 			var expected_front_position: Vector2 = truck_animation.position + (expected_front_source_center - frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
 			if not _check(rear_wheel.position.distance_to(expected_rear_position) < 0.2 and front_wheel.position.distance_to(expected_front_position) < 0.2, "Both spinning hubcap overlays must remain centred on the actual tires in " + animation_name + " frame " + str(frame_index) + "."): return
 	truck_animation.play("drive")
 	truck_animation.frame = 0
-	game.call("_update_stage2_truck_wheel_positions", truck_animation, rear_wheel, front_wheel)
+	game.call("_sync_stage2_truck_wheels_to_current_frame")
 	drive_frame_size = drive_sizes[truck_animation.frame]
 	expected_rear_hub = truck_animation.position + (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5) * truck_animation.scale.x - rear_wheel.size * 0.5
 	expected_front_hub = truck_animation.position + (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5) * truck_animation.scale.x - front_wheel.size * 0.5
