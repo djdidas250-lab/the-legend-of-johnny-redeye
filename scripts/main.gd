@@ -5650,7 +5650,7 @@ func _finish_mattijuana_encounter() -> void:
 		return
 	await _play_post_boss_phone_cinematic()
 	if is_inside_tree() and game_started:
-		_return_to_mission_select()
+		_return_to_stage_select()
 
 
 func _show_mattijuana_victory_cutscene() -> void:
