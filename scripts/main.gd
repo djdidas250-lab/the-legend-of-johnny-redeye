@@ -3876,8 +3876,9 @@ func _defeat_regular_rival(rival: CharacterBody2D) -> void:
 	if rival.get_child_count() > 0:
 		var visual := rival.get_child(0)
 		if visual.has_signal("death_animation_finished"):
-			visual.death_animation_finished.connect(
-				_on_regular_rival_death_animation_finished.bind(rival),
+			visual.connect(
+				"death_animation_finished",
+				Callable(self, "_on_regular_rival_death_animation_finished").bind(rival),
 				CONNECT_ONE_SHOT
 			)
 		visual.call("play_death")
