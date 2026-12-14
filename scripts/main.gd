@@ -2404,8 +2404,12 @@ func _add_stage2_truck_swerve_animations(frames: SpriteFrames) -> void:
 func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, row: int, animation_name: String) -> void:
 	var cell_width := int(source_image.get_width() / 4)
 	var cell_height := int(source_image.get_height() / 2)
+	# The two authored rows are different camera angles, not mirrored copies.
+	# In particular, the down-swerve front tire shifts left in cells 2 and 3.
+	# Keep independent source-space hub coordinates for each row so the overlays
+	# remain centred on the visible tire artwork throughout the whole turn.
 	var wheel_rear_x := [84.0, 85.0, 78.0, 84.0]
-	var wheel_front_x := [262.0, 267.0, 285.0, 252.0]
+	var wheel_front_x := [262.0, 267.0, 285.0, 252.0] if row == 0 else [262.0, 244.0, 234.0, 252.0]
 	var wheel_y := [276.0, 276.0, 280.0, 276.0] if row == 0 else [237.0, 237.0, 240.0, 237.0]
 	var wheel_centers: Array[Vector2] = []
 	var frame_sizes: Array[Vector2] = []
