@@ -1591,3 +1591,11 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Updated the smoke test to calculate expected centres independently from the root and sprite properties, use the overlay's explicit half-size for its rendered centre, and additionally exercise non-default truck-root scale and rotation. Existing checks still cover all eight swerve frames and the live 18-pixel lane displacement.
 - Implementation commit: `83fbfab39303ce0a758c87b6e76487bf476f021e`; smoke-test commits: `2277847b12de04a2ef4fa2bc88fc3535abb4dab3` and `c2c7baafffa7f6749dd8d6304c8c69629f61e6a0`.
 - The source sprite sheets are unchanged. The earlier source-coordinate arrays are still used as frame-local hub measurements; the smoke test's historical coordinate assertions mirror them, so these assertions establish metadata consistency rather than independently measuring the artwork. Build and device verification are pending. Keep this work on `cleanup/purge-unused-assets`; do not merge without explicit user approval.
+
+
+## 2026-12-14 — Godot 4.4.1 live Control transform smoke-test correction
+
+- Investigated failed Android workflow #1081. The headless Godot 4.4.1 log confirms the gameplay smoke test exits at the live scale/rotation assertion; the export stage itself was not the cause.
+- Reworked the production hubcap placement to construct the truck root's local-to-CanvasLayer basis directly from live Control rotation, non-uniform scale, skew, position, and pivot offset using a fresh Transform2D. The calculation does not call get_transform(), get_global_transform(), or get_global_transform_with_canvas() on the Control, avoiding cached Control transform data.
+- Updated the smoke test's independent expected-position calculation to use the same mathematical definition (fresh basis plus pivot-derived origin), while retaining its actual overlay-centre comparisons and the scale/rotation assertion. No assertions were removed or relaxed.
+- Build Android APK verification is pending on cleanup/purge-unused-assets. Keep development/stage2-driving and main untouched until user approval of the tested APK.
