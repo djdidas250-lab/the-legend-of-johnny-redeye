@@ -10,6 +10,14 @@ func _ready() -> void:
 	if not _check(title_layer != null, "Title screen missing."): return
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
+	for stage_clear_asset in ["Stage Cleared.jpeg", "Stage Clear Theme.mp3", "Skull_crosshair.png", "Brick_1up.png"]:
+		if not _check(ResourceLoader.exists("res://images/" + stage_clear_asset), "Stage One Clear asset missing: " + stage_clear_asset): return
+	if not _check(davy_script_text.contains("func _show_stage_one_clear_screen()") and davy_script_text.contains("_make_stage_select_font()") and davy_script_text.contains("STAGE_CLEAR_THEME") and davy_script_text.contains("stage_clear_music_player") and davy_script_text.contains("stage_clear_skip_tally"), "Stage One Clear screen must reuse Stage Select typography, play its supplied theme, and support tap-to-finish tally interaction."): return
+	if not _check(davy_script_text.contains("stage_one_kill_count += 1") and davy_script_text.contains("stage_one_kill_count = 0") and davy_script_text.contains("stage_clear_reward_claimed = false") and davy_script_text.contains("player_lives = mini(player_lives + 1, 99)") and davy_script_text.contains("_play_stage_clear_reward_chime"), "Stage One enemy kill tracking must reset on a new run and the clear reward must grant exactly one extra life with procedural arcade feedback."): return
+	var matt_clear_start := davy_script_text.find("func _finish_mattijuana_encounter()")
+	var matt_clear_end := davy_script_text.find("func _show_stage_one_clear_screen()", matt_clear_start)
+	var matt_clear_block := davy_script_text.substr(matt_clear_start, matt_clear_end - matt_clear_start)
+	if not _check(matt_clear_block.contains("_play_post_boss_phone_cinematic()") and matt_clear_block.contains("_show_stage_one_clear_screen()") and not matt_clear_block.contains("_return_to_mission_select()"), "Stage One Clear must appear only after the Mattijuana victory and complete Johnny/Gil phone cinematic, replacing the immediate Mission Select return."): return
 	if not _check(davy_script_text.contains("func _update_stage2_truck_hubcap_positions()") and davy_script_text.contains("truck_art.add_child(stage2_truck_rear_hubcap)"), "Truck hubcaps must be attached as direct Sprite2D children and positioned locally when animation frames change."): return
 	var looping_tween_lines: Array[String] = []
 	for source_line in davy_script_text.split("\n"):
