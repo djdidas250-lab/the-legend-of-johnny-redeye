@@ -17,7 +17,7 @@ const CLOWN_SPRITE_SHEET := preload("res://images/clown_1_new.png")
 const CLOWN_SPRITE_COLUMNS := 6
 const CLOWN_SPRITE_ROWS := 3
 const CLOWN_ANIMATION_FRAME_COUNT := 6
-const CLOWN_WALK_FPS := 10.0
+const CLOWN_WALK_FPS := 12.0
 const CLOWN_ATTACK_FRAME_DURATION := 0.10
 const CLOWN_DEATH_FRAME_DURATION := 0.22
 const CLOWN_DEATH_GROUND_HOLD := 0.85
@@ -71,6 +71,7 @@ var current_frame_key := ""
 var frame_cache: Dictionary = {}
 var clown_sheet_image: Image
 var clown_sheet_frame_cache: Dictionary = {}
+var clown_walk_frame_scale := -1.0
 var base_position := Vector2.ZERO
 
 func _ready() -> void:
@@ -139,6 +140,38 @@ func _remove_near_white_edge_halo(image: Image) -> void:
 				image.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
 
 
+func _clown_walk_frame_scale() -> float:
+	if clown_walk_frame_scale > 0.0:
+		return clown_walk_frame_scale
+	if clown_sheet_image == null:
+		clown_sheet_image = CLOWN_SPRITE_SHEET.get_image()
+	if clown_sheet_image == null or clown_sheet_image.is_empty():
+		return 1.0
+	# All six walk poses share one source-pixel scale. Per-frame "fit to box"
+	# made compact poses grow while wide poses shrank, despite their identical
+	# 192x192 output canvas. Measure the complete walk row once and use its
+	# common limiting dimensions for every frame.
+	var max_visible_width := 1
+	var max_visible_height := 1
+	for frame_index in range(CLOWN_ANIMATION_FRAME_COUNT):
+		var column := frame_index % CLOWN_SPRITE_COLUMNS
+		var x0 := int(floor(float(column * clown_sheet_image.get_width()) / float(CLOWN_SPRITE_COLUMNS)))
+		var x1 := int(floor(float((column + 1) * clown_sheet_image.get_width()) / float(CLOWN_SPRITE_COLUMNS)))
+		var y0 := 0
+		var y1 := int(floor(float(clown_sheet_image.get_height()) / float(CLOWN_SPRITE_ROWS)))
+		var source_frame := clown_sheet_image.get_region(Rect2i(x0, y0, x1 - x0, y1 - y0))
+		_remove_near_white_edge_halo(source_frame)
+		var used := source_frame.get_used_rect()
+		if used.has_area():
+			max_visible_width = maxi(max_visible_width, used.size.x)
+			max_visible_height = maxi(max_visible_height, used.size.y)
+	clown_walk_frame_scale = minf(
+		float(CLOWN_FRAME_CONTENT_SIZE) / float(max_visible_width),
+		float(CLOWN_FRAME_CONTENT_SIZE) / float(max_visible_height)
+	)
+	return clown_walk_frame_scale
+
+
 func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	var safe_index := clampi(frame_index, 0, CLOWN_SPRITE_COLUMNS * CLOWN_SPRITE_ROWS - 1)
 	if clown_sheet_frame_cache.has(safe_index):
@@ -175,7 +208,7 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	normalized.fill(Color(0, 0, 0, 0))
 	if used.has_area():
 		var visible := source_frame.get_region(used)
-		var fit_scale := minf(
+		var fit_scale := _clown_walk_frame_scale() if safe_index < CLOWN_ANIMATION_FRAME_COUNT else minf(
 			float(CLOWN_FRAME_CONTENT_SIZE) / float(visible.get_width()),
 			float(CLOWN_FRAME_CONTENT_SIZE) / float(visible.get_height())
 		)
