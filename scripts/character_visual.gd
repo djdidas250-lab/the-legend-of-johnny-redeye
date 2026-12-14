@@ -129,6 +129,16 @@ func _apply_clown_frame(frames: Array, frame_index: int, key_prefix: String) -> 
 	flip_h = facing < 0.0
 	scale = Vector2(rival_display_scale, rival_display_scale) if is_rival else Vector2(0.5, 0.5)
 
+func _remove_near_white_edge_halo(image: Image) -> void:
+	# White-matted antialias pixels are only stripped when they are translucent;
+	# fully opaque white costume/face pixels remain untouched.
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			var pixel := image.get_pixel(x, y)
+			if pixel.a > 0.0 and pixel.a < 0.98 and pixel.r >= 0.86 and pixel.g >= 0.86 and pixel.b >= 0.86:
+				image.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+
+
 func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	var safe_index := clampi(frame_index, 0, CLOWN_SPRITE_COLUMNS * CLOWN_SPRITE_ROWS - 1)
 	if clown_sheet_frame_cache.has(safe_index):
@@ -152,25 +162,28 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 		push_error("Clown sprite sheet frame bounds are invalid.")
 		return null
 	var source_frame := clown_sheet_image.get_region(cell)
+	_remove_near_white_edge_halo(source_frame)
 	var used := source_frame.get_used_rect()
-	# Normalize every proportional atlas cell to the exact 192x192 canvas
-	# required by the character renderer. Preserve aspect ratio, use nearest-
-	# neighbour scaling for pixel art, center horizontally, and pin the visible
-	# feet to the same bottom baseline so adjacent walk frames cannot bob.
+	# Normalize every proportional atlas cell to the exact 192x192 canvas.
+	# Reserve a two-pixel transparent safety border so a faint source matte can
+	# never be stretched onto the outer texture edge. Keep nearest-neighbour art,
+	# horizontal centering, and a shared near-bottom foot baseline.
 	const NORMALIZED_CLOWN_FRAME_SIZE := 192
+	const CLOWN_FRAME_CONTENT_SIZE := 188
+	const CLOWN_FRAME_GROUND_LINE := 190
 	var normalized := Image.create(NORMALIZED_CLOWN_FRAME_SIZE, NORMALIZED_CLOWN_FRAME_SIZE, false, Image.FORMAT_RGBA8)
 	normalized.fill(Color(0, 0, 0, 0))
 	if used.has_area():
 		var visible := source_frame.get_region(used)
 		var fit_scale := minf(
-			float(NORMALIZED_CLOWN_FRAME_SIZE) / float(visible.get_width()),
-			float(NORMALIZED_CLOWN_FRAME_SIZE) / float(visible.get_height())
+			float(CLOWN_FRAME_CONTENT_SIZE) / float(visible.get_width()),
+			float(CLOWN_FRAME_CONTENT_SIZE) / float(visible.get_height())
 		)
-		var target_width := clampi(int(round(float(visible.get_width()) * fit_scale)), 1, NORMALIZED_CLOWN_FRAME_SIZE)
-		var target_height := clampi(int(round(float(visible.get_height()) * fit_scale)), 1, NORMALIZED_CLOWN_FRAME_SIZE)
+		var target_width := clampi(int(round(float(visible.get_width()) * fit_scale)), 1, CLOWN_FRAME_CONTENT_SIZE)
+		var target_height := clampi(int(round(float(visible.get_height()) * fit_scale)), 1, CLOWN_FRAME_CONTENT_SIZE)
 		visible.resize(target_width, target_height, Image.INTERPOLATE_NEAREST)
 		var target_x := int((NORMALIZED_CLOWN_FRAME_SIZE - target_width) / 2)
-		var target_y := NORMALIZED_CLOWN_FRAME_SIZE - target_height
+		var target_y := CLOWN_FRAME_GROUND_LINE - target_height
 		normalized.blit_rect(visible, Rect2i(Vector2i.ZERO, visible.get_size()), Vector2i(target_x, target_y))
 	var frame_texture := ImageTexture.create_from_image(normalized)
 	clown_sheet_frame_cache[safe_index] = frame_texture
