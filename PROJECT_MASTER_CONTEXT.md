@@ -1571,3 +1571,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Strengthened `tests/gameplay_smoke_test.gd` to assert the exact animation selected by each steering input, verify each of the eight swerve frame indices, and verify both rendered hubcaps follow an 18-pixel truck-root screen displacement for every frame of both animations.
 - Source commit: `6695aa5975a3a8eccd964d306fdaa82a563b2edc`; smoke-test commit: `99b2036420a018407499d87f8fb9dac20145682e`.
 - Android build is pending. Keep this work on `cleanup/purge-unused-assets`; do not merge into `development/stage2-driving` or `main` without the user's explicit approval after APK testing.
+
+
+## 2026-12-14 — Stage 2 hubcap screen-space lane tracking correction
+
+- User confirmed the previous Build #1072 correction still left both hubcaps at their straight-driving Y height throughout the up/down steering movement.
+- Changed the wheel-overlay coordinate model: the two spinning hubcap Controls are now siblings of the truck root in the same Stage 2 CanvasLayer, rather than children of the moving truck Control. This removes reliance on inherited Control/CanvasItem transform caching for the overlays.
+- `_update_stage2_truck_wheel_positions()` now transforms each active frame's measured wheel centre through the truck sprite's full local transform and adds the truck root's current screen-space position before placing each overlay. Since the root position is read on every sync, the overlays explicitly follow the live vertical lane offset on every `swerve_up` and `swerve_down` frame.
+- Kept the authored wheel-centre metadata, sprite sheets, truck scale, lane interpolation, swerve timing, wheel spin speed, and road boundaries unchanged. Updated smoke-test references and expected positions for the sibling overlay layout, retaining per-frame source-art and vertical displacement checks.
+- Android build verification is pending. Do not merge this cleanup branch into `development/stage2-driving` or `main` until the user installs and approves the APK.
