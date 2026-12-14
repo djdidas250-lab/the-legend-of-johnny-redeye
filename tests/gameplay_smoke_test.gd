@@ -318,6 +318,8 @@ func _ready() -> void:
 			if not _check(rear_hubcap.position.distance_to(rear_positions[frame_index]) < 0.01 and front_hubcap.position.distance_to(front_positions[frame_index]) < 0.01, "Both Sprite2D hubcaps must update to the authored local tire centres on " + animation_name + " frame " + str(frame_index) + "."): return
 	var saved_rear_local := rear_hubcap.position
 	var saved_front_local := front_hubcap.position
+	truck_animation.pause()
+	game.set_physics_process(false)
 	var saved_rear_global := rear_hubcap.global_position
 	var saved_front_global := front_hubcap.global_position
 	var saved_truck_position: Vector2 = driving_truck.position
@@ -329,7 +331,9 @@ func _ready() -> void:
 	game.call("_process", 0.1)
 	if not _check(rear_hubcap.rotation > rear_rotation_before and front_hubcap.rotation > front_rotation_before, "Both Sprite2D hubcaps must spin by incrementing their own rotation every frame."): return
 	driving_truck.position = saved_truck_position
+	game.set_physics_process(true)
 	if not _check(rear_hubcap.position == saved_rear_local and front_hubcap.position == saved_front_local, "Truck movement and hubcap rotation must not alter local tire-centre coordinates."): return
+	truck_animation.play("drive")
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
 	var road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
