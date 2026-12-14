@@ -1616,3 +1616,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Removed the intermediate Transform2D basis/origin math from runtime placement. No cached Control `get_transform()` or `get_global_transform()` calls are used. Existing lane translation, source-art wheel metadata, animation speed, and overlay size remain unchanged.
 - Smoke test already asserts the same direct-property math for drive and all swerve frames; no test relaxation or changed expected values.
 - Android build triggered by the commit push; await green result before offering APK. Do not merge to development or main until the user tests and approves.
+
+
+## 2026-12-14 — USER-TESTED CURRENT STABLE BASELINE: Android Build #1094
+
+- The user installed and tested Android Build **#1094** and explicitly confirmed: “everything looks great now.” This is the current stable, moving-forward baseline for work on `cleanup/purge-unused-assets`.
+- **Stable source commit:** `51da7f924170007df41c5aa61349c8b1ada0dff0` (short SHA `51da7f9`).
+- **Verified GitHub Actions run:** `49247070787`, run number **1094**, completed with conclusion **success**. The Android export job, project import, script validation, startup smoke test, core gameplay smoke test, APK export/package verification, and release publication all completed successfully.
+- **User-tested behaviour:** Stage 2 truck hubcaps are visible and spin during straight-ahead forward driving; both hubcaps are hidden throughout `swerve_up` and `swerve_down`; they reappear when forward driving resumes. The user confirmed the resulting APK looks correct.
+- **Current APK release asset:** `TheLegendOfJohnnyRedeye.apk` on the rolling `android-latest` release. At verification, the asset was 219,681,035 bytes and had been updated by run #1094.
+- **Stable branch:** `cleanup/purge-unused-assets`. Do not merge this branch into `development/stage2-driving` or `main` without the user's explicit authorization.
+- **Starting-point rule:** All subsequent cleanup work must be based on this exact user-tested Build #1094 commit or a verified descendant. Preserve the hubcap behaviour above and all existing game behaviour, art, audio, collision, controls, progression, and UI. Only remove assets after proving they are unused by active project references, scenes, scripts, tests, import/resource metadata, and build workflows.
+- The master-file update itself is documentation-only. It does not change game code or assets. Any further unused-asset removal must be performed as a separate, narrowly scoped change and validated by the repository's audit, Godot import/script checks, gameplay smoke tests, and Android APK workflow.
