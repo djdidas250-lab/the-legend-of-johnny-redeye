@@ -146,7 +146,7 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	var canvas_height := int(ceil(float(clown_sheet_image.get_height()) / CLOWN_SPRITE_ROWS))
 	var normalized := Image.create(canvas_width, canvas_height, false, Image.FORMAT_RGBA8)
 	normalized.fill(Color(0, 0, 0, 0))
-	if not used.is_empty():
+	if used.has_area():
 		var visible := source_frame.get_region(used)
 		var target_x := clampi(int(round((canvas_width - used.size.x) * 0.5)), 0, canvas_width - used.size.x)
 		var target_y := canvas_height - used.size.y
