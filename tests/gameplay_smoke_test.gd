@@ -373,8 +373,10 @@ func _ready() -> void:
 	game.call("_sync_stage2_truck_wheels_to_current_frame")
 	var scaled_rear_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5)
 	var scaled_front_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5)
-	var scaled_rear_center: Vector2 = driving_truck.position + root_pivot + ((scaled_rear_local - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation)
-	var scaled_front_center: Vector2 = driving_truck.position + root_pivot + ((scaled_front_local - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation)
+	var test_root_basis := Transform2D(driving_truck.rotation, driving_truck.scale, driving_truck.skew, Vector2.ZERO)
+	var test_root_origin: Vector2 = driving_truck.position + root_pivot - test_root_basis.basis_xform(root_pivot)
+	var scaled_rear_center: Vector2 = test_root_origin + test_root_basis.basis_xform(scaled_rear_local)
+	var scaled_front_center: Vector2 = test_root_origin + test_root_basis.basis_xform(scaled_front_local)
 	if not _check((rear_wheel.position + rear_wheel.size * 0.5).distance_to(scaled_rear_center) < 0.2 and (front_wheel.position + front_wheel.size * 0.5).distance_to(scaled_front_center) < 0.2, "Both hubcap centres must be recalculated from the truck's live scale and rotation, without cached Control transforms."): return
 	driving_truck.scale = saved_root_scale
 	driving_truck.rotation = saved_root_rotation
