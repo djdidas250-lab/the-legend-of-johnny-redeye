@@ -2407,9 +2407,11 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	# In particular, the down-swerve front tire shifts left in cells 2 and 3.
 	# Keep independent source-space hub coordinates for each row so the overlays
 	# remain centred on the visible tire artwork throughout the whole turn.
-	# Pixel-measured wheel hub centres in the original 336x378 source cells.
-	# Values are independent for each wheel and each animation frame; row 0 is
-	# swerve_up and row 1 is swerve_down. Do not collapse these into shared Y offsets.
+	# Exact pixel-measured wheel hub centres in images/Truck Swirve.png
+	# (1344x756 source sheet; 4 columns x 2 rows of 336x378 cells).
+	# These per-wheel, per-frame source coordinates are mirrored verbatim in
+	# tests/gameplay_smoke_test.gd. Row 0 is swerve_up; row 1 is swerve_down.
+	# The two wheel centres must remain independent; do not share Y offsets.
 	var rear_centers_by_row: Array = [
 		[Vector2(84.6, 275.4), Vector2(85.8, 276.6), Vector2(60.6, 244.2), Vector2(65.4, 245.4)],
 		[Vector2(84.6, 239.4), Vector2(82.2, 227.4), Vector2(77.4, 222.6), Vector2(84.6, 233.4)]
