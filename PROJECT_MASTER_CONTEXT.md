@@ -1580,3 +1580,4 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - `_update_stage2_truck_wheel_positions()` now transforms each active frame's measured wheel centre through the truck sprite's full local transform and adds the truck root's current screen-space position before placing each overlay. Since the root position is read on every sync, the overlays explicitly follow the live vertical lane offset on every `swerve_up` and `swerve_down` frame.
 - Kept the authored wheel-centre metadata, sprite sheets, truck scale, lane interpolation, swerve timing, wheel spin speed, and road boundaries unchanged. Updated smoke-test references and expected positions for the sibling overlay layout, retaining per-frame source-art and vertical displacement checks.
 - Android build verification is pending. Do not merge this cleanup branch into `development/stage2-driving` or `main` until the user installs and approves the APK.
+
