@@ -365,6 +365,20 @@ func _ready() -> void:
 			var rendered_rear_center: Vector2 = rear_wheel.position + rear_wheel.size * 0.5
 			var rendered_front_center: Vector2 = front_wheel.position + front_wheel.size * 0.5
 			if not _check(rendered_rear_center.distance_to(expected_rear_position) < 0.2 and rendered_front_center.distance_to(expected_front_position) < 0.2, "Both spinning hubcap overlays must remain centred on the actual tires in " + animation_name + " frame " + str(frame_index) + "."): return
+	# Exercise the live root scale/rotation path as well as lane translation.
+	var saved_root_scale: Vector2 = driving_truck.scale
+	var saved_root_rotation: float = driving_truck.rotation
+	driving_truck.scale = Vector2(1.08, 0.92)
+	driving_truck.rotation = deg_to_rad(3.0)
+	game.call("_sync_stage2_truck_wheels_to_current_frame")
+	var scaled_rear_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5)
+	var scaled_front_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5)
+	var scaled_rear_center: Vector2 = driving_truck.position + root_pivot + ((scaled_rear_local - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation)
+	var scaled_front_center: Vector2 = driving_truck.position + root_pivot + ((scaled_front_local - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation)
+	if not _check((rear_wheel.position + rear_wheel.size * 0.5).distance_to(scaled_rear_center) < 0.2 and (front_wheel.position + front_wheel.size * 0.5).distance_to(scaled_front_center) < 0.2, "Both hubcap centres must be recalculated from the truck's live scale and rotation, without cached Control transforms."): return
+	driving_truck.scale = saved_root_scale
+	driving_truck.rotation = saved_root_rotation
+	game.call("_sync_stage2_truck_wheels_to_current_frame")
 	truck_animation.play("drive")
 	truck_animation.frame = 0
 	game.call("_sync_stage2_truck_wheels_to_current_frame")
