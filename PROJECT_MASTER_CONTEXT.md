@@ -1524,3 +1524,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Retained both spinning hubcap overlays. Their centres are recalculated per swerve frame from the trimmed cell bounds and authored tire-centre coordinates, so each overlay follows its tire as the truck changes angle. Returning to straight driving restores the existing hubcap positions.
 - Added gameplay smoke-test coverage for both swerve loops, frame-specific hubcap tracking, and restoration to the drive-frame positions.
 - Build and on-device verification are pending. Do not treat this as approved until the Android workflow passes and the user tests the APK.
+
+
+## 2026-12-13 — Frame-accurate Stage 2 truck hubcap positioning
+
+- User reported that the spinning hubcap overlays sit slightly down/left of the tire hubs during straight driving and drift substantially during up/down swerve frames. This task is limited to hubcap placement; do not change truck movement, lane shift, steering animation timing, road bounds, collision, panorama, clown behaviour, controls, or audio.
+- Inspected both original full-resolution RGBA truck sprite sheets from the active development branch: `images/Truck animations.png` (straight-driving 4×2 sheet) and `images/Truck Swirve.png` (up/down 4×2 sheet). The assets remain unchanged.
+- Removed the fixed straight-driving hubcap coordinates. Straight-driving wheel centres are now stored per frame from the measured tire centres in the source cells and translated through the actual trimmed frame bounds, sprite position, and sprite scale. This accounts for the distinct vertical placement of the two rows in the source sheet.
+- Swerve wheel centres continue to be calculated per individual frame using their source-cell coordinates and trimmed bounds. The same position transform now handles drive, swerve_up, and swerve_down, so the overlays follow the actual displayed frame rather than jumping to fixed screen positions.
+- Updated gameplay smoke tests to verify straight-driving hubcap placement against the frame-specific wheel-centre metadata and confirm return to the correct drive-frame positions after steering.
+- Code commit: `b79579326e6c6722743c764bd2565c3ec31a7bee`; test update follows separately. Android workflow verification is pending. Do not provide an APK until the latest build passes and the published APK corresponds to the latest source commit.
