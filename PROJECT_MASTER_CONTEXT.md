@@ -1514,3 +1514,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Updated the gameplay smoke test to require all eight truck frames to be playing and verify the two wheel overlay positions. The existing road boundaries and truck root movement remain untouched.
 - Source commit: `64c933e9d2ffb227625aaa92f7762dfc3e90b891`; follow-up compatibility cleanup: `f18fe0b478f8a5c19e73f5b314f48369f29ea1ee`.
 - Android verification is pending. Do not provide the APK until the latest workflow has completed successfully and its release asset is verified.
+
+
+## 2026-12-13 — Stage 2 truck up/down swerve animations
+
+- Added the main-branch images/Truck Swirve.png asset to development/stage2-driving without editing or re-encoding the artwork. The source sheet is a transparent 4-column × 2-row grid.
+- The top row is the four-frame swerve_up loop and the bottom row is the four-frame swerve_down loop. Holding Up or Down selects the matching loop; releasing both returns to the existing eight-frame drive loop.
+- Kept the existing drive animation, truck scale/placement, steering range/speed, road boundaries, collisions, panorama, clown behaviour, controls, and audio unchanged.
+- Retained both spinning hubcap overlays. Their centres are recalculated per swerve frame from the trimmed cell bounds and authored tire-centre coordinates, so each overlay follows its tire as the truck changes angle. Returning to straight driving restores the existing hubcap positions.
+- Added gameplay smoke-test coverage for both swerve loops, frame-specific hubcap tracking, and restoration to the drive-frame positions.
+- Build and on-device verification are pending. Do not treat this as approved until the Android workflow passes and the user tests the APK.

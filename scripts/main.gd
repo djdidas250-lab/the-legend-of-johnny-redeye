@@ -28,6 +28,7 @@ const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
 const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
+const STAGE2_TRUCK_SWERVE_SPRITE_SHEET := preload("res://images/Truck Swirve.png")
 const STAGE2_DRIVING_START_CUE := preload("res://images/Yippee.mp3")
 const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
 	preload("res://images/universfield-character-fall-impact-352287.mp3"),
@@ -130,6 +131,7 @@ var stage2_blended_panorama: Texture2D
 var stage2_drive_hud: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
+var stage2_truck_art: AnimatedSprite2D
 var stage2_drive_clown_layer: CanvasLayer
 var stage2_drive_clowns: Array[Dictionary] = []
 var stage2_drive_base_y := 0.0
@@ -2116,6 +2118,7 @@ func _start_stage2_driving() -> void:
 	# remain unchanged, so an idle truck stays vertically steady.
 	var truck_frames := _make_stage2_truck_frames()
 	if truck_frames != null:
+		_add_stage2_truck_swerve_animations(truck_frames)
 		var truck_art := AnimatedSprite2D.new()
 		truck_art.name = "Stage2TruckAnimatedSprite"
 		truck_art.sprite_frames = truck_frames
@@ -2127,6 +2130,8 @@ func _start_stage2_driving() -> void:
 		var frame_size := first_frame.get_size()
 		var artwork_scale := minf(278.0 / frame_size.x, 139.0 / frame_size.y)
 		truck_art.scale = Vector2.ONE * artwork_scale
+		truck_art.set_meta("drive_artwork_scale", artwork_scale)
+		stage2_truck_art = truck_art
 		stage2_truck_root.add_child(truck_art)
 		truck_art.play("drive")
 		# Re-centred over the hubs in the new authored truck cells. Keep the
@@ -2141,6 +2146,10 @@ func _start_stage2_driving() -> void:
 			wheel_animator.position = wheel_spec["center"] - wheel_animator.size * 0.5
 			wheel_animator.angular_speed = stage2_drive_speed / 22.0
 			stage2_truck_root.add_child(wheel_animator)
+		var rear_wheel := stage2_truck_root.get_node("Stage2TruckWheelRear") as Control
+		var front_wheel := stage2_truck_root.get_node("Stage2TruckWheelFront") as Control
+		truck_art.frame_changed.connect(_update_stage2_truck_wheel_positions.bind(truck_art, rear_wheel, front_wheel))
+		_update_stage2_truck_wheel_positions(truck_art, rear_wheel, front_wheel)
 	_create_stage2_drive_clowns()
 
 
@@ -2346,6 +2355,108 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	return frames
 
 
+func _add_stage2_truck_swerve_animations(frames: SpriteFrames) -> void:
+	if STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null:
+		push_error("The supplied Stage 2 truck swerve sheet could not be loaded.")
+		return
+	var source_image := STAGE2_TRUCK_SWERVE_SPRITE_SHEET.get_image()
+	if source_image == null:
+		return
+	if source_image.is_compressed() and source_image.decompress() != OK:
+		return
+	source_image.convert(Image.FORMAT_RGBA8)
+	if source_image.get_width() % 4 != 0 or source_image.get_height() % 2 != 0:
+		push_error("Truck swerve sheet must use a 4x2 cell grid.")
+		return
+	_append_stage2_truck_swerve_row(frames, source_image, 0, "swerve_up")
+	_append_stage2_truck_swerve_row(frames, source_image, 1, "swerve_down")
+
+
+func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, row: int, animation_name: String) -> void:
+	var cell_width := int(source_image.get_width() / 4)
+	var cell_height := int(source_image.get_height() / 2)
+	var wheel_rear_x := [84.0, 85.0, 78.0, 84.0]
+	var wheel_front_x := [262.0, 267.0, 285.0, 252.0]
+	var wheel_y := [276.0, 276.0, 280.0, 276.0] if row == 0 else [242.0, 242.0, 247.0, 242.0]
+	var wheel_centers: Array[Vector2] = []
+	var frame_sizes: Array[Vector2] = []
+	var max_frame_width := 0.0
+	var max_frame_height := 0.0
+	frames.add_animation(animation_name)
+	frames.set_animation_speed(animation_name, 8.0)
+	frames.set_animation_loop(animation_name, true)
+	for column in range(4):
+		var cell_left := column * cell_width
+		var cell_top := row * cell_height
+		var min_x := cell_width
+		var min_y := cell_height
+		var max_x := -1
+		var max_y := -1
+		for y in range(cell_height):
+			for x in range(cell_width):
+				if source_image.get_pixel(cell_left + x, cell_top + y).a > 0.01:
+					min_x = mini(min_x, x)
+					min_y = mini(min_y, y)
+					max_x = maxi(max_x, x)
+					max_y = maxi(max_y, y)
+		if max_x < min_x or max_y < min_y:
+			push_error("Truck swerve animation cell (%d, %d) is empty." % [column, row])
+			return
+		var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
+		var frame := AtlasTexture.new()
+		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
+		frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
+		frames.add_frame(animation_name, frame)
+		wheel_centers.append(Vector2(wheel_rear_x[column] - float(min_x), wheel_y[column] - float(min_y)))
+		wheel_centers.append(Vector2(wheel_front_x[column] - float(min_x), wheel_y[column] - float(min_y)))
+		frame_sizes.append(frame_size)
+		max_frame_width = maxf(max_frame_width, frame_size.x)
+		max_frame_height = maxf(max_frame_height, frame_size.y)
+	frames.set_meta("wheel_centers_" + animation_name, wheel_centers)
+	frames.set_meta("frame_sizes_" + animation_name, frame_sizes)
+	frames.set_meta("artwork_scale_" + animation_name, minf(278.0 / max_frame_width, 139.0 / max_frame_height))
+
+
+func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_wheel: Control, front_wheel: Control) -> void:
+	if not is_instance_valid(truck_art) or not is_instance_valid(rear_wheel) or not is_instance_valid(front_wheel):
+		return
+	var animation_name := String(truck_art.animation)
+	if animation_name != "swerve_up" and animation_name != "swerve_down":
+		rear_wheel.position = Vector2(72.0, 95.0)
+		front_wheel.position = Vector2(235.0, 95.0)
+		return
+	var centers: Array = truck_art.sprite_frames.get_meta("wheel_centers_" + animation_name, [])
+	var frame_sizes: Array = truck_art.sprite_frames.get_meta("frame_sizes_" + animation_name, [])
+	if truck_art.frame < 0 or truck_art.frame >= frame_sizes.size() or centers.size() != 8:
+		return
+	var frame_size: Vector2 = frame_sizes[truck_art.frame]
+	var center_index := truck_art.frame * 2
+	var rear_center: Vector2 = truck_art.position + (centers[center_index] - frame_size * 0.5) * truck_art.scale.x
+	var front_center: Vector2 = truck_art.position + (centers[center_index + 1] - frame_size * 0.5) * truck_art.scale.x
+	rear_wheel.position = rear_center - rear_wheel.size * 0.5
+	front_wheel.position = front_center - front_wheel.size * 0.5
+
+
+func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
+	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
+		return
+	var desired_animation := "drive"
+	if up > down and up > 0.01 and stage2_truck_art.sprite_frames.has_animation("swerve_up"):
+		desired_animation = "swerve_up"
+	elif down > up and down > 0.01 and stage2_truck_art.sprite_frames.has_animation("swerve_down"):
+		desired_animation = "swerve_down"
+	if stage2_truck_art.animation != desired_animation:
+		stage2_truck_art.play(desired_animation)
+		var scale_key := "artwork_scale_" + desired_animation
+		if desired_animation == "drive":
+			stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.get_meta("drive_artwork_scale", 1.0))
+		else:
+			stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.sprite_frames.get_meta(scale_key, 1.0))
+		var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
+		var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
+		_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
+
+
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String) -> void:
 	var button := Button.new()
 	button.text = caption
@@ -2380,6 +2491,7 @@ func _finish_stage2_driving_sequence() -> void:
 		stage2_truck_layer.queue_free()
 	stage2_truck_layer = null
 	stage2_truck_root = null
+	stage2_truck_art = null
 	# Street 3 ends at Golden Variety. Fade directly into the supplied cinematic;
 	# the map is shown only after that video has completely finished.
 	await _play_stage2_street3_cinematic()
@@ -4265,6 +4377,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
 				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
+				_set_stage2_truck_steering_animation(up, down)
 				var lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
 				# Keep the established downward travel limit and use the expanded upper-road
 				# steering envelope calculated from the visible road section.
