@@ -11,6 +11,11 @@ func _ready() -> void:
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
 	if not _check(davy_script_text.contains("func _sync_stage2_truck_wheels_to_current_frame()") and davy_script_text.contains("_sync_stage2_truck_wheels_to_current_frame()\n\t# Keep the driving soundtrack timer"), "Truck hubcap overlays must be synchronized continuously with the active sprite frame, including animation transitions."): return
+	var looping_tween_lines: Array[String] = []
+	for source_line in davy_script_text.split("\n"):
+		if source_line.contains("set_loops()"):
+			looping_tween_lines.append(source_line)
+	if not _check(looping_tween_lines.size() == 5 and looping_tween_lines.all(func(source_line: String) -> bool: return source_line.contains("bind_node(")), "Every infinite UI pulse tween must be bound to its animated target so it is cancelled automatically when that target is freed."): return
 	var animation_prep_source := FileAccess.get_file_as_string("res://tools/prepare_john_animations.py")
 	var johnny_visual_script := load("res://scripts/character_visual.gd") as GDScript
 	if not _check(johnny_visual_script != null, "Johnny animation controller is missing."): return
