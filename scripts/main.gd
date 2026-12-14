@@ -2408,9 +2408,17 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	# In particular, the down-swerve front tire shifts left in cells 2 and 3.
 	# Keep independent source-space hub coordinates for each row so the overlays
 	# remain centred on the visible tire artwork throughout the whole turn.
-	var wheel_rear_x := [84.0, 85.0, 78.0, 84.0]
-	var wheel_front_x := [262.0, 267.0, 285.0, 252.0] if row == 0 else [262.0, 244.0, 234.0, 252.0]
-	var wheel_y := [276.0, 276.0, 280.0, 276.0] if row == 0 else [237.0, 237.0, 240.0, 237.0]
+	# Pixel-measured wheel hub centres in the original 336x378 source cells.
+	# Values are independent for each wheel and each animation frame; row 0 is
+	# swerve_up and row 1 is swerve_down. Do not collapse these into shared Y offsets.
+	var rear_centers_by_row := [
+		[Vector2(84.6, 275.4), Vector2(85.8, 276.6), Vector2(60.6, 244.2), Vector2(65.4, 245.4)],
+		[Vector2(84.6, 239.4), Vector2(82.2, 227.4), Vector2(77.4, 222.6), Vector2(84.6, 233.4)]
+	]
+	var front_centers_by_row := [
+		[Vector2(270.6, 263.4), Vector2(282.6, 247.8), Vector2(279.0, 251.4), Vector2(262.2, 251.4)],
+		[Vector2(271.8, 211.8), Vector2(271.8, 211.8), Vector2(281.4, 227.4), Vector2(262.2, 216.6)]
+	]
 	var wheel_centers: Array[Vector2] = []
 	var frame_sizes: Array[Vector2] = []
 	var max_frame_width := 0.0
@@ -2441,8 +2449,10 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
 		frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
 		frames.add_frame(animation_name, frame, float(frame_weights[column]))
-		wheel_centers.append(Vector2(wheel_rear_x[column] - float(min_x), wheel_y[column] - float(min_y)))
-		wheel_centers.append(Vector2(wheel_front_x[column] - float(min_x), wheel_y[column] - float(min_y)))
+		var rear_center: Vector2 = rear_centers_by_row[row][column]
+		var front_center: Vector2 = front_centers_by_row[row][column]
+		wheel_centers.append(rear_center - Vector2(float(min_x), float(min_y)))
+		wheel_centers.append(front_center - Vector2(float(min_x), float(min_y)))
 		frame_sizes.append(frame_size)
 		max_frame_width = maxf(max_frame_width, frame_size.x)
 		max_frame_height = maxf(max_frame_height, frame_size.y)
