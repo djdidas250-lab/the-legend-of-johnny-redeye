@@ -50,11 +50,27 @@ def remove_small_edge_components(image: Image.Image, limit: int = 256) -> int:
     return removed
 
 
+def remove_near_white_edge_halo(image: Image.Image) -> int:
+    """Clear translucent near-white matte pixels without touching opaque white art."""
+    pixels = image.load()
+    removed = 0
+    for y in range(image.height):
+        for x in range(image.width):
+            red, green, blue, alpha = pixels[x, y]
+            if 0 < alpha < 250 and red >= 220 and green >= 220 and blue >= 220:
+                pixels[x, y] = (0, 0, 0, 0)
+                removed += 1
+    return removed
+
+
 def main() -> None:
     for group, count in GROUPS.items():
         for index in range(1, count + 1):
             path = ROOT / ("clown_%s_%02d.png" % (group, index))
             frame = Image.open(path).convert("RGBA")
+            removed_halo = remove_near_white_edge_halo(frame)
+            if removed_halo:
+                print("CLOWN_REMOVED_WHITE_HALO_PIXELS %s %d" % (path.name, removed_halo))
             if group == "walk" and index == 2:
                 removed = remove_small_edge_components(frame)
                 print("CLOWN_REMOVED_EDGE_MATTE_PIXELS=%d" % removed)
