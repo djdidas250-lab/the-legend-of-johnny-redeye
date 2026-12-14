@@ -82,6 +82,17 @@ func _ready() -> void:
 		scale *= 0.5
 	_update_pose()
 
+func _exit_tree() -> void:
+	# Each clown atlas cell is a generated ImageTexture. Release the per-actor
+	# GPU textures and source Image as soon as this visual leaves the scene so
+	# defeated enemies do not retain renderer resources until application exit.
+	set_process(false)
+	texture = null
+	frame_cache.clear()
+	clown_sheet_frame_cache.clear()
+	clown_sheet_image = null
+	current_frame_key = ""
+
 func _frame_texture(sheet: Texture2D, frame_index: int) -> Texture2D:
 	var key := "%s:%d" % [sheet.resource_path, frame_index]
 	if frame_cache.has(key):
