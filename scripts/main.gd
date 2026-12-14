@@ -4451,6 +4451,7 @@ func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 	return Vector2(-safe_shift, safe_shift)
 
 
+func _physics_process(delta: float) -> void:
 	if stage2_driving_active:
 		var viewport := get_viewport_rect().size
 		stage2_drive_scroll_delta = 0.0
