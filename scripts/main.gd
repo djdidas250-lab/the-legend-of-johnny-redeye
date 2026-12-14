@@ -3856,7 +3856,7 @@ func _spawn_level_enemies() -> void:
 
 
 func _defeat_regular_rival(rival: CharacterBody2D) -> void:
-	if not is_instance_valid(rival):
+	if not is_instance_valid(rival) or not rivals.has(rival):
 		return
 	if active_stage_id != "stage_two":
 		stage_one_kill_count += 1
