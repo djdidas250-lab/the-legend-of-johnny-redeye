@@ -1289,6 +1289,8 @@ func _frame_edges_are_clear(texture: Texture2D) -> bool:
 
 func _cleanup_game_under_test() -> void:
 	if is_instance_valid(game_under_test):
+		# Drop all signal-held Callables before the main script is released.
+		_disconnect_game_tree_signals(game_under_test)
 		# Stop every live audio stream and clear its resource reference before
 		# destroying the game tree. This releases both AudioStreamPlayback
 		# objects and the preloaded streams used during the gameplay test.
@@ -1310,6 +1312,17 @@ func _cleanup_game_under_test() -> void:
 			game_under_test.get_parent().remove_child(game_under_test)
 		game_under_test.free()
 	game_under_test = null
+
+func _disconnect_game_tree_signals(node: Node) -> void:
+	for child in node.get_children():
+		_disconnect_game_tree_signals(child)
+	for signal_info in node.get_signal_list():
+		var signal_name: StringName = signal_info["name"]
+		for connection in node.get_signal_connection_list(signal_name):
+			var connected_callable: Callable = connection["callable"]
+			if node.is_connected(signal_name, connected_callable):
+				node.disconnect(signal_name, connected_callable)
+
 
 func _check(condition: bool, message: String) -> bool:
 	if not condition:
