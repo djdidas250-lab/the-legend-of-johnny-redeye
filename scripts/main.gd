@@ -295,6 +295,7 @@ var stage_clear_music_player: AudioStreamPlayer
 var stage_clear_tally_finished := false
 var stage_clear_sequence_complete := false
 var stage_clear_skip_tally := false
+var stage_clear_transition_started := false
 var game_over_pending := false
 var resurrection_restart_pending := false
 var player_invulnerable := 0.0
@@ -5703,6 +5704,7 @@ func _show_stage_one_clear_screen() -> void:
 	stage_clear_tally_finished = false
 	stage_clear_sequence_complete = false
 	stage_clear_skip_tally = false
+	stage_clear_transition_started = false
 	stage_clear_layer = CanvasLayer.new()
 	stage_clear_layer.name = "StageOneClearLayer"
 	stage_clear_layer.layer = 120
@@ -5861,12 +5863,29 @@ void fragment() {
 	brick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_clear_layer.add_child(brick)
 
-	var continue_label := _make_stage_clear_label("Click here to continue", clampi(int(viewport_size.y * 0.043), 20, 30))
-	continue_label.name = "StageClearContinuePrompt"
-	continue_label.position = Vector2(0, viewport_size.y * 0.865)
-	continue_label.size = Vector2(viewport_size.x, 42.0)
-	continue_label.visible = false
-	stage_clear_layer.add_child(continue_label)
+	var continue_button := Button.new()
+	continue_button.name = "StageClearContinuePrompt"
+	continue_button.text = "Click here to continue"
+	continue_button.position = Vector2(viewport_size.x * 0.12, viewport_size.y * 0.855)
+	continue_button.size = Vector2(viewport_size.x * 0.76, 58.0)
+	continue_button.visible = false
+	continue_button.focus_mode = Control.FOCUS_NONE
+	continue_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	continue_button.add_theme_font_override("font", _make_stage_select_font())
+	continue_button.add_theme_font_size_override("font_size", clampi(int(viewport_size.y * 0.043), 20, 30))
+	continue_button.add_theme_color_override("font_color", Color("#fffaf6"))
+	continue_button.add_theme_color_override("font_hover_color", Color("#ffd36a"))
+	continue_button.add_theme_color_override("font_pressed_color", Color("#75ff9a"))
+	var continue_style := StyleBoxFlat.new()
+	continue_style.bg_color = Color(0.055, 0.012, 0.025, 0.78)
+	continue_style.border_color = Color("#d94b58")
+	continue_style.set_border_width_all(2)
+	continue_style.set_corner_radius_all(10)
+	continue_button.add_theme_stylebox_override("normal", continue_style)
+	continue_button.add_theme_stylebox_override("hover", continue_style)
+	continue_button.add_theme_stylebox_override("pressed", continue_style)
+	continue_button.pressed.connect(_on_stage_clear_screen_tapped)
+	stage_clear_layer.add_child(continue_button)
 
 	stage_clear_music_player = AudioStreamPlayer.new()
 	stage_clear_music_player.name = "StageClearThemePlayer"
@@ -5877,93 +5896,146 @@ void fragment() {
 	if is_instance_valid(music_player):
 		music_player.stop()
 
-	call_deferred("_run_stage_clear_sequence", tally_label, bosses_heading, davy_line, matt_line, reward_label, brick_glow, brick, continue_label)
+	call_deferred("_run_stage_clear_sequence", tally_label, bosses_heading, davy_line, matt_line, reward_label, brick_glow, brick, continue_button)
 
 
-func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick_glow: ColorRect, brick: TextureRect, continue_label: Label) -> void:
-	var count_audio := AudioStreamPlayer.new()
-	count_audio.name = "StageClearProceduralCounterAudio"
-	count_audio.stream = _make_stage_clear_counter_sound()
-	count_audio.volume_db = -3.0
-	stage_clear_layer.add_child(count_audio)
-	count_audio.play()
+func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick_glow: ColorRect, brick: TextureRect, continue_button: Button) -> void:
+	if not is_instance_valid(stage_clear_layer):
+		return
+	var count_audio: AudioStreamPlayer
+	var counter_stream := _make_stage_clear_counter_sound()
+	if counter_stream != null and is_instance_valid(stage_clear_layer):
+		count_audio = AudioStreamPlayer.new()
+		count_audio.name = "StageClearProceduralCounterAudio"
+		count_audio.stream = counter_stream
+		count_audio.volume_db = -3.0
+		stage_clear_layer.add_child(count_audio)
+		count_audio.play()
+
+	# The tally is time-driven, never gated by AudioStreamPlayer.finished.
+	# Some Android audio backends can omit that signal when playback is
+	# interrupted or the stream is unavailable.
 	var duration := 1.45
 	var steps := 42
 	for step in range(steps + 1):
 		if not is_instance_valid(stage_clear_layer):
 			return
 		var progress := float(step) / float(steps)
-		var tally := roundi(float(stage_one_kill_count) * progress)
-		tally_label.text = str(tally)
+		tally_label.text = str(roundi(float(stage_one_kill_count) * progress))
 		if stage_clear_skip_tally:
 			break
-		await get_tree().create_timer(duration / float(steps)).timeout
+		await get_tree().create_timer(duration / float(steps), true).timeout
 	tally_label.text = str(stage_one_kill_count)
 	stage_clear_tally_finished = true
-	if stage_clear_skip_tally:
-		if is_instance_valid(count_audio):
-			count_audio.stop()
-			count_audio.queue_free()
-		_play_stage_clear_reward_chime(1760.0)
-	elif is_instance_valid(count_audio):
-		await count_audio.finished
+	if is_instance_valid(count_audio):
+		count_audio.stop()
 		count_audio.queue_free()
+	if stage_clear_skip_tally:
+		_finish_stage_clear_reveal()
+		return
+	_play_stage_clear_reward_chime(1760.0)
 	if not is_instance_valid(stage_clear_layer):
 		return
 
-	bosses_heading.visible = true
-	bosses_heading.scale = Vector2(0.78, 0.78)
-	var bosses_pop := create_tween()
-	bosses_pop.set_trans(Tween.TRANS_BACK)
-	bosses_pop.set_ease(Tween.EASE_OUT)
-	bosses_pop.tween_property(bosses_heading, "scale", Vector2.ONE, 0.28)
-	await bosses_pop.finished
-	davy_line.visible = true
-	davy_line.scale = Vector2(0.72, 0.72)
-	var davy_pop := create_tween()
-	davy_pop.set_trans(Tween.TRANS_BACK)
-	davy_pop.set_ease(Tween.EASE_OUT)
-	davy_pop.tween_property(davy_line, "scale", Vector2.ONE, 0.22)
+	if is_instance_valid(bosses_heading):
+		bosses_heading.visible = true
+		bosses_heading.scale = Vector2(0.78, 0.78)
+		var bosses_pop := create_tween()
+		bosses_pop.set_trans(Tween.TRANS_BACK)
+		bosses_pop.set_ease(Tween.EASE_OUT)
+		bosses_pop.tween_property(bosses_heading, "scale", Vector2.ONE, 0.28)
+	await get_tree().create_timer(0.30, true).timeout
+	if stage_clear_skip_tally:
+		_finish_stage_clear_reveal()
+		return
+	if is_instance_valid(davy_line):
+		davy_line.visible = true
+		davy_line.scale = Vector2(0.72, 0.72)
+		var davy_pop := create_tween()
+		davy_pop.set_trans(Tween.TRANS_BACK)
+		davy_pop.set_ease(Tween.EASE_OUT)
+		davy_pop.tween_property(davy_line, "scale", Vector2.ONE, 0.22)
 	_play_stage_clear_reward_chime(880.0)
-	await davy_pop.finished
-	await get_tree().create_timer(0.22).timeout
-	matt_line.visible = true
-	matt_line.scale = Vector2(0.72, 0.72)
-	var matt_pop := create_tween()
-	matt_pop.set_trans(Tween.TRANS_BACK)
-	matt_pop.set_ease(Tween.EASE_OUT)
-	matt_pop.tween_property(matt_line, "scale", Vector2.ONE, 0.22)
+	await get_tree().create_timer(0.24, true).timeout
+	if stage_clear_skip_tally:
+		_finish_stage_clear_reveal()
+		return
+	await get_tree().create_timer(0.22, true).timeout
+	if is_instance_valid(matt_line):
+		matt_line.visible = true
+		matt_line.scale = Vector2(0.72, 0.72)
+		var matt_pop := create_tween()
+		matt_pop.set_trans(Tween.TRANS_BACK)
+		matt_pop.set_ease(Tween.EASE_OUT)
+		matt_pop.tween_property(matt_line, "scale", Vector2.ONE, 0.22)
 	_play_stage_clear_reward_chime(1046.5)
-	await matt_pop.finished
-	await get_tree().create_timer(0.28).timeout
+	await get_tree().create_timer(0.24, true).timeout
+	if stage_clear_skip_tally:
+		_finish_stage_clear_reveal()
+		return
+	await get_tree().create_timer(0.28, true).timeout
 
-	reward_label.visible = true
-	brick_glow.visible = true
-	brick.visible = true
-	reward_label.modulate.a = 0.0
-	brick_glow.modulate.a = 0.0
-	brick.modulate.a = 0.0
+	if is_instance_valid(reward_label):
+		reward_label.visible = true
+		reward_label.modulate.a = 0.0
+	if is_instance_valid(brick_glow):
+		brick_glow.visible = true
+		brick_glow.modulate.a = 0.0
+	if is_instance_valid(brick):
+		brick.visible = true
+		brick.modulate.a = 0.0
+		brick.scale = Vector2(0.45, 0.45)
 	var reward_pop := create_tween()
 	reward_pop.set_parallel(true)
 	reward_pop.set_trans(Tween.TRANS_BACK)
 	reward_pop.set_ease(Tween.EASE_OUT)
-	reward_pop.tween_property(reward_label, "modulate:a", 1.0, 0.28)
-	reward_pop.tween_property(brick_glow, "modulate:a", 0.85, 0.38)
-	reward_pop.tween_property(brick, "modulate:a", 1.0, 0.28)
-	reward_pop.tween_property(brick, "scale", Vector2.ONE, 0.48)
+	if is_instance_valid(reward_label):
+		reward_pop.tween_property(reward_label, "modulate:a", 1.0, 0.28)
+	if is_instance_valid(brick_glow):
+		reward_pop.tween_property(brick_glow, "modulate:a", 0.85, 0.38)
+	if is_instance_valid(brick):
+		reward_pop.tween_property(brick, "modulate:a", 1.0, 0.28)
+		reward_pop.tween_property(brick, "scale", Vector2.ONE, 0.48)
 	if not stage_clear_reward_claimed:
 		stage_clear_reward_claimed = true
 		player_lives = mini(player_lives + 1, 99)
 		_update_health_display()
 		_save_slot_progress()
 	_play_stage_clear_reward_chime(1318.5)
-	await reward_pop.finished
+	await get_tree().create_timer(0.50, true).timeout
 	if not is_instance_valid(stage_clear_layer):
 		return
-	continue_label.visible = true
-	var prompt_pulse := create_tween().bind_node(continue_label).set_loops()
-	prompt_pulse.tween_property(continue_label, "modulate", Color(1.0, 0.76, 0.72, 1.0), 0.72)
-	prompt_pulse.tween_property(continue_label, "modulate", Color.WHITE, 0.72)
+	if stage_clear_skip_tally:
+		_finish_stage_clear_reveal()
+		return
+	if is_instance_valid(continue_button):
+		continue_button.visible = true
+		var prompt_pulse := create_tween().bind_node(continue_button).set_loops()
+		prompt_pulse.tween_property(continue_button, "modulate", Color(1.0, 0.76, 0.72, 1.0), 0.72)
+		prompt_pulse.tween_property(continue_button, "modulate", Color.WHITE, 0.72)
+	stage_clear_sequence_complete = true
+
+
+func _finish_stage_clear_reveal() -> void:
+	if not is_instance_valid(stage_clear_layer):
+		return
+	stage_clear_tally_finished = true
+	var tally := stage_clear_layer.get_node_or_null("StageClearKillTally") as Label
+	if is_instance_valid(tally):
+		tally.text = str(stage_one_kill_count)
+	for node_name in ["StageClearBossesHeading", "StageClearDavyJones", "StageClearMattijuana", "StageClearBrickRewardText", "StageClearBrickGlow", "StageClearBrickOneUp", "StageClearContinuePrompt"]:
+		var section := stage_clear_layer.get_node_or_null(node_name) as CanvasItem
+		if is_instance_valid(section):
+			section.visible = true
+			section.modulate = Color.WHITE
+	var brick := stage_clear_layer.get_node_or_null("StageClearBrickOneUp") as Control
+	if is_instance_valid(brick):
+		brick.scale = Vector2.ONE
+	if not stage_clear_reward_claimed:
+		stage_clear_reward_claimed = true
+		player_lives = mini(player_lives + 1, 99)
+		_update_health_display()
+		_save_slot_progress()
 	stage_clear_sequence_complete = true
 
 
@@ -5971,18 +6043,23 @@ func _on_stage_clear_screen_tapped() -> void:
 	if not stage_clear_tally_finished:
 		stage_clear_skip_tally = true
 		return
-	if stage_clear_sequence_complete:
-		_continue_from_stage_clear()
+	if not stage_clear_sequence_complete:
+		stage_clear_skip_tally = true
+		_finish_stage_clear_reveal()
+		return
+	_continue_from_stage_clear()
 
 
 func _continue_from_stage_clear() -> void:
-	if not stage_clear_sequence_complete or not game_started:
+	if not stage_clear_sequence_complete or not game_started or stage_clear_transition_started:
 		return
-	if is_instance_valid(stage_clear_music_player):
+	stage_clear_transition_started = true
+	if is_instance_valid(stage_clear_music_player) and stage_clear_music_player.playing:
 		var fade_music := create_tween()
-		fade_music.tween_property(stage_clear_music_player, "volume_db", -48.0, 1.0)
-		await fade_music.finished
-		stage_clear_music_player.stop()
+		fade_music.tween_property(stage_clear_music_player, "volume_db", -48.0, 0.85)
+		await get_tree().create_timer(0.9, true).timeout
+		if is_instance_valid(stage_clear_music_player):
+			stage_clear_music_player.stop()
 	_complete_game_return("stage_select")
 
 
