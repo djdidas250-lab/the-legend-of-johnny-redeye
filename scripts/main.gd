@@ -42,7 +42,7 @@ const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
 const MAP_MUSIC := preload("res://images/28. Holy Sanctuary.wav")
 const STAGE_ONE_MUSIC := preload("res://images/7. Soldier.mp3")
 const STAGE_CLEAR_IMAGE := preload("res://images/Stage Cleared.jpeg")
-const STAGE_CLEAR_THEME := preload("res://images/Stage Clear Theme.mp3")
+const STAGE_CLEAR_THEME := preload("res://images/Stage Clear Theme.ogg")
 const STAGE_CLEAR_SKULL := preload("res://images/Skull_crosshair.png")
 const STAGE_CLEAR_BRICK := preload("res://images/Brick_1up.png")
 const STAGE_ONE_MUSIC_VOLUME_DB := -15.0
@@ -5826,6 +5826,26 @@ void fragment() {
 	reward_label.size = Vector2(520.0, 88.0)
 	reward_label.visible = false
 	stage_clear_layer.add_child(reward_label)
+	var brick_glow := ColorRect.new()
+	brick_glow.name = "StageClearBrickGlow"
+	brick_glow.position = Vector2(center_x + 188.0, viewport_size.y * 0.645)
+	brick_glow.size = Vector2(148.0, 128.0)
+	brick_glow.visible = false
+	brick_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var brick_glow_shader := Shader.new()
+	brick_glow_shader.code = """
+shader_type canvas_item;
+render_mode unshaded, blend_add;
+void fragment() {
+	vec2 p = (UV - vec2(0.5)) * 2.0;
+	float glow = exp(-dot(p, p) * 3.2) * 0.52;
+	COLOR = vec4(1.0, 0.48, 0.08, glow);
+}
+"""
+	var brick_glow_material := ShaderMaterial.new()
+	brick_glow_material.shader = brick_glow_shader
+	brick_glow.material = brick_glow_material
+	stage_clear_layer.add_child(brick_glow)
 	var brick := TextureRect.new()
 	brick.name = "StageClearBrickOneUp"
 	brick.texture = STAGE_CLEAR_BRICK
@@ -5857,10 +5877,10 @@ void fragment() {
 	if is_instance_valid(music_player):
 		music_player.stop()
 
-	call_deferred("_run_stage_clear_sequence", tally_label, bosses_heading, davy_line, matt_line, reward_label, brick, continue_label)
+	call_deferred("_run_stage_clear_sequence", tally_label, bosses_heading, davy_line, matt_line, reward_label, brick_glow, brick, continue_label)
 
 
-func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick: TextureRect, continue_label: Label) -> void:
+func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick_glow: ColorRect, brick: TextureRect, continue_label: Label) -> void:
 	var count_audio := AudioStreamPlayer.new()
 	count_audio.name = "StageClearProceduralCounterAudio"
 	count_audio.stream = _make_stage_clear_counter_sound()
@@ -5880,7 +5900,12 @@ func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_l
 		await get_tree().create_timer(duration / float(steps)).timeout
 	tally_label.text = str(stage_one_kill_count)
 	stage_clear_tally_finished = true
-	if is_instance_valid(count_audio):
+	if stage_clear_skip_tally:
+		if is_instance_valid(count_audio):
+			count_audio.stop()
+			count_audio.queue_free()
+		_play_stage_clear_reward_chime(1760.0)
+	elif is_instance_valid(count_audio):
 		await count_audio.finished
 		count_audio.queue_free()
 	if not is_instance_valid(stage_clear_layer):
@@ -5913,14 +5938,17 @@ func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_l
 	await get_tree().create_timer(0.28).timeout
 
 	reward_label.visible = true
+	brick_glow.visible = true
 	brick.visible = true
 	reward_label.modulate.a = 0.0
+	brick_glow.modulate.a = 0.0
 	brick.modulate.a = 0.0
 	var reward_pop := create_tween()
 	reward_pop.set_parallel(true)
 	reward_pop.set_trans(Tween.TRANS_BACK)
 	reward_pop.set_ease(Tween.EASE_OUT)
 	reward_pop.tween_property(reward_label, "modulate:a", 1.0, 0.28)
+	reward_pop.tween_property(brick_glow, "modulate:a", 0.85, 0.38)
 	reward_pop.tween_property(brick, "modulate:a", 1.0, 0.28)
 	reward_pop.tween_property(brick, "scale", Vector2.ONE, 0.48)
 	if not stage_clear_reward_claimed:
@@ -5933,9 +5961,7 @@ func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_l
 	if not is_instance_valid(stage_clear_layer):
 		return
 	continue_label.visible = true
-	var prompt_pulse := create_tween()
-	prompt_pulse.set_loops()
-	prompt_pulse.bind_node(continue_label)
+	var prompt_pulse := create_tween().bind_node(continue_label).set_loops()
 	prompt_pulse.tween_property(continue_label, "modulate", Color(1.0, 0.76, 0.72, 1.0), 0.72)
 	prompt_pulse.tween_property(continue_label, "modulate", Color.WHITE, 0.72)
 	stage_clear_sequence_complete = true
