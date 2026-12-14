@@ -27,6 +27,7 @@ const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
 const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
 const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
+const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
 const STAGE2_DRIVING_START_CUE := preload("res://images/Yippee.mp3")
 const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
 	preload("res://images/universfield-character-fall-impact-352287.mp3"),
@@ -2110,27 +2111,30 @@ func _start_stage2_driving() -> void:
 	# Keep the truck left of centre, with clear space from the on-screen controls.
 	stage2_truck_root.position = Vector2(viewport.x * 0.24, stage2_drive_base_y)
 
-	# Use the actual supplied pickup artwork as a static placeholder. The
-	# white studio background is removed with an edge-connected flood fill,
-	# preserving enclosed white paint and highlights on the truck itself.
-	var truck_texture := _make_stage2_truck_texture()
-	if truck_texture != null:
-		var truck_art := TextureRect.new()
-		truck_art.name = "ActualPickupTruckPlaceholder"
-		truck_art.texture = truck_texture
-		truck_art.position = Vector2(26, 0)
-		truck_art.size = Vector2(278, 139)
-		truck_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		truck_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	# Use the user's transparent eight-cell truck animation sheet. Only the
+	# artwork is animated here; the truck root transform and all driving physics
+	# remain unchanged, so an idle truck stays vertically steady.
+	var truck_frames := _make_stage2_truck_frames()
+	if truck_frames != null:
+		var truck_art := AnimatedSprite2D.new()
+		truck_art.name = "Stage2TruckAnimatedSprite"
+		truck_art.sprite_frames = truck_frames
+		truck_art.animation = "drive"
+		truck_art.centered = true
+		truck_art.position = Vector2(165.0, 69.5)
+		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var first_frame := truck_frames.get_frame_texture("drive", 0)
+		var frame_size := first_frame.get_size()
+		var artwork_scale := minf(278.0 / frame_size.x, 139.0 / frame_size.y)
+		truck_art.scale = Vector2.ONE * artwork_scale
 		truck_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage2_truck_root.add_child(truck_art)
-		# Hub positions were measured from the actual rendered Stage 2 road
-		# capture (1280x720 output of the 960x540 game viewport), not estimated
-		# from the source JPG. The visible tire centres map to truck-root space:
-		# rear (97, 129), front (285, 129).
+		truck_art.play("drive")
+		# Re-centred over the hubs in the new authored truck cells. Keep the
+		# existing speed-driven spinning rim overlays and their 36px hit area.
 		for wheel_spec in [
-			{"name": "Stage2TruckWheelRear", "center": Vector2(97.0, 129.0)},
-			{"name": "Stage2TruckWheelFront", "center": Vector2(285.0, 129.0)}
+			{"name": "Stage2TruckWheelRear", "center": Vector2(90.0, 113.0)},
+			{"name": "Stage2TruckWheelFront", "center": Vector2(253.0, 113.0)}
 		]:
 			var wheel_animator := Stage2TruckWheelAnimator.new()
 			wheel_animator.name = str(wheel_spec["name"])
@@ -2288,10 +2292,10 @@ func _clear_stage2_drive_clowns() -> void:
 	stage2_drive_clown_layer = null
 
 
-func _make_stage2_truck_texture() -> Texture2D:
-	var source_texture := load("res://images/stage2_truck_placeholder.jpg") as Texture2D
+func _make_stage2_truck_frames() -> SpriteFrames:
+	var source_texture := STAGE2_TRUCK_SPRITE_SHEET
 	if source_texture == null:
-		push_warning("Stage 2 truck placeholder image could not be loaded.")
+		push_error("The supplied Stage 2 truck animation sheet could not be loaded.")
 		return null
 	var truck_image := source_texture.get_image()
 	if truck_image == null:
@@ -2299,64 +2303,49 @@ func _make_stage2_truck_texture() -> Texture2D:
 	if truck_image.is_compressed() and truck_image.decompress() != OK:
 		return null
 	truck_image.convert(Image.FORMAT_RGBA8)
-	var image_width := truck_image.get_width()
-	var image_height := truck_image.get_height()
-	var visited := PackedByteArray()
-	visited.resize(image_width * image_height)
-	var queue := PackedInt32Array()
-	# Seed only near-white pixels touching the outer image border. White paint
-	# and highlights enclosed by the truck's dark outlines remain opaque.
-	for x in range(image_width):
-		for y in [0, image_height - 1]:
-			var index: int = y * image_width + x
-			if _is_stage2_truck_background(truck_image.get_pixel(x, y)) and visited[index] == 0:
-				visited[index] = 1
-				queue.append(index)
-	for y in range(image_height):
-		for x in [0, image_width - 1]:
-			var index: int = y * image_width + x
-			if _is_stage2_truck_background(truck_image.get_pixel(x, y)) and visited[index] == 0:
-				visited[index] = 1
-				queue.append(index)
-	var cursor := 0
-	while cursor < queue.size():
-		var index := queue[cursor]
-		cursor += 1
-		var pixel_x := index % image_width
-		var pixel_y := int(index / image_width)
-		truck_image.set_pixel(pixel_x, pixel_y, Color(0, 0, 0, 0))
-		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var next_x: int = pixel_x + offset.x
-			var next_y: int = pixel_y + offset.y
-			if next_x < 0 or next_x >= image_width or next_y < 0 or next_y >= image_height:
-				continue
-			var next_index: int = next_y * image_width + next_x
-			if visited[next_index] != 0:
-				continue
-			if _is_stage2_truck_background(truck_image.get_pixel(next_x, next_y)):
-				visited[next_index] = 1
-				queue.append(next_index)
-	# Crop transparent margins so the truck occupies its intended road footprint.
-	var min_x := image_width
-	var min_y := image_height
-	var max_x := -1
-	var max_y := -1
-	for y in range(image_height):
-		for x in range(image_width):
-			if truck_image.get_pixel(x, y).a > 0.01:
-				min_x = mini(min_x, x)
-				min_y = mini(min_y, y)
-				max_x = maxi(max_x, x)
-				max_y = maxi(max_y, y)
-	if max_x < min_x or max_y < min_y:
+	# The supplied 1344x756 sheet is authored as four columns by two rows.
+	# Crop only each cell's transparent padding; never key or alter its artwork.
+	if truck_image.get_width() % 4 != 0 or truck_image.get_height() % 2 != 0:
+		push_error("Truck animation sheet must use a 4x2 cell grid.")
 		return null
-	var cropped_image := truck_image.get_region(Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1))
-	return ImageTexture.create_from_image(cropped_image)
+	var cell_width := int(truck_image.get_width() / 4)
+	var cell_height := int(truck_image.get_height() / 2)
+	var frames := SpriteFrames.new()
+	frames.add_animation("drive")
+	frames.set_animation_speed("drive", 8.0)
+	frames.set_animation_loop("drive", true)
+	for row in range(2):
+		for column in range(4):
+			var cell_left := column * cell_width
+			var cell_top := row * cell_height
+			var min_x := cell_width
+			var min_y := cell_height
+			var max_x := -1
+			var max_y := -1
+			for y in range(cell_height):
+				for x in range(cell_width):
+					if truck_image.get_pixel(cell_left + x, cell_top + y).a > 0.01:
+						min_x = mini(min_x, x)
+						min_y = mini(min_y, y)
+						max_x = maxi(max_x, x)
+						max_y = maxi(max_y, y)
+			if max_x < min_x or max_y < min_y:
+				push_error("Truck animation cell (%d, %d) is empty." % [column, row])
+				return null
+		var frame := AtlasTexture.new()
+		frame.atlas = source_texture
+		frame.region = Rect2(
+			cell_left + min_x,
+			cell_top + min_y,
+			max_x - min_x + 1,
+			max_y - min_y + 1
+		)
+		frames.add_frame("drive", frame)
+	if frames.get_frame_count("drive") != 8:
+		push_error("Truck animation sheet did not produce all eight frames.")
+		return null
+	return frames
 
-func _is_stage2_truck_background(pixel: Color) -> bool:
-	var darkest := minf(pixel.r, minf(pixel.g, pixel.b))
-	var brightest := maxf(pixel.r, maxf(pixel.g, pixel.b))
-	return darkest > 0.88 and brightest - darkest < 0.12 and pixel.a > 0.0
 
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String) -> void:
 	var button := Button.new()
