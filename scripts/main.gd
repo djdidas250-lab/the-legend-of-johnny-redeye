@@ -137,6 +137,11 @@ var stage2_drive_hud: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_truck_art: AnimatedSprite2D
+var stage2_truck_rear_hubcap: Sprite2D
+var stage2_truck_front_hubcap: Sprite2D
+var stage2_truck_hubcap_positions: Dictionary = {}
+var stage2_truck_drive_scale := 1.0
+var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: CanvasLayer
 var stage2_drive_clowns: Array[Dictionary] = []
 var stage2_drive_base_y := 0.0
@@ -233,33 +238,7 @@ class HeartMeter extends Control:
 		draw_string(ThemeDB.fallback_font, Vector2(4, 66), "X %d" % lives, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#fff4d5"))
 
 
-class Stage2TruckWheelAnimator extends Control:
-	var spin_angle := 0.0
-	var angular_speed := 7.95
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_process(true)
-
-	func _process(delta: float) -> void:
-		spin_angle = fposmod(spin_angle + angular_speed * delta, TAU)
-		queue_redraw()
-
-	func _draw() -> void:
-		var center := size * 0.5
-		# Animate only the metal rim inside the existing tire. The tire and
-		# truck artwork remain untouched, so no separate wheel outline floats over it.
-		draw_arc(center, 12.0, 0.0, TAU, 48, Color(0.12, 0.13, 0.14, 0.78), 1.2, true)
-		for i in range(8):
-			var angle := spin_angle + float(i) * TAU / 8.0
-			var spoke_start := center + Vector2(3.0, 0.0).rotated(angle)
-			var spoke_end := center + Vector2(10.2, 0.0).rotated(angle)
-			draw_line(spoke_start, spoke_end, Color("#34383d"), 2.0, true)
-			draw_line(spoke_start, spoke_end - Vector2(0.65, 0.65), Color(0.88, 0.9, 0.92, 0.72), 0.8, true)
-		draw_circle(center, 3.0, Color("#c4c7ca"))
-		draw_circle(center, 1.25, Color("#55585d"))
-
-
+var player: CharacterBody2D
 var player: CharacterBody2D
 var rivals: Array[CharacterBody2D] = []
 var davy_boss: CharacterBody2D
@@ -2141,30 +2120,30 @@ func _start_stage2_driving() -> void:
 		truck_art.position = Vector2(165.0, 69.5)
 		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		truck_art.animation_finished.connect(_on_stage2_truck_animation_finished)
-		var first_frame := truck_frames.get_frame_texture("drive", 0)
-		var frame_size := first_frame.get_size()
-		var artwork_scale := minf(278.0 / frame_size.x, 139.0 / frame_size.y)
-		truck_art.scale = Vector2.ONE * artwork_scale
-		truck_art.set_meta("drive_artwork_scale", artwork_scale)
+		truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
 		stage2_truck_art = truck_art
 		stage2_truck_root.add_child(truck_art)
 		truck_art.play("drive")
-		# Re-centred over the hubs in the new authored truck cells. Keep the
-		# existing speed-driven spinning rim overlays and their 36px hit area.
-		for wheel_spec in [
-			{"name": "Stage2TruckWheelRear", "center": Vector2(90.0, 113.0)},
-			{"name": "Stage2TruckWheelFront", "center": Vector2(253.0, 113.0)}
-		]:
-			var wheel_animator := Stage2TruckWheelAnimator.new()
-			wheel_animator.name = str(wheel_spec["name"])
-			wheel_animator.size = Vector2(36.0, 36.0)
-			wheel_animator.position = wheel_spec["center"] - wheel_animator.size * 0.5
-			wheel_animator.angular_speed = stage2_drive_speed / 22.0
-			stage2_truck_layer.add_child(wheel_animator)
-		var rear_wheel := stage2_truck_layer.get_node("Stage2TruckWheelRear") as Control
-		var front_wheel := stage2_truck_layer.get_node("Stage2TruckWheelFront") as Control
-		truck_art.frame_changed.connect(_update_stage2_truck_wheel_positions.bind(truck_art, rear_wheel, front_wheel))
-		_update_stage2_truck_wheel_positions(truck_art, rear_wheel, front_wheel)
+		# Hubcaps are Sprite2D children of the truck sprite, so all parent
+		# movement, scaling and rotation is inherited automatically.
+		var hubcap_texture := _make_stage2_hubcap_texture()
+		stage2_truck_rear_hubcap = Sprite2D.new()
+		stage2_truck_rear_hubcap.name = "RearHubcap"
+		stage2_truck_rear_hubcap.texture = hubcap_texture
+		stage2_truck_rear_hubcap.centered = true
+		stage2_truck_rear_hubcap.z_index = truck_art.z_index + 1
+		stage2_truck_rear_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		truck_art.add_child(stage2_truck_rear_hubcap)
+		stage2_truck_front_hubcap = Sprite2D.new()
+		stage2_truck_front_hubcap.name = "FrontHubcap"
+		stage2_truck_front_hubcap.texture = hubcap_texture
+		stage2_truck_front_hubcap.centered = true
+		stage2_truck_front_hubcap.z_index = truck_art.z_index + 1
+		stage2_truck_front_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		truck_art.add_child(stage2_truck_front_hubcap)
+		truck_art.frame_changed.connect(_update_stage2_truck_hubcap_positions)
+		truck_art.animation_changed.connect(_update_stage2_truck_hubcap_positions)
+		_update_stage2_truck_hubcap_positions()
 	_create_stage2_drive_clowns()
 
 
@@ -2315,6 +2294,31 @@ func _clear_stage2_drive_clowns() -> void:
 	stage2_drive_clown_layer = null
 
 
+func _make_stage2_hubcap_texture() -> Texture2D:
+	var image := Image.create(36, 36, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	var center := Vector2(17.5, 17.5)
+	for y in range(36):
+		for x in range(36):
+			var offset := Vector2(float(x), float(y)) - center
+			var radius := offset.length()
+			var pixel := Color.TRANSPARENT
+			if absf(radius - 12.0) <= 0.85:
+				pixel = Color(0.16, 0.18, 0.20, 0.95)
+			elif radius <= 2.8:
+				pixel = Color(0.78, 0.80, 0.82, 1.0) if radius > 1.0 else Color(0.30, 0.32, 0.35, 1.0)
+			elif radius >= 3.2 and radius <= 10.7:
+				var angle := atan2(offset.y, offset.x)
+				for spoke in range(8):
+					var spoke_angle := float(spoke) * TAU / 8.0
+					if absf(wrapf(angle - spoke_angle, -PI, PI)) <= 0.065:
+						pixel = Color(0.22, 0.24, 0.27, 0.96)
+						break
+			if pixel.a > 0.0:
+				image.set_pixel(x, y, pixel)
+	return ImageTexture.create_from_image(image)
+
+
 func _make_stage2_truck_frames() -> SpriteFrames:
 	var source_texture := STAGE2_TRUCK_SPRITE_SHEET
 	if source_texture == null:
@@ -2326,24 +2330,23 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	if truck_image.is_compressed() and truck_image.decompress() != OK:
 		return null
 	truck_image.convert(Image.FORMAT_RGBA8)
-	# The supplied 1344x756 sheet is authored as four columns by two rows.
-	# Crop only each cell's transparent padding; never key or alter its artwork.
 	if truck_image.get_width() % 4 != 0 or truck_image.get_height() % 2 != 0:
 		push_error("Truck animation sheet must use a 4x2 cell grid.")
 		return null
 	var cell_width := int(truck_image.get_width() / 4)
 	var cell_height := int(truck_image.get_height() / 2)
+	stage2_truck_hubcap_positions.clear()
+	stage2_truck_swerve_scales.clear()
 	var frames := SpriteFrames.new()
 	frames.add_animation("drive")
 	frames.set_animation_speed("drive", 8.0)
 	frames.set_animation_loop("drive", true)
-	var drive_wheel_centers: Array[Vector2] = []
-	var drive_frame_sizes: Array[Vector2] = []
-	# Tire centers are measured in the source cells, not screen-space guesses.
-	# The lower row is vertically offset in the supplied sheet.
-	var drive_rear_x := [84.0, 84.0, 84.0, 84.0]
-	var drive_front_x := [263.0, 263.0, 263.0, 263.0]
-	var drive_wheel_y := [276.0, 276.0, 276.0, 276.0]
+	var rear_positions: Array[Vector2] = []
+	var front_positions: Array[Vector2] = []
+	var rear_x := [84.0, 84.0, 84.0, 84.0]
+	var front_x := [263.0, 263.0, 263.0, 263.0]
+	var wheel_y := [276.0, 276.0, 276.0, 276.0]
+	var first_frame_size := Vector2.ZERO
 	for row in range(2):
 		for column in range(4):
 			var cell_left := column * cell_width
@@ -2362,24 +2365,22 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 			if max_x < min_x or max_y < min_y:
 				push_error("Truck animation cell (%d, %d) is empty." % [column, row])
 				return null
+			var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
+			if row == 0 and column == 0:
+				first_frame_size = frame_size
 			var frame := AtlasTexture.new()
 			frame.atlas = source_texture
-			frame.region = Rect2(
-				cell_left + min_x,
-				cell_top + min_y,
-				max_x - min_x + 1,
-				max_y - min_y + 1
-			)
+			frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
 			frames.add_frame("drive", frame)
-			var source_wheel_y: float = drive_wheel_y[column] if row == 0 else 239.0
-			drive_wheel_centers.append(Vector2(drive_rear_x[column] - float(min_x), source_wheel_y - float(min_y)))
-			drive_wheel_centers.append(Vector2(drive_front_x[column] - float(min_x), source_wheel_y - float(min_y)))
-			drive_frame_sizes.append(Vector2(max_x - min_x + 1, max_y - min_y + 1))
+			var source_y: float = wheel_y[column] if row == 0 else 239.0
+			var crop_origin := Vector2(float(min_x), float(min_y))
+			rear_positions.append(Vector2(rear_x[column], source_y) - crop_origin - frame_size * 0.5)
+			front_positions.append(Vector2(front_x[column], source_y) - crop_origin - frame_size * 0.5)
 	if frames.get_frame_count("drive") != 8:
 		push_error("Truck animation sheet did not produce all eight frames.")
 		return null
-	frames.set_meta("wheel_centers_drive", drive_wheel_centers)
-	frames.set_meta("frame_sizes_drive", drive_frame_sizes)
+	stage2_truck_hubcap_positions["drive"] = {"rear": rear_positions, "front": front_positions}
+	stage2_truck_drive_scale = minf(278.0 / first_frame_size.x, 139.0 / first_frame_size.y)
 	return frames
 
 
@@ -2403,31 +2404,22 @@ func _add_stage2_truck_swerve_animations(frames: SpriteFrames) -> void:
 func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, row: int, animation_name: String) -> void:
 	var cell_width := int(source_image.get_width() / 4)
 	var cell_height := int(source_image.get_height() / 2)
-	# The two authored rows are different camera angles, not mirrored copies.
-	# In particular, the down-swerve front tire shifts left in cells 2 and 3.
-	# Keep independent source-space hub coordinates for each row so the overlays
-	# remain centred on the visible tire artwork throughout the whole turn.
-	# Exact pixel-measured wheel hub centres in images/Truck Swirve.png
-	# (1344x756 source sheet; 4 columns x 2 rows of 336x378 cells).
-	# These per-wheel, per-frame source coordinates are mirrored verbatim in
-	# tests/gameplay_smoke_test.gd. Row 0 is swerve_up; row 1 is swerve_down.
-	# The two wheel centres must remain independent; do not share Y offsets.
-	var rear_centers_by_row: Array = [
+	var rear_centers: Array = [
 		[Vector2(84.6, 275.4), Vector2(85.8, 276.6), Vector2(60.6, 244.2), Vector2(65.4, 245.4)],
 		[Vector2(84.6, 239.4), Vector2(82.2, 227.4), Vector2(77.4, 222.6), Vector2(84.6, 233.4)]
 	]
-	var front_centers_by_row: Array = [
+	var front_centers: Array = [
 		[Vector2(270.6, 263.4), Vector2(282.6, 247.8), Vector2(279.0, 251.4), Vector2(262.2, 251.4)],
 		[Vector2(271.8, 211.8), Vector2(271.8, 211.8), Vector2(281.4, 227.4), Vector2(262.2, 216.6)]
 	]
-	var wheel_centers: Array[Vector2] = []
-	var frame_sizes: Array[Vector2] = []
-	var max_frame_width := 0.0
-	var max_frame_height := 0.0
+	var rear_positions: Array[Vector2] = []
+	var front_positions: Array[Vector2] = []
+	var max_width := 0.0
+	var max_height := 0.0
 	frames.add_animation(animation_name)
 	frames.set_animation_speed(animation_name, STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL / STAGE2_TRUCK_LANE_SHIFT_SECONDS)
 	frames.set_animation_loop(animation_name, false)
-	var frame_weights := [0.85, 1.475, 1.475, 0.85]
+	var weights := [0.85, 1.475, 1.475, 0.85]
 	for column in range(4):
 		var cell_left := column * cell_width
 		var cell_top := row * cell_height
@@ -2449,65 +2441,31 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 		var frame := AtlasTexture.new()
 		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
 		frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
-		frames.add_frame(animation_name, frame, float(frame_weights[column]))
-		var rear_center: Vector2 = rear_centers_by_row[row][column]
-		var front_center: Vector2 = front_centers_by_row[row][column]
-		wheel_centers.append(rear_center - Vector2(float(min_x), float(min_y)))
-		wheel_centers.append(front_center - Vector2(float(min_x), float(min_y)))
-		frame_sizes.append(frame_size)
-		max_frame_width = maxf(max_frame_width, frame_size.x)
-		max_frame_height = maxf(max_frame_height, frame_size.y)
-	frames.set_meta("wheel_centers_" + animation_name, wheel_centers)
-	frames.set_meta("frame_sizes_" + animation_name, frame_sizes)
-	frames.set_meta("artwork_scale_" + animation_name, minf(278.0 / max_frame_width, 139.0 / max_frame_height))
+		frames.add_frame(animation_name, frame, float(weights[column]))
+		var crop_origin := Vector2(float(min_x), float(min_y))
+		rear_positions.append(rear_centers[row][column] - crop_origin - frame_size * 0.5)
+		front_positions.append(front_centers[row][column] - crop_origin - frame_size * 0.5)
+		max_width = maxf(max_width, frame_size.x)
+		max_height = maxf(max_height, frame_size.y)
+	stage2_truck_hubcap_positions[animation_name] = {"rear": rear_positions, "front": front_positions}
+	stage2_truck_swerve_scales[animation_name] = minf(278.0 / max_width, 139.0 / max_height)
 
 
-func _sync_stage2_truck_wheels_to_current_frame() -> void:
-	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_truck_layer):
+func _update_stage2_truck_hubcap_positions() -> void:
+	if not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_truck_rear_hubcap) or not is_instance_valid(stage2_truck_front_hubcap):
 		return
-	var rear_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelRear") as Control
-	var front_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelFront") as Control
-	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
+	var animation_name := String(stage2_truck_art.animation)
+	if not stage2_truck_hubcap_positions.has(animation_name):
+		return
+	var frame_positions: Dictionary = stage2_truck_hubcap_positions[animation_name]
+	var rear_positions: Array = frame_positions.get("rear", [])
+	var front_positions: Array = frame_positions.get("front", [])
+	var frame_index := stage2_truck_art.frame
+	if frame_index < 0 or frame_index >= rear_positions.size() or frame_index >= front_positions.size():
+		return
+	stage2_truck_rear_hubcap.position = rear_positions[frame_index]
+	stage2_truck_front_hubcap.position = front_positions[frame_index]
 
-func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_wheel: Control, front_wheel: Control) -> void:
-	if not is_instance_valid(truck_art) or not is_instance_valid(rear_wheel) or not is_instance_valid(front_wheel) or not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_layer):
-		return
-	var animation_name: String = String(truck_art.animation)
-	if animation_name != "drive" and animation_name != "swerve_up" and animation_name != "swerve_down":
-		return
-	var centers: Array = truck_art.sprite_frames.get_meta("wheel_centers_" + animation_name, [])
-	var frame_sizes: Array = truck_art.sprite_frames.get_meta("frame_sizes_" + animation_name, [])
-	var expected_center_count: int = 16 if animation_name == "drive" else 8
-	if truck_art.frame < 0 or truck_art.frame >= frame_sizes.size() or centers.size() != expected_center_count:
-		return
-	if rear_wheel.get_parent() != stage2_truck_layer or front_wheel.get_parent() != stage2_truck_layer:
-		return
-	var frame_size: Vector2 = frame_sizes[truck_art.frame]
-	var center_index: int = truck_art.frame * 2
-	# The wheel overlays are siblings of the truck root in the same CanvasLayer.
-	# Build each tire hub from the CURRENT root position/scale/rotation and the
-	# AnimatedSprite2D's full local transform. Do not query a Control transform
-	# to derive the overlay's centre offset: Control transforms can be cached
-	# until layout, which allowed a stale Y offset to survive a lane change.
-	# Build the Control's local-to-CanvasLayer transform directly from its
-	# live properties. This includes rotation, non-uniform scale, skew, and
-	# pivot offset without asking CanvasItem/Control for a cached transform.
-	var root_position: Vector2 = stage2_truck_root.position
-	var root_pivot: Vector2 = stage2_truck_root.pivot_offset
-	var root_scale: Vector2 = stage2_truck_root.scale
-	var root_rotation: float = stage2_truck_root.rotation
-	var rear_truck_local: Vector2 = truck_art.transform * (centers[center_index] - frame_size * 0.5)
-	var front_truck_local: Vector2 = truck_art.transform * (centers[center_index + 1] - frame_size * 0.5)
-	# Match the smoke test's direct Control-property math exactly. Avoid
-	# Transform2D construction and all cached Control/CanvasItem transform
-	# access: pivot-relative local coordinates are scaled, rotated, then
-	# translated by the root's current position and pivot.
-	var rear_in_layer: Vector2 = root_position + root_pivot + ((rear_truck_local - root_pivot) * root_scale).rotated(root_rotation)
-	var front_in_layer: Vector2 = root_position + root_pivot + ((front_truck_local - root_pivot) * root_scale).rotated(root_rotation)
-	# The overlay Controls have no rotation or scale. Their top-left positions
-	# are therefore the measured hub centre minus exactly half their own size.
-	rear_wheel.position = rear_in_layer - rear_wheel.size * 0.5
-	front_wheel.position = front_in_layer - front_wheel.size * 0.5
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
@@ -2520,25 +2478,18 @@ func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if desired_animation.is_empty():
 		return
 	stage2_truck_art.play(desired_animation)
-	var scale_key := "artwork_scale_" + desired_animation
-	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.sprite_frames.get_meta(scale_key, 1.0))
-	var rear_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelRear") as Control
-	var front_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelFront") as Control
-	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
+	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_swerve_scales.get(desired_animation, 1.0))
+	_update_stage2_truck_hubcap_positions()
 
 
 func _on_stage2_truck_animation_finished() -> void:
-	# The lane interpolation owns the transition boundary. Ignore the sprite
-	# signal while it is still moving so the artwork cannot level out early.
 	if stage2_drive_lane_shift_active:
 		return
 	if not is_instance_valid(stage2_truck_art) or String(stage2_truck_art.animation) == "drive":
 		return
 	stage2_truck_art.play("drive")
-	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.get_meta("drive_artwork_scale", 1.0))
-	var rear_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelRear") as Control
-	var front_wheel := stage2_truck_layer.get_node_or_null("Stage2TruckWheelFront") as Control
-	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
+	stage2_truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
+	_update_stage2_truck_hubcap_positions()
 
 
 func _complete_stage2_truck_lane_shift() -> void:
@@ -2583,6 +2534,9 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_truck_layer = null
 	stage2_truck_root = null
 	stage2_truck_art = null
+	stage2_truck_rear_hubcap = null
+	stage2_truck_front_hubcap = null
+	stage2_truck_hubcap_positions.clear()
 	# Street 3 ends at Golden Variety. Fade directly into the supplied cinematic;
 	# the map is shown only after that video has completely finished.
 	await _play_stage2_street3_cinematic()
@@ -3762,11 +3716,11 @@ func _setup_horror_atmosphere() -> void:
 	add_child(horror_atmosphere)
 
 func _process(delta: float) -> void:
-	# Keep both wheel overlays synchronized with the exact currently displayed
-	# truck atlas frame. The frame_changed signal handles the post-animation
-	# update; this per-frame pass also covers animation switches and any frame
-	# changes that occur during lane interpolation before other early returns.
-	_sync_stage2_truck_wheels_to_current_frame()
+	# Parent-child transforms carry both hubcaps; only their own spin changes here.
+	if is_instance_valid(stage2_truck_rear_hubcap):
+		stage2_truck_rear_hubcap.rotation += delta * 7.95
+	if is_instance_valid(stage2_truck_front_hubcap):
+		stage2_truck_front_hubcap.rotation += delta * 7.95
 	# Keep the driving soundtrack timer running through the cinematic transition.
 	if stage2_driving_music_active:
 		stage2_driving_music_elapsed += delta
@@ -4463,9 +4417,7 @@ func _physics_process(delta: float) -> void:
 				# on under its own momentum until almost all of it has left screen.
 				stage2_truck_root.position.x += 530.0 * delta
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
-				# Re-sync after the truck's actual lane transform is applied. The
-				# wheel overlays and truck art must use the same current physics pose.
-				_sync_stage2_truck_wheels_to_current_frame()
+				# Hubcaps inherit truck movement through the sprite hierarchy.
 				if stage2_truck_root.position.x + 26.0 >= viewport.x - 35.0:
 					queue_redraw()
 					_finish_stage2_driving_sequence()
@@ -4503,9 +4455,7 @@ func _physics_process(delta: float) -> void:
 					if turn_progress >= 1.0 and (not is_instance_valid(stage2_truck_art) or not stage2_truck_art.is_playing()):
 						_complete_stage2_truck_lane_shift()
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
-				# Synchronize again after interpolation moves the truck root. This
-				# covers the in-between lane frames, not only animation frame events.
-				_sync_stage2_truck_wheels_to_current_frame()
+				# Hubcaps inherit interpolated truck movement automatically.
 				stage2_drive_scroll += stage2_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
 				var road_end_scroll := maxf(0.0, panorama_width - viewport.x)

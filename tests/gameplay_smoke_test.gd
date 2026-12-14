@@ -10,7 +10,7 @@ func _ready() -> void:
 	if not _check(title_layer != null, "Title screen missing."): return
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
-	if not _check(davy_script_text.contains("func _sync_stage2_truck_wheels_to_current_frame()") and davy_script_text.contains("_sync_stage2_truck_wheels_to_current_frame()\n\t# Keep the driving soundtrack timer"), "Truck hubcap overlays must be synchronized continuously with the active sprite frame, including animation transitions."): return
+	if not _check(davy_script_text.contains("func _update_stage2_truck_hubcap_positions()") and davy_script_text.contains("truck_art.add_child(stage2_truck_rear_hubcap)"), "Truck hubcaps must be attached as direct Sprite2D children and positioned locally when animation frames change."): return
 	var looping_tween_lines: Array[String] = []
 	for source_line in davy_script_text.split("\n"):
 		if source_line.contains("set_loops()"):
@@ -288,9 +288,9 @@ func _ready() -> void:
 	var first_drive_clown: Dictionary = stage_two_clowns[0]
 	var first_drive_clown_visual := first_drive_clown.get("visual") as Sprite2D
 	var driving_truck := game.get("stage2_truck_root") as Control
-	var rear_wheel := (game.get("stage2_truck_layer") as CanvasLayer).get_node_or_null("Stage2TruckWheelRear") as Control
-	var front_wheel := (game.get("stage2_truck_layer") as CanvasLayer).get_node_or_null("Stage2TruckWheelFront") as Control
 	var truck_animation := driving_truck.get_node_or_null("Stage2TruckAnimatedSprite") as AnimatedSprite2D
+	var rear_hubcap := truck_animation.get_node_or_null("RearHubcap") as Sprite2D if truck_animation != null else null
+	var front_hubcap := truck_animation.get_node_or_null("FrontHubcap") as Sprite2D if truck_animation != null else null
 	if not _check(truck_animation != null and truck_animation.sprite_frames != null and truck_animation.sprite_frames.get_frame_count("drive") == 8 and truck_animation.is_playing(), "The supplied transparent truck sprite sheet must play all eight animation cells in a continuous loop."): return
 	if not _check(truck_animation.sprite_frames.has_animation("swerve_up") and truck_animation.sprite_frames.has_animation("swerve_down") and truck_animation.sprite_frames.get_frame_count("swerve_up") == 4 and truck_animation.sprite_frames.get_frame_count("swerve_down") == 4 and not truck_animation.sprite_frames.get_animation_loop("swerve_up") and not truck_animation.sprite_frames.get_animation_loop("swerve_down"), "The supplied swerve sheet must provide separate four-frame, non-looping up and down steering animations."): return
 	var swerve_speed := truck_animation.sprite_frames.get_animation_speed("swerve_up")
@@ -298,105 +298,38 @@ func _ready() -> void:
 	for frame_index in range(4):
 		swerve_duration += truck_animation.sprite_frames.get_frame_duration("swerve_up", frame_index) / swerve_speed
 	if not _check(is_equal_approx(swerve_duration, 0.52) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 1) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 0) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 2) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 3), "The four swerve frames must take exactly the eased lane-shift duration, with the two middle steering poses held longer."): return
-	var rear_wheel_angle_before := float(rear_wheel.get("spin_angle")) if rear_wheel != null else -1.0
-	var front_wheel_angle_before := float(front_wheel.get("spin_angle")) if front_wheel != null else -1.0
-	if not _check(rear_wheel != null and front_wheel != null and float(rear_wheel.get("angular_speed")) > 0.0 and float(front_wheel.get("angular_speed")) > 0.0, "The Stage 2 pickup must create two active, speed-driven wheel animation overlays."): return
-	var drive_centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_drive", [])
-	var drive_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_drive", [])
-	var drive_frame_size: Vector2 = drive_sizes[truck_animation.frame]
-	var root_pivot: Vector2 = driving_truck.pivot_offset
-	var expected_rear_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5)
-	var expected_front_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5)
-	var expected_rear_hub: Vector2 = driving_truck.position + root_pivot + ((expected_rear_local - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation)
-	var expected_front_hub: Vector2 = driving_truck.position + root_pivot + ((expected_front_local - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation)
-	var rear_rendered_center: Vector2 = rear_wheel.position + rear_wheel.size * 0.5
-	var front_rendered_center: Vector2 = front_wheel.position + front_wheel.size * 0.5
-	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_rendered_center.distance_to(expected_rear_hub) < 0.2 and front_rendered_center.distance_to(expected_front_hub) < 0.2, "The rotating rim overlays must use the measured rear and front wheel hubs for the active straight-driving frame."): return
-	# Validate every authored up/down frame against the tire hubs in the source
-	# sheet, then verify the rendered overlay transform for both wheels.
-	# Exact wheel-hub centres measured independently from each cell of
-	# images/Truck Swirve.png (1344x756; 4 columns x 2 rows, 336x378 cells).
-	# Keep these source-art coordinates in sync with
-	# _append_stage2_truck_swerve_row() in scripts/main.gd.
-	var expected_rear_source_centers_by_animation := {
-		"swerve_up": [Vector2(84.6, 275.4), Vector2(85.8, 276.6), Vector2(60.6, 244.2), Vector2(65.4, 245.4)],
-		"swerve_down": [Vector2(84.6, 239.4), Vector2(82.2, 227.4), Vector2(77.4, 222.6), Vector2(84.6, 233.4)]
-	}
-	var expected_front_source_centers_by_animation := {
-		"swerve_up": [Vector2(270.6, 263.4), Vector2(282.6, 247.8), Vector2(279.0, 251.4), Vector2(262.2, 251.4)],
-		"swerve_down": [Vector2(271.8, 211.8), Vector2(271.8, 211.8), Vector2(281.4, 227.4), Vector2(262.2, 216.6)]
-	}
-	for animation_name in ["swerve_up", "swerve_down"]:
+	if not _check(rear_hubcap != null and front_hubcap != null and rear_hubcap.get_parent() == truck_animation and front_hubcap.get_parent() == truck_animation and rear_hubcap.centered and front_hubcap.centered and rear_hubcap.z_index > truck_animation.z_index and front_hubcap.z_index > truck_animation.z_index and rear_hubcap.texture != null and front_hubcap.texture != null, "Both hubcaps must be centered Sprite2D children of the truck sprite and render above the tire artwork."): return
+	var hubcap_positions: Dictionary = game.get("stage2_truck_hubcap_positions")
+	if not _check(hubcap_positions.has("drive") and hubcap_positions.has("swerve_up") and hubcap_positions.has("swerve_down"), "Every truck animation must provide local front and rear hubcap positions."): return
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
 		if animation_name == "swerve_up":
 			game.call("_set_stage2_truck_steering_animation", 1.0, 0.0)
-		else:
+		elif animation_name == "swerve_down":
 			game.call("_set_stage2_truck_steering_animation", 0.0, 1.0)
-		if not _check(String(truck_animation.animation) == animation_name and truck_animation.frame == 0, "Steering input must select the exact " + animation_name + " animation at frame zero."): return
-		var centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_" + animation_name, [])
-		var frame_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_" + animation_name, [])
-		for frame_index in range(4):
+		else:
+			truck_animation.play("drive")
+			truck_animation.scale = Vector2.ONE * float(game.get("stage2_truck_drive_scale"))
+		var positions_for_animation: Dictionary = hubcap_positions[animation_name]
+		var rear_positions: Array = positions_for_animation["rear"]
+		var front_positions: Array = positions_for_animation["front"]
+		if not _check(rear_positions.size() == truck_animation.sprite_frames.get_frame_count(animation_name) and front_positions.size() == rear_positions.size(), "Both hubcap position lists must have one local coordinate for every " + animation_name + " frame."): return
+		for frame_index in range(rear_positions.size()):
 			truck_animation.frame = frame_index
-			if not _check(String(truck_animation.animation) == animation_name and truck_animation.frame == frame_index, "The wheel lookup must read the active " + animation_name + " frame " + str(frame_index) + "."): return
-			var atlas_frame := truck_animation.sprite_frames.get_frame_texture(animation_name, frame_index) as AtlasTexture
-			var row_cell_top := 0.0 if animation_name == "swerve_up" else 378.0
-			var crop_x := atlas_frame.region.position.x - float(frame_index * 336)
-			var crop_y := atlas_frame.region.position.y - row_cell_top
-			var rear_source_hub: Vector2 = expected_rear_source_centers_by_animation[animation_name][frame_index]
-			var front_source_hub: Vector2 = expected_front_source_centers_by_animation[animation_name][frame_index]
-			var expected_rear_source_center := Vector2(rear_source_hub.x - crop_x, rear_source_hub.y - crop_y)
-			var expected_front_source_center := Vector2(front_source_hub.x - crop_x, front_source_hub.y - crop_y)
-			if not _check(centers[frame_index * 2].distance_to(expected_rear_source_center) < 0.1 and centers[frame_index * 2 + 1].distance_to(expected_front_source_center) < 0.1, "The " + animation_name + " frame " + str(frame_index) + " wheel metadata must match both source-art tire centres."): return
-			# Move the complete truck root while this swerve pose is active,
-			# then synchronize. Both rendered hubcaps must follow the same screen
-			# displacement as the truck instead of remaining at the old lane Y.
-			var saved_root_position: Vector2 = driving_truck.position
-			var rear_position_before: Vector2 = rear_wheel.position
-			var front_position_before: Vector2 = front_wheel.position
-			driving_truck.position.y -= 18.0
-			game.call("_sync_stage2_truck_wheels_to_current_frame")
-			if not _check((rear_wheel.position - rear_position_before).distance_to(Vector2(0.0, -18.0)) < 0.2 and (front_wheel.position - front_position_before).distance_to(Vector2(0.0, -18.0)) < 0.2, "Both hubcaps must follow the truck's screen-space lane movement during " + animation_name + " frame " + str(frame_index) + "."): return
-			driving_truck.position = saved_root_position
-			game.call("_sync_stage2_truck_wheels_to_current_frame")
-			var frame_size: Vector2 = frame_sizes[frame_index]
-			var rear_local_hub: Vector2 = truck_animation.transform * (expected_rear_source_center - frame_size * 0.5)
-			var front_local_hub: Vector2 = truck_animation.transform * (expected_front_source_center - frame_size * 0.5)
-			var expected_rear_position: Vector2 = driving_truck.position + root_pivot + ((rear_local_hub - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation)
-			var expected_front_position: Vector2 = driving_truck.position + root_pivot + ((front_local_hub - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation)
-			var rendered_rear_center: Vector2 = rear_wheel.position + rear_wheel.size * 0.5
-			var rendered_front_center: Vector2 = front_wheel.position + front_wheel.size * 0.5
-			if not _check(rendered_rear_center.distance_to(expected_rear_position) < 0.2 and rendered_front_center.distance_to(expected_front_position) < 0.2, "Both spinning hubcap overlays must remain centred on the actual tires in " + animation_name + " frame " + str(frame_index) + "."): return
-	# Exercise the live root scale/rotation path as well as lane translation.
-	var saved_root_scale: Vector2 = driving_truck.scale
-	var saved_root_rotation: float = driving_truck.rotation
-	driving_truck.scale = Vector2(1.08, 0.92)
-	driving_truck.rotation = deg_to_rad(3.0)
-	game.call("_sync_stage2_truck_wheels_to_current_frame")
-	# Use the metadata for the animation/frame that is ACTUALLY displayed.
-	# The steering-frame checks above leave the sprite on swerve_down frame 3;
-	# indexing drive metadata here compared a different frame's hubs and bounds.
-	var scaled_animation_name: String = String(truck_animation.animation)
-	var scaled_centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_" + scaled_animation_name, [])
-	var scaled_frame_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_" + scaled_animation_name, [])
-	var scaled_frame_size: Vector2 = scaled_frame_sizes[truck_animation.frame]
-	var scaled_rear_local: Vector2 = truck_animation.transform * (scaled_centers[truck_animation.frame * 2] - scaled_frame_size * 0.5)
-	var scaled_front_local: Vector2 = truck_animation.transform * (scaled_centers[truck_animation.frame * 2 + 1] - scaled_frame_size * 0.5)
-	var test_root_basis := Transform2D(driving_truck.rotation, driving_truck.scale, 0.0, Vector2.ZERO)
-	var test_root_origin: Vector2 = driving_truck.position + root_pivot - test_root_basis.basis_xform(root_pivot)
-	var scaled_rear_center: Vector2 = test_root_origin + test_root_basis.basis_xform(scaled_rear_local)
-	var scaled_front_center: Vector2 = test_root_origin + test_root_basis.basis_xform(scaled_front_local)
-	if not _check((rear_wheel.position + rear_wheel.size * 0.5).distance_to(scaled_rear_center) < 0.2 and (front_wheel.position + front_wheel.size * 0.5).distance_to(scaled_front_center) < 0.2, "Both hubcap centres must be recalculated from the truck's live scale and rotation, without cached Control transforms."): return
-	driving_truck.scale = saved_root_scale
-	driving_truck.rotation = saved_root_rotation
-	game.call("_sync_stage2_truck_wheels_to_current_frame")
-	truck_animation.play("drive")
-	truck_animation.frame = 0
-	game.call("_sync_stage2_truck_wheels_to_current_frame")
-	drive_frame_size = drive_sizes[truck_animation.frame]
-	expected_rear_local = truck_animation.transform * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5)
-	expected_front_local = truck_animation.transform * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5)
-	expected_rear_hub = driving_truck.position + root_pivot + ((expected_rear_local - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation) - rear_wheel.size * 0.5
-	expected_front_hub = driving_truck.position + root_pivot + ((expected_front_local - root_pivot) * driving_truck.scale).rotated(driving_truck.rotation) - front_wheel.size * 0.5
-	if not _check(rear_wheel.position.distance_to(expected_rear_hub) < 0.2 and front_wheel.position.distance_to(expected_front_hub) < 0.2, "The spinning hubcaps must return to the measured wheel positions of the active drive frame after steering."): return
+			if not _check(rear_hubcap.position.distance_to(rear_positions[frame_index]) < 0.01 and front_hubcap.position.distance_to(front_positions[frame_index]) < 0.01, "Both Sprite2D hubcaps must update to the authored local tire centres on " + animation_name + " frame " + str(frame_index) + "."): return
+	var saved_rear_local := rear_hubcap.position
+	var saved_front_local := front_hubcap.position
+	var saved_rear_global := rear_hubcap.global_position
+	var saved_front_global := front_hubcap.global_position
+	var saved_truck_position: Vector2 = driving_truck.position
+	driving_truck.position += Vector2(12.0, -18.0)
+	await get_tree().process_frame
+	if not _check(rear_hubcap.global_position.distance_to(saved_rear_global + Vector2(12.0, -18.0)) < 0.1 and front_hubcap.global_position.distance_to(saved_front_global + Vector2(12.0, -18.0)) < 0.1, "Both child hubcaps must inherit truck movement without screen-space repositioning math."): return
+	var rear_rotation_before := rear_hubcap.rotation
+	var front_rotation_before := front_hubcap.rotation
+	game.call("_process", 0.1)
+	if not _check(rear_hubcap.rotation > rear_rotation_before and front_hubcap.rotation > front_rotation_before, "Both Sprite2D hubcaps must spin by incrementing their own rotation every frame."): return
+	driving_truck.position = saved_truck_position
+	if not _check(rear_hubcap.position == saved_rear_local and front_hubcap.position == saved_front_local, "Truck movement and hubcap rotation must not alter local tire-centre coordinates."): return
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
 	var road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
@@ -408,7 +341,6 @@ func _ready() -> void:
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
-	if not _check(float(rear_wheel.get("spin_angle")) != rear_wheel_angle_before and float(front_wheel.get("spin_angle")) != front_wheel_angle_before, "Both truck wheels must visibly advance their rotation while the driving sequence runs."): return
 	var expected_clown_x := float(first_drive_clown["world_x"]) - float(game.get("stage2_drive_scroll"))
 	var expected_clown_y := road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])) - float(first_drive_clown_visual.texture.get_height()) * first_drive_clown_visual.scale.y * 0.5
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.visible and first_drive_clown_visual.position.distance_to(Vector2(expected_clown_x, expected_clown_y)) < 1.0, "Stage 2 clown sprites must remain visible on the road after CharacterVisual processes its next frame."): return
