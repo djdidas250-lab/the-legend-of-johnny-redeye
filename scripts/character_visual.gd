@@ -69,7 +69,6 @@ var current_frame_key := ""
 var frame_cache: Dictionary = {}
 var clown_sheet_image: Image
 var clown_sheet_frame_cache: Dictionary = {}
-var clown_idle_elapsed := 0.0
 var base_position := Vector2.ZERO
 
 func _ready() -> void:
@@ -205,7 +204,6 @@ func _process(delta: float) -> void:
 		# by measured horizontal travel in set_side_walk_motion(), never both.
 		frame_timer += delta
 	if is_rival and action_kind == "" and not walking:
-		clown_idle_elapsed += delta
 	if walking:
 		side_walk_frame_index = posmod(int(floor(frame_timer * SIDE_WALK_FPS)), SIDE_WALK_FRAME_COUNT)
 	position = base_position
@@ -308,7 +306,7 @@ func play_headbutt() -> void:
 	if is_rival:
 		action_duration = CLOWN_ANIMATION_FRAME_COUNT * CLOWN_ATTACK_FRAME_DURATION
 		action_timer = action_duration
-		action_kind = "attack'
+		action_kind = "attack"
 		_update_pose()
 	else:
 		play_punch()
