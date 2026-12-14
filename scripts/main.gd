@@ -2383,7 +2383,7 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	var max_frame_width := 0.0
 	var max_frame_height := 0.0
 	frames.add_animation(animation_name)
-	frames.set_animation_speed(animation_name, 8.0)
+	frames.set_animation_speed(animation_name, 12.0)
 	frames.set_animation_loop(animation_name, true)
 	for column in range(4):
 		var cell_left := column * cell_width
