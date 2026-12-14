@@ -149,12 +149,19 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	if clown_sheet_image == null or clown_sheet_image.is_empty():
 		push_error("Clown sprite sheet could not be read.")
 		return null
-	var cell_width := int(clown_sheet_image.get_width() / CLOWN_SPRITE_COLUMNS)
-	var cell_height := int(clown_sheet_image.get_height() / CLOWN_SPRITE_ROWS)
-	if cell_width <= 0 or cell_height <= 0 or clown_sheet_image.get_width() % CLOWN_SPRITE_COLUMNS != 0 or clown_sheet_image.get_height() % CLOWN_SPRITE_ROWS != 0:
-		push_error("Clown sprite sheet must divide evenly into its 3-row by 6-column frame grid.")
+	# Divide by proportional boundaries instead of requiring exact multiples.
+	# This preserves every source pixel when the atlas dimensions leave a small
+	# remainder (the current 1349x736 sheet has 5 extra columns and 1 extra row).
+	var column := safe_index % CLOWN_SPRITE_COLUMNS
+	var row := int(safe_index / CLOWN_SPRITE_COLUMNS)
+	var x0 := int(floor(float(column * clown_sheet_image.get_width()) / float(CLOWN_SPRITE_COLUMNS)))
+	var x1 := int(floor(float((column + 1) * clown_sheet_image.get_width()) / float(CLOWN_SPRITE_COLUMNS)))
+	var y0 := int(floor(float(row * clown_sheet_image.get_height()) / float(CLOWN_SPRITE_ROWS)))
+	var y1 := int(floor(float((row + 1) * clown_sheet_image.get_height()) / float(CLOWN_SPRITE_ROWS)))
+	var cell := Rect2i(x0, y0, x1 - x0, y1 - y0)
+	if cell.size.x <= 0 or cell.size.y <= 0 or not Rect2i(Vector2i.ZERO, clown_sheet_image.get_size()).encloses(cell):
+		push_error("Clown sprite sheet frame bounds are invalid.")
 		return null
-	var cell := Rect2i((safe_index % CLOWN_SPRITE_COLUMNS) * cell_width, int(safe_index / CLOWN_SPRITE_COLUMNS) * cell_height, cell_width, cell_height)
 	var frame_texture := ImageTexture.create_from_image(clown_sheet_image.get_region(cell))
 	clown_sheet_frame_cache[safe_index] = frame_texture
 	return frame_texture
