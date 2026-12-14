@@ -367,9 +367,9 @@ func _update_pose() -> void:
 			_apply_clown_sheet_frame(CLOWN_ATTACK_FIRST_FRAME + attack_frame, "clown_attack")
 		elif action_kind == "hurt":
 			# Non-lethal hits stay on the unified atlas. Use a stable walk pose
-			# with a brief red highlight; row 3 remains death-only.
+			# with a brief neutral brightness flash; never add a red hit tint.
 			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME + 2, "clown_hurt")
-			modulate = Color(1.0, 0.58, 0.58, 1.0) if int(action_timer * 24.0) % 2 == 0 else Color.WHITE
+			modulate = Color(1.15, 1.15, 1.15, 1.0) if int(action_timer * 24.0) % 2 == 0 else Color.WHITE
 		elif action_kind == "death" or action_kind == "death_hold":
 			var death_elapsed := action_duration - action_timer
 			var death_frame := CLOWN_ANIMATION_FRAME_COUNT - 1 if action_kind == "death_hold" else clampi(int(death_elapsed / CLOWN_DEATH_FRAME_DURATION), 0, CLOWN_ANIMATION_FRAME_COUNT - 1)
