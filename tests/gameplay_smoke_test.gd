@@ -1296,11 +1296,15 @@ func _cleanup_game_under_test() -> void:
 			var audio_player := audio_node as AudioStreamPlayer
 			if audio_player != null:
 				audio_player.stop()
+				for connection in audio_player.finished.get_connections():
+					audio_player.finished.disconnect(connection.callable)
 				audio_player.stream = null
 		for audio_node in game_under_test.find_children("*", "AudioStreamPlayer2D", true, false):
 			var audio_player_2d := audio_node as AudioStreamPlayer2D
 			if audio_player_2d != null:
 				audio_player_2d.stop()
+				for connection in audio_player_2d.finished.get_connections():
+					audio_player_2d.finished.disconnect(connection.callable)
 				audio_player_2d.stream = null
 		if game_under_test.get_parent() != null:
 			game_under_test.get_parent().remove_child(game_under_test)
