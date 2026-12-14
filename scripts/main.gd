@@ -4436,7 +4436,9 @@ func _physics_process(delta: float) -> void:
 					var turn_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0)
 					var eased_progress := turn_progress * turn_progress * (3.0 - 2.0 * turn_progress)
 					stage2_drive_lane = lerpf(stage2_drive_lane_shift_start, stage2_drive_lane_target, eased_progress)
-					if turn_progress >= 1.0:
+					# Wait for both the eased movement and the final swerve frame.
+					# This avoids cutting off the steering pose if render/physics ticks differ.
+					if turn_progress >= 1.0 and (not is_instance_valid(stage2_truck_art) or not stage2_truck_art.is_playing()):
 						_complete_stage2_truck_lane_shift()
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				stage2_drive_scroll += stage2_drive_speed * delta
