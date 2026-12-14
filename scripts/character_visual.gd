@@ -11,24 +11,14 @@ const JOHN_WALK_ATTACK := preload("res://images/sprites/john_walk_attack.png")
 const JOHN_HURT_RECOVERY := preload("res://images/sprites/john_hurt_recovery.png")
 const JOHN_SLINGSHOT := preload("res://images/sprites/john_slingshot.png")
 const ENEMY_UPDATED_SHEET := preload("res://images/sprites/enemy_updated.png")
-const CLOWN_IDLE := [
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_01.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_02.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_03.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_04.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_05.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_06.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_07.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_08.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_09.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_10.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_11.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_12.png")
-]
 const CLOWN_SPRITE_SHEET := preload("res://images/Clown 1.png")
 const CLOWN_SPRITE_COLUMNS := 6
 const CLOWN_SPRITE_ROWS := 3
 const CLOWN_ANIMATION_FRAME_COUNT := 6
+const CLOWN_WALK_FPS := 10.0
+const CLOWN_ATTACK_FRAME_DURATION := 0.10
+const CLOWN_DEATH_FRAME_DURATION := 0.22
+const CLOWN_DEATH_GROUND_HOLD := 0.85
 const CLOWN_WALK_FIRST_FRAME := 0
 const CLOWN_ATTACK_FIRST_FRAME := 6
 const CLOWN_DEATH_FIRST_FRAME := 12
@@ -149,7 +139,16 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	if cell.size.x <= 0 or cell.size.y <= 0 or not Rect2i(Vector2i.ZERO, clown_sheet_image.get_size()).encloses(cell):
 		push_error("Clown sprite sheet frame bounds are invalid.")
 		return null
-	var frame_texture := ImageTexture.create_from_image(clown_sheet_image.get_region(cell))
+	var source_frame := clown_sheet_image.get_region(cell)
+	var used := source_frame.get_used_rect()
+	var normalized := Image.create(cell.size.x, cell.size.y, false, Image.FORMAT_RGBA8)
+	normalized.fill(Color(0, 0, 0, 0))
+	if not used.is_empty():
+		var visible := source_frame.get_region(used)
+		var target_x := clampi(int(round((cell.size.x - used.size.x) * 0.5)), 0, cell.size.x - used.size.x)
+		var target_y := cell.size.y - used.size.y
+		normalized.blit_rect(visible, Rect2i(Vector2i.ZERO, visible.get_size()), Vector2i(target_x, target_y))
+	var frame_texture := ImageTexture.create_from_image(normalized)
 	clown_sheet_frame_cache[safe_index] = frame_texture
 	return frame_texture
 
@@ -195,7 +194,12 @@ func _process(delta: float) -> void:
 	if action_timer > 0.0:
 		action_timer = maxf(0.0, action_timer - delta)
 		if action_timer <= 0.0:
-			action_kind = "death_fall_hold" if action_kind == "death_fall" else ("death_hold" if action_kind == "death" else ("truck_impact_hold" if action_kind == "truck_impact" else ""))
+			if action_kind == "death":
+				action_kind = "death_hold"
+				action_duration = CLOWN_DEATH_GROUND_HOLD
+				action_timer = CLOWN_DEATH_GROUND_HOLD
+			else:
+				action_kind = "death_fall_hold" if action_kind == "death_fall" else ("truck_impact_hold" if action_kind == "truck_impact" else "")
 	if walking and not side_walk_active:
 		# Depth walking advances on elapsed time. Side walking is advanced only
 		# by measured horizontal travel in set_side_walk_motion(), never both.
@@ -221,8 +225,8 @@ func _update_locomotion_pose() -> void:
 func _update_pose() -> void:
 	if is_rival:
 		if action_kind == "attack":
-			var attack_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
-			var attack_frame := clampi(int(attack_progress * CLOWN_ANIMATION_FRAME_COUNT), 0, CLOWN_ANIMATION_FRAME_COUNT - 1)
+			var attack_elapsed := action_duration - action_timer
+			var attack_frame := clampi(int(attack_elapsed / CLOWN_ATTACK_FRAME_DURATION), 0, CLOWN_ANIMATION_FRAME_COUNT - 1)
 			_apply_clown_sheet_frame(CLOWN_ATTACK_FIRST_FRAME + attack_frame, "clown_attack")
 		elif action_kind == "hurt":
 			# Non-lethal hits stay on the unified atlas. Use a stable walk pose
@@ -230,8 +234,11 @@ func _update_pose() -> void:
 			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME + 2, "clown_hurt")
 			modulate = Color(1.0, 0.58, 0.58, 1.0) if int(action_timer * 24.0) % 2 == 0 else Color.WHITE
 		elif action_kind == "death" or action_kind == "death_hold":
-			var death_frame := CLOWN_ANIMATION_FRAME_COUNT - 1 if action_kind == "death_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * CLOWN_ANIMATION_FRAME_COUNT), 0, CLOWN_ANIMATION_FRAME_COUNT - 1)
+			var death_elapsed := action_duration - action_timer
+			var death_frame := CLOWN_ANIMATION_FRAME_COUNT - 1 if action_kind == "death_hold" else clampi(int(death_elapsed / CLOWN_DEATH_FRAME_DURATION), 0, CLOWN_ANIMATION_FRAME_COUNT - 1)
 			_apply_clown_sheet_frame(CLOWN_DEATH_FIRST_FRAME + death_frame, "clown_death")
+			if action_kind == "death_hold":
+				modulate = Color(1.0, 1.0, 1.0, clampf(action_timer / 0.25, 0.0, 1.0))
 		elif action_kind == "truck_impact" or action_kind == "truck_impact_hold":
 			# The final source cell is the clown straightening back up. Skip it;
 			# hold the last knocked-down pose until the driving code removes it.
@@ -242,11 +249,10 @@ func _update_pose() -> void:
 			# Horizontal movement is distance-locked by set_side_walk_motion().
 			# Reuse that exact 10 FPS frame index rather than a second 10.5 FPS
 			# clock, which drifted against the six-frame cycle and visibly jumped.
-			var walk_frame := side_walk_frame_index if side_walk_active else posmod(int(floor(frame_timer * 8.0)), CLOWN_ANIMATION_FRAME_COUNT)
+			var walk_frame := side_walk_frame_index if side_walk_active else posmod(int(floor(frame_timer * CLOWN_WALK_FPS)), CLOWN_ANIMATION_FRAME_COUNT)
 			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME + walk_frame, "clown_walk")
 		else:
-			var idle_frame := posmod(int(floor(clown_idle_elapsed * 4.0)), CLOWN_IDLE.size())
-			_apply_clown_frame(CLOWN_IDLE, idle_frame, "clown_idle")
+			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME, "clown_idle")
 		return
 
 	if action_kind == "attack":
@@ -291,7 +297,7 @@ func play_punch(step: int = 1) -> void:
 	var attack_step := clampi(step, 1, 3)
 	action_frame_start = 0 if attack_step == 1 else (3 if attack_step == 2 else 7)
 	action_frame_count = 3 if attack_step == 1 else (4 if attack_step == 2 else 7)
-	action_duration = 0.40
+	action_duration = CLOWN_ANIMATION_FRAME_COUNT * CLOWN_ATTACK_FRAME_DURATION
 	action_timer = action_duration
 	action_kind = "attack"
 	_update_pose()
@@ -300,9 +306,9 @@ func play_punch(step: int = 1) -> void:
 # Keep the previous method name as a compatibility alias for existing callers.
 func play_headbutt() -> void:
 	if is_rival:
-		action_duration = 0.35
+		action_duration = CLOWN_ANIMATION_FRAME_COUNT * CLOWN_ATTACK_FRAME_DURATION
 		action_timer = action_duration
-		action_kind = "attack"
+		action_kind = "attack'
 		_update_pose()
 	else:
 		play_punch()
@@ -310,7 +316,7 @@ func play_headbutt() -> void:
 func play_death() -> void:
 	if not is_rival:
 		return
-	action_duration = 0.90
+	action_duration = CLOWN_ANIMATION_FRAME_COUNT * CLOWN_DEATH_FRAME_DURATION
 	action_timer = action_duration
 	action_kind = "death"
 	walking = false
