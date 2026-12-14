@@ -225,9 +225,9 @@ func _process(delta: float) -> void:
 				action_duration = CLOWN_DEATH_GROUND_HOLD
 				action_timer = CLOWN_DEATH_GROUND_HOLD
 			elif action_kind == "death_hold":
-				# The animation owns its completion; the enemy is only removed
-				# after this signal, never by an unrelated SceneTree timer.
-				action_kind = ""
+				# Keep the final death pose active through the remainder of this
+				# process tick. The one-shot listener queues the enemy for removal;
+				# clearing action_kind here would flash back to idle before teardown.
 				modulate = Color.WHITE
 				death_animation_finished.emit()
 			else:
