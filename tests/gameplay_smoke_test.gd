@@ -1250,7 +1250,14 @@ func _ready() -> void:
 	var cancelled_picker_music := game.get("music_player") as AudioStreamPlayer
 	if not _check(game.get("save_slot_layer") == null and game.get("title_layer") != null and cancelled_picker_music != null and cancelled_picker_music.playing and cancelled_picker_music.stream.resource_path == "res://images/02 - Title Theme.wav" and is_equal_approx(cancelled_picker_music.volume_db, -18.0), "Cancelling the save-slot picker must restore the title screen and restart its soundtrack."): return
 	print("Gameplay quality checks passed: clown death completion, resource cleanup, Stage One Clear, driving, and existing gameplay flows.")
+	# Let this async _ready() return so its many local Texture/Image/Node
+	# references are released before the final ObjectDB/resource leak check.
+	call_deferred("_finish_successful_smoke_test")
+
+func _finish_successful_smoke_test() -> void:
+	await get_tree().process_frame
 	_cleanup_game_under_test()
+	await get_tree().process_frame
 	get_tree().quit(0)
 
 func _frame_baseline(texture: Texture2D) -> int:
