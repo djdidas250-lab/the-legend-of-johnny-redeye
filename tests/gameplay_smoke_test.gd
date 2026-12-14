@@ -982,7 +982,11 @@ func _ready() -> void:
 	game.set("slingshot_cooldown", 0.0)
 	game.call("_try_fire_slingshot")
 	game.call("_update_slingshot_projectiles", 0.1)
-	if not _check(not game.get("rivals").has(test_target) and game.get("rivals").size() == 4, "A second slingshot hit must defeat and remove the enemy target."): return
+	if not _check(not game.get("rivals").has(test_target) and game.get("rivals").size() == 4, "A second slingshot hit must defeat and remove the enemy target from active combat."): return
+	var defeated_visual := test_target.get_child(0)
+	if not _check(is_instance_valid(test_target) and defeated_visual.get("action_kind") == "death", "Defeated regular enemies must remain alive while their clown death animation begins."): return
+	await get_tree().create_timer(2.25).timeout
+	if not _check(not is_instance_valid(test_target), "Defeated regular enemies must finish their clown death animation before cleanup."): return
 	var fire_player: AudioStreamPlayer = game.get("sfx_player")
 	if not _check(fire_player.stream.resource_path == "res://images/freesound_community-ricochet-4-101446.mp3", "Slingshot firing sound effect is missing."): return
 	# Repeat the same two-finger ordering for SHOOT: forward is already held
