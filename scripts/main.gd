@@ -2492,7 +2492,7 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 	# Build the Control's local-to-CanvasLayer transform directly from its
 	# live properties. This includes rotation, non-uniform scale, skew, and
 	# pivot offset without asking CanvasItem/Control for a cached transform.
-	var root_basis := Transform2D(stage2_truck_root.rotation, stage2_truck_root.scale, stage2_truck_root.skew, Vector2.ZERO)
+	var root_basis := Transform2D(stage2_truck_root.rotation, stage2_truck_root.scale, 0.0, Vector2.ZERO)
 	var root_pivot: Vector2 = stage2_truck_root.pivot_offset
 	var root_origin: Vector2 = stage2_truck_root.position + root_pivot - root_basis.basis_xform(root_pivot)
 	var rear_truck_local: Vector2 = truck_art.transform * (centers[center_index] - frame_size * 0.5)
