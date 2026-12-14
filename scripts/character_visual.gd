@@ -21,6 +21,7 @@ const CLOWN_WALK_FPS := 12.0
 const CLOWN_ATTACK_FRAME_DURATION := 0.10
 const CLOWN_DEATH_FRAME_DURATION := 0.22
 const CLOWN_DEATH_GROUND_HOLD := 0.85
+const CLOWN_TRUCK_IMPACT_DISPLAY_SCALE := 0.82
 const CLOWN_NORMALIZED_FRAME_SIZE := 192
 const CLOWN_FRAME_CONTENT_SIZE := 188
 const CLOWN_FRAME_GROUND_LINE := 190
@@ -131,7 +132,10 @@ func _apply_clown_frame(frames: Array, frame_index: int, key_prefix: String) -> 
 	current_frame_key = key
 	region_enabled = false
 	flip_h = facing < 0.0
-	scale = Vector2(rival_display_scale, rival_display_scale) if is_rival else Vector2(0.5, 0.5)
+	if is_rival and key_prefix == "clown_truck_impact":
+		scale = Vector2(CLOWN_TRUCK_IMPACT_DISPLAY_SCALE, CLOWN_TRUCK_IMPACT_DISPLAY_SCALE)
+	else:
+		scale = Vector2(rival_display_scale, rival_display_scale) if is_rival else Vector2(0.5, 0.5)
 
 func _remove_near_white_edge_halo(image: Image) -> void:
 	# White-matted antialias pixels are only stripped when they are translucent;
