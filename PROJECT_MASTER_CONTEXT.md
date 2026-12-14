@@ -1607,3 +1607,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Replaced both invalid reads with an explicit zero skew argument when constructing the `Transform2D`, preserving the actual Control rotation, scale, and pivot-offset calculation used to map measured wheel hubs into the Stage 2 CanvasLayer.
 - The measured source-art wheel-centre metadata, live root position, overlay sibling layout, and wheel placement logic remain unchanged. Smoke-test expected transform now uses the same supported Control transform components.
 - Awaiting clean gameplay smoke test and Android APK workflow. Do not merge to `development/stage2-driving` or `main` until user tests and approves the APK.
+
+
+## 2026-12-14 — Build #1087 live wheel-centre transform parity fix
+
+- The #1087 smoke test assertion computes each hubcap centre directly from truck root `position`, `pivot_offset`, `scale`, and `rotation`: `position + pivot + ((local_hub - pivot) * scale).rotated(rotation)`.
+- Updated `_update_stage2_truck_wheel_positions()` to use that exact expression independently for rear and front hubs. It reads live root properties directly, transforms the active sprite frame's measured wheel-centre offsets through the AnimatedSprite2D local transform, and subtracts half the 36px overlay size for its top-left position.
+- Removed the intermediate Transform2D basis/origin math from runtime placement. No cached Control `get_transform()` or `get_global_transform()` calls are used. Existing lane translation, source-art wheel metadata, animation speed, and overlay size remain unchanged.
+- Smoke test already asserts the same direct-property math for drive and all swerve frames; no test relaxation or changed expected values.
+- Android build triggered by the commit push; await green result before offering APK. Do not merge to development or main until the user tests and approves.
