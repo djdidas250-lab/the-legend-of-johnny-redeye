@@ -2471,8 +2471,14 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 		return
 	var frame_size: Vector2 = frame_sizes[truck_art.frame]
 	var center_index := truck_art.frame * 2
-	var rear_center: Vector2 = truck_art.position + (centers[center_index] - frame_size * 0.5) * truck_art.scale.x
-	var front_center: Vector2 = truck_art.position + (centers[center_index + 1] - frame_size * 0.5) * truck_art.scale.x
+	# Wheel centres are stored in each trimmed AtlasTexture's local pixel space.
+	# Convert through the sprite's complete canvas transform, then back into the
+	# truck root's local space. This accounts for per-animation scale, both axes,
+	# and any sprite offset/transform instead of assuming a straight-drive offset.
+	var rear_center_global := truck_art.to_global(centers[center_index] - frame_size * 0.5)
+	var front_center_global := truck_art.to_global(centers[center_index + 1] - frame_size * 0.5)
+	var rear_center := stage2_truck_root.to_local(rear_center_global)
+	var front_center := stage2_truck_root.to_local(front_center_global)
 	rear_wheel.position = rear_center - rear_wheel.size * 0.5
 	front_wheel.position = front_center - front_wheel.size * 0.5
 
