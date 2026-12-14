@@ -377,12 +377,12 @@ func _ready() -> void:
 	if not _check(is_equal_approx(absf(truck_lane_bounds.x), expected_lane_shift) and is_equal_approx(truck_lane_bounds.y, expected_lane_shift), "Stage 2 truck lane travel must stay small, symmetric and safely inside the narrow asphalt strip."): return
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
-	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:") and bool(first_drive_clown_visual.get("walking")) and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + float(first_drive_clown_visual.texture.get_height()) * first_drive_clown_visual.scale.y * 0.5) - (road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])))) < 1.0, "Stage 2 must visibly spawn an actual clown idle animation cell ahead of the truck on the road."): return
+	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:") and bool(first_drive_clown_visual.get("walking")) and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + float(first_drive_clown_visual.call("get_ground_contact_offset"))) - (road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])))) < 1.0, "Stage 2 must visibly spawn an actual clown idle animation cell ahead of the truck on the road."): return
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
 	var expected_clown_x := float(first_drive_clown["world_x"]) - float(game.get("stage2_drive_scroll"))
-	var expected_clown_y := road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])) - float(first_drive_clown_visual.texture.get_height()) * first_drive_clown_visual.scale.y * 0.5
+	var expected_clown_y := road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])) - float(first_drive_clown_visual.call("get_ground_contact_offset"))
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.visible and first_drive_clown_visual.position.distance_to(Vector2(expected_clown_x, expected_clown_y)) < 1.0, "Stage 2 clown sprites must remain visible on the road after CharacterVisual processes its next frame."): return
 	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
 	first_drive_clown["lane_offset"] = float(game.get("stage2_drive_lane"))
@@ -578,7 +578,7 @@ func _ready() -> void:
 	if not _check(game_script.source_code.contains("camera.limit_bottom = 512") and not game_script.source_code.contains("draw_texture_rect_region"), "Street background must cover the bottom edge without a gray viewport gap."): return
 	var visual_script := load("res://scripts/character_visual.gd") as Script
 	if not _check(visual_script.source_code.contains("const SIDE_WALK_FPS := 10.0") and visual_script.source_code.contains("const SIDE_WALK_FRAME_COUNT := 14") and visual_script.source_code.contains("const DEPTH_WALK_FPS := 9.0") and visual_script.source_code.contains("func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool)"), "John's side gait must cycle through all 14 supplied poses at a stable cadence."): return
-	if not _check(visual_script.source_code.contains("const CLOWN_WALK_FPS := 12.0") and visual_script.source_code.contains("func _clown_walk_frame_scale() -> float") and game_script.source_code.contains('clown_visual.set("rival_display_scale", 0.5)') and game_script.source_code.contains("var stage2_drive_speed := 175.0"), "Clown gait cadence and 0.5 display scale must be tuned without changing the Stage 2 truck's 175 px/s driving speed."): return
+	if not _check(visual_script.source_code.contains("const CLOWN_WALK_FPS := 15.0") and visual_script.source_code.contains("func _clown_walk_frame_scale() -> float") and game_script.source_code.contains('clown_visual.set("rival_display_scale", 0.5)') and game_script.source_code.contains("var stage2_drive_speed := 175.0"), "Clown gait cadence and 0.5 display scale must be tuned without changing the Stage 2 truck's 175 px/s driving speed."): return
 	var clown_test_visual := visual_script.new() as Sprite2D
 	clown_test_visual.set("is_rival", true)
 	clown_test_visual.set("rival_display_scale", 0.5)
@@ -608,6 +608,20 @@ func _ready() -> void:
 	clown_test_visual.call("_apply_clown_sheet_frame", 1, "clown_walk")
 	var walk_blend := clown_test_visual.get_node_or_null("ClownWalkPoseBlend") as Sprite2D
 	if not _check(walk_blend != null and walk_blend.visible and walk_blend.texture != null and float(clown_test_visual.get("clown_walk_blend_timer")) > 0.0 and is_equal_approx(clown_test_visual.scale.x, 0.5), "Clown walk pose changes must use a brief outgoing-pose cross-fade without changing sprite scale."): return
+	if not _check(is_equal_approx(float(clown_test_visual.call("get_ground_contact_offset")), 47.0), "The clown's normalized visible feet must be aligned to the exact ground-contact line."): return
+	# Drive the live CharacterVisual process for one complete six-frame cycle.
+	# This verifies real timed progression rather than merely selecting cells.
+	clown_test_visual.set("walking", true)
+	clown_test_visual.set("action_kind", "")
+	clown_test_visual.set("frame_timer", 0.0)
+	clown_test_visual.set("clown_walk_elapsed", 0.0)
+	clown_test_visual.set("clown_walk_clock_active", false)
+	var observed_clown_walk_frames: Array[int] = []
+	for walk_tick in range(6):
+		clown_test_visual.call("_process", 1.0 / 15.0)
+		var walk_key_parts: PackedStringArray = str(clown_test_visual.get("current_frame_key")).split(":")
+		observed_clown_walk_frames.append(int(walk_key_parts[1]))
+	if not _check(observed_clown_walk_frames == [1, 2, 3, 4, 5, 0], "The clown walk controller must advance through all six existing cells in order at 15 FPS and loop smoothly."): return
 	clown_test_visual.queue_free()
 	await get_tree().process_frame
 	if not _check(visual_script.source_code.contains("const JOHN_WALK := preload(\"res://images/sprites/john_walk.png\")") and visual_script.source_code.contains("const PUNCH_FRAME_COUNT := 14") and visual_script.source_code.contains("const JOHN_PUNCH := preload") and visual_script.source_code.contains("const HURT_FRAME_COUNT := 14"), "John's new 14-frame walk, punch/kick, and fall/recovery sheets must be wired into the animation system."): return
