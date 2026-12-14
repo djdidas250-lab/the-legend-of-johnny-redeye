@@ -311,10 +311,19 @@ func _ready() -> void:
 	if not _check(rear_wheel.size == Vector2(36.0, 36.0) and front_wheel.size == Vector2(36.0, 36.0) and rear_rendered_center.distance_to(expected_rear_hub) < 0.2 and front_rendered_center.distance_to(expected_front_hub) < 0.2, "The rotating rim overlays must use the measured rear and front wheel hubs for the active straight-driving frame."): return
 	# Validate every authored up/down frame against the tire hubs in the source
 	# sheet, then verify the rendered overlay transform for both wheels.
-	var expected_rear_source_x := [84.0, 85.0, 78.0, 84.0]
+	# Exact wheel-hub centres measured independently from each cell of
+	# images/Truck Swirve.png (1344x756; 4 columns x 2 rows, 336x378 cells).
+	# Keep these source-art coordinates in sync with
+	# _append_stage2_truck_swerve_row() in scripts/main.gd.
+	var expected_rear_source_centers_by_animation := {
+		"swerve_up": [Vector2(84.6, 275.4), Vector2(85.8, 276.6), Vector2(60.6, 244.2), Vector2(65.4, 245.4)],
+		"swerve_down": [Vector2(84.6, 239.4), Vector2(82.2, 227.4), Vector2(77.4, 222.6), Vector2(84.6, 233.4)]
+	}
+	var expected_front_source_centers_by_animation := {
+		"swerve_up": [Vector2(270.6, 263.4), Vector2(282.6, 247.8), Vector2(279.0, 251.4), Vector2(262.2, 251.4)],
+		"swerve_down": [Vector2(271.8, 211.8), Vector2(271.8, 211.8), Vector2(281.4, 227.4), Vector2(262.2, 216.6)]
+	}
 	for animation_name in ["swerve_up", "swerve_down"]:
-		var expected_front_source_x := [262.0, 267.0, 285.0, 252.0] if animation_name == "swerve_up" else [262.0, 244.0, 234.0, 252.0]
-		var expected_source_y := [276.0, 276.0, 280.0, 276.0] if animation_name == "swerve_up" else [237.0, 237.0, 240.0, 237.0]
 		truck_animation.play(animation_name)
 		var centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_" + animation_name, [])
 		var frame_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_" + animation_name, [])
@@ -324,8 +333,10 @@ func _ready() -> void:
 			var row_cell_top := 0.0 if animation_name == "swerve_up" else 378.0
 			var crop_x := atlas_frame.region.position.x - float(frame_index * 336)
 			var crop_y := atlas_frame.region.position.y - row_cell_top
-			var expected_rear_source_center := Vector2(expected_rear_source_x[frame_index] - crop_x, expected_source_y[frame_index] - crop_y)
-			var expected_front_source_center := Vector2(expected_front_source_x[frame_index] - crop_x, expected_source_y[frame_index] - crop_y)
+			var rear_source_hub: Vector2 = expected_rear_source_centers_by_animation[animation_name][frame_index]
+			var front_source_hub: Vector2 = expected_front_source_centers_by_animation[animation_name][frame_index]
+			var expected_rear_source_center := Vector2(rear_source_hub.x - crop_x, rear_source_hub.y - crop_y)
+			var expected_front_source_center := Vector2(front_source_hub.x - crop_x, front_source_hub.y - crop_y)
 			if not _check(centers[frame_index * 2].distance_to(expected_rear_source_center) < 0.1 and centers[frame_index * 2 + 1].distance_to(expected_front_source_center) < 0.1, "The " + animation_name + " frame " + str(frame_index) + " wheel metadata must match both source-art tire centres."): return
 			game.call("_sync_stage2_truck_wheels_to_current_frame")
 			var frame_size: Vector2 = frame_sizes[frame_index]
