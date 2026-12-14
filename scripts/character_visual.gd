@@ -207,7 +207,6 @@ func _process(delta: float) -> void:
 		# Depth walking advances on elapsed time. Side walking is advanced only
 		# by measured horizontal travel in set_side_walk_motion(), never both.
 		frame_timer += delta
-	if is_rival and action_kind == "" and not walking:
 	if walking:
 		side_walk_frame_index = posmod(int(floor(frame_timer * SIDE_WALK_FPS)), SIDE_WALK_FRAME_COUNT)
 	position = base_position
