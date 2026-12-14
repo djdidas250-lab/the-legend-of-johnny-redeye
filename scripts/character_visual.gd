@@ -294,14 +294,19 @@ func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool) ->
 	frame_timer = side_walk_phase / 76.0
 
 func advance_clown_walk_distance(distance: float) -> void:
-	# The six-frame cycle is locked to distance travelled over the ground,
-	# not render/physics time. At the Stage 2 road speed (175 px/s), each
-	# 24-pixel pose interval takes about 0.137 seconds.
-	if not is_rival or not walking or action_kind != "" or distance <= 0.0:
+	# The six-frame cycle is locked to the horizontal distance the ground
+	# carries the clown, not render/physics time. In Stage 2 this is the
+	# street-scroll delta (175 px/s while the truck is driving); in Stage 1
+	# the owning movement controller supplies actual ground travel.
+	if not is_rival or not walking or action_kind != "" or is_zero_approx(distance):
 		return
 	var cycle_distance := CLOWN_WALK_DISTANCE_PER_FRAME * float(CLOWN_ANIMATION_FRAME_COUNT)
-	clown_walk_distance = fposmod(clown_walk_distance + distance, cycle_distance)
+	clown_walk_distance = fposmod(clown_walk_distance + absf(distance), cycle_distance)
 	clown_walk_frame_index = posmod(int(floor(clown_walk_distance / CLOWN_WALK_DISTANCE_PER_FRAME + 0.0001)), CLOWN_ANIMATION_FRAME_COUNT)
+	# Apply the distance-derived pose immediately. This keeps the Stage 2
+	# scroll-driven stride deterministic even when the visual's next process
+	# tick occurs after the driving controller has repositioned the sprite.
+	_update_pose()
 
 
 func get_ground_contact_offset() -> float:
