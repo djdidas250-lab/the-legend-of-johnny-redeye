@@ -2372,7 +2372,7 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 				max_y - min_y + 1
 			)
 			frames.add_frame("drive", frame)
-			var source_wheel_y := drive_wheel_y[column] if row == 0 else 239.0
+			var source_wheel_y: float = drive_wheel_y[column] if row == 0 else 239.0
 			drive_wheel_centers.append(Vector2(drive_rear_x[column] - float(min_x), source_wheel_y - float(min_y)))
 			drive_wheel_centers.append(Vector2(drive_front_x[column] - float(min_x), source_wheel_y - float(min_y)))
 			drive_frame_sizes.append(Vector2(max_x - min_x + 1, max_y - min_y + 1))
