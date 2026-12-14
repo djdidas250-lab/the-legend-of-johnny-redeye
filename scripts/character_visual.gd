@@ -25,37 +25,13 @@ const CLOWN_IDLE := [
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_11.png"),
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_idle_12.png")
 ]
-const CLOWN_WALK := [
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_01.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_02.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_03.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_04.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_05.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_06.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_07.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_08.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_09.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_10.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_11.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_walk_12.png")
-]
-const CLOWN_ATTACKS := [
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_01.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_02.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_03.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_04.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_05.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_06.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_07.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_08.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_09.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_10.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_11.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_12.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_13.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_14.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_attacks_15.png")
-]
+const CLOWN_SPRITE_SHEET := preload("res://images/Clown 1.png")
+const CLOWN_SPRITE_COLUMNS := 6
+const CLOWN_SPRITE_ROWS := 3
+const CLOWN_ANIMATION_FRAME_COUNT := 6
+const CLOWN_WALK_FIRST_FRAME := 0
+const CLOWN_ATTACK_FIRST_FRAME := 6
+const CLOWN_DEATH_FIRST_FRAME := 12
 const CLOWN_HIT := [
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_01.png"),
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_02.png"),
@@ -68,19 +44,6 @@ const CLOWN_HIT := [
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_09.png"),
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_10.png"),
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_hit_11.png")
-]
-const CLOWN_DEATH := [
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_01.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_02.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_03.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_04.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_05.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_06.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_07.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_08.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_09.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_10.png"),
-	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_death_11.png")
 ]
 const CLOWN_TRUCK_IMPACT := [
 	preload("res://images/sprites/clown_enemy/clown_enemy_animation_assets/clown_truck_impact_01.png"),
@@ -127,6 +90,8 @@ var action_frame_count := 14
 var action_kind := ""
 var current_frame_key := ""
 var frame_cache: Dictionary = {}
+var clown_sheet_image: Image
+var clown_sheet_frame_cache: Dictionary = {}
 var clown_idle_elapsed := 0.0
 var base_position := Vector2.ZERO
 
@@ -174,6 +139,39 @@ func _apply_clown_frame(frames: Array, frame_index: int, key_prefix: String) -> 
 	region_enabled = false
 	flip_h = facing < 0.0
 	scale = Vector2(rival_display_scale, rival_display_scale) if is_rival else Vector2(0.5, 0.5)
+
+func _clown_sheet_frame(frame_index: int) -> Texture2D:
+	var safe_index := clampi(frame_index, 0, CLOWN_SPRITE_COLUMNS * CLOWN_SPRITE_ROWS - 1)
+	if clown_sheet_frame_cache.has(safe_index):
+		return clown_sheet_frame_cache[safe_index] as Texture2D
+	if clown_sheet_image == null:
+		clown_sheet_image = CLOWN_SPRITE_SHEET.get_image()
+	if clown_sheet_image == null or clown_sheet_image.is_empty():
+		push_error("Clown sprite sheet could not be read.")
+		return null
+	var cell_width := int(clown_sheet_image.get_width() / CLOWN_SPRITE_COLUMNS)
+	var cell_height := int(clown_sheet_image.get_height() / CLOWN_SPRITE_ROWS)
+	if cell_width <= 0 or cell_height <= 0 or clown_sheet_image.get_width() % CLOWN_SPRITE_COLUMNS != 0 or clown_sheet_image.get_height() % CLOWN_SPRITE_ROWS != 0:
+		push_error("Clown sprite sheet must divide evenly into its 3-row by 6-column frame grid.")
+		return null
+	var cell := Rect2i((safe_index % CLOWN_SPRITE_COLUMNS) * cell_width, int(safe_index / CLOWN_SPRITE_COLUMNS) * cell_height, cell_width, cell_height)
+	var frame_texture := ImageTexture.create_from_image(clown_sheet_image.get_region(cell))
+	clown_sheet_frame_cache[safe_index] = frame_texture
+	return frame_texture
+
+
+func _apply_clown_sheet_frame(frame_index: int, key_prefix: String) -> void:
+	var frame_texture := _clown_sheet_frame(frame_index)
+	if frame_texture == null:
+		return
+	var key := "%s:%d:%s" % [key_prefix, frame_index, str(facing < 0.0)]
+	if current_frame_key == key:
+		return
+	texture = frame_texture
+	current_frame_key = key
+	region_enabled = false
+	flip_h = facing < 0.0
+	scale = Vector2(rival_display_scale, rival_display_scale)
 
 func set_side_walk_motion(_distance: float, _delta: float, moving_side: bool) -> void:
 	if not moving_side:
@@ -229,15 +227,15 @@ func _update_pose() -> void:
 	if is_rival:
 		if action_kind == "attack":
 			var attack_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
-			var attack_frame := clampi(int(attack_progress * CLOWN_ATTACKS.size()), 0, CLOWN_ATTACKS.size() - 1)
-			_apply_clown_frame(CLOWN_ATTACKS, attack_frame, "clown_attack")
+			var attack_frame := clampi(int(attack_progress * CLOWN_ANIMATION_FRAME_COUNT), 0, CLOWN_ANIMATION_FRAME_COUNT - 1)
+			_apply_clown_sheet_frame(CLOWN_ATTACK_FIRST_FRAME + attack_frame, "clown_attack")
 		elif action_kind == "hurt":
 			var hit_progress := 1.0 - action_timer / maxf(action_duration, 0.001)
 			var hit_frame := clampi(int(hit_progress * CLOWN_HIT.size()), 0, CLOWN_HIT.size() - 1)
 			_apply_clown_frame(CLOWN_HIT, hit_frame, "clown_hit")
 		elif action_kind == "death" or action_kind == "death_hold":
-			var death_frame := CLOWN_DEATH.size() - 1 if action_kind == "death_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * CLOWN_DEATH.size()), 0, CLOWN_DEATH.size() - 1)
-			_apply_clown_frame(CLOWN_DEATH, death_frame, "clown_death")
+			var death_frame := CLOWN_ANIMATION_FRAME_COUNT - 1 if action_kind == "death_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * CLOWN_ANIMATION_FRAME_COUNT), 0, CLOWN_ANIMATION_FRAME_COUNT - 1)
+			_apply_clown_sheet_frame(CLOWN_DEATH_FIRST_FRAME + death_frame, "clown_death")
 		elif action_kind == "truck_impact" or action_kind == "truck_impact_hold":
 			# The final source cell is the clown straightening back up. Skip it;
 			# hold the last knocked-down pose until the driving code removes it.
@@ -245,8 +243,8 @@ func _update_pose() -> void:
 			var impact_frame := impact_frame_count - 1 if action_kind == "truck_impact_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * impact_frame_count), 0, impact_frame_count - 1)
 			_apply_clown_frame(CLOWN_TRUCK_IMPACT, impact_frame, "clown_truck_impact")
 		elif walking:
-			var walk_frame := posmod(int(floor(frame_timer * 10.5)), CLOWN_WALK.size())
-			_apply_clown_frame(CLOWN_WALK, walk_frame, "clown_walk")
+			var walk_frame := posmod(int(floor(frame_timer * 10.5)), CLOWN_ANIMATION_FRAME_COUNT)
+			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME + walk_frame, "clown_walk")
 		else:
 			var idle_frame := posmod(int(floor(clown_idle_elapsed * 4.0)), CLOWN_IDLE.size())
 			_apply_clown_frame(CLOWN_IDLE, idle_frame, "clown_idle")
@@ -313,7 +311,7 @@ func play_headbutt() -> void:
 func play_death() -> void:
 	if not is_rival:
 		return
-	action_duration = 0.78
+	action_duration = 0.90
 	action_timer = action_duration
 	action_kind = "death"
 	walking = false
