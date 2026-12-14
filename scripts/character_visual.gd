@@ -342,7 +342,7 @@ func play_punch(step: int = 1) -> void:
 	var attack_step := clampi(step, 1, 3)
 	action_frame_start = 0 if attack_step == 1 else (3 if attack_step == 2 else 7)
 	action_frame_count = 3 if attack_step == 1 else (4 if attack_step == 2 else 7)
-	action_duration = CLOWN_ANIMATION_FRAME_COUNT * CLOWN_ATTACK_FRAME_DURATION
+	action_duration = 0.40
 	action_timer = action_duration
 	action_kind = "attack"
 	_update_pose()
