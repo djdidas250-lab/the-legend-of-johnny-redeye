@@ -324,11 +324,16 @@ func _ready() -> void:
 		"swerve_down": [Vector2(271.8, 211.8), Vector2(271.8, 211.8), Vector2(281.4, 227.4), Vector2(262.2, 216.6)]
 	}
 	for animation_name in ["swerve_up", "swerve_down"]:
-		truck_animation.play(animation_name)
+		if animation_name == "swerve_up":
+			game.call("_set_stage2_truck_steering_animation", 1.0, 0.0)
+		else:
+			game.call("_set_stage2_truck_steering_animation", 0.0, 1.0)
+		if not _check(String(truck_animation.animation) == animation_name and truck_animation.frame == 0, "Steering input must select the exact " + animation_name + " animation at frame zero."): return
 		var centers: Array = truck_animation.sprite_frames.get_meta("wheel_centers_" + animation_name, [])
 		var frame_sizes: Array = truck_animation.sprite_frames.get_meta("frame_sizes_" + animation_name, [])
 		for frame_index in range(4):
 			truck_animation.frame = frame_index
+			if not _check(String(truck_animation.animation) == animation_name and truck_animation.frame == frame_index, "The wheel lookup must read the active " + animation_name + " frame " + str(frame_index) + "."): return
 			var atlas_frame := truck_animation.sprite_frames.get_frame_texture(animation_name, frame_index) as AtlasTexture
 			var row_cell_top := 0.0 if animation_name == "swerve_up" else 378.0
 			var crop_x := atlas_frame.region.position.x - float(frame_index * 336)
@@ -338,6 +343,18 @@ func _ready() -> void:
 			var expected_rear_source_center := Vector2(rear_source_hub.x - crop_x, rear_source_hub.y - crop_y)
 			var expected_front_source_center := Vector2(front_source_hub.x - crop_x, front_source_hub.y - crop_y)
 			if not _check(centers[frame_index * 2].distance_to(expected_rear_source_center) < 0.1 and centers[frame_index * 2 + 1].distance_to(expected_front_source_center) < 0.1, "The " + animation_name + " frame " + str(frame_index) + " wheel metadata must match both source-art tire centres."): return
+			# Move the complete truck root while this swerve pose is active,
+			# then synchronize. Both rendered hubcaps must follow the same screen
+			# displacement as the truck instead of remaining at the old lane Y.
+			var saved_root_position: Vector2 = driving_truck.position
+			var rear_screen_before: Vector2 = rear_wheel.get_global_transform_with_canvas() * (rear_wheel.size * 0.5)
+			var front_screen_before: Vector2 = front_wheel.get_global_transform_with_canvas() * (front_wheel.size * 0.5)
+			driving_truck.position.y -= 18.0
+			game.call("_sync_stage2_truck_wheels_to_current_frame")
+			var rear_screen_after: Vector2 = rear_wheel.get_global_transform_with_canvas() * (rear_wheel.size * 0.5)
+			var front_screen_after: Vector2 = front_wheel.get_global_transform_with_canvas() * (front_wheel.size * 0.5)
+			if not _check((rear_screen_after - rear_screen_before).distance_to(Vector2(0.0, -18.0)) < 0.2 and (front_screen_after - front_screen_before).distance_to(Vector2(0.0, -18.0)) < 0.2, "Both hubcaps must follow the truck's screen-space lane movement during " + animation_name + " frame " + str(frame_index) + "."): return
+			driving_truck.position = saved_root_position
 			game.call("_sync_stage2_truck_wheels_to_current_frame")
 			var frame_size: Vector2 = frame_sizes[frame_index]
 			var expected_rear_position: Vector2 = driving_truck.get_global_transform_with_canvas().affine_inverse() * (truck_animation.get_global_transform_with_canvas() * (expected_rear_source_center - frame_size * 0.5))
