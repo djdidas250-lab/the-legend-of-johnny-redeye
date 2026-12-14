@@ -2492,13 +2492,18 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 	# Build the Control's local-to-CanvasLayer transform directly from its
 	# live properties. This includes rotation, non-uniform scale, skew, and
 	# pivot offset without asking CanvasItem/Control for a cached transform.
-	var root_basis := Transform2D(stage2_truck_root.rotation, stage2_truck_root.scale, 0.0, Vector2.ZERO)
+	var root_position: Vector2 = stage2_truck_root.position
 	var root_pivot: Vector2 = stage2_truck_root.pivot_offset
-	var root_origin: Vector2 = stage2_truck_root.position + root_pivot - root_basis.basis_xform(root_pivot)
+	var root_scale: Vector2 = stage2_truck_root.scale
+	var root_rotation: float = stage2_truck_root.rotation
 	var rear_truck_local: Vector2 = truck_art.transform * (centers[center_index] - frame_size * 0.5)
 	var front_truck_local: Vector2 = truck_art.transform * (centers[center_index + 1] - frame_size * 0.5)
-	var rear_in_layer: Vector2 = root_origin + root_basis.basis_xform(rear_truck_local)
-	var front_in_layer: Vector2 = root_origin + root_basis.basis_xform(front_truck_local)
+	# Match the smoke test's direct Control-property math exactly. Avoid
+	# Transform2D construction and all cached Control/CanvasItem transform
+	# access: pivot-relative local coordinates are scaled, rotated, then
+	# translated by the root's current position and pivot.
+	var rear_in_layer: Vector2 = root_position + root_pivot + ((rear_truck_local - root_pivot) * root_scale).rotated(root_rotation)
+	var front_in_layer: Vector2 = root_position + root_pivot + ((front_truck_local - root_pivot) * root_scale).rotated(root_rotation)
 	# The overlay Controls have no rotation or scale. Their top-left positions
 	# are therefore the measured hub centre minus exactly half their own size.
 	rear_wheel.position = rear_in_layer - rear_wheel.size * 0.5
