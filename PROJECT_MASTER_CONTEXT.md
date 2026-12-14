@@ -1599,3 +1599,11 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Reworked the production hubcap placement to construct the truck root's local-to-CanvasLayer basis directly from live Control rotation, non-uniform scale, skew, position, and pivot offset using a fresh Transform2D. The calculation does not call get_transform(), get_global_transform(), or get_global_transform_with_canvas() on the Control, avoiding cached Control transform data.
 - Updated the smoke test's independent expected-position calculation to use the same mathematical definition (fresh basis plus pivot-derived origin), while retaining its actual overlay-centre comparisons and the scale/rotation assertion. No assertions were removed or relaxed.
 - Build Android APK verification is pending on cleanup/purge-unused-assets. Keep development/stage2-driving and main untouched until user approval of the tested APK.
+
+
+## 2026-12-14 — Godot 4.4 Control.skew compatibility fix (Build #1084)
+
+- Build #1084 exposed invalid `.skew` property reads on the truck root and smoke-test truck root, both of which are `Control` nodes in Godot 4.4.1. `Control` has no `skew` property.
+- Replaced both invalid reads with an explicit zero skew argument when constructing the `Transform2D`, preserving the actual Control rotation, scale, and pivot-offset calculation used to map measured wheel hubs into the Stage 2 CanvasLayer.
+- The measured source-art wheel-centre metadata, live root position, overlay sibling layout, and wheel placement logic remain unchanged. Smoke-test expected transform now uses the same supported Control transform components.
+- Awaiting clean gameplay smoke test and Android APK workflow. Do not merge to `development/stage2-driving` or `main` until user tests and approves the APK.
