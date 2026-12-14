@@ -126,6 +126,8 @@ var world_end := 0.0
 var stage2_driving_active := false
 var stage2_drive_scroll := 0.0
 var stage2_drive_lane := 0.0
+var stage2_drive_up_was_held := false
+var stage2_drive_down_was_held := false
 var stage2_drive_speed := 175.0
 var stage2_blended_panorama: Texture2D
 var stage2_drive_hud: CanvasLayer
@@ -2073,6 +2075,8 @@ func _start_stage2_driving() -> void:
 	stage2_driving_active = true
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
+	stage2_drive_up_was_held = false
+	stage2_drive_down_was_held = false
 	stage2_drive_speed = 175.0
 	stage2_drive_exit_started = false
 	_start_stage2_driving_music()
@@ -2126,6 +2130,7 @@ func _start_stage2_driving() -> void:
 		truck_art.centered = true
 		truck_art.position = Vector2(165.0, 69.5)
 		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		truck_art.animation_finished.connect(_on_stage2_truck_animation_finished)
 		var first_frame := truck_frames.get_frame_texture("drive", 0)
 		var frame_size := first_frame.get_size()
 		var artwork_scale := minf(278.0 / frame_size.x, 139.0 / frame_size.y)
@@ -2384,7 +2389,7 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	var max_frame_height := 0.0
 	frames.add_animation(animation_name)
 	frames.set_animation_speed(animation_name, 12.0)
-	frames.set_animation_loop(animation_name, true)
+	frames.set_animation_loop(animation_name, false)
 	for column in range(4):
 		var cell_left := column * cell_width
 		var cell_top := row * cell_height
@@ -2440,21 +2445,29 @@ func _update_stage2_truck_wheel_positions(truck_art: AnimatedSprite2D, rear_whee
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
 		return
-	var desired_animation := "drive"
-	if up > down and up > 0.01 and stage2_truck_art.sprite_frames.has_animation("swerve_up"):
+	var desired_animation := ""
+	if up > 0.01 and down <= 0.01 and stage2_truck_art.sprite_frames.has_animation("swerve_up"):
 		desired_animation = "swerve_up"
-	elif down > up and down > 0.01 and stage2_truck_art.sprite_frames.has_animation("swerve_down"):
+	elif down > 0.01 and up <= 0.01 and stage2_truck_art.sprite_frames.has_animation("swerve_down"):
 		desired_animation = "swerve_down"
-	if stage2_truck_art.animation != desired_animation:
-		stage2_truck_art.play(desired_animation)
-		var scale_key := "artwork_scale_" + desired_animation
-		if desired_animation == "drive":
-			stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.get_meta("drive_artwork_scale", 1.0))
-		else:
-			stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.sprite_frames.get_meta(scale_key, 1.0))
-		var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
-		var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
-		_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
+	if desired_animation.is_empty():
+		return
+	stage2_truck_art.play(desired_animation)
+	var scale_key := "artwork_scale_" + desired_animation
+	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.sprite_frames.get_meta(scale_key, 1.0))
+	var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
+	var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
+	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
+
+
+func _on_stage2_truck_animation_finished() -> void:
+	if not is_instance_valid(stage2_truck_art) or String(stage2_truck_art.animation) == "drive":
+		return
+	stage2_truck_art.play("drive")
+	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_art.get_meta("drive_artwork_scale", 1.0))
+	var rear_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelRear") as Control
+	var front_wheel := stage2_truck_root.get_node_or_null("Stage2TruckWheelFront") as Control
+	_update_stage2_truck_wheel_positions(stage2_truck_art, rear_wheel, front_wheel)
 
 
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String) -> void:
@@ -4377,11 +4390,19 @@ func _physics_process(delta: float) -> void:
 			else:
 				var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
 				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
-				_set_stage2_truck_steering_animation(up, down)
+				var up_pressed := up > 0.01 and not stage2_drive_up_was_held
+				var down_pressed := down > 0.01 and not stage2_drive_down_was_held
+				stage2_drive_up_was_held = up > 0.01
+				stage2_drive_down_was_held = down > 0.01
 				var lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
-				# Keep the established downward travel limit and use the expanded upper-road
-				# steering envelope calculated from the visible road section.
-				stage2_drive_lane = clampf(stage2_drive_lane + (down - up) * 300.0 * delta, lane_bounds.x, lane_bounds.y)
+				# A fresh press requests one complete lane change. Holding the control
+				# cannot retrigger the swerve after the truck reaches that lane.
+				if up_pressed and stage2_drive_lane > lane_bounds.x + 1.0:
+					_set_stage2_truck_steering_animation(1.0, 0.0)
+					stage2_drive_lane = lane_bounds.x
+				elif down_pressed and stage2_drive_lane < lane_bounds.y - 1.0:
+					_set_stage2_truck_steering_animation(0.0, 1.0)
+					stage2_drive_lane = lane_bounds.y
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				stage2_drive_scroll += stage2_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
