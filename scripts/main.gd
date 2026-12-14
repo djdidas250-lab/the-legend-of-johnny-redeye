@@ -2328,9 +2328,9 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 						min_y = mini(min_y, y)
 						max_x = maxi(max_x, x)
 						max_y = maxi(max_y, y)
-				if max_x < min_x or max_y < min_y:
-					push_error("Truck animation cell (%d, %d) is empty." % [column, row])
-					return null
+			if max_x < min_x or max_y < min_y:
+				push_error("Truck animation cell (%d, %d) is empty." % [column, row])
+				return null
 			var frame := AtlasTexture.new()
 			frame.atlas = source_texture
 			frame.region = Rect2(
