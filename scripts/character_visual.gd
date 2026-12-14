@@ -140,12 +140,16 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 		return null
 	var source_frame := clown_sheet_image.get_region(cell)
 	var used := source_frame.get_used_rect()
-	var normalized := Image.create(cell.size.x, cell.size.y, false, Image.FORMAT_RGBA8)
+	# All 18 frames share one fixed canvas (ceil of the largest grid cell),
+	# even where the source atlas distributes remainder pixels unevenly.
+	var canvas_width := int(ceil(float(clown_sheet_image.get_width()) / CLOWN_SPRITE_COLUMNS))
+	var canvas_height := int(ceil(float(clown_sheet_image.get_height()) / CLOWN_SPRITE_ROWS))
+	var normalized := Image.create(canvas_width, canvas_height, false, Image.FORMAT_RGBA8)
 	normalized.fill(Color(0, 0, 0, 0))
 	if not used.is_empty():
 		var visible := source_frame.get_region(used)
-		var target_x := clampi(int(round((cell.size.x - used.size.x) * 0.5)), 0, cell.size.x - used.size.x)
-		var target_y := cell.size.y - used.size.y
+		var target_x := clampi(int(round((canvas_width - used.size.x) * 0.5)), 0, canvas_width - used.size.x)
+		var target_y := canvas_height - used.size.y
 		normalized.blit_rect(visible, Rect2i(Vector2i.ZERO, visible.get_size()), Vector2i(target_x, target_y))
 	var frame_texture := ImageTexture.create_from_image(normalized)
 	clown_sheet_frame_cache[safe_index] = frame_texture
