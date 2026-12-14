@@ -1,5 +1,7 @@
 extends Sprite2D
 
+signal death_animation_finished
+
 # John’s complete player animation set is rebuilt from the three supplied
 # reference images by tools/prepare_john_animations.py.
 const FRAME_SIZE := Vector2i(512, 184)
@@ -198,9 +200,17 @@ func _process(delta: float) -> void:
 		action_timer = maxf(0.0, action_timer - delta)
 		if action_timer <= 0.0:
 			if action_kind == "death":
+				# Finish the six-frame fall first, then hold the final grounded
+				# pose for its authored duration before notifying the owner.
 				action_kind = "death_hold"
 				action_duration = CLOWN_DEATH_GROUND_HOLD
 				action_timer = CLOWN_DEATH_GROUND_HOLD
+			elif action_kind == "death_hold":
+				# The animation owns its completion; the enemy is only removed
+				# after this signal, never by an unrelated SceneTree timer.
+				action_kind = ""
+				modulate = Color.WHITE
+				death_animation_finished.emit()
 			else:
 				action_kind = "death_fall_hold" if action_kind == "death_fall" else ("truck_impact_hold" if action_kind == "truck_impact" else "")
 	if walking and not side_walk_active:
