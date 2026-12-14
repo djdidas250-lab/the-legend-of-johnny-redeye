@@ -373,7 +373,7 @@ func _ready() -> void:
 	game.call("_sync_stage2_truck_wheels_to_current_frame")
 	var scaled_rear_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2] - drive_frame_size * 0.5)
 	var scaled_front_local: Vector2 = truck_animation.transform * (drive_centers[truck_animation.frame * 2 + 1] - drive_frame_size * 0.5)
-	var test_root_basis := Transform2D(driving_truck.rotation, driving_truck.scale, driving_truck.skew, Vector2.ZERO)
+	var test_root_basis := Transform2D(driving_truck.rotation, driving_truck.scale, 0.0, Vector2.ZERO)
 	var test_root_origin: Vector2 = driving_truck.position + root_pivot - test_root_basis.basis_xform(root_pivot)
 	var scaled_rear_center: Vector2 = test_root_origin + test_root_basis.basis_xform(scaled_rear_local)
 	var scaled_front_center: Vector2 = test_root_origin + test_root_basis.basis_xform(scaled_front_local)
