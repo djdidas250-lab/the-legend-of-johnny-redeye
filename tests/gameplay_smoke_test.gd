@@ -1,9 +1,12 @@
 extends Node
 
+var game_under_test: Node
+
 const LEASIDE_PANORAMA_TEST_TEXTURE := preload("res://images/Leaside Part 2.png")
 
 func _ready() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game_under_test = game
 	add_child(game)
 	await get_tree().process_frame
 	var title_layer: CanvasLayer = game.get("title_layer")
@@ -604,7 +607,7 @@ func _ready() -> void:
 	var clown_sheet_image := clown_sheet.get_image() if clown_sheet != null else null
 	if not _check(clown_sheet != null and clown_sheet_image != null and not clown_sheet_image.is_empty() and clown_sheet_image.get_width() == 1349 and clown_sheet_image.get_height() == 736 and clown_sheet_image.get_width() % 6 < 6 and clown_sheet_image.get_height() % 3 < 3 and clown_sheet_image.get_width() / 6 > 0 and clown_sheet_image.get_height() / 3 > 0, "The 1349x736 transparent clown atlas must load and be sliced across all 3 rows and 6 columns without discarding remainder pixels."): return
 	if not _check(visual_script.source_code.contains('const CLOWN_SPRITE_SHEET := preload("res://images/Clown 1.png")') and visual_script.source_code.contains("const CLOWN_WALK_FIRST_FRAME := 0") and visual_script.source_code.contains("const CLOWN_ATTACK_FIRST_FRAME := 6") and visual_script.source_code.contains("const CLOWN_DEATH_FIRST_FRAME := 12") and visual_script.source_code.contains("func _apply_clown_sheet_frame") and not visual_script.source_code.contains("clown_idle_") and visual_script.source_code.contains("CLOWN_WALK_FPS := 10.0") and visual_script.source_code.contains("CLOWN_DEATH_FRAME_DURATION := 0.22") and not visual_script.source_code.contains("clown_hit_") and visual_script.source_code.contains("clown_hurt") and visual_script.source_code.contains("const CLOWN_TRUCK_IMPACT := [") and visual_script.source_code.contains("func play_death()") and visual_script.source_code.contains("func play_truck_impact()"), "The unified clown sheet must drive walk, attack, and death while existing idle, hit, and truck-impact behavior remains connected."): return
-	if not _check(game_script.source_code.contains("func _defeat_regular_rival") and game_script.source_code.contains("play_death") and game_script.source_code.contains("create_timer(0.82"), "Defeated regular enemies must finish their clown death animation before cleanup."): return
+	if not _check(game_script.source_code.contains("func _defeat_regular_rival") and game_script.source_code.contains("death_animation_finished") and game_script.source_code.contains("CONNECT_ONE_SHOT") and game_script.source_code.contains("func _on_regular_rival_death_animation_finished") and visual_script.source_code.contains("CLOWN_DEATH_FRAME_DURATION := 0.22") and visual_script.source_code.contains("CLOWN_DEATH_GROUND_HOLD := 0.85") and not game_script.source_code.contains("create_timer(0.82"), "Defeated regular enemies must be removed only by the one-shot completion signal after all six Row 3 frames and the grounded hold."): return
 	if not _check(visual_script.source_code.contains("func play_death_fall()") and visual_script.source_code.contains("death_fall_hold"), "Final death must stop the existing fall strip on its landed pose without playing the get-up frames."): return
 	if not _check(game_script.source_code.contains("player_recovery_pulse_timer = 3.0") and not game_script.source_code.contains("player.position = Vector2(maxf(40.0, world_end - 1200.0), 650.0)"), "John must recover in place with three seconds of immunity, not respawn up the road."): return
 	for rival in rivals:
@@ -1224,7 +1227,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var cancelled_picker_music := game.get("music_player") as AudioStreamPlayer
 	if not _check(game.get("save_slot_layer") == null and game.get("title_layer") != null and cancelled_picker_music != null and cancelled_picker_music.playing and cancelled_picker_music.stream.resource_path == "res://images/02 - Title Theme.wav" and is_equal_approx(cancelled_picker_music.volume_db, -18.0), "Cancelling the save-slot picker must restore the title screen and restart its soundtrack."): return
-	print("Dorval quality checks passed: title, title-music return routes, Mission Select, gameplay, baggy health power-up, extended briefings, McRae, Newleaf, Woodlawn Park, and in-game menu navigation.")
+	print("Gameplay quality checks passed: clown death completion, resource cleanup, Stage One Clear, driving, and existing gameplay flows.")
+	_cleanup_game_under_test()
 	get_tree().quit(0)
 
 func _frame_baseline(texture: Texture2D) -> int:
@@ -1254,9 +1258,17 @@ func _frame_edges_are_clear(texture: Texture2D) -> bool:
 			return false
 	return true
 
+func _cleanup_game_under_test() -> void:
+	if is_instance_valid(game_under_test):
+		if game_under_test.get_parent() != null:
+			game_under_test.get_parent().remove_child(game_under_test)
+		game_under_test.free()
+	game_under_test = null
+
 func _check(condition: bool, message: String) -> bool:
 	if not condition:
 		push_error(message)
+		_cleanup_game_under_test()
 		get_tree().quit(1)
 		return false
 	return true
