@@ -466,3 +466,4 @@ jobs:
 # QA build: verify front-facing octopus bridge between transformation and walk.
 
 # Retry preview QA after fixing the malformed transition GIF check.
+# Re-run the full Android export after correcting the Davy preview import.
