@@ -1751,3 +1751,20 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Starting-point rule:** All future changes on `development/stage2-driving` must start from Build #1307 / commit `1464d962f2082ebbcfbaed9d7e34f9463c20cb41` or a verified descendant. If a later change breaks the game, restore this exact commit or `preserved/build-1307-2026-12-15` before attempting another fix. Do not roll back to Build #1301 or older unless the user explicitly directs otherwise.
 - **Preservation rule:** Keep the demon death audio speed/volume and its synchronization exactly as approved. Do not modify other game code, assets, audio, animation, UI, collision, controls, progression, or gameplay unless the user explicitly requests it.
 - This master-file update is documentation-only. It does not change game code, assets, tests, workflow configuration, or the APK.
+
+
+## 2026-12-15 — USER-TESTED STABLE MOVING-FORWARD BASELINE: Android Build #1310
+
+- **User confirmation:** The user installed and personally tested Android Build **#1310** and confirmed that the Stage 2 truck steering tire-screech sound works great. This is the newly approved stable build moving forward and the current point of return, superseding Build #1307.
+- **Authoritative development branch:** `development/stage2-driving`.
+- **Exact tested source commit:** `a1432fc601e3b138322c7bab3ff514ec35ed54ee` (short SHA `a1432fc`).
+- **GitHub Actions:** Android Build **#1310**, run ID `49633438401`, completed with conclusion **success**. The run head SHA matches the tested source commit. The `Export Android APK` job completed successfully.
+- **APK verification:** The workflow exported, package-checked, and signature-verified `TheLegendOfJohnnyRedeye.apk`. The rolling `android-latest` release asset was updated by this run; asset size 228,756,195 bytes. Direct APK: https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- **Immutable recovery branch:** `preserved/build-1310-2026-12-15`, created at the exact tested Build #1310 source commit. Use this branch or exact commit to restore the user's approved state if future work causes a regression.
+- **Latest requested change:** Added the uploaded `Tire Screech.mp3` asset to the development branch and play it as a one-shot sound whenever an accepted UP or DOWN steering/lane-change request occurs during the Stage 2 truck driving sequence.
+- **Trigger behaviour:** The sound plays once when a valid lane shift is accepted. It does not play for a blocked/invalid request, at a lane boundary, or while another lane shift is already active. The sound uses the existing one-shot audio helper, remains independent of the soundtrack, and its player is automatically freed when playback finishes.
+- **Scope:** Only the tire-screech audio asset and its preload/playback integration in the existing Stage 2 lane-shift request function were added for this change. No other gameplay, steering movement, animation, collision, soundtrack, assets, UI, Stage 1, or cutscene behaviour was intentionally changed.
+- **User-tested status:** The user explicitly confirmed that the resulting APK was tested and is great. Build #1310 is the authoritative stable starting point for all future work on `development/stage2-driving`.
+- **Starting-point and rollback rule:** All future changes must start from Build #1310 / commit `a1432fc601e3b138322c7bab3ff514ec35ed54ee` or a verified descendant. If a later change breaks the project, restore this exact commit or `preserved/build-1310-2026-12-15` before attempting another fix. Do not roll back to Build #1307 or older unless the user explicitly directs otherwise.
+- **Preservation rule:** Keep the accepted UP/DOWN steering tire-screech behaviour and all other user-approved behaviour exactly as tested. Make only the smallest change explicitly requested in future work.
+- This master-file update is documentation-only. It does not change game code, assets, tests, workflow configuration, or the Build #1310 APK.
