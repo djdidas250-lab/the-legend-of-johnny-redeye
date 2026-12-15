@@ -1640,3 +1640,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Scope: only Stage 2 panorama preparation timing and its smoke-test coverage. Preserve the existing cinematic image/audio, driving soundtrack and Yippee cue, truck, clown animations, hamburger dropdown, Stage 1 content, and all other gameplay.
 - Implementation commit: `739de9fea368e7c7d493259987766f55a301880e`; smoke-test commit: `669742c7e8d28b33c93941eae1ca263945bdd1f5`.
 - Android workflow verification is pending. Do not call this complete or provide an APK until the workflow is green.
+
+
+## 2026-12-15 — Follow-up: immediate cinematic hide and correctly timed Yippee cue
+
+- User tested the previous panorama-prebuild build and reported the 3–4 second still-image delay remained; the Yippee cue also began before the driving scene appeared.
+- Root cause found in the handoff implementation: `queue_free()` only schedules cinematic-layer deletion; the synchronous `_start_stage2_driving()` then performs truck-frame generation and creation of 12–22 clown visuals before Godot gets a render frame. The Yippee cue was started near the beginning of that function, so it played over the still cinematic during this work.
+- Updated `_on_stage_two_cinematic_audio_finished()` to call `hide()` on the cinematic layer immediately before scheduling its deletion.
+- Updated `_start_stage2_driving()` to activate driving mode and request a redraw, then yield one frame with `await get_tree().process_frame`. Godot can now render the driving panorama before remaining truck/enemy setup work.
+- Moved both Stage 2 driving soundtrack startup and the Yippee one-shot to immediately after that first driving render. The cue can no longer begin while the cinematic still is displayed.
+- Added regression assertions that the cinematic layer is hidden synchronously on audio completion and the Yippee cue is started only after the first driving render yield.
+- Commits: game handoff `07780c021c8008c16c9a6ae6f1714e4b5adde56d`; test `ccee0ef6407104ffdc5f93f8d684ef49424db739`; assertion correction `ba5e7698424361987ad7fb6b7e91b64821d94205`.
+- Android workflow verification pending; no APK should be offered until a green build is confirmed.
