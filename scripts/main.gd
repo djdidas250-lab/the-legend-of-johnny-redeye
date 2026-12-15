@@ -120,6 +120,7 @@ const MATTIJUANA_MONSTER_VISUAL := preload("res://scripts/mattijuana_monster_vis
 const MATTIJUANA_MONSTER_TRANSFORM_VISUAL := preload("res://scripts/mattijuana_monster_transform_visual.gd")
 const MATTIJUANA_HEALTH_BAR := preload("res://scripts/davy_boss_health_bar.gd")
 const DAVY_INTRO_VOICE := preload("res://images/Davy Jones.mp3")
+const DAVY_DEATH_AUDIO := preload("res://images/Davy Death.mp3")
 # Approved spoken introduction retained as encounter metadata; no legacy dialogue panel is displayed.
 const DAVY_INTRO_DIALOGUE := "Johnny Redeye, you little bitch! You think you can just waltz in my neighbourhood and use the secret path leading to Woodlawn Park? I don't think so. Not on my watch. You think this octopus is for show? I'm gonna send you to Davy Jones's locker, bitch!"
 const DAVY_BOSS_MUSIC_VOLUME_DB := -11.0
@@ -268,6 +269,9 @@ var davy_boss_health_bar: Node2D
 # Screen-space HUD exists only while Davy's actual combat state is active.
 var davy_boss_hud_layer: CanvasLayer
 var davy_voice_player: AudioStreamPlayer
+var davy_death_audio_player: AudioStreamPlayer
+var davy_death_audio_finished := false
+var davy_death_impact_frame_presented := false
 var mattijuana_boss: Node2D
 var mattijuana_boss_visual: Sprite2D
 var mattijuana_boss_active := false
@@ -4170,6 +4174,22 @@ func _update_davy_boss(delta: float) -> void:
 		# Dialogue completion is driven by the voice player's finished signal,
 		# not a guessed timer, so the music stays ducked for the full spoken line.
 		return
+	if davy_boss_state == "octopus_defeat_transform":
+		# Reverse the authored human-to-octopus strip so the final form visibly
+		# retracts back into Davy before the human knockdown begins.
+		if visual.call("is_animation_finished"):
+			_begin_davy_death_fall(visual)
+		return
+	if davy_boss_state == "octopus_defeat_fall":
+		# Pace the fall to the supplied death audio. Hold the final ground-impact
+		# pose for at least one rendered frame and until the audio-finished signal.
+		if visual.call("is_animation_finished"):
+			if not davy_death_impact_frame_presented:
+				davy_death_impact_frame_presented = true
+				return
+			if davy_death_audio_finished:
+				_finish_davy_boss_encounter()
+		return
 	if davy_boss_state == "hit_reaction":
 		if visual.call("is_animation_finished"):
 			davy_boss_state = "fight"
@@ -4252,6 +4272,31 @@ func _update_davy_boss(delta: float) -> void:
 
 
 
+func _begin_davy_death_fall(visual: Node) -> void:
+	davy_boss_state = "octopus_defeat_fall"
+	davy_death_audio_finished = false
+	davy_death_impact_frame_presented = false
+	var audio_player := AudioStreamPlayer.new()
+	audio_player.name = "DavyDeathAudio"
+	audio_player.stream = DAVY_DEATH_AUDIO
+	audio_player.finished.connect(_on_davy_death_audio_finished)
+	add_child(audio_player)
+	davy_death_audio_player = audio_player
+	var audio_duration := DAVY_DEATH_AUDIO.get_length()
+	var fall_frame_count := int(visual.call("get_animation_frame_count", "human_fall"))
+	var fall_fps := 12.0
+	if audio_duration > 0.0 and fall_frame_count > 0:
+		# The animation completes after frame_count/fps seconds, aligning the
+		# last authored prone pose with the death-audio endpoint.
+		fall_fps = float(fall_frame_count) / audio_duration
+	visual.call("play_animation", "human_fall", fall_fps, false)
+	audio_player.play()
+
+
+func _on_davy_death_audio_finished() -> void:
+	davy_death_audio_finished = true
+
+
 func _reset_davy_boss_state() -> void:
 	if is_instance_valid(davy_boss):
 		davy_boss.queue_free()
@@ -4263,6 +4308,12 @@ func _reset_davy_boss_state() -> void:
 		davy_voice_player.stop()
 		davy_voice_player.queue_free()
 	davy_voice_player = null
+	if is_instance_valid(davy_death_audio_player):
+		davy_death_audio_player.stop()
+		davy_death_audio_player.queue_free()
+	davy_death_audio_player = null
+	davy_death_audio_finished = false
+	davy_death_impact_frame_presented = false
 	if is_instance_valid(davy_boss_hud_layer):
 		davy_boss_hud_layer.queue_free()
 	davy_boss_hud_layer = null
@@ -4298,8 +4349,10 @@ func _finish_davy_boss_encounter() -> void:
 	if is_instance_valid(davy_boss_dialogue_layer):
 		davy_boss_dialogue_layer.queue_free()
 		davy_boss_dialogue_layer = null
+	if is_instance_valid(davy_death_audio_player):
+		davy_death_audio_player.queue_free()
+	davy_death_audio_player = null
 	_show_notice("DAVY JONES DEFEATED! THE SECRET PATHWAY IS OPEN!")
-	_play_davy_victory_sting()
 	_restore_davy_music_after_victory()
 
 
@@ -5073,8 +5126,12 @@ func _resolve_player_attack() -> void:
 					davy_boss_state = "hit_reaction"
 					boss_visual.call("play_animation", "human_fall", 12.0, false)
 			elif davy_boss_phase == 2 and davy_boss_health <= 0:
-				# The octopus has its own twelve-hit health pool.
-				_finish_davy_boss_encounter()
+				# Freeze combat and hide the HUD while the octopus retracts into
+				# human form. The death sound starts with the subsequent human fall.
+				davy_boss.velocity = Vector2.ZERO
+				_set_davy_boss_hud_visible(false)
+				davy_boss_state = "octopus_defeat_transform"
+				boss_visual.call("play_animation_reversed", "transformation", 4.0)
 	player.call("mark_attack_hit")
 
 

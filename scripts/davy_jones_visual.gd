@@ -22,6 +22,7 @@ var frame_timer := 0.0
 var frame_rate := 9.0
 var looping := true
 var finished := false
+var reverse_playback := false
 var base_scale := Vector2.ONE
 var base_position := Vector2.ZERO
 const OCTOPUS_FORM_SCALE := 1.0
@@ -46,8 +47,15 @@ func set_entrance_depth(progress: float) -> void:
 	position = base_position + Vector2(0.0, -FRAME_SIZE.y * base_scale.y * (scale_factor - 1.0) * 0.5)
 
 func play_animation(name: String, fps: float = 9.0, loop: bool = true) -> void:
-	if animation_name == name and looping == loop and not finished:
-		return
+	_configure_animation(name, fps, loop, false)
+
+
+func play_animation_reversed(name: String, fps: float = 9.0) -> void:
+	# Used for Davy's final octopus-to-human death transformation.
+	_configure_animation(name, fps, false, true)
+
+
+func _configure_animation(name: String, fps: float, loop: bool, reverse: bool) -> void:
 	if not SHEETS.has(name):
 		push_warning("Unknown Davy Jones animation: " + name)
 		return
@@ -59,13 +67,18 @@ func play_animation(name: String, fps: float = 9.0, loop: bool = true) -> void:
 	# Scale around the feet rather than the canvas centre so the larger final
 	# form stays planted on the same street-depth line.
 	position = base_position + Vector2(0.0, -FRAME_SIZE.y * base_scale.y * (form_scale - 1.0) * 0.5)
-	frame_index = 0
+	reverse_playback = reverse
+	frame_index = FRAME_COUNTS[name] - 1 if reverse else 0
 	frame_timer = 0.0
 	frame_rate = maxf(1.0, fps)
 	looping = loop
 	finished = false
 	texture = SHEETS[name]
 	_apply_frame()
+
+
+func get_animation_frame_count(name: String) -> int:
+	return int(FRAME_COUNTS.get(name, 0))
 
 func _process(delta: float) -> void:
 	if finished:
@@ -74,14 +87,20 @@ func _process(delta: float) -> void:
 	var frame_duration := 1.0 / frame_rate
 	while frame_timer >= frame_duration:
 		frame_timer -= frame_duration
-		frame_index += 1
-		var count: int = FRAME_COUNTS[animation_name]
-		if frame_index >= count:
-			if looping:
+		if reverse_playback:
+			frame_index -= 1
+			if frame_index < 0:
 				frame_index = 0
-			else:
-				frame_index = count - 1
 				finished = true
+		else:
+			frame_index += 1
+			var count: int = FRAME_COUNTS[animation_name]
+			if frame_index >= count:
+				if looping:
+					frame_index = 0
+				else:
+					frame_index = count - 1
+					finished = true
 		_apply_frame()
 
 func transition_to_animation(name: String, fps: float = 9.0, loop: bool = true, fade_seconds: float = 0.24) -> void:

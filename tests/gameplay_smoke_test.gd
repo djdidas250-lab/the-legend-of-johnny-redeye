@@ -175,6 +175,20 @@ func _ready() -> void:
 		if not _check(ResourceLoader.exists("res://images/sprites/" + asset_name), "Davy Jones animation asset missing: " + asset_name): return
 	if not _check(ResourceLoader.exists("res://images/Davy Jones.mp3") and davy_script_text.contains('const DAVY_INTRO_VOICE := preload("res://images/Davy Jones.mp3")') and davy_script_text.contains("Johnny Redeye, you little bitch! You think you can just waltz in my neighbourhood and use the secret path leading to Woodlawn Park? I don't think so. Not on my watch. You think this octopus is for show? I'm gonna send you to Davy Jones's locker, bitch!") and not davy_script_text.contains("heygen-speech.wav") and not davy_script_text.contains("Ha ha ha, did you really think"), "Davy Jones must use the newly supplied MP3 and approved replacement dialogue, not the old intro."): return
 	var davy_visual_script := load("res://scripts/davy_jones_visual.gd") as GDScript
+	var davy_death_audio := load("res://images/Davy Death.mp3") as AudioStream
+	if not _check(davy_death_audio != null and davy_death_audio.get_length() > 0.0, "Davy's final defeat sound must exist and expose a valid duration."): return
+	var reverse_test_visual := Sprite2D.new()
+	reverse_test_visual.set_script(davy_visual_script)
+	game.add_child(reverse_test_visual)
+	reverse_test_visual.set_process(false)
+	var transform_frame_count := int(reverse_test_visual.call("get_animation_frame_count", "transformation"))
+	reverse_test_visual.call("play_animation_reversed", "transformation", 4.0)
+	if not _check(transform_frame_count > 1 and int(reverse_test_visual.get("frame_index")) == transform_frame_count - 1, "Davy's reverse transformation must begin on the final authored octopus-form frame."): return
+	for _frame in range(transform_frame_count):
+		reverse_test_visual.call("_process", 0.26)
+	if not _check(bool(reverse_test_visual.get("finished")) and int(reverse_test_visual.get("frame_index")) == 0, "Davy's reverse transformation must finish on the original human-form frame without looping."): return
+	reverse_test_visual.queue_free()
+	if not _check(davy_script_text.contains('const DAVY_DEATH_AUDIO := preload("res://images/Davy Death.mp3")') and davy_script_text.contains('davy_boss_state = "octopus_defeat_transform"') and davy_script_text.contains('boss_visual.call("play_animation_reversed", "transformation", 4.0)') and davy_script_text.contains('davy_boss_state == "octopus_defeat_fall"') and davy_script_text.contains('fall_fps = float(fall_frame_count) / audio_duration') and davy_script_text.contains('davy_death_audio_finished') and davy_script_text.contains('davy_death_impact_frame_presented') and davy_script_text.contains('visual.call("play_animation", "human_fall", fall_fps, false)'), "Davy's final defeat must reverse-transform, play the human fall with duration-matched death audio, and wait for both endpoints before transitioning."): return
 	if not _check(davy_visual_script != null and davy_visual_script.source_code.contains('"human_idle": preload("res://images/sprites/davy_human_idle.png")') and davy_script_text.contains('visual.call("play_animation", "human_idle", 2.4, true)') and davy_script_text.contains('davy_boss.get_child(0).call("play_animation", "side_walk", 7.0, true)'), "Davy must settle into the authored standing idle during his spoken introduction and resume walking only when the fight starts."): return
 	if not _check(ResourceLoader.exists("res://images/01 - Falling Apart (Prologue).ogg"), "Davy Jones boss music is missing."): return
 	if not _check(davy_script_text.contains("davy_human_hits_since_knockdown = 0") and davy_script_text.contains("davy_boss_health = 10"), "Davy human knockdown cadence and ten-hit health must reset cleanly for every encounter."): return
