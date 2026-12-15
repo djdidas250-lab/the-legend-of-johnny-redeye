@@ -1699,3 +1699,16 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Implementation commit: `14f555d5df7e210005048a13ba5a4a59a4f67bfc`; smoke-test commit: `d1300b9abd05480d318975e4f56ee857ce52ffbe`.
 - Android workflow verification is pending. Do not provide an APK or call this complete until the latest workflow run for this branch has completed successfully and the release APK is verified.
 
+## 2026-12-15 — NEW STABLE RETURN POINT: Android Build #1292
+
+- **User-designated stable build:** Android Build **#1292** is the new stable point of return and the required starting point for all future development on `development/stage2-driving`.
+- **Branch:** `development/stage2-driving`.
+- **Stable source commit:** `c5a1adc451956afb0fbdf7ba9a8492d09dba3e94` (short SHA `c5a1adc`).
+- **GitHub Actions verification:** run ID `49586422564`, Build #1292, completed with conclusion **success**. The run's head SHA matches the stable source commit.
+- **Android APK:** `TheLegendOfJohnnyRedeye.apk` was successfully exported, package-checked and signature-verified. The rolling `android-latest` release asset was updated by this run (228,386,509 bytes).
+- **Direct APK download:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- **Included Stage 2 steering correction:** the UP/DOWN driving touch buttons are now preserved through the cinematic-to-driving handoff. Removed the `direction_touch_buttons.clear()` call from `_start_stage2_driving()`, which had erased the registered button references immediately before driving began. This allows the existing immediate touch-down handling to find the actual on-screen controls and trigger the existing UP/DOWN swerve actions.
+- **Scope:** this was a one-line lifecycle/reference-preservation correction only. Existing steering movement, lane bounds, swerve animations, timing, touch handling and keyboard controls remain unchanged. No cinematic, audio, truck/clown artwork, assets, collision, Stage 1 or unrelated gameplay changes were made.
+- **Regression coverage:** retains the existing gameplay smoke-test checks for quick touchscreen presses and releases on both actual driving buttons, verifying the corresponding swerve and lane target.
+- **Starting-point and rollback rule:** Build #1292 / commit `c5a1adc451956afb0fbdf7ba9a8492d09dba3e94` is now the authoritative stable source point. Base all future requested changes on this exact commit or a verified descendant. If a future change breaks the project, return to this exact commit before attempting another fix. Do not roll back to an earlier checkpoint unless the user explicitly requests it.
+- Preserve all working behaviour in this build. Keep future changes narrowly scoped to the user's explicit request. This entry documents the stable source and successful CI/APK verification; it does not claim additional device testing beyond what the user confirms.
