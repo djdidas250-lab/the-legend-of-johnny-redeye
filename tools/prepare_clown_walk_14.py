@@ -168,17 +168,9 @@ def main() -> None:
     if scale <= 0:
         raise RuntimeError("Invalid shared clown silhouette scale")
 
-    # Preserve the original per-row vertical bounce: each pose's foot position
-    # remains offset from that row's lowest detected foot, while the baseline
-    # lands on the requested Y=190 ground contact.
-    row_foot_baselines = {}
-    for row_number in range(ROWS):
-        row_bottoms = [
-            source_bottom
-            for _, mask, source_row_number, source_bottom in extracted
-            if source_row_number == row_number
-        ]
-        row_foot_baselines[row_number] = max(row_bottoms)
+    # Anchor every pose's lowest occupied pixel to the same ground-contact
+    # row. Natural bounce remains in each authored silhouette; do not translate
+    # individual frames vertically based on row-level source bounds.
 
     out = np.zeros((FRAME_H, FRAME_W * FRAME_COUNT, 4), dtype=np.uint8)
     for frame_index, (rgba, alpha_mask, row_number, source_bottom) in enumerate(extracted):
@@ -189,10 +181,9 @@ def main() -> None:
 
         frame = np.zeros((FRAME_H, FRAME_W, 4), dtype=np.uint8)
         dest_x = (FRAME_W - new_w) // 2
-        baseline_offset = int(round(
-            (row_foot_baselines[row_number] - source_bottom) * scale
-        ))
-        dest_y = GROUND_ROW - new_h - baseline_offset
+        # Pixel coordinates are inclusive at the lower edge: placing the
+        # last occupied pixel at GROUND_ROW requires subtracting new_h - 1.
+        dest_y = GROUND_ROW - (new_h - 1)
         if dest_x < SAFE_MARGIN or dest_x + new_w > FRAME_W - SAFE_MARGIN:
             raise RuntimeError(f"Frame {frame_index + 1} lacks clean transparent side margins")
         if dest_y < 0 or dest_y + new_h > FRAME_H:
