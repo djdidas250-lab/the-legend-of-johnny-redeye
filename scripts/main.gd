@@ -2721,8 +2721,8 @@ func _play_stage2_street3_cinematic() -> void:
 	stage2_street3_cinematic_layer.add_child(fade)
 
 	video.play()
-	# Wait for the decoder to expose the source texture, then fit its native
-	# dimensions inside the viewport without changing its original aspect ratio.
+	# Wait for the decoder to expose the source texture, then scale it to cover
+	# the full viewport while preserving its original aspect ratio.
 	for frame_wait in range(30):
 		await get_tree().process_frame
 		var source_texture: Texture2D = video.get_video_texture()
@@ -2730,8 +2730,8 @@ func _play_stage2_street3_cinematic() -> void:
 			var source_size := source_texture.get_size()
 			if source_size.x > 0.0 and source_size.y > 0.0:
 				var viewport_size := get_viewport_rect().size
-				var fit_scale := minf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
-				video.size = source_size * fit_scale
+				var cover_scale := maxf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
+				video.size = source_size * cover_scale
 				video.position = (viewport_size - video.size) * 0.5
 				break
 
