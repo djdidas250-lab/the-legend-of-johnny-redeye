@@ -2783,13 +2783,21 @@ func _on_stage2_street3_cinematic_cue_finished(cue_player: AudioStreamPlayer, cu
 func _probe_stage2_street3_cinematic_cue(cue_player: AudioStreamPlayer, cue_tag: String) -> void:
 	await get_tree().create_timer(0.1).timeout
 	if is_instance_valid(cue_player):
-		print("[STREET3 AUDIO] PROBE_100MS tag=", cue_tag, " playing=", cue_player.playing, " position=", cue_player.get_playback_position())
+		var playing_at_100ms := cue_player.playing
+		var position_at_100ms := cue_player.get_playback_position()
+		_record_stage2_street3_diagnostic_event("100ms %s: playing=%s pos=%.2fs" % [cue_tag, str(playing_at_100ms), position_at_100ms])
+		print("[STREET3 AUDIO] PROBE_100MS tag=", cue_tag, " playing=", playing_at_100ms, " position=", position_at_100ms)
 	else:
+		_record_stage2_street3_diagnostic_event("100ms %s: player already freed" % cue_tag)
 		print("[STREET3 AUDIO] PROBE_100MS tag=", cue_tag, " player_freed=true")
 	await get_tree().create_timer(0.4).timeout
 	if is_instance_valid(cue_player):
-		print("[STREET3 AUDIO] PROBE_500MS tag=", cue_tag, " playing=", cue_player.playing, " position=", cue_player.get_playback_position())
+		var playing_at_500ms := cue_player.playing
+		var position_at_500ms := cue_player.get_playback_position()
+		_record_stage2_street3_diagnostic_event("500ms %s: playing=%s pos=%.2fs" % [cue_tag, str(playing_at_500ms), position_at_500ms])
+		print("[STREET3 AUDIO] PROBE_500MS tag=", cue_tag, " playing=", playing_at_500ms, " position=", position_at_500ms)
 	else:
+		_record_stage2_street3_diagnostic_event("500ms %s: player already freed" % cue_tag)
 		print("[STREET3 AUDIO] PROBE_500MS tag=", cue_tag, " player_freed=true")
 
 
