@@ -27,6 +27,8 @@ const STAGE2_STREET_1 := preload("res://images/Street 1.jpg")
 const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
 const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
 const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
+const STAGE2_GOLDEN_VARIETY_BELL := preload("res://images/Golden Variety bell.mp3")
+const STAGE2_CASH_REGISTER_SOUND := preload("res://images/Cash Register.mp3")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
 const STAGE2_TRUCK_SWERVE_SPRITE_SHEET := preload("res://images/Truck Swirve.png")
@@ -2728,6 +2730,9 @@ func _play_stage2_street3_cinematic() -> void:
 	stage2_street3_cinematic_layer.add_child(fade)
 
 	video.play()
+	# Sound cues are clocked from the video stream position and use independent
+	# players, so neither cue pauses, replaces, nor alters the cinematic audio.
+	_run_stage2_street3_cinematic_sound_cues(video)
 	# Wait for the decoder to expose the source texture, then scale it to cover
 	# the full viewport while preserving its original aspect ratio.
 	for frame_wait in range(30):
@@ -2749,9 +2754,43 @@ func _play_stage2_street3_cinematic() -> void:
 		fade.queue_free()
 
 
+
+
+func _play_stage2_street3_cinematic_cue(stream: AudioStream) -> AudioStreamPlayer:
+	var cue_player := AudioStreamPlayer.new()
+	cue_player.stream = stream
+	cue_player.name = "StageTwoStreetThreeCinematicCue"
+	add_child(cue_player)
+	cue_player.finished.connect(cue_player.queue_free)
+	cue_player.play()
+	return cue_player
+
+
+func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
+	# Use the video's own playback clock, rather than elapsed wall-clock time,
+	# so startup/decoder latency cannot shift either requested timestamp.
+	var bell_played := false
+	var cash_register_played := false
+	while is_instance_valid(video) and video.is_playing():
+		var video_time := video.get_stream_position()
+		if not bell_played and video_time >= 50.0:
+			bell_played = true
+			_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL)
+		if not cash_register_played and video_time >= 80.0:
+			cash_register_played = true
+			_play_stage2_street3_cinematic_cue(STAGE2_CASH_REGISTER_SOUND)
+		if bell_played and cash_register_played:
+			return
+		await get_tree().process_frame
+
+
 func _on_stage2_street3_cinematic_finished() -> void:
 	if not is_instance_valid(stage2_street3_cinematic_layer):
 		return
+	# The final bell starts as the video finishes and plays over the existing
+	# end fade. Match the fade duration to the bell clip so both conclude together.
+	var final_bell := _play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL)
+	var final_bell_duration := maxf(0.1, final_bell.stream.get_length())
 	var fade := ColorRect.new()
 	fade.name = "StageTwoStreetThreeVideoEndFade"
 	fade.color = Color(0, 0, 0, 0)
@@ -2759,7 +2798,7 @@ func _on_stage2_street3_cinematic_finished() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_street3_cinematic_layer.add_child(fade)
 	var tween := create_tween()
-	tween.tween_property(fade, "color:a", 1.0, 0.9)
+	tween.tween_property(fade, "color:a", 1.0, final_bell_duration)
 	await tween.finished
 	if is_instance_valid(stage2_street3_cinematic_layer):
 		stage2_street3_cinematic_layer.queue_free()
