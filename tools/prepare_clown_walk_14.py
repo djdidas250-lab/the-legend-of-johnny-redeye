@@ -181,9 +181,10 @@ def main() -> None:
 
         frame = np.zeros((FRAME_H, FRAME_W, 4), dtype=np.uint8)
         dest_x = (FRAME_W - new_w) // 2
-        # Pixel coordinates are inclusive at the lower edge: placing the
-        # last occupied pixel at GROUND_ROW requires subtracting new_h - 1.
-        dest_y = GROUND_ROW - (new_h - 1)
+        # The validator treats GROUND_ROW as the exclusive bottom edge:
+        # the last occupied pixel is GROUND_ROW - 1 (row 189), so the
+        # visible bounds end exactly at Y=190 without changing pose shape.
+        dest_y = GROUND_ROW - new_h
         if dest_x < SAFE_MARGIN or dest_x + new_w > FRAME_W - SAFE_MARGIN:
             raise RuntimeError(f"Frame {frame_index + 1} lacks clean transparent side margins")
         if dest_y < 0 or dest_y + new_h > FRAME_H:
