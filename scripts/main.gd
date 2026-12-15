@@ -2629,8 +2629,18 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	button.position = at
 	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
 	button.keep_pressed_outside = true
 	button.add_theme_font_size_override("font_size", 24)
+	# The raw multitouch handler below tracks independent Android fingers.
+	# These signals also provide a reliable held-state path for mouse-emulated
+	# touchscreen presses and desktop pointer testing.
+	button.button_down.connect(func() -> void:
+		touch_direction_by_finger[-1] = action
+	)
+	button.button_up.connect(func() -> void:
+		touch_direction_by_finger.erase(-1)
+	)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.08, 0.06, 0.08, 0.78)
 	style.border_color = Color("#d52b43")
