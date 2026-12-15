@@ -1628,3 +1628,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Stable branch:** `cleanup/purge-unused-assets`. Do not merge this branch into `development/stage2-driving` or `main` without the user's explicit authorization.
 - **Starting-point rule:** All subsequent cleanup work must be based on this exact user-tested Build #1094 commit or a verified descendant. Preserve the hubcap behaviour above and all existing game behaviour, art, audio, collision, controls, progression, and UI. Only remove assets after proving they are unused by active project references, scenes, scripts, tests, import/resource metadata, and build workflows.
 - The master-file update itself is documentation-only. It does not change game code or assets. Any further unused-asset removal must be performed as a separate, narrowly scoped change and validated by the repository's audit, Godot import/script checks, gameplay smoke tests, and Android APK workflow.
+
+
+## 2026-12-15 — Stage 2 opening cinematic-to-driving handoff: prebuilt panorama
+
+- User reported that after Gil's Stage 2 opening cinematic audio finished, the cinematic still image remained visible for several seconds before the driving sequence appeared.
+- Traced the audio-finished callback: it already queues the cinematic layer for deletion and calls `_start_stage2_driving()` without an intentional timer or wait.
+- Identified the synchronous main-thread panorama construction inside `_start_stage2_driving()` as the likely source of the visible delay. It resizes and pixel-blends the three large Stage 2 street images before the driving screen can render.
+- Moved the panorama build to `_show_stage_two_mission_one_briefing()`, before the opening cinematic starts, and guarded it so an already-cached panorama is reused. Removed the build from the driving-entry handoff. The driving scene now reuses the cached texture, leaving the audio-finished callback free to perform the immediate cinematic-to-driving transition.
+- Added a gameplay smoke-test assertion that the panorama is already cached after the Mission 1 briefing appears and that the briefing is the preparation stage.
+- Scope: only Stage 2 panorama preparation timing and its smoke-test coverage. Preserve the existing cinematic image/audio, driving soundtrack and Yippee cue, truck, clown animations, hamburger dropdown, Stage 1 content, and all other gameplay.
+- Implementation commit: `739de9fea368e7c7d493259987766f55a301880e`; smoke-test commit: `669742c7e8d28b33c93941eae1ca263945bdd1f5`.
+- Android workflow verification is pending. Do not call this complete or provide an APK until the workflow is green.
