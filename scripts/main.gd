@@ -6459,42 +6459,7 @@ void fragment() {
 	smoke.z_index = 18
 	victory_root.add_child(smoke)
 
-	# Match the established boss-dialogue popup treatment at the top of the frame.
-	var panel := PanelContainer.new()
-	panel.visible = true
-	panel.name = "MattijuanaVictoryDialoguePanel"
-	panel.anchor_left = 0.055
-	panel.anchor_right = 0.945
-	panel.anchor_top = 0.025
-	panel.anchor_bottom = 0.315
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#07060b")
-	panel_style.border_color = Color("#b10e2d")
-	panel_style.set_border_width_all(3)
-	panel_style.set_corner_radius_all(4)
-	panel_style.shadow_color = Color(0.82, 0.0, 0.12, 0.72)
-	panel_style.shadow_size = 16
-	panel.add_theme_stylebox_override("panel", panel_style)
-	victory_root.add_child(panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 7)
-	margin.add_theme_constant_override("margin_bottom", 7)
-	panel.add_child(margin)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 4)
-	margin.add_child(content)
-	var heading := _make_hud_label("MATTIJUANA DEFEATED", Vector2.ZERO, 17)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_color_override("font_color", Color("#ffffff"))
-	content.add_child(heading)
-	var dialogue := _make_hud_label(MATTIJUANA_VICTORY_DIALOGUE, Vector2.ZERO, 12)
-	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(dialogue)
-
+	# Keep the victory screen artwork clean; the existing spoken dialogue plays without an on-screen transcript.
 	var victory_voice := AudioStreamPlayer.new()
 	victory_voice.name = "MattijuanaVictoryVoice"
 	victory_voice.stream = MATTIJUANA_VICTORY_AUDIO
@@ -6508,8 +6473,10 @@ void fragment() {
 		if is_instance_valid(fade_layer):
 			fade_layer.queue_free()
 	await victory_voice.finished
+	# Keep the clean victory artwork covering gameplay until the phone scene
+	# has faded fully to black. This prevents Woodlawn Park/Johnny flashing back.
 	if is_instance_valid(victory_layer):
-		victory_layer.queue_free()
+		victory_layer.layer = 39
 
 
 
@@ -6531,6 +6498,12 @@ func _play_post_boss_phone_cinematic() -> void:
 	fade.z_index = 100
 	post_boss_phone_cinematic_layer.add_child(fade)
 	await _fade_phone_cinematic(fade, 1.0, 0.65)
+
+	# The phone cinematic is now fully black and sits above the victory layer.
+	# Remove the victory artwork only after this cover is established.
+	var completed_victory_layer := get_node_or_null("MattijuanaVictoryCutscene")
+	if is_instance_valid(completed_victory_layer):
+		completed_victory_layer.queue_free()
 
 	var artwork := TextureRect.new()
 	artwork.name = "PhoneCinematicArtwork"
