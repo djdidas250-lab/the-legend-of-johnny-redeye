@@ -1652,3 +1652,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Added regression assertions that the cinematic layer is hidden synchronously on audio completion and the Yippee cue is started only after the first driving render yield.
 - Commits: game handoff `07780c021c8008c16c9a6ae6f1714e4b5adde56d`; test `ccee0ef6407104ffdc5f93f8d684ef49424db739`; assertion correction `ba5e7698424361987ad7fb6b7e91b64821d94205`.
 - Android workflow verification pending; no APK should be offered until a green build is confirmed.
+
+
+## 2026-12-15 — Stage 2 cinematic handoff: prebuild complete driving scene before audio ends
+
+- User reported that the last change removed the cinematic still but showed only a blank driving panorama for 2–3 seconds before the truck and clowns appeared. This confirmed the truck, HUD/menu and clown wave were still being created inside the post-cinematic transition path.
+- Refactored the existing construction block into `_prepare_stage2_driving_scene()`. It creates the Stage 2 controls/HUD, hamburger menu, truck root and animated sprite/hubcaps, and full clown wave during Gil's opening cinematic.
+- The cinematic is allowed one rendered frame before prebuild begins. The prepared gameplay CanvasLayers are hidden after construction, so the cinematic remains the only visible screen while setup completes.
+- The audio-finished callback now hides and queues the cinematic layer, activates driving state, reveals the already-built HUD/truck/clowns/menu, then starts the driving soundtrack and Yippee cue. It no longer constructs the truck or enemies at the transition and has no frame wait.
+- Updated smoke coverage to assert that truck/clowns/HUD/menu are fully instantiated but hidden while the cinematic plays, and visible immediately after the audio-finished handoff. It also checks that Yippee starts from the handoff function.
+- Scope limited to Stage 2 prebuild/handoff and corresponding regression test. Preserve Stage 1, existing cinematic and audio assets, truck/clown art, driving controls and hamburger menu.
+- Commits: main scene refactor `e11851d0954e09b25034a2f2c03bb42080b5a81a`; indentation correction `eb636a213ea8e4d33dbe94f3a6a9faf477bd68af`; regression test `f87791b39e5b8a5de6a13b3257e6c66c79b1ea0f`.
+- Latest Android build must include all commits and pass before an APK is offered.
