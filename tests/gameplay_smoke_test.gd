@@ -617,12 +617,12 @@ func _ready() -> void:
 		if not _check(attack_texture != null and attack_texture.get_width() == 192 and attack_texture.get_height() == 192 and is_equal_approx(clown_test_visual.scale.x, 0.5) and is_equal_approx(clown_test_visual.scale.y, 0.5) and attack_bounds.has_area() and attack_bounds.position.y + attack_bounds.size.y == 190, "Every clown attack/lunge pose must retain the shared walk/attack pixel scale, fixed 0.5 display scale, and grounded baseline."): return
 	# A real walk-to-walk frame change must briefly blend the outgoing pose
 	# instead of snapping abruptly to the next atlas cell.
-	clown_test_visual.call("_apply_clown_sheet_frame", 0, "clown_walk")
-	clown_test_visual.call("_apply_clown_sheet_frame", 1, "clown_walk")
+	clown_test_visual.call("_apply_clown_walk_frame", 0)
+	clown_test_visual.call("_apply_clown_walk_frame", 1)
 	var walk_blend := clown_test_visual.get_node_or_null("ClownWalkPoseBlend") as Sprite2D
 	if not _check(walk_blend != null and walk_blend.visible and walk_blend.texture != null and float(clown_test_visual.get("clown_walk_blend_timer")) > 0.0 and is_equal_approx(clown_test_visual.scale.x, 0.5), "Clown walk pose changes must use a brief outgoing-pose cross-fade without changing sprite scale."): return
 	if not _check(is_equal_approx(float(clown_test_visual.call("get_ground_contact_offset")), 47.0), "The clown's normalized visible feet must be aligned to the exact ground-contact line."): return
-	# Drive the live CharacterVisual process for one complete six-frame cycle.
+	# Drive the live CharacterVisual process for one complete 14-frame cycle.
 	# This verifies real timed progression rather than merely selecting cells.
 	clown_test_visual.set("walking", true)
 	clown_test_visual.set("action_kind", "")
@@ -639,13 +639,13 @@ func _ready() -> void:
 	clown_test_visual.set("clown_walk_distance", 0.0)
 	clown_test_visual.set("clown_walk_frame_index", 0)
 	var observed_clown_walk_frames: Array[int] = []
-	for walk_tick in range(6):
+	for walk_tick in range(14):
 		clown_test_visual.call("advance_clown_walk_distance", 24.0)
 		clown_test_visual.call("_process", 0.016)
 		var walk_key_parts: PackedStringArray = str(clown_test_visual.get("current_frame_key")).split(":")
 		observed_clown_walk_frames.append(int(walk_key_parts[1]))
-		if not _check(is_equal_approx(float(clown_test_visual.call("get_ground_contact_offset")), 47.0), "The ground-contact baseline must remain fixed throughout the complete six-frame walk cycle."): return
-	if not _check(observed_clown_walk_frames == [1, 2, 3, 4, 5, 0], "The clown walk controller must advance through all six existing cells in order at 24-pixel stride intervals and loop smoothly."): return
+		if not _check(is_equal_approx(float(clown_test_visual.call("get_ground_contact_offset")), 47.0), "The ground-contact baseline must remain fixed throughout the complete 14-frame walk cycle."): return
+	if not _check(observed_clown_walk_frames == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0], "The clown walk controller must advance through all 14 dedicated cells in order at 24-pixel stride intervals and loop smoothly."): return
 	clown_test_visual.queue_free()
 	await get_tree().process_frame
 	if not _check(visual_script.source_code.contains("const JOHN_WALK := preload(\"res://images/sprites/john_walk.png\")") and visual_script.source_code.contains("const PUNCH_FRAME_COUNT := 14") and visual_script.source_code.contains("const JOHN_PUNCH := preload") and visual_script.source_code.contains("const HURT_FRAME_COUNT := 14"), "John's new 14-frame walk, punch/kick, and fall/recovery sheets must be wired into the animation system."): return
