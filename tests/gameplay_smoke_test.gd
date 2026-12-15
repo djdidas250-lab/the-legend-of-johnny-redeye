@@ -300,7 +300,17 @@ func _ready() -> void:
 	game.call("_on_stage_two_cinematic_audio_finished")
 	await get_tree().process_frame
 	if not _check(game.get("stage_two_cutscene_layer") == null and game.get("splash_layer") == null and bool(game.get("stage2_driving_active")) and game.get("stage2_drive_hud") != null and game.get("stage2_truck_layer") != null and not davy_script_text.contains("STAGE 2 TEST DRIVE") and not davy_script_text.contains("EXIT TEST"), "Finishing Gil's cinematic must enter normal truck driving with no test shortcuts."): return
-	var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
+	
+	var stage_two_menu_layer := game.get("stage2_menu_layer") as CanvasLayer
+	var stage_two_menu_button := stage_two_menu_layer.find_child("Stage2DrivingHamburgerButton", true, false) as Button if stage_two_menu_layer != null else null
+	var stage_two_dropdown := stage_two_menu_layer.find_child("Stage2DrivingDropdownPanel", true, false) as PanelContainer if stage_two_menu_layer != null else null
+	var stage_two_menu_contents := stage_two_dropdown.get_child(0) as VBoxContainer if stage_two_dropdown != null else null
+	if not _check(stage_two_menu_layer != null and stage_two_menu_layer.layer > int(game.get("stage2_truck_layer").layer) and stage_two_menu_button != null and stage_two_menu_button.position == Vector2(32, 24) and stage_two_dropdown != null and stage_two_dropdown.position == Vector2(32, 74) and stage_two_menu_contents != null and stage_two_menu_contents.get_child_count() == 3 and (stage_two_menu_contents.get_child(0) as Button).text == "RETURN TO TITLE SCREEN" and (stage_two_menu_contents.get_child(1) as Button).text == "RETURN TO STAGE SELECT" and (stage_two_menu_contents.get_child(2) as Button).text == "RETURN TO MISSION SELECT" and not stage_two_dropdown.visible, "Stage 2 driving must include the Stage One top-left dropdown above the truck, with all three navigation actions in the established order."): return
+	stage_two_menu_button.emit_signal("pressed")
+	if not _check(stage_two_dropdown.visible, "The Stage 2 hamburger control must open its dropdown panel."): return
+	stage_two_menu_button.emit_signal("pressed")
+	if not _check(not stage_two_dropdown.visible, "The Stage 2 hamburger control must close its dropdown panel."): return
+var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var stage_two_clowns: Array = game.get("stage2_drive_clowns")
 	var stage_two_start_cue := game.find_child("Stage2DrivingStartCue", true, false) as AudioStreamPlayer
 	if not _check(stage_two_start_cue != null and stage_two_start_cue.playing and stage_two_start_cue.stream != null and stage_two_start_cue.stream.resource_path == "res://images/Yippee.mp3", "Stage 2 driving must play Yippee.mp3 once immediately on entry."): return
