@@ -14,6 +14,8 @@ const JOHN_HURT_RECOVERY := preload("res://images/sprites/john_hurt_recovery.png
 const JOHN_SLINGSHOT := preload("res://images/sprites/john_slingshot.png")
 const ENEMY_UPDATED_SHEET := preload("res://images/sprites/enemy_updated.png")
 const CLOWN_SPRITE_SHEET := preload("res://images/clown_1_new.png")
+const CLOWN_WALK_SHEET := preload("res://images/sprites/clown_enemy/clown_walk_14.png")
+const CLOWN_WALK_FRAME_COUNT := 14
 const CLOWN_SPRITE_COLUMNS := 6
 const CLOWN_SPRITE_ROWS := 3
 const CLOWN_ANIMATION_FRAME_COUNT := 6
@@ -77,6 +79,8 @@ var current_frame_key := ""
 var frame_cache: Dictionary = {}
 var clown_sheet_image: Image
 var clown_sheet_frame_cache: Dictionary = {}
+var clown_walk_sheet_image: Image
+var clown_walk_frame_cache: Dictionary = {}
 var clown_walk_uniform_scale := -1.0
 var clown_walk_blend: Sprite2D
 var clown_walk_blend_timer := 0.0
@@ -109,6 +113,8 @@ func _exit_tree() -> void:
 	frame_cache.clear()
 	clown_sheet_frame_cache.clear()
 	clown_sheet_image = null
+	clown_walk_frame_cache.clear()
+	clown_walk_sheet_image = null
 	if is_instance_valid(clown_walk_blend):
 		clown_walk_blend.texture = null
 	current_frame_key = ""
@@ -243,6 +249,50 @@ func _clown_sheet_frame(frame_index: int) -> Texture2D:
 	return frame_texture
 
 
+func _clown_walk_sheet_frame(frame_index: int) -> Texture2D:
+	var safe_index := posmod(frame_index, CLOWN_WALK_FRAME_COUNT)
+	if clown_walk_frame_cache.has(safe_index):
+		return clown_walk_frame_cache[safe_index] as Texture2D
+	if clown_walk_sheet_image == null:
+		clown_walk_sheet_image = CLOWN_WALK_SHEET.get_image()
+	if clown_walk_sheet_image == null or clown_walk_sheet_image.is_empty():
+		push_error("Dedicated clown walk sheet could not be read.")
+		return null
+	if clown_walk_sheet_image.get_width() != CLOWN_WALK_FRAME_COUNT * CLOWN_NORMALIZED_FRAME_SIZE or clown_walk_sheet_image.get_height() != CLOWN_NORMALIZED_FRAME_SIZE:
+		push_error("Dedicated clown walk sheet must be exactly 2688x192.")
+		return null
+	var frame_image := clown_walk_sheet_image.get_region(Rect2i(safe_index * CLOWN_NORMALIZED_FRAME_SIZE, 0, CLOWN_NORMALIZED_FRAME_SIZE, CLOWN_NORMALIZED_FRAME_SIZE))
+	var frame_texture := ImageTexture.create_from_image(frame_image)
+	clown_walk_frame_cache[safe_index] = frame_texture
+	return frame_texture
+
+
+func _apply_clown_walk_frame(frame_index: int) -> void:
+	var frame_texture := _clown_walk_sheet_frame(frame_index)
+	if frame_texture == null:
+		return
+	var safe_index := posmod(frame_index, CLOWN_WALK_FRAME_COUNT)
+	var key := "clown_walk:%d:%s" % [safe_index, str(facing < 0.0)]
+	if current_frame_key == key:
+		return
+	if current_frame_key.begins_with("clown_walk:") and texture != null and is_instance_valid(clown_walk_blend):
+		clown_walk_blend.texture = texture
+		clown_walk_blend.flip_h = flip_h
+		clown_walk_blend.modulate = Color(1.0, 1.0, 1.0, CLOWN_WALK_BLEND_ALPHA)
+		clown_walk_blend_timer = CLOWN_WALK_BLEND_SECONDS
+		clown_walk_blend.visible = true
+	elif is_instance_valid(clown_walk_blend):
+		clown_walk_blend.visible = false
+		clown_walk_blend.texture = null
+		clown_walk_blend_timer = 0.0
+	texture = frame_texture
+	current_frame_key = key
+	region_enabled = false
+	flip_h = facing < 0.0
+	modulate = Color.WHITE
+	scale = Vector2(rival_display_scale, rival_display_scale)
+
+
 func _apply_clown_sheet_frame(frame_index: int, key_prefix: String) -> void:
 	var frame_texture := _clown_sheet_frame(frame_index)
 	if frame_texture == null:
@@ -300,9 +350,9 @@ func advance_clown_walk_distance(distance: float) -> void:
 	# the owning movement controller supplies actual ground travel.
 	if not is_rival or not walking or action_kind != "" or is_zero_approx(distance):
 		return
-	var cycle_distance := CLOWN_WALK_DISTANCE_PER_FRAME * float(CLOWN_ANIMATION_FRAME_COUNT)
+	var cycle_distance := CLOWN_WALK_DISTANCE_PER_FRAME * float(CLOWN_WALK_FRAME_COUNT)
 	clown_walk_distance = fposmod(clown_walk_distance + absf(distance), cycle_distance)
-	clown_walk_frame_index = posmod(int(floor(clown_walk_distance / CLOWN_WALK_DISTANCE_PER_FRAME + 0.0001)), CLOWN_ANIMATION_FRAME_COUNT)
+	clown_walk_frame_index = posmod(int(floor(clown_walk_distance / CLOWN_WALK_DISTANCE_PER_FRAME + 0.0001)), CLOWN_WALK_FRAME_COUNT)
 	# Apply the distance-derived pose immediately. This keeps the Stage 2
 	# scroll-driven stride deterministic even when the visual's next process
 	# tick occurs after the driving controller has repositioned the sprite.
@@ -390,10 +440,9 @@ func _update_pose() -> void:
 			var impact_frame := impact_frame_count - 1 if action_kind == "truck_impact_hold" else clampi(int((1.0 - action_timer / maxf(action_duration, 0.001)) * impact_frame_count), 0, impact_frame_count - 1)
 			_apply_clown_frame(CLOWN_TRUCK_IMPACT, impact_frame, "clown_truck_impact")
 		elif walking:
-			# The owning movement controller advances this pose from actual
-			# horizontal ground travel, so the feet push off in step with motion.
-			var walk_frame := clown_walk_frame_index
-			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME + walk_frame, "clown_walk")
+			# Locomotion exclusively uses the separate 14-pose strip. The
+			# original unified atlas remains untouched for attacks, hits and death.
+			_apply_clown_walk_frame(clown_walk_frame_index)
 		else:
 			_apply_clown_sheet_frame(CLOWN_WALK_FIRST_FRAME, "clown_idle")
 		return
