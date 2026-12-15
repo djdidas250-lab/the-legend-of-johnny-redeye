@@ -310,7 +310,7 @@ func _ready() -> void:
 	if not _check(stage_two_dropdown.visible, "The Stage 2 hamburger control must open its dropdown panel."): return
 	stage_two_menu_button.emit_signal("pressed")
 	if not _check(not stage_two_dropdown.visible, "The Stage 2 hamburger control must close its dropdown panel."): return
-var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
+	var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var stage_two_clowns: Array = game.get("stage2_drive_clowns")
 	var stage_two_start_cue := game.find_child("Stage2DrivingStartCue", true, false) as AudioStreamPlayer
 	if not _check(stage_two_start_cue != null and stage_two_start_cue.playing and stage_two_start_cue.stream != null and stage_two_start_cue.stream.resource_path == "res://images/Yippee.mp3", "Stage 2 driving must play Yippee.mp3 once immediately on entry."): return
