@@ -2109,7 +2109,7 @@ func _prepare_stage2_driving_scene() -> void:
 	# Construct all visible gameplay objects while Gil's cinematic is playing.
 	# Keep every layer hidden until the audio-finished handoff.
 	if is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(stage2_menu_layer):
-	return
+		return
 	stage2_drive_hud = CanvasLayer.new()
 	stage2_drive_hud.name = "Stage2DrivingControls"
 	stage2_drive_hud.layer = 20
@@ -2892,8 +2892,9 @@ func _start_stage_two_opening_cinematic() -> void:
 	stage_two_cutscene_audio_player.finished.connect(_on_stage_two_cinematic_audio_finished)
 	add_child(stage_two_cutscene_audio_player)
 	stage_two_cutscene_audio_player.play()
-	# Give the cinematic its first frame, then prepare gameplay behind it.
-	# This work may take a moment, but it happens during the dialogue, not at handoff.
+	# Let the cinematic render before doing the one-time gameplay prebuild.
+	# The truck, controls and clown wave are then ready behind it well before audio ends.
+	await get_tree().process_frame
 	_prepare_stage2_driving_scene()
 
 
