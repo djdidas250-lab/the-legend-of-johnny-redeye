@@ -468,6 +468,13 @@ func _ready() -> void:
 	if not _check(bool(stage_two_clowns[0].get("hit", false)) and first_drive_clown_visual != null and str(first_drive_clown_visual.get("action_kind")) == "truck_impact" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_truck_impact:") and float(first_drive_clown_visual.get("facing")) < 0.0 and is_equal_approx(first_drive_clown_visual.scale.x, 0.82), "A truck collision must trigger the larger, left-facing clown impact animation."): return
 	if not _check(impact_sfx_path in ["res://images/universfield-character-fall-impact-352287.mp3", "res://images/universfield-slime-impact-352473.mp3", "res://images/universfield-wet-squelch-impact-352302.mp3"], "A real truck/clown collision must randomly play one of the three supplied impact sounds."): return
 	if not _check(ResourceLoader.exists("res://videos/stage2_street3_cinematic.ogv") and davy_script_text.contains("STAGE2_STREET3_CINEMATIC") and davy_script_text.contains("_play_stage2_street3_cinematic()") and davy_script_text.contains("_on_stage2_street3_cinematic_finished"), "The uploaded Street 3 cinematic must be converted, packaged, and connected to the end of the driving sequence."): return
+	var street3_cue_start := davy_script_text.find("func _run_stage2_street3_cinematic_sound_cues(")
+	var street3_cue_end := davy_script_text.find("func _on_stage2_street3_cinematic_finished()", street3_cue_start)
+	var street3_cue_block := davy_script_text.substr(street3_cue_start, street3_cue_end - street3_cue_start)
+	var street3_finished_start := street3_cue_end
+	var street3_finished_end := davy_script_text.find("\nfunc ", street3_finished_start + 8)
+	var street3_finished_block := davy_script_text.substr(street3_finished_start, street3_finished_end - street3_finished_start)
+	if not _check(street3_cue_block.contains("video.stream.get_length()") and street3_cue_block.contains("STAGE2_GOLDEN_VARIETY_BELL.get_length()") and street3_cue_block.contains("cinematic_duration - final_bell_duration") and street3_cue_block.contains("video_time >= final_bell_start_time") and street3_cue_block.contains("StageTwoStreetThreeVideoEndFade") and not street3_cue_block.contains("if bell_played and cash_register_played") and street3_finished_block.contains("_show_map_screen()") and not street3_finished_block.contains("await tween.finished"), "The final Golden Variety bell and end fade must overlap the final bell-length of the converted cinematic, with Mission Select returning immediately on video completion."): return
 	game.call("_finish_stage2_driving_sequence")
 	await get_tree().create_timer(1.2).timeout
 	var street_three_cinematic := game.get("stage2_street3_cinematic_layer") as CanvasLayer
