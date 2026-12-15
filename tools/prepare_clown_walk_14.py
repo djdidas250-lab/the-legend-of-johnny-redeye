@@ -58,7 +58,19 @@ def row_foreground_mask(row: np.ndarray) -> np.ndarray:
     # Close tiny breaks in anti-aliased outlines without imposing any cell
     # boundaries or cutting off limbs that cross the old 1/7th divisions.
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+
+    # The authored sheet can contain 1-2px of near-white/alpha fringe on
+    # the outside of a source row. Treat that fringe as atlas bleed, not as
+    # part of a pose. Clear it after morphology so closing cannot restore it.
+    # Any silhouette continuing into the 3rd pixel is still caught by the
+    # stricter pose-edge guard in locate_row_poses().
+    border = 2
+    mask[:border, :] = 0
+    mask[-border:, :] = 0
+    mask[:, :border] = 0
+    mask[:, -border:] = 0
+    return mask
 
 
 def locate_row_poses(row: np.ndarray, row_number: int) -> list[tuple[np.ndarray, tuple[int, int, int, int]]]:
@@ -114,7 +126,10 @@ def locate_row_poses(row: np.ndarray, row_number: int) -> list[tuple[np.ndarray,
             )
         x0, x1 = int(xs.min()), int(xs.max()) + 1
         y0, y1 = int(ys.min()), int(ys.max()) + 1
-        if x0 <= 1 or x1 >= row.shape[1] - 1 or y0 <= 1 or y1 >= row.shape[0] - 1:
+        # A 1-2px outer border is intentionally ignored as background
+        # bleed above. Reaching the 3rd pixel is not tolerated: it indicates
+        # a genuinely edge-clipped pose rather than harmless atlas fringe.
+        if x0 <= 2 or x1 >= row.shape[1] - 2 or y0 <= 2 or y1 >= row.shape[0] - 2:
             raise RuntimeError(
                 f"Row {row_number + 1}, pose {pose_index + 1} touches the full-row "
                 "atlas edge; refusing a clipped extraction"
