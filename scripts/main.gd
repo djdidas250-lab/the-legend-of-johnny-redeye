@@ -6356,7 +6356,7 @@ func _show_mattijuana_victory_cutscene(fade_layer: CanvasLayer = null) -> void:
 	victory_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if is_instance_valid(fade_layer):
 		victory_root.modulate.a = 0.0
-	victory_root.add_child(victory_root)
+	victory_layer.add_child(victory_root)
 
 	# Display the original victory image edge-to-edge, without a duplicate
 	# backdrop or aspect-cover crop. This fills the viewport exactly.
