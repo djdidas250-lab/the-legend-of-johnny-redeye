@@ -433,8 +433,8 @@ jobs:
           assert path.is_file() and path.stat().st_size > 0, "Generated clown walk sheet is missing"
           with Image.open(path) as sheet:
               assert sheet.mode == "RGBA", f"Expected RGBA, got {sheet.mode}"
-              assert sheet.size == (3584, 192), f"Expected 3584x192, got {sheet.size}"
-          print("Verified dedicated clown walk sheet: 3584x192 RGBA (14 x 256x192 cells)")
+              assert sheet.size == (2688, 192), f"Expected 2688x192, got {sheet.size}"
+          print("Verified dedicated clown walk sheet: 2688x192 RGBA (14 x 192x192 cells)")
           PY
 
       - name: Import project resources
