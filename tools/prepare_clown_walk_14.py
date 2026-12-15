@@ -105,7 +105,7 @@ def main() -> None:
     max_width = max(frame.width for frame, _ in cells)
     max_height = max(frame.height for frame, _ in cells)
     scale = min(CONTENT_LIMIT / max_width, CONTENT_LIMIT / max_height)
-    if not (0.0 < scale <= 1.0):
+    if not (scale > 0.0):
         raise ValueError(f"Invalid common scale factor: {scale}")
 
     strip = Image.new("RGBA", (FRAME * FRAME_COUNT, FRAME), (0, 0, 0, 0))
