@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-12-12 (America/Toronto). Read the final addendum at the end of this file first: the current save state is Android Build #880, commit `4f3a30326a4aa3819c75686cca23ac290cb96088`, with immutable recovery branch `preserved/build-880-2026-12-12`. The earlier Build #873 preserve remains untouched as a secondary fallback.
+> **Last handoff update:** 2026-12-15 (America/Toronto). Read the final addendum at the end of this file first: the current user-tested save state is Android Build #1307, commit `1464d962f2082ebbcfbaed9d7e34f9463c20cb41`, with immutable recovery branch `preserved/build-1307-2026-12-15`. Build #1301 remains documented as the previous designated checkpoint; Build #1307 now supersedes it as the current moving-forward and rollback baseline.
 
 ## 1. Project identity and repository
 
@@ -1736,3 +1736,18 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Build #1301 change context:** The commit is titled “Preserve existing Davy forward animation playback.” It preserves the existing Davy forward-animation playback as part of the latest Davy Jones final-defeat/death-sequence work. The user-approved result is the current working state; preserve the complete tested Davy Jones defeat sequence, its animation/audio synchronization and transition into the next scene, together with all other existing gameplay.
 - **Starting-point rule:** All future work on `development/stage2-driving` must start from Build #1301 commit `f708d7b83684f8556675d4ff3576a8af5881713b` or a verified descendant. If any later change causes a regression, restore this exact commit (or the immutable recovery branch above) before attempting another fix. Do not roll back to Build #1297, #1292, #1287, or any older checkpoint unless the user explicitly directs otherwise.
 - **Scope/preservation:** This entry is documentation-only. It does not change game code, assets, tests, workflow configuration, or the APK.
+
+
+## 2026-12-15 — USER-TESTED CURRENT STATE AND IMMUTABLE RETURN POINT: Android Build #1307
+
+- **User confirmation:** After installing and testing the latest APK, the user confirmed that everything looks great and requested that this build be documented as the current preservation state moving forward.
+- **Authoritative branch:** `development/stage2-driving`.
+- **Exact source commit:** `1464d962f2082ebbcfbaed9d7e34f9463c20cb41` (short SHA `1464d96`).
+- **GitHub Actions:** Android Build **#1307**, run ID `49629265282`, completed with conclusion **success**. The workflow run is associated with the exact source commit above.
+- **Immutable recovery branch:** `preserved/build-1307-2026-12-15`, created at the exact Build #1307 source commit. Use this branch or the exact commit to restore the user's approved state if a future change causes a regression.
+- **Latest requested change:** The Matt-ijuana final demon-form death audio now plays at **2.24× speed** and **+10 dB volume**. The previous settings were 1.12× and +4 dB. This doubles the prior playback-rate setting and doubles the audio amplitude relative to the previous volume setting.
+- **Scope of the audio adjustment:** Only the demon death audio playback speed and volume parameters in `scripts/main.gd` were changed. The original audio asset, demon death/fall animation, audio-to-final-frame synchronization, boss logic, other boss audio, music, dialogue, cutscenes, and all unrelated gameplay remain unchanged.
+- **User-tested status:** The user explicitly tested the resulting APK and confirmed that everything looks great. This is now the authoritative moving-forward and rollback baseline, superseding Build #1301 for future work.
+- **Starting-point rule:** All future changes on `development/stage2-driving` must start from Build #1307 / commit `1464d962f2082ebbcfbaed9d7e34f9463c20cb41` or a verified descendant. If a later change breaks the game, restore this exact commit or `preserved/build-1307-2026-12-15` before attempting another fix. Do not roll back to Build #1301 or older unless the user explicitly directs otherwise.
+- **Preservation rule:** Keep the demon death audio speed/volume and its synchronization exactly as approved. Do not modify other game code, assets, audio, animation, UI, collision, controls, progression, or gameplay unless the user explicitly requests it.
+- This master-file update is documentation-only. It does not change game code, assets, tests, workflow configuration, or the APK.
