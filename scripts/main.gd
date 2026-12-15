@@ -2807,8 +2807,8 @@ func _update_stage2_street3_diagnostic_overlay(video: VideoStreamPlayer, elapsed
 	var master_bus := AudioServer.get_bus_index("Master")
 	var master_muted := AudioServer.is_bus_mute(master_bus) if master_bus >= 0 else false
 	var master_gain := AudioServer.get_bus_volume_db(master_bus) if master_bus >= 0 else -80.0
-	var recent_events := "\\n".join(stage2_street3_diagnostic_events)
-	stage2_street3_diagnostic_label.text = "STREET 3 AUDIO DIAGNOSTIC\\nElapsed: %.1fs | Video: %.1fs | Playing: %s\\nMaster muted: %s | Master gain: %.1f dB\\n%s" % [elapsed, video_time, str(is_instance_valid(video) and video.is_playing()), str(master_muted), master_gain, recent_events]
+	var recent_events := "\n".join(stage2_street3_diagnostic_events)
+	stage2_street3_diagnostic_label.text = "STREET 3 AUDIO DIAGNOSTIC\nElapsed: %.1fs | Video: %.1fs | Playing: %s\nMaster muted: %s | Master gain: %.1f dB\n%s" % [elapsed, video_time, str(is_instance_valid(video) and video.is_playing()), str(master_muted), master_gain, recent_events]
 
 
 func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
