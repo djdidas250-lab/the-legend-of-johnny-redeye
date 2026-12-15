@@ -93,44 +93,53 @@ def upper_body_center(frame: Image.Image, index: int) -> float:
 
 
 def _remove_foot_band_fragments(alpha: np.ndarray, index: int) -> np.ndarray:
-    """Remove tiny detached atlas/slicing debris from the bottom foot band.
+    """Remove detached neighbouring-pose debris from the aligned foot band.
 
-    The gameplay smoke test intentionally allows a four-pixel grouping gap.
-    That is useful for natural pose details, but it can also let a clipped shoe
-    tip from a neighbouring source pose survive beside a real foot. In the
-    aligned 192x192 frame, the final 36 rows contain the feet/ground contact.
-    Keep the two largest fully-contained components in that band (the two
-    actual feet when they are separate); discard smaller third/fourth fragments.
-    Components connected to the legs/body are never touched.
+    The gameplay smoke test expands pixels by four pixels before grouping.
+    That tolerance can admit a clipped shoe tip sitting beside an otherwise
+    connected foot. Once aligned, the largest raw-alpha component should be
+    the clown's continuous body/legs/feet. If it reaches the ground band, any
+    other component wholly confined to that band is a stray fragment and is
+    removed. If the authored pose has no connected component reaching the
+    ground band, preserve its two largest isolated foot masses instead.
     """
     visible = (alpha >= 3).astype(np.uint8)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(visible, connectivity=8)
+    if count <= 1:
+        raise ValueError(f"Frame {index} has no visible pixels during foot cleanup.")
+    main_label = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    main_top = int(stats[main_label, cv2.CC_STAT_TOP])
+    main_height = int(stats[main_label, cv2.CC_STAT_HEIGHT])
+    main_bottom = main_top + main_height - 1
     foot_top = max(0, GROUND_ROW - 36)
     candidates: list[tuple[int, int]] = []
     for label in range(1, count):
-        x = int(stats[label, cv2.CC_STAT_LEFT])
+        if label == main_label:
+            continue
         y = int(stats[label, cv2.CC_STAT_TOP])
-        width = int(stats[label, cv2.CC_STAT_WIDTH])
         height = int(stats[label, cv2.CC_STAT_HEIGHT])
-        area = int(stats[label, cv2.CC_STAT_AREA])
         bottom = y + height - 1
-        # Only isolated pieces wholly within the foot/ground strip are eligible.
+        area = int(stats[label, cv2.CC_STAT_AREA])
         if y >= foot_top and bottom <= GROUND_ROW and area > 0:
             candidates.append((area, label))
-    if len(candidates) <= 2:
+    if not candidates:
         return alpha
     candidates.sort(reverse=True)
-    keep_labels = {label for _, label in candidates[:2]}
+    # When the main connected clown silhouette reaches the ground, all
+    # additional fully-isolated objects in the foot band are clipping debris.
+    # Otherwise, two separate feet may be legitimate; retain the two largest.
+    keep_labels = set() if main_bottom >= foot_top else {label for _, label in candidates[:2]}
     cleaned = alpha.copy()
     removed = 0
-    for _, label in candidates[2:]:
+    for _, label in candidates:
+        if label in keep_labels:
+            continue
         component = labels == label
         removed += int(component.sum())
         cleaned[component] = 0
     if removed:
-        print(f"Frame {index}: removed {removed} isolated foot-band fragment pixels.")
+        print(f"Frame {index}: removed {removed} detached foot-band fragment pixels.")
     return cleaned
-
 
 def normalize_frame(frame: Image.Image, index: int) -> Image.Image:
     bbox = frame.getchannel("A").getbbox()
