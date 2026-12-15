@@ -2767,10 +2767,15 @@ func _play_stage2_street3_cinematic_cue(stream: AudioStream) -> AudioStreamPlaye
 
 
 func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
-	# Use the video's own playback clock, rather than elapsed wall-clock time,
-	# so startup/decoder latency cannot shift either requested timestamp.
+	# All cues use the converted video's playback clock. The final bell is
+	# scheduled from the actual encoded video duration, not from the finished
+	# signal, so its full clip plays over the final moments of the cinematic.
 	var bell_played := false
 	var cash_register_played := false
+	var final_bell_played := false
+	var cinematic_duration := maxf(0.0, video.stream.get_length())
+	var final_bell_duration := maxf(0.01, STAGE2_GOLDEN_VARIETY_BELL.get_length())
+	var final_bell_start_time := maxf(0.0, cinematic_duration - final_bell_duration)
 	while is_instance_valid(video) and video.is_playing():
 		var video_time := video.get_stream_position()
 		if not bell_played and video_time >= 50.0:
@@ -2779,29 +2784,29 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 		if not cash_register_played and video_time >= 80.0:
 			cash_register_played = true
 			_play_stage2_street3_cinematic_cue(STAGE2_CASH_REGISTER_SOUND)
-		if bell_played and cash_register_played:
-			return
+		if not final_bell_played and video_time >= final_bell_start_time:
+			final_bell_played = true
+			_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL)
+			# Fade across the same final interval as the bell; the video itself
+			# continues playing and the transition occurs on its finished signal.
+			var fade := ColorRect.new()
+			fade.name = "StageTwoStreetThreeVideoEndFade"
+			fade.color = Color(0, 0, 0, 0)
+			fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if is_instance_valid(stage2_street3_cinematic_layer):
+				stage2_street3_cinematic_layer.add_child(fade)
+				var tween := create_tween()
+				tween.tween_property(fade, "color:a", 1.0, final_bell_duration)
 		await get_tree().process_frame
 
 
 func _on_stage2_street3_cinematic_finished() -> void:
 	if not is_instance_valid(stage2_street3_cinematic_layer):
 		return
-	# The final bell starts as the video finishes and plays over the existing
-	# end fade. Match the fade duration to the bell clip so both conclude together.
-	var final_bell := _play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL)
-	var final_bell_duration := maxf(0.1, final_bell.stream.get_length())
-	var fade := ColorRect.new()
-	fade.name = "StageTwoStreetThreeVideoEndFade"
-	fade.color = Color(0, 0, 0, 0)
-	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage2_street3_cinematic_layer.add_child(fade)
-	var tween := create_tween()
-	tween.tween_property(fade, "color:a", 1.0, final_bell_duration)
-	await tween.finished
-	if is_instance_valid(stage2_street3_cinematic_layer):
-		stage2_street3_cinematic_layer.queue_free()
+	# The final bell and end fade were both started before the final video frame.
+	# Return to Mission Select immediately when the cinematic itself finishes.
+	stage2_street3_cinematic_layer.queue_free()
 	stage2_street3_cinematic_layer = null
 	_show_map_screen()
 
