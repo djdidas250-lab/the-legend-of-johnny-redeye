@@ -2115,8 +2115,8 @@ func _prepare_stage2_driving_scene() -> void:
 	stage2_drive_hud.layer = 20
 	add_child(stage2_drive_hud)
 	_create_stage2_driving_menu()
-	_add_stage2_drive_touch_button("▲", Vector2(78, -130), "move_up")
-	_add_stage2_drive_touch_button("▼", Vector2(78, -60), "move_down")
+	_add_stage2_drive_touch_button("▲", Vector2(34, -196), "move_up")
+	_add_stage2_drive_touch_button("▼", Vector2(34, -98), "move_down")
 	# The temporary truck is created AFTER the controls on a higher canvas
 	# layer, so it cannot be hidden behind the touch-control layer.
 	stage2_truck_layer = CanvasLayer.new()
@@ -2626,8 +2626,9 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	var button := Button.new()
 	button.text = caption
 	button.name = "Stage2DriveMoveUpButton" if action == "move_up" else "Stage2DriveMoveDownButton"
-	button.size = Vector2(58, 58)
+	button.size = Vector2(88, 88)
 	button.position = at
+	button.custom_minimum_size = Vector2(88, 88)
 	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -2847,7 +2848,9 @@ func _start_stage_two_opening_cinematic() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true, 1.0, true)
+	# Keep the supplied cinematic artwork at its authored brightness. The
+	# animated atmosphere shader initially darkens the first frames on Android.
+	art.material = null
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_two_cutscene_layer.add_child(art)
 	var fade := ColorRect.new()
@@ -2856,7 +2859,7 @@ func _start_stage_two_opening_cinematic() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_two_cutscene_layer.add_child(fade)
 	var fade_tween := create_tween()
-	fade_tween.tween_property(fade, "color:a", 0.0, 0.9)
+	fade_tween.tween_property(fade, "color:a", 0.0, 0.22)
 
 	# Restore Gil's approved top-of-screen dialogue panel for the Stage Two opening.
 	var dialogue_panel := PanelContainer.new()
