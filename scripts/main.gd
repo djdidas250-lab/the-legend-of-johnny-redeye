@@ -6350,9 +6350,13 @@ func _show_mattijuana_victory_cutscene(fade_layer: CanvasLayer = null) -> void:
 	var victory_layer := CanvasLayer.new()
 	victory_layer.name = "MattijuanaVictoryCutscene"
 	victory_layer.layer = 110
-	if is_instance_valid(fade_layer):
-		victory_layer.modulate.a = 0.0
 	add_child(victory_layer)
+	var victory_root := Control.new()
+	victory_root.name = "MattijuanaVictoryRoot"
+	victory_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if is_instance_valid(fade_layer):
+		victory_root.modulate.a = 0.0
+	victory_root.add_child(victory_root)
 
 	# Display the original victory image edge-to-edge, without a duplicate
 	# backdrop or aspect-cover crop. This fills the viewport exactly.
@@ -6363,7 +6367,7 @@ func _show_mattijuana_victory_cutscene(fade_layer: CanvasLayer = null) -> void:
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	victory_layer.add_child(artwork)
+	victory_root.add_child(artwork)
 
 	# Night grading is a separate translucent layer; the source artwork is untouched.
 	var night_grade := ColorRect.new()
@@ -6371,7 +6375,7 @@ func _show_mattijuana_victory_cutscene(fade_layer: CanvasLayer = null) -> void:
 	night_grade.color = Color(0.018, 0.030, 0.072, 0.42)
 	night_grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	night_grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	victory_layer.add_child(night_grade)
+	victory_root.add_child(night_grade)
 
 	# A distinct shader layer adds slow, soft, low-lying cool fog without blurring the art.
 	var fog_overlay := ColorRect.new()
@@ -6397,7 +6401,7 @@ void fragment() {
 	var fog_material := ShaderMaterial.new()
 	fog_material.shader = fog_shader
 	fog_overlay.material = fog_material
-	victory_layer.add_child(fog_overlay)
+	victory_root.add_child(fog_overlay)
 
 	# Separate ember and smoke particle layers sit in front of the fallen boss artwork.
 	var soft_particle := _make_title_particle_texture()
@@ -6430,7 +6434,7 @@ void fragment() {
 	embers.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	embers.position = Vector2(viewport_size.x * 0.50, viewport_size.y * 0.82)
 	embers.z_index = 20
-	victory_layer.add_child(embers)
+	victory_root.add_child(embers)
 
 	var smoke := CPUParticles2D.new()
 	smoke.name = "VictoryGroundSmoke"
@@ -6453,11 +6457,11 @@ void fragment() {
 	smoke.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	smoke.position = Vector2(viewport_size.x * 0.50, viewport_size.y * 0.87)
 	smoke.z_index = 18
-	victory_layer.add_child(smoke)
+	victory_root.add_child(smoke)
 
 	# Match the established boss-dialogue popup treatment at the top of the frame.
 	var panel := PanelContainer.new()
-	panel.visible = false
+	panel.visible = true
 	panel.name = "MattijuanaVictoryDialoguePanel"
 	panel.anchor_left = 0.055
 	panel.anchor_right = 0.945
@@ -6471,7 +6475,7 @@ void fragment() {
 	panel_style.shadow_color = Color(0.82, 0.0, 0.12, 0.72)
 	panel_style.shadow_size = 16
 	panel.add_theme_stylebox_override("panel", panel_style)
-	victory_layer.add_child(panel)
+	victory_root.add_child(panel)
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 14)
@@ -6495,11 +6499,11 @@ void fragment() {
 	victory_voice.name = "MattijuanaVictoryVoice"
 	victory_voice.stream = MATTIJUANA_VICTORY_AUDIO
 	victory_voice.volume_db = 0.0
-	victory_layer.add_child(victory_voice)
+	victory_root.add_child(victory_voice)
 	victory_voice.play()
 	if is_instance_valid(fade_layer):
 		var reveal_tween := create_tween()
-		reveal_tween.tween_property(victory_layer, "modulate:a", 1.0, 0.9)
+		reveal_tween.tween_property(victory_root, "modulate:a", 1.0, 0.9)
 		await reveal_tween.finished
 		if is_instance_valid(fade_layer):
 			fade_layer.queue_free()
