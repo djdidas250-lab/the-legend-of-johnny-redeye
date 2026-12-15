@@ -416,7 +416,9 @@ jobs:
           python3 tools/prepare_clown_walk_14.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A images/Clown_walk_new.png images/sprites/clown_enemy/clown_walk_14.png
+          # The uploaded source sheet is intentionally cleaned up after generation.
+          # Stage only the normalized strip that remains in the repository.
+          git add -A -- images/sprites/clown_enemy/clown_walk_14.png
           if ! git diff --cached --quiet; then
             git commit -m "Generate normalized 14-frame clown walk strip"
             git push origin "HEAD:${GITHUB_REF_NAME}"
