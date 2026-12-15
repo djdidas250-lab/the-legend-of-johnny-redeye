@@ -17,13 +17,17 @@ GROUP_KERNEL = np.ones((9, 9), np.uint8)
 
 
 def _largest_group_mask(alpha: np.ndarray, index: int) -> np.ndarray:
-    """Keep the main clown and nearby pieces that belong to its connected silhouette.
+    """Keep one clown group using the smoke test's exact visibility semantics.
 
-    A small dilation joins antialiased seams between shoes/coat/body while still
-    separating fragments leaked in from an adjacent atlas cell. The largest
-    grouped body wins; all unrelated groups are discarded.
+    Godot counts only pixels with normalized alpha > 0.01 and expands each
+    visible pixel by four pixels in every direction (a 9x9 square). Match
+    both rules here so faint antialias bridges cannot hide real fragments
+    from the smoke test. Legitimate nearby parts remain grouped by the same
+    four-pixel expansion; anything outside the main expanded group is removed.
     """
-    foreground = (alpha > 0).astype(np.uint8)
+    # Image alpha is 8-bit. Godot's strict alpha > 0.01 test therefore means
+    # alpha >= 3; values 0..2 must not participate in grouping or survive.
+    foreground = (alpha >= 3).astype(np.uint8)
     grouped = cv2.dilate(foreground, GROUP_KERNEL, iterations=1)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(grouped, connectivity=8)
     if count <= 1:
@@ -31,21 +35,22 @@ def _largest_group_mask(alpha: np.ndarray, index: int) -> np.ndarray:
     group_label = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
     main_group = labels == group_label
 
-    # Retain original alpha pixels only where they overlap the selected expanded
-    # silhouette. This removes detached shoe tips/coat-tail fragments at margins.
+    # Retain only test-visible source pixels in the selected expanded group.
     keep = (foreground > 0) & main_group
-    cleaned = alpha.copy()
-    cleaned[~keep] = 0
+    cleaned = np.where(keep, alpha, 0).astype(np.uint8)
     if not np.any(cleaned):
         raise ValueError(f"Frame {index} lost its main clown silhouette during cleanup.")
 
-    # Verify that every retained pixel belongs to one grouped silhouette.
-    retained_group_labels = np.unique(labels[(cleaned > 0)])
-    retained_group_labels = retained_group_labels[retained_group_labels != 0]
-    if len(retained_group_labels) != 1 or int(retained_group_labels[0]) != group_label:
-        raise AssertionError(f"Frame {index} contains disconnected edge artifacts.")
+    # Verify the retained pixels still form exactly one component after the
+    # same 9x9 expansion used by gameplay_smoke_test.gd.
+    retained = (cleaned >= 3).astype(np.uint8)
+    verified = cv2.dilate(retained, GROUP_KERNEL, iterations=1)
+    verify_count, verify_labels = cv2.connectedComponents(verified, connectivity=8)
+    if verify_count != 2:
+        raise AssertionError(
+            f"Frame {index} contains {verify_count - 1} grouped silhouettes after cleanup."
+        )
     return cleaned
-
 
 def clean_cell(cell: Image.Image, index: int) -> Image.Image:
     rgba = np.array(cell.convert("RGBA"), dtype=np.uint8)
