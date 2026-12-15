@@ -2109,73 +2109,73 @@ func _prepare_stage2_driving_scene() -> void:
 	# Construct all visible gameplay objects while Gil's cinematic is playing.
 	# Keep every layer hidden until the audio-finished handoff.
 	if is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(stage2_menu_layer):
-		return
-		stage2_drive_hud = CanvasLayer.new()
-		stage2_drive_hud.name = "Stage2DrivingControls"
-		stage2_drive_hud.layer = 20
-		add_child(stage2_drive_hud)
-		_create_stage2_driving_menu()
-		_add_stage2_drive_touch_button("▲", Vector2(78, -130), "move_up")
-		_add_stage2_drive_touch_button("▼", Vector2(78, -60), "move_down")
-		# The temporary truck is created AFTER the controls on a higher canvas
-		# layer, so it cannot be hidden behind the touch-control layer.
-		stage2_truck_layer = CanvasLayer.new()
-		stage2_truck_layer.name = "Stage2TemporaryTruckLayer"
-		stage2_truck_layer.layer = 25
-		add_child(stage2_truck_layer)
-		var viewport := get_viewport_rect().size
-		stage2_truck_root = Control.new()
-		stage2_truck_root.name = "TemporaryPickupTruck"
-		stage2_truck_root.size = Vector2(330, 150)
-		stage2_truck_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stage2_truck_layer.add_child(stage2_truck_root)
-		# The panorama is fitted to the viewport height. Its asphalt begins at
-		# roughly 92.5% of the image height; place the truck by its wheel contact
-		# line (not its top edge) at the centre of that road band.
-		var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
-		var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
-		stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
-		# Keep the truck left of centre, with clear space from the on-screen controls.
-		stage2_truck_root.position = Vector2(viewport.x * 0.24, stage2_drive_base_y)
-		# Use the user's transparent eight-cell truck animation sheet. Only the
-		# artwork is animated here; the truck root transform and all driving physics
-		# remain unchanged, so an idle truck stays vertically steady.
-		var truck_frames := _make_stage2_truck_frames()
-		if truck_frames != null:
-			_add_stage2_truck_swerve_animations(truck_frames)
-			var truck_art := AnimatedSprite2D.new()
-			truck_art.name = "Stage2TruckAnimatedSprite"
-			truck_art.sprite_frames = truck_frames
-			truck_art.animation = "drive"
-			truck_art.centered = true
-			truck_art.position = Vector2(165.0, 69.5)
-			truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			truck_art.animation_finished.connect(_on_stage2_truck_animation_finished)
-			truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
-			stage2_truck_art = truck_art
-			stage2_truck_root.add_child(truck_art)
-			truck_art.play("drive")
-			# Hubcaps are Sprite2D children of the truck sprite, so all parent
-			# movement, scaling and rotation is inherited automatically.
-			var hubcap_texture := _make_stage2_hubcap_texture()
-			stage2_truck_rear_hubcap = Sprite2D.new()
-			stage2_truck_rear_hubcap.name = "RearHubcap"
-			stage2_truck_rear_hubcap.texture = hubcap_texture
-			stage2_truck_rear_hubcap.centered = true
-			stage2_truck_rear_hubcap.z_index = truck_art.z_index + 1
-			stage2_truck_rear_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			truck_art.add_child(stage2_truck_rear_hubcap)
-			stage2_truck_front_hubcap = Sprite2D.new()
-			stage2_truck_front_hubcap.name = "FrontHubcap"
-			stage2_truck_front_hubcap.texture = hubcap_texture
-			stage2_truck_front_hubcap.centered = true
-			stage2_truck_front_hubcap.z_index = truck_art.z_index + 1
-			stage2_truck_front_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			truck_art.add_child(stage2_truck_front_hubcap)
-			truck_art.frame_changed.connect(_update_stage2_truck_hubcap_positions)
-			truck_art.animation_changed.connect(_update_stage2_truck_hubcap_positions)
-			_update_stage2_truck_hubcap_positions()
-		_create_stage2_drive_clowns()
+	return
+	stage2_drive_hud = CanvasLayer.new()
+	stage2_drive_hud.name = "Stage2DrivingControls"
+	stage2_drive_hud.layer = 20
+	add_child(stage2_drive_hud)
+	_create_stage2_driving_menu()
+	_add_stage2_drive_touch_button("▲", Vector2(78, -130), "move_up")
+	_add_stage2_drive_touch_button("▼", Vector2(78, -60), "move_down")
+	# The temporary truck is created AFTER the controls on a higher canvas
+	# layer, so it cannot be hidden behind the touch-control layer.
+	stage2_truck_layer = CanvasLayer.new()
+	stage2_truck_layer.name = "Stage2TemporaryTruckLayer"
+	stage2_truck_layer.layer = 25
+	add_child(stage2_truck_layer)
+	var viewport := get_viewport_rect().size
+	stage2_truck_root = Control.new()
+	stage2_truck_root.name = "TemporaryPickupTruck"
+	stage2_truck_root.size = Vector2(330, 150)
+	stage2_truck_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage2_truck_layer.add_child(stage2_truck_root)
+	# The panorama is fitted to the viewport height. Its asphalt begins at
+	# roughly 92.5% of the image height; place the truck by its wheel contact
+	# line (not its top edge) at the centre of that road band.
+	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
+	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
+	stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
+	# Keep the truck left of centre, with clear space from the on-screen controls.
+	stage2_truck_root.position = Vector2(viewport.x * 0.24, stage2_drive_base_y)
+	# Use the user's transparent eight-cell truck animation sheet. Only the
+	# artwork is animated here; the truck root transform and all driving physics
+	# remain unchanged, so an idle truck stays vertically steady.
+	var truck_frames := _make_stage2_truck_frames()
+	if truck_frames != null:
+		_add_stage2_truck_swerve_animations(truck_frames)
+		var truck_art := AnimatedSprite2D.new()
+		truck_art.name = "Stage2TruckAnimatedSprite"
+		truck_art.sprite_frames = truck_frames
+		truck_art.animation = "drive"
+		truck_art.centered = true
+		truck_art.position = Vector2(165.0, 69.5)
+		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		truck_art.animation_finished.connect(_on_stage2_truck_animation_finished)
+		truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
+		stage2_truck_art = truck_art
+		stage2_truck_root.add_child(truck_art)
+		truck_art.play("drive")
+		# Hubcaps are Sprite2D children of the truck sprite, so all parent
+		# movement, scaling and rotation is inherited automatically.
+		var hubcap_texture := _make_stage2_hubcap_texture()
+		stage2_truck_rear_hubcap = Sprite2D.new()
+		stage2_truck_rear_hubcap.name = "RearHubcap"
+		stage2_truck_rear_hubcap.texture = hubcap_texture
+		stage2_truck_rear_hubcap.centered = true
+		stage2_truck_rear_hubcap.z_index = truck_art.z_index + 1
+		stage2_truck_rear_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		truck_art.add_child(stage2_truck_rear_hubcap)
+		stage2_truck_front_hubcap = Sprite2D.new()
+		stage2_truck_front_hubcap.name = "FrontHubcap"
+		stage2_truck_front_hubcap.texture = hubcap_texture
+		stage2_truck_front_hubcap.centered = true
+		stage2_truck_front_hubcap.z_index = truck_art.z_index + 1
+		stage2_truck_front_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		truck_art.add_child(stage2_truck_front_hubcap)
+		truck_art.frame_changed.connect(_update_stage2_truck_hubcap_positions)
+		truck_art.animation_changed.connect(_update_stage2_truck_hubcap_positions)
+		_update_stage2_truck_hubcap_positions()
+	_create_stage2_drive_clowns()
 	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.hide()
 	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.hide()
 	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.hide()
