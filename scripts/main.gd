@@ -5852,6 +5852,45 @@ func _finish_mattijuana_encounter() -> void:
 	active_slot_unlocked_stage2 = true
 	if active_save_slot >= 0:
 		_save_slot_progress()
+
+	# Keep the final monster visible and motionless in combat logic while his
+	# authored backward-fall frames play. These are the last two poses in the
+	# existing three-frame monster recovery strip.
+	if is_instance_valid(mattijuana_boss_visual):
+		mattijuana_boss_visual.call("play_animation", "fall", 2.0, false)
+		while is_instance_valid(mattijuana_boss_visual) and not bool(mattijuana_boss_visual.call("is_animation_finished")):
+			await get_tree().process_frame
+	if not is_inside_tree() or not game_started:
+		return
+	await get_tree().create_timer(0.25).timeout
+	if not is_inside_tree() or not game_started:
+		return
+
+	# The final source pose shows him trying to push himself up. Begin the
+	# full-screen fade at the same time and let it cover the recovery pose.
+	if is_instance_valid(mattijuana_boss_visual):
+		mattijuana_boss_visual.call("play_animation", "recovery", 1.0, false)
+	var fade_layer := CanvasLayer.new()
+	fade_layer.name = "MattijuanaDefeatFade"
+	fade_layer.layer = 105
+	fade_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(fade_layer)
+	var fade_overlay := ColorRect.new()
+	fade_overlay.name = "MattijuanaDefeatFadeOverlay"
+	fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
+	fade_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_layer.add_child(fade_overlay)
+	var fade_tween := create_tween()
+	fade_tween.tween_property(fade_overlay, "color:a", 1.0, 1.25)
+
+	if is_instance_valid(mattijuana_boss_visual):
+		while is_instance_valid(mattijuana_boss_visual) and not bool(mattijuana_boss_visual.call("is_animation_finished")):
+			await get_tree().process_frame
+	await fade_tween.finished
+	if not is_inside_tree() or not game_started:
+		return
+
 	if is_instance_valid(music_player):
 		music_player.stop()
 	if is_instance_valid(mattijuana_boss):
@@ -5859,9 +5898,10 @@ func _finish_mattijuana_encounter() -> void:
 	mattijuana_boss = null
 	mattijuana_boss_visual = null
 	mattijuana_health_bar = null
-	# Preserve the original full victory presentation and wait for Johnny's
-	# complete spoken taunt before transitioning into the phone conversation.
-	await _show_mattijuana_victory_cutscene()
+
+	# Reveal the existing victory scene through the fade, then retain its
+	# original spoken taunt and the unchanged post-boss phone conversation.
+	await _show_mattijuana_victory_cutscene(fade_layer)
 	if not is_inside_tree() or not game_started:
 		return
 	await _play_post_boss_phone_cinematic()
@@ -6305,11 +6345,13 @@ func _play_stage_clear_reward_chime(frequency: float) -> void:
 	chime.finished.connect(chime.queue_free)
 
 
-func _show_mattijuana_victory_cutscene() -> void:
+func _show_mattijuana_victory_cutscene(fade_layer: CanvasLayer = null) -> void:
 	var viewport_size := get_viewport_rect().size
 	var victory_layer := CanvasLayer.new()
 	victory_layer.name = "MattijuanaVictoryCutscene"
 	victory_layer.layer = 110
+	if is_instance_valid(fade_layer):
+		victory_layer.modulate.a = 0.0
 	add_child(victory_layer)
 
 	# Display the original victory image edge-to-edge, without a duplicate
@@ -6455,6 +6497,12 @@ void fragment() {
 	victory_voice.volume_db = 0.0
 	victory_layer.add_child(victory_voice)
 	victory_voice.play()
+	if is_instance_valid(fade_layer):
+		var reveal_tween := create_tween()
+		reveal_tween.tween_property(victory_layer, "modulate:a", 1.0, 0.9)
+		await reveal_tween.finished
+		if is_instance_valid(fade_layer):
+			fade_layer.queue_free()
 	await victory_voice.finished
 	if is_instance_valid(victory_layer):
 		victory_layer.queue_free()
