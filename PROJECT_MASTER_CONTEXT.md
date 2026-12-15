@@ -1664,3 +1664,14 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Scope limited to Stage 2 prebuild/handoff and corresponding regression test. Preserve Stage 1, existing cinematic and audio assets, truck/clown art, driving controls and hamburger menu.
 - Commits: main scene refactor `e11851d0954e09b25034a2f2c03bb42080b5a81a`; indentation correction `eb636a213ea8e4d33dbe94f3a6a9faf477bd68af`; regression test `f87791b39e5b8a5de6a13b3257e6c66c79b1ea0f`.
 - Latest Android build must include all commits and pass before an APK is offered.
+
+## 2026-12-15 — USER-TESTED MOVING-FORWARD BASELINE: Stage 2 cinematic and driving handoff
+
+- The user installed and personally tested the APK built from source commit **`6373b892ad3ea7a26c59e7d5698e136ce4abcdba`** (short SHA `6373b89`) on branch **`development/stage2-driving`**.
+- **User verification:** the Stage 2 opening cinematics now display correctly, and the transition from the end of the cinematic/audio into the driving sequence is working perfectly. The user explicitly approved this tested APK as the new starting point for all future changes.
+- **Authoritative moving-forward source baseline:** commit `6373b892ad3ea7a26c59e7d5698e136ce4abcdba`. Base all subsequent requested changes on this commit or a verified descendant. If a future change breaks the game, revert/roll back to this exact commit before attempting another fix. Do not fall back to older checkpoints unless the user explicitly directs it.
+- The narrowly scoped cinematic correction immediately preceding this checkpoint removed the black `StageTwoCinematicFade` overlay/tween and the Stage 2 opening-cinematic application of `create_cutscene_atmosphere_material(true, 1.0, true)`. The corresponding gameplay smoke-test assertion was updated to require that this shader application is absent while retaining the other cinematic/briefing/handoff checks.
+- The user-tested result confirms the cinematic presentation and cinematic-to-driving handoff are correct together. Preserve this exact behaviour, including cinematic/audio timing, immediate driving presentation, driving soundtrack and Yippee cue ordering, truck/clown setup, controls, and all other existing gameplay.
+- **Change-control rule:** do not alter the cinematic fade/nighttime shader settings or the cinematic-to-driving handoff as part of unrelated work. Make only the smallest explicitly requested change, run the full Android workflow, and wait for the user to test the APK before advancing the moving-forward baseline again.
+- This master-file update is documentation-only; it does not modify game code, assets, or tests.
+
