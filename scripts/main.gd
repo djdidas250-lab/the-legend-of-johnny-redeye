@@ -141,6 +141,8 @@ var stage2_drive_lane_shift_elapsed := 0.0
 var stage2_drive_lane_shift_active := false
 var stage2_drive_up_was_held := false
 var stage2_drive_down_was_held := false
+var stage2_drive_touch_up_pending := false
+var stage2_drive_touch_down_pending := false
 var stage2_drive_speed := 175.0
 var stage2_blended_panorama: Texture2D
 var stage2_drive_hud: CanvasLayer
@@ -2639,6 +2641,10 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	# touchscreen presses and desktop pointer testing.
 	button.button_down.connect(func() -> void:
 		touch_direction_by_finger[-1] = action
+		if action == "move_up":
+			stage2_drive_touch_up_pending = true
+		else:
+			stage2_drive_touch_down_pending = true
 	)
 	button.button_up.connect(func() -> void:
 		touch_direction_by_finger.erase(-1)
@@ -4614,8 +4620,8 @@ func _physics_process(delta: float) -> void:
 			else:
 				var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
 				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
-				var up_pressed := up > 0.01 and not stage2_drive_up_was_held
-				var down_pressed := down > 0.01 and not stage2_drive_down_was_held
+						var up_pressed := (up > 0.01 and not stage2_drive_up_was_held) or stage2_drive_touch_up_pending
+				var down_pressed := (down > 0.01 and not stage2_drive_down_was_held) or stage2_drive_touch_down_pending
 				stage2_drive_up_was_held = up > 0.01
 				stage2_drive_down_was_held = down > 0.01
 				var lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
@@ -4623,12 +4629,14 @@ func _physics_process(delta: float) -> void:
 				# completely finished. Presses during a turn are intentionally dropped.
 				if not stage2_drive_lane_shift_active:
 					if up_pressed and stage2_drive_lane > lane_bounds.x + 1.0:
+						stage2_drive_touch_up_pending = false
 						stage2_drive_lane_shift_start = stage2_drive_lane
 						stage2_drive_lane_target = lane_bounds.x
 						_set_stage2_truck_steering_animation(1.0, 0.0)
 						stage2_drive_lane_shift_elapsed = 0.0
 						stage2_drive_lane_shift_active = true
 					elif down_pressed and stage2_drive_lane < lane_bounds.y - 1.0:
+						stage2_drive_touch_down_pending = false
 						stage2_drive_lane_shift_start = stage2_drive_lane
 						stage2_drive_lane_target = lane_bounds.y
 						_set_stage2_truck_steering_animation(0.0, 1.0)
