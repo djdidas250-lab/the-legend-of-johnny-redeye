@@ -2086,14 +2086,19 @@ func _start_stage2_driving() -> void:
 	stage2_drive_down_was_held = false
 	stage2_drive_speed = 175.0
 	stage2_drive_exit_started = false
-	_start_stage2_driving_music()
-	_play_stage2_one_shot(STAGE2_DRIVING_START_CUE, "Stage2DrivingStartCue")
 	game_started = true
 	player = null
 	street_panorama = null
 	direction_touch_buttons.clear()
 	_clear_touch_directions()
 	queue_redraw()
+
+	# Let Godot render the driving panorama before any remaining truck/enemy
+	# setup work. This guarantees the cinematic is gone and the new scene is
+	# visible before either driving audio cue begins.
+	await get_tree().process_frame
+	_start_stage2_driving_music()
+	_play_stage2_one_shot(STAGE2_DRIVING_START_CUE, "Stage2DrivingStartCue")
 
 	# Retain the lane controls; remove test labels, speed toggles and the exit shortcut.
 	stage2_drive_hud = CanvasLayer.new()
@@ -2884,6 +2889,9 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 		stage_two_cutscene_audio_player.queue_free()
 	stage_two_cutscene_audio_player = null
 	if is_instance_valid(stage_two_cutscene_layer):
+		# Hide synchronously; queue_free alone leaves the cinematic visible until
+		# the scene tree reaches its deletion pass.
+		stage_two_cutscene_layer.hide()
 		stage_two_cutscene_layer.queue_free()
 	stage_two_cutscene_layer = null
 	_start_stage2_driving()
