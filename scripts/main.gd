@@ -414,6 +414,15 @@ func _input(event: InputEvent) -> void:
 					else:
 						_try_fire_slingshot()
 					return
+			# Stage 2 steering is a tap action, not a held direction. Handle
+			# the touch-down immediately so a quick tap cannot be missed between
+			# physics frames.
+			if stage2_driving_active:
+				for action in ["move_up", "move_down"]:
+					var drive_button := direction_touch_buttons.get(action) as Button
+					if is_instance_valid(drive_button) and drive_button.visible and drive_button.get_global_rect().has_point(touch.position):
+						_request_stage2_truck_lane_shift(str(action))
+						return
 			_set_touch_direction(touch.index, touch.position)
 		else:
 			touch_direction_by_finger.erase(touch.index)
@@ -2638,6 +2647,7 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	style.set_corner_radius_all(12)
 	button.add_theme_stylebox_override("normal", style)
 	button.add_theme_stylebox_override("pressed", style)
+	button.button_down.connect(_on_stage2_drive_button_down.bind(action))
 	stage2_drive_hud.add_child(button)
 	direction_touch_buttons[action] = button
 
@@ -4574,6 +4584,30 @@ func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 	return Vector2(-safe_shift, safe_shift)
 
 
+func _request_stage2_truck_lane_shift(action: String) -> void:
+	if not stage2_driving_active or stage2_drive_exit_started or stage2_drive_lane_shift_active or not is_instance_valid(stage2_truck_root):
+		return
+	var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+	if action == "move_up" and stage2_drive_lane > lane_bounds.x + 1.0:
+		stage2_drive_lane_shift_start = stage2_drive_lane
+		stage2_drive_lane_target = lane_bounds.x
+		_set_stage2_truck_steering_animation(1.0, 0.0)
+	elif action == "move_down" and stage2_drive_lane < lane_bounds.y - 1.0:
+		stage2_drive_lane_shift_start = stage2_drive_lane
+		stage2_drive_lane_target = lane_bounds.y
+		_set_stage2_truck_steering_animation(0.0, 1.0)
+	else:
+		return
+	stage2_drive_lane_shift_elapsed = 0.0
+	stage2_drive_lane_shift_active = true
+
+
+func _on_stage2_drive_button_down(action: String) -> void:
+	# Also support mouse/GUI button presses. Android screen touches are handled
+	# directly in _input() so their initial tap is never dependent on a held state.
+	_request_stage2_truck_lane_shift(action)
+
+
 func _physics_process(delta: float) -> void:
 	if stage2_driving_active:
 		var viewport := get_viewport_rect().size
@@ -4596,22 +4630,12 @@ func _physics_process(delta: float) -> void:
 				var down_pressed := down > 0.01 and not stage2_drive_down_was_held
 				stage2_drive_up_was_held = up > 0.01
 				stage2_drive_down_was_held = down > 0.01
-				var lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
-				# Only accept a new edge press when the previous lane change has
-				# completely finished. Presses during a turn are intentionally dropped.
-				if not stage2_drive_lane_shift_active:
-					if up_pressed and stage2_drive_lane > lane_bounds.x + 1.0:
-						stage2_drive_lane_shift_start = stage2_drive_lane
-						stage2_drive_lane_target = lane_bounds.x
-						_set_stage2_truck_steering_animation(1.0, 0.0)
-						stage2_drive_lane_shift_elapsed = 0.0
-						stage2_drive_lane_shift_active = true
-					elif down_pressed and stage2_drive_lane < lane_bounds.y - 1.0:
-						stage2_drive_lane_shift_start = stage2_drive_lane
-						stage2_drive_lane_target = lane_bounds.y
-						_set_stage2_truck_steering_animation(0.0, 1.0)
-						stage2_drive_lane_shift_elapsed = 0.0
-						stage2_drive_lane_shift_active = true
+				# Keyboard steering retains edge-triggered behaviour. Touchscreen
+				# steering is dispatched immediately from the touch-down event.
+				if up_pressed:
+					_request_stage2_truck_lane_shift("move_up")
+				elif down_pressed:
+					_request_stage2_truck_lane_shift("move_down")
 				if stage2_drive_lane_shift_active:
 					stage2_drive_lane_shift_elapsed = minf(stage2_drive_lane_shift_elapsed + delta, STAGE2_TRUCK_LANE_SHIFT_SECONDS)
 					var turn_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0)
