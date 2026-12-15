@@ -23,7 +23,7 @@ def remove_white_background(cell: Image.Image) -> Image.Image:
     # white costume details remain opaque; the background and its matte vanish.
     spread = rgb.max(axis=2).astype(np.int16) - rgb.min(axis=2).astype(np.int16)
     near_white = ((rgb.min(axis=2) >= 218) & (spread <= 48)).astype(np.uint8)
-    count, labels, stats, _ = cv2.connectedComponentsWithStats(near_white, 8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(near_white, connectivity=8)
     background_labels = set()
     h, w = near_white.shape
     for label in np.unique(np.concatenate((labels[0, :], labels[-1, :], labels[:, 0], labels[:, -1]))):
@@ -37,7 +37,7 @@ def remove_white_background(cell: Image.Image) -> Image.Image:
     # Keep secondary costume/shadow components only when they sit close to the
     # main silhouette; this avoids retaining a logo isolated in the cell corner.
     foreground = (alpha > 0).astype(np.uint8)
-    n, component_labels, component_stats, _ = cv2.connectedComponentsWithStats(foreground, 8)
+    n, component_labels, component_stats, _ = cv2.connectedComponentsWithStats(foreground, connectivity=8)
     if n > 1:
         main_label = 1 + int(np.argmax(component_stats[1:, cv2.CC_STAT_AREA]))
         x = int(component_stats[main_label, cv2.CC_STAT_LEFT])
