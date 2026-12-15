@@ -2073,9 +2073,8 @@ func _start_stage2_driving() -> void:
 		horror_atmosphere.free()
 	horror_atmosphere = null
 	material = null
-	# Prepare the finite Street 1–3 panorama before physics begins so the
-	# end-of-road distance is valid on the very first driving frame.
-	_build_stage2_blended_panorama()
+	# The Street 1–3 panorama is prepared during the Mission 1 briefing,
+	# before the cinematic begins, so this handoff stays frame-immediate.
 	stage2_driving_active = true
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
@@ -2891,6 +2890,10 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 
 
 func _show_stage_two_mission_one_briefing() -> void:
+	# Prebuild the finite driving panorama while the briefing is shown. This
+	# keeps the cinematic audio-finished callback free of expensive image work.
+	if stage2_blended_panorama == null:
+		_build_stage2_blended_panorama()
 	if music_player != null:
 		music_player.stop()
 	if is_instance_valid(map_layer):
