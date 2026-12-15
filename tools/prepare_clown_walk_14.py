@@ -107,10 +107,6 @@ def main() -> None:
     else:
         with Image.open(SOURCE) as opened:
             source = opened.convert("RGBA")
-    width, height = source.size
-    if width < FRAME_COUNT // 2 or height < 2:
-        raise ValueError(f"Unexpected source dimensions: {source.size}")
-
     cells = []
     if source_cells is not None:
         # Re-align the already-generated strip in-place when the temporary
@@ -118,6 +114,8 @@ def main() -> None:
         cells = [(frame, index) for index, frame in enumerate(source_cells)]
     else:
         width, height = source.size
+        if width < FRAME_COUNT // 2 or height < 2:
+            raise ValueError(f"Unexpected source dimensions: {source.size}")
         for index in range(FRAME_COUNT):
             row, col = divmod(index, 7)
             x0 = col * width // 7
