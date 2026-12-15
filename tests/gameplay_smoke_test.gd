@@ -294,6 +294,11 @@ func _ready() -> void:
 	var stage_two_start_button := stage_two_briefing.find_child("StageBeginButton", true, false) as Button if stage_two_briefing != null else null
 	if not _check(stage_two_briefing != null and stage_two_briefing.name == "StageTwoMissionOneBriefing" and stage_two_briefing.find_child("StageTwoBriefingArtwork", true, false) != null and stage_two_objective != null and stage_two_objective.text == "Make your way from Woodlawn Park to meet with Al at Toke Cannabis." and stage_two_start_button != null and stage_two_start_button.text == "CLICK HERE TO BEGIN MISSION", "Stage 2 Mission 1 briefing must appear first with the approved objective and start button."): return
 	game.call("_start_stage_two_opening_cinematic")
+	# The cinematic coroutine deliberately yields one rendered frame before it
+	# prebuilds the hidden driving scene. This test coroutine resumes on the same
+	# process_frame signal, so wait one additional frame to observe the completed
+	# prebuild deterministically rather than racing the production coroutine.
+	await get_tree().process_frame
 	await get_tree().process_frame
 	var stage_two_cinematic := game.get("stage_two_cutscene_layer") as CanvasLayer
 	var stage_two_audio := game.get("stage_two_cutscene_audio_player") as AudioStreamPlayer
