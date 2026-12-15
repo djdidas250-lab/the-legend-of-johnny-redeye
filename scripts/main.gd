@@ -2094,10 +2094,10 @@ func _start_stage2_driving() -> void:
 	queue_redraw()
 
 	# Reveal the already-built driving scene in the same handoff frame.
-	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.show()
-	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.show()
-	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.show()
-	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.show()
+	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.visible = true
+	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = true
+	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = true
+	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = true
 	_start_stage2_driving_music()
 	_play_stage2_one_shot(STAGE2_DRIVING_START_CUE, "Stage2DrivingStartCue")
 
@@ -2176,10 +2176,10 @@ func _prepare_stage2_driving_scene() -> void:
 		truck_art.animation_changed.connect(_update_stage2_truck_hubcap_positions)
 		_update_stage2_truck_hubcap_positions()
 	_create_stage2_drive_clowns()
-	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.hide()
-	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.hide()
-	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.hide()
-	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.hide()
+	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.visible = false
+	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = false
+	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = false
+	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = false
 
 
 func _create_stage2_driving_menu() -> void:
