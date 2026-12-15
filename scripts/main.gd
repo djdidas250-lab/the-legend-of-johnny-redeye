@@ -2098,7 +2098,6 @@ func _start_stage2_driving() -> void:
 	game_started = true
 	player = null
 	street_panorama = null
-	direction_touch_buttons.clear()
 	_clear_touch_directions()
 	queue_redraw()
 
