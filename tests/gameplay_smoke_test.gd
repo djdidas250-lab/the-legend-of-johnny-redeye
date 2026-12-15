@@ -299,6 +299,7 @@ func _ready() -> void:
 	var stage_two_audio := game.get("stage_two_cutscene_audio_player") as AudioStreamPlayer
 	if not _check(game.get("splash_layer") == null and stage_two_cinematic != null and stage_two_cinematic.name == "StageTwoOpeningCinematic" and stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) != null and stage_two_audio != null and stage_two_audio.stream.resource_path == "res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3", "Starting the Stage 2 briefing must launch Gil's existing cinematic and soundtrack."): return
 	game.call("_on_stage_two_cinematic_audio_finished")
+	if not _check(stage_two_cinematic != null and not stage_two_cinematic.visible, "Gil's cinematic artwork must be hidden synchronously as soon as its audio-finished signal fires."): return
 	await get_tree().process_frame
 	if not _check(game.get("stage_two_cutscene_layer") == null and game.get("splash_layer") == null and bool(game.get("stage2_driving_active")) and game.get("stage2_drive_hud") != null and game.get("stage2_truck_layer") != null and not davy_script_text.contains("STAGE 2 TEST DRIVE") and not davy_script_text.contains("EXIT TEST"), "Finishing Gil's cinematic must enter normal truck driving with no test shortcuts."): return
 	
@@ -314,7 +315,7 @@ func _ready() -> void:
 	var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var stage_two_clowns: Array = game.get("stage2_drive_clowns")
 	var stage_two_start_cue := game.find_child("Stage2DrivingStartCue", true, false) as AudioStreamPlayer
-	if not _check(stage_two_start_cue != null and stage_two_start_cue.playing and stage_two_start_cue.stream != null and stage_two_start_cue.stream.resource_path == "res://images/Yippee.mp3", "Stage 2 driving must play Yippee.mp3 once immediately on entry."): return
+	if not _check(stage_two_start_cue != null and stage_two_start_cue.playing and stage_two_start_cue.stream != null and stage_two_start_cue.stream.resource_path == "res://images/Yippee.mp3" and davy_script_text.find("await get_tree().process_frame\\n\\t_start_stage2_driving_music()\\n\\t_play_stage2_one_shot(STAGE2_DRIVING_START_CUE") < davy_script_text.find("func _start_stage2_driving() -> void:"), "Stage 2 Yippee cue must begin only after the driving screen has been rendered, never over Gil's cinematic still."): return
 	if not _check(ResourceLoader.exists("res://images/Yippee.mp3") and ResourceLoader.exists("res://images/universfield-character-fall-impact-352287.mp3") and ResourceLoader.exists("res://images/universfield-slime-impact-352473.mp3") and ResourceLoader.exists("res://images/universfield-wet-squelch-impact-352302.mp3"), "All four supplied Stage 2 audio assets must be packaged."): return
 	if not _check(stage_two_clown_layer != null and stage_two_clown_layer.layer == 24 and stage_two_clowns.size() >= 12 and stage_two_clowns.size() <= 22, "Stage 2 driving must place a dense stream of at least twelve clown enemies along the road beneath the truck layer."): return
 	var first_drive_clown: Dictionary = stage_two_clowns[0]
