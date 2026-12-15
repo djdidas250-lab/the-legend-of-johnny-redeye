@@ -2625,6 +2625,7 @@ func _complete_stage2_truck_lane_shift() -> void:
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String) -> void:
 	var button := Button.new()
 	button.text = caption
+	button.name = "Stage2DriveMoveUpButton" if action == "move_up" else "Stage2DriveMoveDownButton"
 	button.size = Vector2(58, 58)
 	button.position = at
 	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
