@@ -187,6 +187,11 @@ func _ready() -> void:
 	for _frame in range(transform_frame_count):
 		reverse_test_visual.call("_process", 0.26)
 	if not _check(bool(reverse_test_visual.get("finished")) and int(reverse_test_visual.get("frame_index")) == 0, "Davy's reverse transformation must finish on the original human-form frame without looping."): return
+	reverse_test_visual.call("play_animation", "transformation", 4.0, false)
+	reverse_test_visual.call("_process", 0.26)
+	var forward_frame_before_repeat := int(reverse_test_visual.get("frame_index"))
+	reverse_test_visual.call("play_animation", "transformation", 4.0, false)
+	if not _check(forward_frame_before_repeat == 1 and int(reverse_test_visual.get("frame_index")) == forward_frame_before_repeat, "Existing forward animation calls must not restart an already-running animation."): return
 	reverse_test_visual.queue_free()
 	if not _check(davy_script_text.contains('const DAVY_DEATH_AUDIO := preload("res://images/Davy Death.mp3")') and davy_script_text.contains('davy_boss_state = "octopus_defeat_transform"') and davy_script_text.contains('boss_visual.call("play_animation_reversed", "transformation", 4.0)') and davy_script_text.contains('davy_boss_state == "octopus_defeat_fall"') and davy_script_text.contains('fall_fps = float(fall_frame_count) / audio_duration') and davy_script_text.contains('davy_death_audio_finished') and davy_script_text.contains('davy_death_impact_frame_presented') and davy_script_text.contains('visual.call("play_animation", "human_fall", fall_fps, false)'), "Davy's final defeat must reverse-transform, play the human fall with duration-matched death audio, and wait for both endpoints before transitioning."): return
 	if not _check(davy_visual_script != null and davy_visual_script.source_code.contains('"human_idle": preload("res://images/sprites/davy_human_idle.png")') and davy_script_text.contains('visual.call("play_animation", "human_idle", 2.4, true)') and davy_script_text.contains('davy_boss.get_child(0).call("play_animation", "side_walk", 7.0, true)'), "Davy must settle into the authored standing idle during his spoken introduction and resume walking only when the fight starts."): return

@@ -56,6 +56,10 @@ func play_animation_reversed(name: String, fps: float = 9.0) -> void:
 
 
 func _configure_animation(name: String, fps: float, loop: bool, reverse: bool) -> void:
+	# Preserve the original forward-playback no-restart behaviour used by all
+	# existing callers; only a changed animation/direction may reset its frames.
+	if animation_name == name and looping == loop and reverse_playback == reverse and not finished:
+		return
 	if not SHEETS.has(name):
 		push_warning("Unknown Davy Jones animation: " + name)
 		return
