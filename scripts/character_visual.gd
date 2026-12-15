@@ -16,7 +16,7 @@ const ENEMY_UPDATED_SHEET := preload("res://images/sprites/enemy_updated.png")
 const CLOWN_SPRITE_SHEET := preload("res://images/clown_1_new.png")
 const CLOWN_WALK_SHEET := preload("res://images/sprites/clown_enemy/clown_walk_14.png")
 const CLOWN_WALK_FRAME_COUNT := 14
-const CLOWN_WALK_FRAME_SIZE := Vector2i(256, 192)
+const CLOWN_WALK_FRAME_SIZE := Vector2i(192, 192)
 const CLOWN_SPRITE_COLUMNS := 6
 const CLOWN_SPRITE_ROWS := 3
 const CLOWN_ANIMATION_FRAME_COUNT := 6
@@ -260,7 +260,7 @@ func _clown_walk_sheet_frame(frame_index: int) -> Texture2D:
 		push_error("Dedicated clown walk sheet could not be read.")
 		return null
 	if clown_walk_sheet_image.get_width() != CLOWN_WALK_FRAME_COUNT * CLOWN_WALK_FRAME_SIZE.x or clown_walk_sheet_image.get_height() != CLOWN_WALK_FRAME_SIZE.y:
-		push_error("Dedicated clown walk sheet must be exactly 3584x192.")
+		push_error("Dedicated clown walk sheet must be exactly 2688x192.")
 		return null
 	var frame_image := clown_walk_sheet_image.get_region(Rect2i(safe_index * CLOWN_WALK_FRAME_SIZE.x, 0, CLOWN_WALK_FRAME_SIZE.x, CLOWN_WALK_FRAME_SIZE.y))
 	var frame_texture := ImageTexture.create_from_image(frame_image)
