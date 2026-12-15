@@ -83,6 +83,9 @@ const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Woodlawn Park.png")
 const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
 
 const STREET_CANVAS_HEIGHT := 512.0
+# Stage One pursuers retain their physical speed while the six-frame gait reaches
+# a natural cadence. The 24 px visual stride threshold itself remains unchanged.
+const STAGE1_CLOWN_WALK_DISTANCE_SCALE := 3.2
 
 func _normalize_street_panorama(source: Texture2D, street_name: String) -> Texture2D:
 	# Normalize full-width captures to a shared canvas height while deriving
@@ -4329,11 +4332,15 @@ func _update_rivals(delta: float) -> void:
 				if absf(dy) <= 22.0:
 					chase_vector.y = 0.0
 				rival.velocity = chase_vector.normalized() * 34.0 if chase_vector.length_squared() > 1.0 else Vector2.ZERO
-		var previous_rival_x := rival.position.x
+		var previous_rival_position := rival.position
 		rival.move_and_slide()
+		var displacement := rival.position - previous_rival_position
 		var rival_walking := rival.velocity.length() > 1.0 and bool(rival.call("can_move"))
 		visual.set("walking", rival_walking)
-		visual.call("advance_clown_walk_distance", absf(rival.position.x - previous_rival_x))
+		# Feed the complete 2D ground displacement so depth pursuit cannot leave
+		# the walk cycle frozen. Scale only Stage One's animation travel: the
+		# authored 24 px threshold and Stage Two's raw 175 px/s scroll stay intact.
+		visual.call("advance_clown_walk_distance", displacement.length() * STAGE1_CLOWN_WALK_DISTANCE_SCALE)
 		if absf(dx) > 1.0:
 			visual.set("facing", signf(dx))
 		if bool(rival.call("attack_window_active")) and not bool(rival.get("attack_hit_confirmed")):
