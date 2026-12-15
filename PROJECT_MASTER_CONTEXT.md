@@ -1726,3 +1726,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Starting-point rule:** All future work on `development/stage2-driving` must start from this exact Build #1297 commit or a verified descendant. If a later change breaks the project, restore this exact commit before attempting another fix. Do not use the older Build #1292 or earlier checkpoints as the current baseline unless the user explicitly instructs otherwise.
 - **Project master update:** This entry records the user's device-tested approval and supersedes earlier current-return-point entries. This documentation-only update does not change game code, assets, tests, or the APK.
 
+## 2026-12-15 — USER-APPROVED MOVING-FORWARD AND ROLLBACK BASELINE: Android Build #1301
+
+- **User confirmation:** After testing the latest APK, the user confirmed that everything looks great and designated Android Build **#1301** as the build moving forward and the build to roll back to if anything goes wrong.
+- **Authoritative development branch:** `development/stage2-driving`.
+- **Authoritative source commit:** `f708d7b83684f8556675d4ff3576a8af5881713b` (short SHA `f708d7b`).
+- **GitHub Actions verification:** Build **#1301**, run ID `49609811058`, completed with conclusion **success**. The run head SHA matches the source commit above.
+- **Immutable recovery branch:** `preserved/build-1301-2026-12-15`, created at the exact Build #1301 commit so this checkpoint remains recoverable even as development advances.
+- **Build #1301 change context:** The commit is titled “Preserve existing Davy forward animation playback.” It preserves the existing Davy forward-animation playback as part of the latest Davy Jones final-defeat/death-sequence work. The user-approved result is the current working state; preserve the complete tested Davy Jones defeat sequence, its animation/audio synchronization and transition into the next scene, together with all other existing gameplay.
+- **Starting-point rule:** All future work on `development/stage2-driving` must start from Build #1301 commit `f708d7b83684f8556675d4ff3576a8af5881713b` or a verified descendant. If any later change causes a regression, restore this exact commit (or the immutable recovery branch above) before attempting another fix. Do not roll back to Build #1297, #1292, #1287, or any older checkpoint unless the user explicitly directs otherwise.
+- **Scope/preservation:** This entry is documentation-only. It does not change game code, assets, tests, workflow configuration, or the APK.
