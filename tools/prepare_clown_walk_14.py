@@ -71,35 +71,64 @@ def remove_white_background(cell: Image.Image) -> Image.Image:
     return Image.fromarray(rgba, "RGBA")
 
 
+def align_frame_to_ground(frame: Image.Image, index: int) -> Image.Image:
+    """Translate alpha pixels so their exclusive bottom edge is exactly row 190.
+
+    This changes only the frame's vertical offset. It never scales or edits the
+    sprite pixels, so each authored pose keeps its natural head/torso bounce.
+    """
+    bbox = frame.getchannel("A").getbbox()
+    if bbox is None:
+        raise AssertionError(f"Frame {index} contains no visible pixels.")
+    offset_y = GROUND_ROW - bbox[3]
+    if offset_y:
+        aligned = Image.new("RGBA", (FRAME, FRAME), (0, 0, 0, 0))
+        aligned.alpha_composite(frame, (0, offset_y))
+        frame = aligned
+    aligned_bbox = frame.getchannel("A").getbbox()
+    if aligned_bbox is None or aligned_bbox[3] != GROUND_ROW:
+        raise AssertionError(f"Frame {index} failed exact ground alignment: {aligned_bbox}")
+    edge = np.array(frame.getchannel("A"))
+    if edge[0].max() or edge[-1].max() or edge[:, 0].max() or edge[:, -1].max():
+        raise AssertionError(f"Frame {index} has a non-transparent outer edge.")
+    return frame
+
+
 def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    source_cells = None
     if not SOURCE.exists():
-        if OUTPUT.exists():
-            with Image.open(OUTPUT) as existing:
-                assert existing.size == (FRAME * FRAME_COUNT, FRAME), existing.size
-                assert existing.mode == "RGBA", existing.mode
-            print("Normalized clown walk strip already exists; verified 2688x192 RGBA.")
-            return
-        raise FileNotFoundError(f"Missing source sprite sheet: {SOURCE}")
-
-    with Image.open(SOURCE) as opened:
-        source = opened.convert("RGBA")
+        if not OUTPUT.exists():
+            raise FileNotFoundError(f"Missing source sprite sheet and normalized strip: {SOURCE}")
+        with Image.open(OUTPUT) as existing:
+            assert existing.size == (FRAME * FRAME_COUNT, FRAME), existing.size
+            assert existing.mode == "RGBA", existing.mode
+            source_cells = [existing.crop((i * FRAME, 0, (i + 1) * FRAME, FRAME)) for i in range(FRAME_COUNT)]
+    else:
+        with Image.open(SOURCE) as opened:
+            source = opened.convert("RGBA")
     width, height = source.size
     if width < FRAME_COUNT // 2 or height < 2:
         raise ValueError(f"Unexpected source dimensions: {source.size}")
 
     cells = []
-    for index in range(FRAME_COUNT):
-        row, col = divmod(index, 7)
-        x0 = col * width // 7
-        x1 = (col + 1) * width // 7
-        y0 = row * height // 2
-        y1 = (row + 1) * height // 2
-        cleaned = remove_white_background(source.crop((x0, y0, x1, y1)))
-        bbox = cleaned.getchannel("A").getbbox()
-        if bbox is None:
-            raise ValueError(f"Frame {index} contains no visible clown pixels.")
-        cells.append((cleaned.crop(bbox), index))
+    if source_cells is not None:
+        # Re-align the already-generated strip in-place when the temporary
+        # white-background source was removed by an earlier preparation run.
+        cells = [(frame, index) for index, frame in enumerate(source_cells)]
+    else:
+        width, height = source.size
+        for index in range(FRAME_COUNT):
+            row, col = divmod(index, 7)
+            x0 = col * width // 7
+            x1 = (col + 1) * width // 7
+            y0 = row * height // 2
+            y1 = (row + 1) * height // 2
+            cleaned = remove_white_background(source.crop((x0, y0, x1, y1)))
+            bbox = cleaned.getchannel("A").getbbox()
+            if bbox is None:
+                raise ValueError(f"Frame {index} contains no visible clown pixels.")
+            cells.append((cleaned.crop(bbox), index))
 
     # A single scale is measured over the largest visible extent of all poses.
     max_width = max(frame.width for frame, _ in cells)
@@ -109,37 +138,28 @@ def main() -> None:
         raise ValueError(f"Invalid common scale factor: {scale}")
 
     strip = Image.new("RGBA", (FRAME * FRAME_COUNT, FRAME), (0, 0, 0, 0))
-    for index, (sprite, _) in enumerate(cells):
-        target_w = max(1, int(round(sprite.width * scale)))
-        target_h = max(1, int(round(sprite.height * scale)))
-        sprite = sprite.resize((target_w, target_h), Image.Resampling.NEAREST)
-        # Translate vertically only: the shoe soles share row 189, while
-        # head/torso height changes naturally with each authored pose.
-        target_x = (FRAME - target_w) // 2
-        target_y = GROUND_ROW - target_h
-        frame = Image.new("RGBA", (FRAME, FRAME), (0, 0, 0, 0))
-        frame.alpha_composite(sprite, (target_x, target_y))
-        alpha = frame.getchannel("A")
-        bbox = alpha.getbbox()
-        # Pillow's bbox bottom edge is exclusive: 189 means the final
-        # opaque pixel is row 188, while 190 means it is row 189. Both are
-        # valid one-pixel ground-contact outcomes after uniform NEAREST
-        # resizing; do not alter per-frame scale or vertical pose to force
-        # identical bounds.
-        if bbox is None or bbox[3] not in (GROUND_ROW - 1, GROUND_ROW):
-            raise AssertionError(f"Frame {index} failed ground alignment: {bbox}")
-        # No opaque pixels may touch the outside of the 192x192 cell.
-        edge = np.array(alpha)
-        if edge[0].max() or edge[-1].max() or edge[:, 0].max() or edge[:, -1].max():
-            raise AssertionError(f"Frame {index} has a non-transparent outer edge.")
-        strip.alpha_composite(frame, (index * FRAME, 0))
+    if source_cells is not None:
+        for index, frame in enumerate(source_cells):
+            strip.alpha_composite(align_frame_to_ground(frame, index), (index * FRAME, 0))
+    else:
+        for index, (sprite, _) in enumerate(cells):
+            target_w = max(1, int(round(sprite.width * scale)))
+            target_h = max(1, int(round(sprite.height * scale)))
+            sprite = sprite.resize((target_w, target_h), Image.Resampling.NEAREST)
+            target_x = (FRAME - target_w) // 2
+            target_y = GROUND_ROW - target_h
+            frame = Image.new("RGBA", (FRAME, FRAME), (0, 0, 0, 0))
+            frame.alpha_composite(sprite, (target_x, target_y))
+            strip.alpha_composite(align_frame_to_ground(frame, index), (index * FRAME, 0))
 
     strip.save(OUTPUT, format="PNG", optimize=True)
     with Image.open(OUTPUT) as check:
         assert check.size == (2688, 192), check.size
         assert check.mode == "RGBA", check.mode
-    SOURCE.unlink()
-    print(f"Created {OUTPUT.relative_to(ROOT)}: 2688x192 RGBA, 14 frames, common scale={scale:.6f}; removed temporary source.")
+    if SOURCE.exists():
+        SOURCE.unlink()
+    mode = "re-aligned existing" if source_cells is not None else "created"
+    print(f"{mode.capitalize()} {OUTPUT.relative_to(ROOT)}: 2688x192 RGBA, 14 frames; exact Y=190 ground contact; natural pose heights preserved.")
 
 
 if __name__ == "__main__":
