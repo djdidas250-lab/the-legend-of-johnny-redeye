@@ -196,7 +196,7 @@ def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(out, mode="RGBA").save(OUTPUT, format="PNG", optimize=True)
     with Image.open(OUTPUT) as check:
-        if check.mode != "RGBA" or check.size != (3584, 192):
+        if check.mode != "RGBA" or check.size != (2688, 192):
             raise RuntimeError(
                 f"Saved clown walk sheet must be RGBA 2688x192, got {check.mode} {check.size}"
             )
