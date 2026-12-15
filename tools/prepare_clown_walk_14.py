@@ -92,6 +92,46 @@ def upper_body_center(frame: Image.Image, index: int) -> float:
     return float((weights.sum(axis=0) * columns).sum() / total)
 
 
+def _remove_foot_band_fragments(alpha: np.ndarray, index: int) -> np.ndarray:
+    """Remove tiny detached atlas/slicing debris from the bottom foot band.
+
+    The gameplay smoke test intentionally allows a four-pixel grouping gap.
+    That is useful for natural pose details, but it can also let a clipped shoe
+    tip from a neighbouring source pose survive beside a real foot. In the
+    aligned 192x192 frame, the final 36 rows contain the feet/ground contact.
+    Keep the two largest fully-contained components in that band (the two
+    actual feet when they are separate); discard smaller third/fourth fragments.
+    Components connected to the legs/body are never touched.
+    """
+    visible = (alpha >= 3).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(visible, connectivity=8)
+    foot_top = max(0, GROUND_ROW - 36)
+    candidates: list[tuple[int, int]] = []
+    for label in range(1, count):
+        x = int(stats[label, cv2.CC_STAT_LEFT])
+        y = int(stats[label, cv2.CC_STAT_TOP])
+        width = int(stats[label, cv2.CC_STAT_WIDTH])
+        height = int(stats[label, cv2.CC_STAT_HEIGHT])
+        area = int(stats[label, cv2.CC_STAT_AREA])
+        bottom = y + height - 1
+        # Only isolated pieces wholly within the foot/ground strip are eligible.
+        if y >= foot_top and bottom <= GROUND_ROW and area > 0:
+            candidates.append((area, label))
+    if len(candidates) <= 2:
+        return alpha
+    candidates.sort(reverse=True)
+    keep_labels = {label for _, label in candidates[:2]}
+    cleaned = alpha.copy()
+    removed = 0
+    for _, label in candidates[2:]:
+        component = labels == label
+        removed += int(component.sum())
+        cleaned[component] = 0
+    if removed:
+        print(f"Frame {index}: removed {removed} isolated foot-band fragment pixels.")
+    return cleaned
+
+
 def normalize_frame(frame: Image.Image, index: int) -> Image.Image:
     bbox = frame.getchannel("A").getbbox()
     if bbox is None:
@@ -109,7 +149,13 @@ def normalize_frame(frame: Image.Image, index: int) -> Image.Image:
     alpha = np.asarray(normalized.getchannel("A"))
     if alpha[0].max() or alpha[-1].max() or alpha[:, 0].max() or alpha[:, -1].max():
         raise AssertionError(f"Frame {index} touches the 192x192 canvas edge.")
-    # Re-run the grouped-silhouette check after translation.
+    # Remove clipped neighbouring-pose fragments that sit close enough to
+    # pass the smoke test's four-pixel grouping tolerance but are detached in
+    # the actual foot area. Keep up to two genuine foot masses if both feet are
+    # separate; connected legs/body and natural pose heights remain unchanged.
+    alpha = _remove_foot_band_fragments(alpha, index)
+    normalized.putalpha(Image.fromarray(alpha, "L"))
+    # Re-run the grouped-silhouette check after translation and foot cleanup.
     _largest_group_mask(alpha, index)
     return normalized
 
