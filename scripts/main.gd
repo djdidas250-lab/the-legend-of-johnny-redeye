@@ -109,6 +109,9 @@ const DAVY_VISUAL := preload("res://scripts/davy_jones_visual.gd")
 const DAVY_HEALTH_BAR := preload("res://scripts/davy_boss_health_bar.gd")
 const DAVY_BOSS_MUSIC := preload("res://images/01 - Falling Apart (Prologue).ogg")
 const MATTIJUANA_BOSS_MUSIC := preload("res://images/10_Angel With The Scabbed Wings.mp3")
+const MATTIJUANA_JOINT_TRANSFORM_AUDIO := preload("res://images/Joint Transform.mp3")
+const MATTIJUANA_DEMON_TRANSFORM_AUDIO := preload("res://images/Demon Transform.mp3")
+const MATTIJUANA_DEMON_DEATH_AUDIO := preload("res://images/Demon Death.mp3")
 const MATTIJUANA_ENTRANCE_START_SCALE := 0.22
 const MATTIJUANA_HUMAN_FIGHT_SCALE := 0.62
 const MATTIJUANA_INTRO_VOICE := preload("res://images/ElevenLabs_2026-11-25T21_47_21_Angry Rob_pvc_s50_sim75_v4.mp3")
@@ -383,6 +386,14 @@ func _ready() -> void:
 	_start_title_music()
 	_show_title()
 	_play_title_screen_voice_once()
+
+func _start_mattijuana_sequence_audio(stream: AudioStream) -> AudioStreamPlayer:
+	var audio_player := AudioStreamPlayer.new()
+	audio_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	audio_player.stream = stream
+	add_child(audio_player)
+	audio_player.play()
+	return audio_player
 
 func _setup_inputs() -> void:
 	var keys := {
@@ -5781,9 +5792,12 @@ func _transition_mattijuana_to_joint() -> void:
 	mattijuana_boss_visual.position = Vector2(0.0, -105.0)
 	mattijuana_boss_visual.scale = Vector2(0.78, 0.78)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
+	var joint_transform_audio := _start_mattijuana_sequence_audio(MATTIJUANA_JOINT_TRANSFORM_AUDIO)
 	mattijuana_boss_visual.call("play_animation", "transform", 3.0, false)
-	while is_instance_valid(mattijuana_boss_visual) and not mattijuana_boss_visual.call("is_animation_finished"):
+	while (is_instance_valid(mattijuana_boss_visual) and not bool(mattijuana_boss_visual.call("is_animation_finished"))) or (is_instance_valid(joint_transform_audio) and joint_transform_audio.playing):
 		await get_tree().process_frame
+	if is_instance_valid(joint_transform_audio):
+		joint_transform_audio.queue_free()
 	if not is_instance_valid(mattijuana_boss) or mattijuana_boss_state != "phase2_pending":
 		return
 	if is_instance_valid(mattijuana_boss_visual):
@@ -5817,9 +5831,12 @@ func _transition_mattijuana_to_monster() -> void:
 	mattijuana_boss_visual.position = Vector2(0.0, -100.0)
 	mattijuana_boss_visual.scale = Vector2(0.656, 0.656)
 	mattijuana_boss.add_child(mattijuana_boss_visual)
+	var demon_transform_audio := _start_mattijuana_sequence_audio(MATTIJUANA_DEMON_TRANSFORM_AUDIO)
 	mattijuana_boss_visual.call("play_animation", "transform", 3.0, false)
-	while is_instance_valid(mattijuana_boss_visual) and not bool(mattijuana_boss_visual.call("is_animation_finished")):
+	while (is_instance_valid(mattijuana_boss_visual) and not bool(mattijuana_boss_visual.call("is_animation_finished"))) or (is_instance_valid(demon_transform_audio) and demon_transform_audio.playing):
 		await get_tree().process_frame
+	if is_instance_valid(demon_transform_audio):
+		demon_transform_audio.queue_free()
 	if not is_instance_valid(mattijuana_boss) or mattijuana_boss_state != "phase3_pending":
 		return
 	if is_instance_valid(mattijuana_boss_visual):
@@ -5913,10 +5930,17 @@ func _finish_mattijuana_encounter() -> void:
 	# Keep the final monster visible and motionless in combat logic while his
 	# authored backward-fall frames play. These are the last two poses in the
 	# existing three-frame monster recovery strip.
+	var demon_death_audio := _start_mattijuana_sequence_audio(MATTIJUANA_DEMON_DEATH_AUDIO)
 	if is_instance_valid(mattijuana_boss_visual):
 		mattijuana_boss_visual.call("play_animation", "fall", 2.0, false)
 		while is_instance_valid(mattijuana_boss_visual) and not bool(mattijuana_boss_visual.call("is_animation_finished")):
 			await get_tree().process_frame
+	# Keep the final fall pose visible until the complete death cue has finished;
+	# the existing victory fade and cutscene must not begin before this point.
+	if is_instance_valid(demon_death_audio) and demon_death_audio.playing:
+		await demon_death_audio.finished
+	if is_instance_valid(demon_death_audio):
+		demon_death_audio.queue_free()
 	if not is_inside_tree() or not game_started:
 		return
 	await get_tree().create_timer(0.25).timeout
