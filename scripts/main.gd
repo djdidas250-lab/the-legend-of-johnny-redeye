@@ -6,6 +6,7 @@ const TITLE_CLICK_SOUND := preload("res://images/freesound_community-game-start-
 const TITLE_SCREEN_VOICE := preload("res://images/title_screen_voice.mp3")
 const DEATH_SCREEN_IMAGE := preload("res://images/image_df287ed.jpg")
 const DEATH_SOUND := preload("res://images/death.mp3")
+const PLAYER_DAMAGE_SOUND := preload("res://images/take damage.mp3")
 const DEATH_SCREEN_MUSIC := preload("res://images/18. 'Till I Collapse.mp3")
 const TITLE_MUSIC_VOLUME_DB := -18.0
 const INTRO_IMAGES: Array[Texture2D] = [
@@ -342,6 +343,7 @@ var post_boss_phone_cinematic_layer: CanvasLayer
 var post_boss_phone_audio_player: AudioStreamPlayer
 var music_player: AudioStreamPlayer
 var sfx_player: AudioStreamPlayer
+var player_damage_player: AudioStreamPlayer
 var baggy_close_player: AudioStreamPlayer
 var baggy_close_sound_active := false
 var baggy_saved_music_volume_db := 0.0
@@ -378,6 +380,11 @@ func _ready() -> void:
 	sfx_player = AudioStreamPlayer.new()
 	sfx_player.volume_db = -7.0
 	add_child(sfx_player)
+	player_damage_player = AudioStreamPlayer.new()
+	player_damage_player.name = "JohnnyDamageSound"
+	player_damage_player.stream = PLAYER_DAMAGE_SOUND
+	player_damage_player.volume_db = -7.0
+	add_child(player_damage_player)
 	baggy_close_player = AudioStreamPlayer.new()
 	baggy_close_player.name = "BaggyNotificationCloseSound"
 	baggy_close_player.stream = BAGGY_CLOSE_SOUND
@@ -4888,6 +4895,13 @@ func _trigger_hitstop() -> void:
 func _hurt_player(source: Node2D) -> void:
 	if player_invulnerable > 0.0 or player_recovery_active or game_over_pending:
 		return
+	# Play the dedicated player-hit sound only for a hit accepted by the
+	# existing damage/invulnerability gate. Keep it independent of other SFX
+	# so fatal-hit audio and unrelated sound effects remain untouched.
+	if player_damage_player != null:
+		player_damage_player.stop()
+		player_damage_player.stream = PLAYER_DAMAGE_SOUND
+		player_damage_player.play()
 	_trigger_hitstop()
 	_consume_player_heart()
 	# The recovery pose is directional: Johnny falls behind himself, away
