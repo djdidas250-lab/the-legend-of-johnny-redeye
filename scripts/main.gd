@@ -30,6 +30,7 @@ const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The 
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
 const STAGE2_TRUCK_SWERVE_SPRITE_SHEET := preload("res://images/Truck Swirve.png")
 const STAGE2_DRIVING_START_CUE := preload("res://images/Yippee.mp3")
+const STAGE2_TIRE_SCREECH_SOUND := preload("res://images/Tire Screech.mp3")
 const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
 	preload("res://images/universfield-character-fall-impact-352287.mp3"),
 	preload("res://images/universfield-slime-impact-352473.mp3"),
@@ -4663,6 +4664,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		_set_stage2_truck_steering_animation(0.0, 1.0)
 	else:
 		return
+	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
 
