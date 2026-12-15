@@ -1675,3 +1675,16 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Change-control rule:** do not alter the cinematic fade/nighttime shader settings or the cinematic-to-driving handoff as part of unrelated work. Make only the smallest explicitly requested change, run the full Android workflow, and wait for the user to test the APK before advancing the moving-forward baseline again.
 - This master-file update is documentation-only; it does not modify game code, assets, or tests.
 
+## 2026-12-15 — NEW MOVING-FORWARD RETURN POINT: Android Build #1287
+
+- **Authoritative branch:** `development/stage2-driving`.
+- **New baseline commit:** `338a4b13071ff713f79e20bc2237a5570923fc79` (short SHA `338a4b1`).
+- **GitHub Actions:** Build **#1287**, run ID `49578632399`, completed with conclusion **success**. The Android workflow finished successfully.
+- **APK release asset:** `TheLegendOfJohnnyRedeye.apk` on the rolling `android-latest` release. The release asset was updated at 2026-12-15 15:46:23 UTC, matching the successful completion of Build #1287. Direct download: https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- **Requested gameplay change:** When Johnny loses all heart cells, the existing fall/death and life-loss sequence remains intact. The get-up/recovery lockout lasts 2.4 seconds (the get-up animation duration). As soon as he is back on his feet, he can move and attack during a further 3 seconds of flashing/invulnerability. The total invulnerability timer is 5.4 seconds, covering the 2.4-second get-up animation plus the full 3-second post-get-up window. The flash timer starts at 3 seconds when recovery lockout ends.
+- **Implementation scope:** only the player recovery/invulnerability timing logic in `scripts/main.gd` was changed. No changes were made to the Stage 2 cinematic, cinematic-to-driving handoff, truck, clown wave, controls, assets, audio, maps, or other gameplay.
+- **Previous checkpoint:** Build #1286 / commit `453155a3de054ea166bf63b3ae855bb587d8a637` was the user-tested cinematic-and-driving baseline. Build #1287 is its successful descendant with the requested recovery-control improvement.
+- **Starting-point and rollback rule:** Build #1287 / commit `338a4b13071ff713f79e20bc2237a5570923fc79` is now the authoritative moving-forward source point for new work on `development/stage2-driving`. Base all future changes on this exact commit or a verified descendant. If a later change breaks gameplay, restore this exact commit before attempting another fix. Do not roll back to #1286 or older unless the user explicitly requests it.
+- Preserve the successful Stage 2 cinematic presentation and immediate driving transition established in the preceding checkpoint, together with all existing assets, audio, truck/clown behaviour, controls, progression, UI and gameplay. Future edits must remain narrowly scoped to the user's explicit request.
+- The workflow and APK release are verified. Record any further device/gameplay confirmation separately; do not describe the recovery behaviour as personally device-tested unless the user confirms testing it.
+- This master-file update is documentation-only and does not change game code, assets or tests.
