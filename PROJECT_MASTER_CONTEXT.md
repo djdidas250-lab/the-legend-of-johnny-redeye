@@ -1688,3 +1688,14 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Preserve the successful Stage 2 cinematic presentation and immediate driving transition established in the preceding checkpoint, together with all existing assets, audio, truck/clown behaviour, controls, progression, UI and gameplay. Future edits must remain narrowly scoped to the user's explicit request.
 - The workflow and APK release are verified. Record any further device/gameplay confirmation separately; do not describe the recovery behaviour as personally device-tested unless the user confirms testing it.
 - This master-file update is documentation-only and does not change game code, assets or tests.
+
+## 2026-12-15 — Stage 2 driving controls: tap-triggered steering implementation
+
+- User approved a narrowly scoped fix for the Stage 2 on-screen UP and DOWN controls. The existing controls were visible but their touch-down could be released before the physics loop observed the held state, causing quick taps to be missed.
+- Updated `scripts/main.gd` so a touchscreen press over the UP or DOWN driving button immediately requests the corresponding existing steering action. The GUI button-down signal is also connected as a fallback for pointer/mouse presses. The lane-shift request is centralized in `_request_stage2_truck_lane_shift()`, retaining the existing upper/lower lane bounds, 0.52-second eased lane movement, four-frame swerve animations, and rule that additional presses during an active turn are ignored.
+- Keyboard steering remains edge-triggered and now uses the same lane-shift request function. The driving touch is handled on press; releasing immediately does not cancel the swerve.
+- Added gameplay smoke-test coverage that sends a touchscreen press and immediate release to each actual on-screen button, verifying UP starts `swerve_up` toward the upper lane and DOWN starts `swerve_down` toward the lower lane, with each action continuing after release.
+- Scope: only Stage 2 steering input dispatch and its regression tests. No changes to the cinematic, cinematic-to-driving handoff, panorama, truck or clown artwork/animations, audio, collision, Stage 1, or other gameplay.
+- Implementation commit: `14f555d5df7e210005048a13ba5a4a59a4f67bfc`; smoke-test commit: `d1300b9abd05480d318975e4f56ee857ce52ffbe`.
+- Android workflow verification is pending. Do not provide an APK or call this complete until the latest workflow run for this branch has completed successfully and the release APK is verified.
+
