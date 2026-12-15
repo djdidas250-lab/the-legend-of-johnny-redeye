@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Normalize the supplied 2x7 clown walk atlas into a 14-frame RGBA strip."""
+"""Normalize and clean the authored 2x7 clown walk atlas into a 14-frame RGBA strip."""
 from pathlib import Path
-import sys
 
 import cv2
 import numpy as np
@@ -14,150 +13,166 @@ FRAME = 192
 FRAME_COUNT = 14
 GROUND_ROW = 190
 CONTENT_LIMIT = 188
+GROUP_KERNEL = np.ones((9, 9), np.uint8)
 
 
-def remove_white_background(cell: Image.Image) -> Image.Image:
+def _largest_group_mask(alpha: np.ndarray, index: int) -> np.ndarray:
+    """Keep the main clown and nearby pieces that belong to its connected silhouette.
+
+    A small dilation joins antialiased seams between shoes/coat/body while still
+    separating fragments leaked in from an adjacent atlas cell. The largest
+    grouped body wins; all unrelated groups are discarded.
+    """
+    foreground = (alpha > 0).astype(np.uint8)
+    grouped = cv2.dilate(foreground, GROUP_KERNEL, iterations=1)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(grouped, connectivity=8)
+    if count <= 1:
+        raise ValueError(f"Frame {index} contains no visible clown silhouette.")
+    group_label = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    main_group = labels == group_label
+
+    # Retain original alpha pixels only where they overlap the selected expanded
+    # silhouette. This removes detached shoe tips/coat-tail fragments at margins.
+    keep = (foreground > 0) & main_group
+    cleaned = alpha.copy()
+    cleaned[~keep] = 0
+    if not np.any(cleaned):
+        raise ValueError(f"Frame {index} lost its main clown silhouette during cleanup.")
+
+    # Verify that every retained pixel belongs to one grouped silhouette.
+    retained_group_labels = np.unique(labels[(cleaned > 0)])
+    retained_group_labels = retained_group_labels[retained_group_labels != 0]
+    if len(retained_group_labels) != 1 or int(retained_group_labels[0]) != group_label:
+        raise AssertionError(f"Frame {index} contains disconnected edge artifacts.")
+    return cleaned
+
+
+def clean_cell(cell: Image.Image, index: int) -> Image.Image:
     rgba = np.array(cell.convert("RGBA"), dtype=np.uint8)
     rgb = rgba[:, :, :3]
-    # Flood only near-white pixels connected to the cell perimeter. Enclosed
-    # white costume details remain opaque; the background and its matte vanish.
     spread = rgb.max(axis=2).astype(np.int16) - rgb.min(axis=2).astype(np.int16)
     near_white = ((rgb.min(axis=2) >= 218) & (spread <= 48)).astype(np.uint8)
-    count, labels, stats, _ = cv2.connectedComponentsWithStats(near_white, connectivity=8)
-    background_labels = set()
+    _, labels, _, _ = cv2.connectedComponentsWithStats(near_white, connectivity=8)
     h, w = near_white.shape
-    for label in np.unique(np.concatenate((labels[0, :], labels[-1, :], labels[:, 0], labels[:, -1]))):
-        if label != 0:
-            background_labels.add(int(label))
-    background = np.isin(labels, list(background_labels)) if background_labels else np.zeros((h, w), dtype=bool)
-    alpha = rgba[:, :, 3].copy()
-    alpha[background] = 0
+    border_labels = np.unique(np.concatenate((labels[0, :], labels[-1, :], labels[:, 0], labels[:, -1])))
+    background_labels = border_labels[border_labels != 0]
+    if background_labels.size:
+        rgba[:, :, 3][np.isin(labels, background_labels)] = 0
 
-    # Remove any corner watermark or stray marks outside the main clown shape.
-    # Keep secondary costume/shadow components only when they sit close to the
-    # main silhouette; this avoids retaining a logo isolated in the cell corner.
-    foreground = (alpha > 0).astype(np.uint8)
-    n, component_labels, component_stats, _ = cv2.connectedComponentsWithStats(foreground, connectivity=8)
-    if n > 1:
-        main_label = 1 + int(np.argmax(component_stats[1:, cv2.CC_STAT_AREA]))
-        x = int(component_stats[main_label, cv2.CC_STAT_LEFT])
-        y = int(component_stats[main_label, cv2.CC_STAT_TOP])
-        cw = int(component_stats[main_label, cv2.CC_STAT_WIDTH])
-        ch = int(component_stats[main_label, cv2.CC_STAT_HEIGHT])
-        pad = max(8, int(round(max(cw, ch) * 0.08)))
-        bounds = (max(0, x - pad), max(0, y - pad), min(w, x + cw + pad), min(h, y + ch + pad))
-        keep_labels = {main_label}
-        for label in range(1, n):
-            if label == main_label:
-                continue
-            lx = int(component_stats[label, cv2.CC_STAT_LEFT])
-            ly = int(component_stats[label, cv2.CC_STAT_TOP])
-            lw = int(component_stats[label, cv2.CC_STAT_WIDTH])
-            lh = int(component_stats[label, cv2.CC_STAT_HEIGHT])
-            area = int(component_stats[label, cv2.CC_STAT_AREA])
-            intersects = lx < bounds[2] and lx + lw > bounds[0] and ly < bounds[3] and ly + lh > bounds[1]
-            if intersects and area >= 3:
-                keep_labels.add(label)
-        keep = np.isin(component_labels, list(keep_labels))
-        alpha[~keep] = 0
-
-    # Remove the last pale fringe pixels that touch transparency. These are
-    # white-matted antialias pixels, not the enclosed white costume areas.
+    alpha = _largest_group_mask(rgba[:, :, 3], index)
+    # Remove pale matte pixels adjacent to transparency without erasing enclosed
+    # white costume details.
     transparent = (alpha == 0).astype(np.uint8)
     adjacent = cv2.dilate(transparent, np.ones((3, 3), np.uint8), iterations=1).astype(bool)
-    pale_edge = adjacent & (alpha > 0) & (rgb.min(axis=2) >= 232) & (spread <= 38)
-    alpha[pale_edge] = 0
+    pale = adjacent & (alpha > 0) & (rgb.min(axis=2) >= 232) & (spread <= 38)
+    alpha[pale] = 0
     rgba[:, :, 3] = alpha
     return Image.fromarray(rgba, "RGBA")
 
 
-def align_frame_to_ground(frame: Image.Image, index: int) -> Image.Image:
-    """Translate alpha pixels so their exclusive bottom edge is exactly row 190.
+def upper_body_center(frame: Image.Image, index: int) -> float:
+    """Return the alpha-weighted center of head/torso, ignoring wide limbs."""
+    alpha = np.asarray(frame.getchannel("A"), dtype=np.uint8)
+    ys, xs = np.nonzero(alpha)
+    if len(xs) == 0:
+        raise ValueError(f"Frame {index} contains no visible clown pixels.")
+    top, bottom = int(ys.min()), int(ys.max()) + 1
+    upper_limit = top + max(1, int(round((bottom - top) * 0.62)))
+    upper = alpha[:upper_limit, :]
+    weights = upper.astype(np.float64)
+    total = float(weights.sum())
+    if total <= 0.0:
+        raise ValueError(f"Frame {index} has no upper-body pixels for centering.")
+    columns = np.arange(FRAME, dtype=np.float64)
+    return float((weights.sum(axis=0) * columns).sum() / total)
 
-    This changes only the frame's vertical offset. It never scales or edits the
-    sprite pixels, so each authored pose keeps its natural head/torso bounce.
-    """
+
+def normalize_frame(frame: Image.Image, index: int) -> Image.Image:
     bbox = frame.getchannel("A").getbbox()
     if bbox is None:
-        raise AssertionError(f"Frame {index} contains no visible pixels.")
+        raise ValueError(f"Frame {index} contains no visible clown pixels.")
+    # Translate by upper-body center, not the full pose bounds: extended legs and
+    # swinging arms no longer pull the torso sideways between adjacent frames.
+    center_x = upper_body_center(frame, index)
+    offset_x = int(round((FRAME - 1) / 2.0 - center_x))
     offset_y = GROUND_ROW - bbox[3]
-    if offset_y:
-        aligned = Image.new("RGBA", (FRAME, FRAME), (0, 0, 0, 0))
-        aligned.alpha_composite(frame, (0, offset_y))
-        frame = aligned
-    aligned_bbox = frame.getchannel("A").getbbox()
+    normalized = Image.new("RGBA", (FRAME, FRAME), (0, 0, 0, 0))
+    normalized.alpha_composite(frame, (offset_x, offset_y))
+    aligned_bbox = normalized.getchannel("A").getbbox()
     if aligned_bbox is None or aligned_bbox[3] != GROUND_ROW:
         raise AssertionError(f"Frame {index} failed exact ground alignment: {aligned_bbox}")
-    edge = np.array(frame.getchannel("A"))
-    if edge[0].max() or edge[-1].max() or edge[:, 0].max() or edge[:, -1].max():
-        raise AssertionError(f"Frame {index} has a non-transparent outer edge.")
-    return frame
+    alpha = np.asarray(normalized.getchannel("A"))
+    if alpha[0].max() or alpha[-1].max() or alpha[:, 0].max() or alpha[:, -1].max():
+        raise AssertionError(f"Frame {index} touches the 192x192 canvas edge.")
+    # Re-run the grouped-silhouette check after translation.
+    _largest_group_mask(alpha, index)
+    return normalized
 
 
 def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    source_cells = None
-    if not SOURCE.exists():
-        if not OUTPUT.exists():
-            raise FileNotFoundError(f"Missing source sprite sheet and normalized strip: {SOURCE}")
-        with Image.open(OUTPUT) as existing:
-            assert existing.size == (FRAME * FRAME_COUNT, FRAME), existing.size
-            assert existing.mode == "RGBA", existing.mode
-            source_cells = [existing.crop((i * FRAME, 0, (i + 1) * FRAME, FRAME)) for i in range(FRAME_COUNT)]
-    else:
+    cells: list[Image.Image] = []
+    if SOURCE.exists():
         with Image.open(SOURCE) as opened:
             source = opened.convert("RGBA")
-    cells = []
-    if source_cells is not None:
-        # Re-align the already-generated strip in-place when the temporary
-        # white-background source was removed by an earlier preparation run.
-        cells = [(frame, index) for index, frame in enumerate(source_cells)]
+            width, height = source.size
+            if width < 7 or height < 2:
+                raise ValueError(f"Unexpected source dimensions: {source.size}")
+            for index in range(FRAME_COUNT):
+                row, col = divmod(index, 7)
+                x0, x1 = col * width // 7, (col + 1) * width // 7
+                y0, y1 = row * height // 2, (row + 1) * height // 2
+                cells.append(clean_cell(source.crop((x0, y0, x1, y1)), index))
     else:
-        width, height = source.size
-        if width < FRAME_COUNT // 2 or height < 2:
-            raise ValueError(f"Unexpected source dimensions: {source.size}")
-        for index in range(FRAME_COUNT):
-            row, col = divmod(index, 7)
-            x0 = col * width // 7
-            x1 = (col + 1) * width // 7
-            y0 = row * height // 2
-            y1 = (row + 1) * height // 2
-            cleaned = remove_white_background(source.crop((x0, y0, x1, y1)))
-            bbox = cleaned.getchannel("A").getbbox()
-            if bbox is None:
-                raise ValueError(f"Frame {index} contains no visible clown pixels.")
-            cells.append((cleaned.crop(bbox), index))
+        if not OUTPUT.exists():
+            raise FileNotFoundError(f"Missing original source and normalized strip: {SOURCE}")
+        with Image.open(OUTPUT) as existing:
+            if existing.size != (FRAME * FRAME_COUNT, FRAME) or existing.mode != "RGBA":
+                raise ValueError(f"Unexpected existing strip: {existing.size}, {existing.mode}")
+            for index in range(FRAME_COUNT):
+                raw = existing.crop((index * FRAME, 0, (index + 1) * FRAME, FRAME))
+                cells.append(clean_cell(raw, index))
 
-    # A single scale is measured over the largest visible extent of all poses.
-    max_width = max(frame.width for frame, _ in cells)
-    max_height = max(frame.height for frame, _ in cells)
+    # A common scale preserves consistent character height across all poses.
+    cropped = []
+    for index, cell in enumerate(cells):
+        bbox = cell.getchannel("A").getbbox()
+        if bbox is None:
+            raise ValueError(f"Frame {index} is empty after component cleanup.")
+        cropped.append((cell.crop(bbox), index))
+    max_width = max(frame.width for frame, _ in cropped)
+    max_height = max(frame.height for frame, _ in cropped)
     scale = min(CONTENT_LIMIT / max_width, CONTENT_LIMIT / max_height)
-    if not (scale > 0.0):
+    if scale <= 0.0:
         raise ValueError(f"Invalid common scale factor: {scale}")
 
     strip = Image.new("RGBA", (FRAME * FRAME_COUNT, FRAME), (0, 0, 0, 0))
-    if source_cells is not None:
-        for index, frame in enumerate(source_cells):
-            strip.alpha_composite(align_frame_to_ground(frame, index), (index * FRAME, 0))
-    else:
-        for index, (sprite, _) in enumerate(cells):
-            target_w = max(1, int(round(sprite.width * scale)))
-            target_h = max(1, int(round(sprite.height * scale)))
-            sprite = sprite.resize((target_w, target_h), Image.Resampling.NEAREST)
-            target_x = (FRAME - target_w) // 2
-            target_y = GROUND_ROW - target_h
-            frame = Image.new("RGBA", (FRAME, FRAME), (0, 0, 0, 0))
-            frame.alpha_composite(sprite, (target_x, target_y))
-            strip.alpha_composite(align_frame_to_ground(frame, index), (index * FRAME, 0))
+    for sprite, index in cropped:
+        target_size = (max(1, int(round(sprite.width * scale))), max(1, int(round(sprite.height * scale))))
+        sprite = sprite.resize(target_size, Image.Resampling.NEAREST)
+        frame = Image.new("RGBA", (FRAME, FRAME), (0, 0, 0, 0))
+        frame.alpha_composite(sprite, ((FRAME - target_size[0]) // 2, GROUND_ROW - target_size[1]))
+        # Recenter after scaling using the same head/torso anchor for all poses.
+        center_x = upper_body_center(frame, index)
+        dx = int(round((FRAME - 1) / 2.0 - center_x))
+        if dx:
+            shifted = Image.new("RGBA", (FRAME, FRAME), (0, 0, 0, 0))
+            shifted.alpha_composite(frame, (dx, 0))
+            frame = shifted
+        frame = normalize_frame(frame, index)
+        strip.alpha_composite(frame, (index * FRAME, 0))
 
     strip.save(OUTPUT, format="PNG", optimize=True)
     with Image.open(OUTPUT) as check:
         assert check.size == (2688, 192), check.size
         assert check.mode == "RGBA", check.mode
-    if SOURCE.exists():
-        SOURCE.unlink()
-    mode = "re-aligned existing" if source_cells is not None else "created"
-    print(f"{mode.capitalize()} {OUTPUT.relative_to(ROOT)}: 2688x192 RGBA, 14 frames; exact Y=190 ground contact; natural pose heights preserved.")
+        for index in range(FRAME_COUNT):
+            cell = check.crop((index * FRAME, 0, (index + 1) * FRAME, FRAME))
+            alpha = np.asarray(cell.getchannel("A"))
+            assert not alpha[0].any() and not alpha[-1].any() and not alpha[:, 0].any() and not alpha[:, -1].any()
+            _largest_group_mask(alpha, index)
+            assert cell.getchannel("A").getbbox()[3] == GROUND_ROW
+    print("Generated clean clown_walk_14.png: 2688x192 RGBA, 14 isolated silhouettes, torso-centered, exact Y=190 ground contact; natural pose heights preserved.")
 
 
 if __name__ == "__main__":
