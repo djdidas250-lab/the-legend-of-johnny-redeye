@@ -13,7 +13,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "images" / "Clown_walk_new.png"
 OUTPUT = ROOT / "images" / "sprites" / "clown_enemy" / "clown_walk_14.png"
-FRAME_W, FRAME_H = 256, 192
+FRAME_W, FRAME_H = 192, 192
 FRAME_COUNT, ROWS, COLS = 14, 2, 7
 GROUND_ROW = 190
 SAFE_MARGIN = 8
@@ -188,20 +188,20 @@ def main() -> None:
         if dest_x < SAFE_MARGIN or dest_x + new_w > FRAME_W - SAFE_MARGIN:
             raise RuntimeError(f"Frame {frame_index + 1} lacks clean transparent side margins")
         if dest_y < 0 or dest_y + new_h > FRAME_H:
-            raise RuntimeError(f"Frame {frame_index + 1} would exceed its 256x192 cell")
+            raise RuntimeError(f"Frame {frame_index + 1} would exceed its 192x192 cell")
         frame[dest_y:dest_y + new_h, dest_x:dest_x + new_w] = resized
         out[:, frame_index * FRAME_W:(frame_index + 1) * FRAME_W] = frame
 
-    assert out.shape == (192, 3584, 4), f"Unexpected clown walk output shape: {out.shape}"
+    assert out.shape == (192, 2688, 4), f"Unexpected clown walk output shape: {out.shape}"
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(out, mode="RGBA").save(OUTPUT, format="PNG", optimize=True)
     with Image.open(OUTPUT) as check:
         if check.mode != "RGBA" or check.size != (3584, 192):
             raise RuntimeError(
-                f"Saved clown walk sheet must be RGBA 3584x192, got {check.mode} {check.size}"
+                f"Saved clown walk sheet must be RGBA 2688x192, got {check.mode} {check.size}"
             )
     print(
-        f"Generated {OUTPUT.relative_to(ROOT)}: 3584x192 RGBA, "
+        f"Generated {OUTPUT.relative_to(ROOT)}: 2688x192 RGBA, "
         f"14 full-row poses, shared scale={scale:.5f}, ground Y={GROUND_ROW}"
     )
 
