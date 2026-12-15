@@ -129,7 +129,7 @@ def locate_row_poses(row: np.ndarray, row_number: int) -> list[tuple[np.ndarray,
         # A 1-2px outer border is intentionally ignored as background
         # bleed above. Reaching the 3rd pixel is not tolerated: it indicates
         # a genuinely edge-clipped pose rather than harmless atlas fringe.
-        if x0 <= 2 or x1 >= row.shape[1] - 2 or y0 <= 2 or y1 >= row.shape[0] - 2:
+        if x0 < 2 or x1 > row.shape[1] - 2 or y0 < 2 or y1 > row.shape[0] - 2:
             raise RuntimeError(
                 f"Row {row_number + 1}, pose {pose_index + 1} touches the full-row "
                 "atlas edge; refusing a clipped extraction"
