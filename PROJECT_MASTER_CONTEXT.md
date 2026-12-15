@@ -1768,3 +1768,20 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Starting-point and rollback rule:** All future changes must start from Build #1310 / commit `a1432fc601e3b138322c7bab3ff514ec35ed54ee` or a verified descendant. If a later change breaks the project, restore this exact commit or `preserved/build-1310-2026-12-15` before attempting another fix. Do not roll back to Build #1307 or older unless the user explicitly directs otherwise.
 - **Preservation rule:** Keep the accepted UP/DOWN steering tire-screech behaviour and all other user-approved behaviour exactly as tested. Make only the smallest change explicitly requested in future work.
 - This master-file update is documentation-only. It does not change game code, assets, tests, workflow configuration, or the Build #1310 APK.
+
+
+
+## 2026-12-15 — USER-TESTED STABLE MOVING-FORWARD BASELINE AND ROLLBACK POINT: Android Build #1312
+
+- **User confirmation:** The user installed and personally tested Android Build **#1312** and confirmed that the Stage 2 cutscene at the end of the first driving road segment now fills the screen correctly, with the left/right black bars eliminated. The user explicitly designated this build as the solid stable state for all future development and the rollback point if any later work causes problems.
+- **Authoritative development branch:** `development/stage2-driving`.
+- **Exact approved source commit:** `b9cbcd3b1c54ee717f266da389e4245bd80be447` (short SHA `b9cbcd3`).
+- **GitHub Actions:** Android Build **#1312**, run ID `49640098908`, completed with conclusion **success**. The workflow run's head SHA matches the approved source commit.
+- **APK artifact:** `TheLegendOfJohnnyRedeye-Android-APK`, artifact ID `16927921791`, 228,134,225 bytes. GitHub Actions artifact is available until 2026-12-29.
+- **Immutable recovery branch:** `preserved/build-1312-2026-12-15`, created at the exact approved Build #1312 source commit. Use this branch or exact commit to restore the user's approved state if a future change causes a regression.
+- **Latest requested change:** Updated only the Stage 2 end-of-first-driving-segment cinematic's viewport scaling in `scripts/main.gd`: replaced aspect-ratio-preserving `fit` scaling (`minf`) with aspect-ratio-preserving `cover` scaling (`maxf`). The video now covers the full viewport, eliminating side bars; any aspect-ratio mismatch is handled by cropping excess image area rather than stretching/distorting the video.
+- **Scope:** Only the Stage 2 cinematic video sizing calculation and its explanatory comment were changed. The video asset, playback sequence, soundtrack, transitions, truck driving gameplay, controls, collision, UI, Stage 1, boss sequences, and all other assets and logic remain unchanged.
+- **User-tested status:** The user explicitly tested the resulting APK and confirmed that it looks perfect. Build #1312 is now the authoritative stable starting point for all future work on `development/stage2-driving`, superseding Build #1310.
+- **Starting-point and rollback rule:** All future changes must start from Build #1312 / commit `b9cbcd3b1c54ee717f266da389e4245bd80be447` or a verified descendant. If a later change breaks the project, restore this exact commit or `preserved/build-1312-2026-12-15` before attempting another fix. Do not roll back to Build #1310 or older unless the user explicitly directs otherwise.
+- **Preservation rule:** Keep the full-screen Stage 2 end-of-road cinematic presentation exactly as tested. Preserve all other user-approved behaviour. Implement only the smallest change explicitly requested in future work.
+- This master-file update is documentation-only; it does not change game code, assets, tests, workflow configuration, or the Build #1312 APK.
