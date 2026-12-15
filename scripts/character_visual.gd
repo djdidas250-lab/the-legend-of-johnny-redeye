@@ -16,6 +16,7 @@ const ENEMY_UPDATED_SHEET := preload("res://images/sprites/enemy_updated.png")
 const CLOWN_SPRITE_SHEET := preload("res://images/clown_1_new.png")
 const CLOWN_WALK_SHEET := preload("res://images/sprites/clown_enemy/clown_walk_14.png")
 const CLOWN_WALK_FRAME_COUNT := 14
+const CLOWN_WALK_FRAME_SIZE := Vector2i(256, 192)
 const CLOWN_SPRITE_COLUMNS := 6
 const CLOWN_SPRITE_ROWS := 3
 const CLOWN_ANIMATION_FRAME_COUNT := 6
@@ -258,10 +259,10 @@ func _clown_walk_sheet_frame(frame_index: int) -> Texture2D:
 	if clown_walk_sheet_image == null or clown_walk_sheet_image.is_empty():
 		push_error("Dedicated clown walk sheet could not be read.")
 		return null
-	if clown_walk_sheet_image.get_width() != CLOWN_WALK_FRAME_COUNT * CLOWN_NORMALIZED_FRAME_SIZE or clown_walk_sheet_image.get_height() != CLOWN_NORMALIZED_FRAME_SIZE:
-		push_error("Dedicated clown walk sheet must be exactly 2688x192.")
+	if clown_walk_sheet_image.get_width() != CLOWN_WALK_FRAME_COUNT * CLOWN_WALK_FRAME_SIZE.x or clown_walk_sheet_image.get_height() != CLOWN_WALK_FRAME_SIZE.y:
+		push_error("Dedicated clown walk sheet must be exactly 3584x192.")
 		return null
-	var frame_image := clown_walk_sheet_image.get_region(Rect2i(safe_index * CLOWN_NORMALIZED_FRAME_SIZE, 0, CLOWN_NORMALIZED_FRAME_SIZE, CLOWN_NORMALIZED_FRAME_SIZE))
+	var frame_image := clown_walk_sheet_image.get_region(Rect2i(safe_index * CLOWN_WALK_FRAME_SIZE.x, 0, CLOWN_WALK_FRAME_SIZE.x, CLOWN_WALK_FRAME_SIZE.y))
 	var frame_texture := ImageTexture.create_from_image(frame_image)
 	clown_walk_frame_cache[safe_index] = frame_texture
 	return frame_texture
@@ -363,7 +364,7 @@ func get_ground_contact_offset() -> float:
 	# Every normalized clown cell places the visible feet on row 189 and the
 	# common ground-contact line on row 190. Keep that baseline independent
 	# of the selected walk pose and transparent canvas bounds.
-	if is_rival and texture != null and texture.get_width() == CLOWN_NORMALIZED_FRAME_SIZE and texture.get_height() == CLOWN_NORMALIZED_FRAME_SIZE:
+	if is_rival and texture != null and texture.get_height() == CLOWN_NORMALIZED_FRAME_SIZE and (texture.get_width() == CLOWN_NORMALIZED_FRAME_SIZE or texture.get_width() == CLOWN_WALK_FRAME_SIZE.x):
 		return (float(CLOWN_FRAME_GROUND_LINE) - float(CLOWN_NORMALIZED_FRAME_SIZE) * 0.5) * scale.y
 	return float(texture.get_height()) * scale.y * 0.5 if texture != null else 0.0
 

@@ -591,18 +591,18 @@ func _ready() -> void:
 	add_child(clown_test_visual)
 	await get_tree().process_frame
 	var clown_walk_sheet := load("res://images/sprites/clown_enemy/clown_walk_14.png") as Texture2D
-	if not _check(clown_walk_sheet != null and clown_walk_sheet.get_width() == 2688 and clown_walk_sheet.get_height() == 192, "Dedicated clown walk sheet must be exactly 2688x192 (14 frames of 192x192)."): return
+	if not _check(clown_walk_sheet != null and clown_walk_sheet.get_width() == 3584 and clown_walk_sheet.get_height() == 192, "Dedicated clown walk sheet must be exactly 3584x192 (14 frames of 256x192)."): return
 	var clown_walk_image := clown_walk_sheet.get_image()
 	if not _check(clown_walk_image != null and clown_walk_image.get_format() == Image.FORMAT_RGBA8, "Dedicated clown walk sheet must use RGBA pixels."): return
 	for clown_frame_index in range(14):
 		clown_test_visual.call("_apply_clown_walk_frame", clown_frame_index)
 		var clown_frame_texture := clown_test_visual.texture as Texture2D
-		if not _check(clown_frame_texture != null and clown_frame_texture.get_width() == 192 and clown_frame_texture.get_height() == 192 and is_equal_approx(clown_test_visual.scale.x, 0.5) and is_equal_approx(clown_test_visual.scale.y, 0.5), "Every dedicated clown walk pose must retain its 192x192 canvas and 0.5 display scale."): return
+		if not _check(clown_frame_texture != null and clown_frame_texture.get_width() == 256 and clown_frame_texture.get_height() == 192 and is_equal_approx(clown_test_visual.scale.x, 0.5) and is_equal_approx(clown_test_visual.scale.y, 0.5), "Every dedicated clown walk pose must retain its 256x192 canvas and 0.5 display scale."): return
 		var clown_frame_image := clown_frame_texture.get_image()
 		var clown_visible_bounds := clown_frame_image.get_used_rect()
 		if not _check(clown_visible_bounds.has_area() and clown_visible_bounds.position.y + clown_visible_bounds.size.y == 190 and is_equal_approx(float(clown_test_visual.call("get_ground_contact_offset")), 47.0), "All 14 clown walk poses must share the Y=190 ground-contact line without flattening their natural bounce."): return
 		if not _check(_frame_edges_are_clear(clown_frame_texture), "Every dedicated clown walk frame must have fully transparent outer edges and no white halo."): return
-		if not _check(_clown_frame_has_single_grouped_silhouette(clown_frame_image), "Each 192x192 clown walk cell must contain one grouped silhouette with no disconnected edge fragments."): return
+		if not _check(_clown_frame_has_single_grouped_silhouette(clown_frame_image), "Each 256x192 clown walk cell must contain one grouped silhouette with no disconnected edge fragments."): return
 	if not _check(clown_test_visual.flip_h == false, "Clown walk frames must face right by default."): return
 	clown_test_visual.set("facing", -1.0)
 	clown_test_visual.call("_apply_clown_walk_frame", 13)
@@ -1315,14 +1315,14 @@ func _finish_successful_smoke_test() -> void:
 
 
 func _clown_frame_has_single_grouped_silhouette(image: Image) -> bool:
-	if image == null or image.get_width() != 192 or image.get_height() != 192:
+	if image == null or image.get_width() != 256 or image.get_height() != 192:
 		return false
 	var expanded := PackedByteArray()
-	expanded.resize(192 * 192)
+	expanded.resize(256 * 192)
 	expanded.fill(0)
 	var visible_count := 0
 	for y in range(192):
-		for x in range(192):
+		for x in range(256):
 			if image.get_pixel(x, y).a <= 0.01:
 				continue
 			visible_count += 1
@@ -1330,12 +1330,12 @@ func _clown_frame_has_single_grouped_silhouette(image: Image) -> bool:
 				for dx in range(-4, 5):
 					var px := x + dx
 					var py := y + dy
-					if px >= 0 and px < 192 and py >= 0 and py < 192:
-						expanded[py * 192 + px] = 1
+					if px >= 0 and px < 256 and py >= 0 and py < 192:
+						expanded[py * 256 + px] = 1
 	if visible_count == 0:
 		return false
 	var visited := PackedByteArray()
-	visited.resize(192 * 192)
+	visited.resize(256 * 192)
 	visited.fill(0)
 	var component_count := 0
 	for start in range(expanded.size()):
@@ -1350,15 +1350,15 @@ func _clown_frame_has_single_grouped_silhouette(image: Image) -> bool:
 		while cursor < queue.size():
 			var current := queue[cursor]
 			cursor += 1
-			var cx := current % 192
-			var cy := int(current / 192)
+			var cx := current % 256
+			var cy := int(current / 256)
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
 					var nx := cx + dx
 					var ny := cy + dy
-					if nx < 0 or nx >= 192 or ny < 0 or ny >= 192:
+					if nx < 0 or nx >= 256 or ny < 0 or ny >= 192:
 						continue
-					var neighbor := ny * 192 + nx
+					var neighbor := ny * 256 + nx
 					if expanded[neighbor] != 0 and visited[neighbor] == 0:
 						visited[neighbor] = 1
 						queue.append(neighbor)
