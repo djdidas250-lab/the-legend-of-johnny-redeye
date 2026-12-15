@@ -133,14 +133,14 @@ def main() -> None:
 
     # The only source partition is the two complete 432px-high rows.
     source_rows = [atlas[0:432, :], atlas[432:864, :]]
-    extracted: list[tuple[np.ndarray, np.ndarray, int]] = []
+    extracted: list[tuple[np.ndarray, np.ndarray, int, int]] = []
     for row_number, source_row in enumerate(source_rows):
         for alpha_mask, (x0, y0, x1, y1) in locate_row_poses(source_row, row_number):
             rgba = source_row[y0:y1, x0:x1].copy()
             # Preserve antialiasing while making the white background truly
             # transparent. The binary component mask defines the full pose.
             rgba[:, :, 3] = np.where(alpha_mask > 0, rgba[:, :, 3], 0).astype(np.uint8)
-            extracted.append((rgba, alpha_mask, row_number))
+            extracted.append((rgba, alpha_mask, row_number, y1 - 1))
 
     if len(extracted) != FRAME_COUNT:
         raise RuntimeError(f"Expected 14 extracted poses, got {len(extracted)}")
@@ -159,14 +159,14 @@ def main() -> None:
     row_foot_baselines = {}
     for row_number in range(ROWS):
         row_bottoms = [
-            int(np.where(mask > 0)[0].max())
-            for _, mask, source_row_number in extracted
+            source_bottom
+            for _, mask, source_row_number, source_bottom in extracted
             if source_row_number == row_number
         ]
         row_foot_baselines[row_number] = max(row_bottoms)
 
     out = np.zeros((FRAME_H, FRAME_W * FRAME_COUNT, 4), dtype=np.uint8)
-    for frame_index, (rgba, alpha_mask, row_number) in enumerate(extracted):
+    for frame_index, (rgba, alpha_mask, row_number, source_bottom) in enumerate(extracted):
         crop_h, crop_w = rgba.shape[:2]
         new_w = max(1, int(round(crop_w * scale)))
         new_h = max(1, int(round(crop_h * scale)))
@@ -174,7 +174,6 @@ def main() -> None:
 
         frame = np.zeros((FRAME_H, FRAME_W, 4), dtype=np.uint8)
         dest_x = (FRAME_W - new_w) // 2
-        source_bottom = int(np.where(alpha_mask > 0)[0].max())
         baseline_offset = int(round(
             (row_foot_baselines[row_number] - source_bottom) * scale
         ))
