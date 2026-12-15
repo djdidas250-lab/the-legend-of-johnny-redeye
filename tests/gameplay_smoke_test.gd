@@ -301,7 +301,7 @@ func _ready() -> void:
 	var prebuilt_truck_layer := game.get("stage2_truck_layer") as CanvasLayer
 	var prebuilt_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var prebuilt_menu_layer := game.get("stage2_menu_layer") as CanvasLayer
-	if not _check(game.get("splash_layer") == null and stage_two_cinematic != null and stage_two_cinematic.name == "StageTwoOpeningCinematic" and stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) != null and stage_two_audio != null and stage_two_audio.stream.resource_path == "res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3" and prebuilt_hud != null and prebuilt_truck_layer != null and prebuilt_clown_layer != null and prebuilt_menu_layer != null and not prebuilt_hud.visible and not prebuilt_truck_layer.visible and not prebuilt_clown_layer.visible and not prebuilt_menu_layer.visible and game.get("stage2_truck_root") != null and game.get("stage2_drive_clowns").size() >= 12, "Gil's cinematic must play over a fully prebuilt but hidden Stage 2 driving scene, including truck, clowns, HUD and menu."): return
+	if not _check(game.get("splash_layer") == null and stage_two_cinematic != null and stage_two_cinematic.name == "StageTwoOpeningCinematic" and stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) != null and (stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) as TextureRect).material == null and (stage_two_cinematic.find_child("StageTwoCinematicFade", true, false) as ColorRect).color.a == 1.0 and stage_two_audio != null and stage_two_audio.stream.resource_path == "res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3" and prebuilt_hud != null and prebuilt_truck_layer != null and prebuilt_clown_layer != null and prebuilt_menu_layer != null and not prebuilt_hud.visible and not prebuilt_truck_layer.visible and not prebuilt_clown_layer.visible and not prebuilt_menu_layer.visible and game.get("stage2_truck_root") != null and game.get("stage2_drive_clowns").size() >= 12, "Gil's cinematic must play over a fully prebuilt but hidden Stage 2 driving scene, including truck, clowns, HUD and menu."): return
 	game.call("_on_stage_two_cinematic_audio_finished")
 	if not _check(stage_two_cinematic != null and not stage_two_cinematic.visible, "Gil's cinematic artwork must be hidden synchronously as soon as its audio-finished signal fires."): return
 	await get_tree().process_frame
@@ -402,7 +402,7 @@ func _ready() -> void:
 	game.set("stage2_drive_lane_shift_active", false)
 	game.set("stage2_drive_up_was_held", false)
 	game.set("stage2_drive_down_was_held", false)
-	if not _check(drive_up_button != null and drive_down_button != null, "Both Stage 2 driving direction buttons must exist in the visible controls layer."): return
+	if not _check(drive_up_button != null and drive_down_button != null and drive_up_button.size.x >= 88.0 and drive_up_button.size.y >= 88.0 and drive_down_button.size.x >= 88.0 and drive_down_button.size.y >= 88.0, "Both Stage 2 driving direction buttons must exist in the visible controls layer."): return
 	drive_up_button.emit_signal("button_down")
 	game.call("_physics_process", 0.016)
 	if not _check(is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x) and bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up", "Pressing the on-screen UP control must start the truck's upward lane change and swerve animation."): return
