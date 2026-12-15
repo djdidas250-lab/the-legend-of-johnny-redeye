@@ -2822,6 +2822,7 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 	var final_bell_start_time := maxf(0.0, cinematic_duration - final_bell_duration)
 	var diagnostic_start_msec := Time.get_ticks_msec()
 	var next_clock_log_msec := 0
+	var next_overlay_update_msec := 0
 	var known_sound_tested := false
 	var bell_tested := false
 	var cash_register_tested := false
@@ -2869,17 +2870,21 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 			cash_register_tested = true
 			_record_stage2_street3_diagnostic_event("13s: testing Cash Register.mp3")
 			_play_stage2_street3_cinematic_cue(STAGE2_CASH_REGISTER_SOUND, "diagnostic-cash-register-13s")
-		if is_instance_valid(stage2_street3_diagnostic_label) and now_msec % 250 < 17:
+		if is_instance_valid(stage2_street3_diagnostic_label) and now_msec >= next_overlay_update_msec:
+			next_overlay_update_msec = now_msec + 250
 			_update_stage2_street3_diagnostic_overlay(video, elapsed)
 		if video.is_playing():
 			if not bell_played and video_time >= 50.0:
 				bell_played = true
+				_record_stage2_street3_diagnostic_event("Video clock reached 50s: scheduled bell")
 				_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL, "scheduled-bell-50s")
 			if not cash_register_played and video_time >= 80.0:
 				cash_register_played = true
+				_record_stage2_street3_diagnostic_event("Video clock reached 80s: scheduled cash register")
 				_play_stage2_street3_cinematic_cue(STAGE2_CASH_REGISTER_SOUND, "scheduled-cash-register-80s")
 			if not final_bell_played and video_time >= final_bell_start_time:
 				final_bell_played = true
+				_record_stage2_street3_diagnostic_event("Video clock reached final-bell threshold")
 				_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL, "scheduled-final-bell")
 				# Fade across the same final interval as the bell; the video itself
 				# continues playing and the transition occurs on its finished signal.
