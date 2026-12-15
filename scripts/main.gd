@@ -83,7 +83,7 @@ const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Woodlawn Park.png")
 const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
 
 const STREET_CANVAS_HEIGHT := 512.0
-# Stage One pursuers retain their physical speed while the six-frame gait reaches
+# Stage One pursuers retain their physical speed while the 14-frame gait reaches
 # a natural cadence. The 24 px visual stride threshold itself remains unchanged.
 const STAGE1_CLOWN_WALK_DISTANCE_SCALE := 8.0
 
