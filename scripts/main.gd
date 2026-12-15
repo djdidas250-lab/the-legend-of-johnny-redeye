@@ -4644,8 +4644,12 @@ func _physics_process(delta: float) -> void:
 	if player_recovery_active:
 		player_recovery_timer = maxf(0.0, player_recovery_timer - delta)
 		if player_recovery_timer <= 0.0:
+			# End the movement/attack lockout exactly when Johnny finishes his
+			# 2.4-second get-up animation. The remaining three seconds are active
+			# gameplay with flashing and full damage immunity.
 			player_recovery_active = false
 			_reset_player_health()
+			player_recovery_pulse_timer = 3.0
 			_save_game()
 	player_recovery_pulse_timer = maxf(0.0, player_recovery_pulse_timer - delta)
 	combo_timer = maxf(0.0, combo_timer - delta)
@@ -4822,9 +4826,12 @@ func _hurt_player(source: Node2D) -> void:
 		# uses the complete existing fall-and-recovery animation before refilling.
 		_play_sfx(110.0, 0.13, 0.18)
 		player_recovery_active = true
-		player_recovery_timer = 3.70
-		player_recovery_pulse_timer = 3.0
-		player_invulnerable = 3.0
+		# Keep Johnny locked only for the duration of the authored get-up
+		# animation. Invulnerability spans that animation plus three full
+		# seconds of flashing, mobile and attack-capable gameplay afterward.
+		player_recovery_timer = 2.40
+		player_recovery_pulse_timer = 0.0
+		player_invulnerable = 5.40
 		player.velocity = Vector2.ZERO
 		player.call("receive_hit", Vector2.ZERO, true)
 		player.position.x = clampf(player.position.x + knockback * 42.0, 40.0, world_end - 45.0)
