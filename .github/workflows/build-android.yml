@@ -422,19 +422,20 @@ jobs:
           echo "STAGE2_STREET3_CINEMATIC_BYTES=$(stat -c%s videos/stage2_street3_cinematic.ogv)"
           echo "Verified 1080p-width Street 3 cinematic at 30 FPS, retaining original aspect ratio without cropping."
 
-      - name: Generate and commit normalized 14-frame clown walk strip
+      - name: Generate and verify normalized 14-frame clown walk strip
         run: |
           python3 -m pip install --user opencv-python-headless
           python3 tools/prepare_clown_walk_14.py
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # The uploaded source sheet is intentionally cleaned up after generation.
-          # Stage only the normalized strip that remains in the repository.
-          git add -A -- images/sprites/clown_enemy/clown_walk_14.png
-          if ! git diff --cached --quiet; then
-            git commit -m "Generate normalized 14-frame clown walk strip"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          path = Path("images/sprites/clown_enemy/clown_walk_14.png")
+          assert path.is_file() and path.stat().st_size > 0, "Generated clown walk sheet is missing"
+          with Image.open(path) as sheet:
+              assert sheet.mode == "RGBA", f"Expected RGBA, got {sheet.mode}"
+              assert sheet.size == (3584, 192), f"Expected 3584x192, got {sheet.size}"
+          print("Verified dedicated clown walk sheet: 3584x192 RGBA (14 x 256x192 cells)")
+          PY
 
       - name: Import project resources
         run: godot --headless --editor --path . --quit
