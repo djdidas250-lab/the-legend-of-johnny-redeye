@@ -591,13 +591,13 @@ func _ready() -> void:
 	add_child(clown_test_visual)
 	await get_tree().process_frame
 	var clown_walk_sheet := load("res://images/sprites/clown_enemy/clown_walk_14.png") as Texture2D
-	if not _check(clown_walk_sheet != null and clown_walk_sheet.get_width() == 3584 and clown_walk_sheet.get_height() == 192, "Dedicated clown walk sheet must be exactly 3584x192 (14 frames of 256x192)."): return
+	if not _check(clown_walk_sheet != null and clown_walk_sheet.get_width() == 2688 and clown_walk_sheet.get_height() == 192, "Dedicated clown walk sheet must be exactly 2688x192 (14 frames of 192x192)."): return
 	var clown_walk_image := clown_walk_sheet.get_image()
 	if not _check(clown_walk_image != null and clown_walk_image.get_format() == Image.FORMAT_RGBA8, "Dedicated clown walk sheet must use RGBA pixels."): return
 	for clown_frame_index in range(14):
 		clown_test_visual.call("_apply_clown_walk_frame", clown_frame_index)
 		var clown_frame_texture := clown_test_visual.texture as Texture2D
-		if not _check(clown_frame_texture != null and clown_frame_texture.get_width() == 256 and clown_frame_texture.get_height() == 192 and is_equal_approx(clown_test_visual.scale.x, 0.5) and is_equal_approx(clown_test_visual.scale.y, 0.5), "Every dedicated clown walk pose must retain its 256x192 canvas and 0.5 display scale."): return
+		if not _check(clown_frame_texture != null and clown_frame_texture.get_width() == 192 and clown_frame_texture.get_height() == 192 and is_equal_approx(clown_test_visual.scale.x, 0.5) and is_equal_approx(clown_test_visual.scale.y, 0.5), "Every dedicated clown walk pose must retain its 192x192 canvas and 0.5 display scale."): return
 		var clown_frame_image := clown_frame_texture.get_image()
 		var clown_visible_bounds := clown_frame_image.get_used_rect()
 		if not _check(clown_visible_bounds.has_area() and clown_visible_bounds.position.y + clown_visible_bounds.size.y == 190 and is_equal_approx(float(clown_test_visual.call("get_ground_contact_offset")), 47.0), "All 14 clown walk poses must share the Y=190 ground-contact line without flattening their natural bounce."): return
