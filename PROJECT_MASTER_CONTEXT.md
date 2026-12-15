@@ -1664,3 +1664,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Scope limited to Stage 2 prebuild/handoff and corresponding regression test. Preserve Stage 1, existing cinematic and audio assets, truck/clown art, driving controls and hamburger menu.
 - Commits: main scene refactor `e11851d0954e09b25034a2f2c03bb42080b5a81a`; indentation correction `eb636a213ea8e4d33dbe94f3a6a9faf477bd68af`; regression test `f87791b39e5b8a5de6a13b3257e6c66c79b1ea0f`.
 - Latest Android build must include all commits and pass before an APK is offered.
+
+
+## 2026-12-15 — Stage 2 cinematic brightness and steering responsiveness
+
+- User reported the first 3–4 seconds of Gil's Stage 2 opening cinematic looked nearly black, then brightened to the normal artwork. The opening cinematic had the animated `ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true, 1.0, true)` shader applied to the source art. Removed that material from this cinematic so the supplied artwork renders at its authored brightness; retained a short 0.22-second black-to-clear reveal rather than a prolonged dark overlay.
+- User also reported unresponsive touch controls. Increased the UP/DOWN touch targets from 58×58 to 88×88 and moved them to a more accessible lower-left position.
+- Added explicit pending UP/DOWN press flags to the button-down handlers. The physics loop now consumes a queued press when the current lane animation completes, instead of dropping taps made during an in-progress swerve. Pending state is reset on touch clear.
+- Added smoke assertions for unshaded cinematic artwork and enlarged touch hit areas. Existing steering regression tests still assert that UP/DOWN initiate the respective lane changes and swerve animations.
+- Commits: visual/input change `2e7961d0c491e51971552b2d7aebe35954ffa2fe`; steering queue + indentation/reset correction `be3931589a7b5216171921b2fc9c0a6b57e9ccf1`, `9d99b5213c80f64fb029ed2dd0fe468165101826`; regression tests `905d3f1684f3271aceea23b23839d26e49fcd455`.
+- Preserve the successful Stage 2 cinematic-to-driving handoff and all Stage 1 assets/gameplay. Android workflow must pass before distributing APK.
