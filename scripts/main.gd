@@ -144,6 +144,7 @@ var stage2_drive_down_was_held := false
 var stage2_drive_speed := 175.0
 var stage2_blended_panorama: Texture2D
 var stage2_drive_hud: CanvasLayer
+var stage2_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_truck_art: AnimatedSprite2D
@@ -2100,6 +2101,7 @@ func _start_stage2_driving() -> void:
 	stage2_drive_hud.name = "Stage2DrivingControls"
 	stage2_drive_hud.layer = 20
 	add_child(stage2_drive_hud)
+	_create_stage2_driving_menu()
 	_add_stage2_drive_touch_button("▲", Vector2(78, -130), "move_up")
 	_add_stage2_drive_touch_button("▼", Vector2(78, -60), "move_down")
 
@@ -2163,6 +2165,96 @@ func _start_stage2_driving() -> void:
 		truck_art.animation_changed.connect(_update_stage2_truck_hubcap_positions)
 		_update_stage2_truck_hubcap_positions()
 	_create_stage2_drive_clowns()
+
+
+
+func _create_stage2_driving_menu() -> void:
+	# Keep the Stage One dropdown's exact visual treatment and three navigation
+	# actions. A dedicated higher CanvasLayer keeps it above the truck artwork.
+	stage2_menu_layer = CanvasLayer.new()
+	stage2_menu_layer.name = "Stage2DrivingMenu"
+	stage2_menu_layer.layer = 30
+	add_child(stage2_menu_layer)
+	var menu_button := Button.new()
+	menu_button.name = "Stage2DrivingHamburgerButton"
+	menu_button.text = "—"
+	menu_button.position = Vector2(32, 24)
+	menu_button.size = Vector2(48, 40)
+	menu_button.focus_mode = Control.FOCUS_NONE
+	menu_button.add_theme_font_size_override("font_size", 23)
+	menu_button.add_theme_color_override("font_color", Color(0.72, 0.76, 0.79, 0.72))
+	menu_button.add_theme_color_override("font_hover_color", Color(0.9, 0.93, 0.95, 0.9))
+	var invisible_menu_style := StyleBoxEmpty.new()
+	menu_button.add_theme_stylebox_override("normal", invisible_menu_style)
+	menu_button.add_theme_stylebox_override("hover", invisible_menu_style)
+	menu_button.add_theme_stylebox_override("pressed", invisible_menu_style)
+	menu_button.add_theme_stylebox_override("focus", invisible_menu_style)
+	stage2_menu_layer.add_child(menu_button)
+	var menu_panel := PanelContainer.new()
+	menu_panel.name = "Stage2DrivingDropdownPanel"
+	menu_panel.position = Vector2(32, 74)
+	menu_panel.custom_minimum_size = Vector2(250, 170)
+	menu_panel.visible = false
+	var menu_panel_style := StyleBoxFlat.new()
+	menu_panel_style.bg_color = Color("#08070c")
+	menu_panel_style.border_color = Color("#a90f2b")
+	menu_panel_style.set_border_width_all(2)
+	menu_panel_style.set_corner_radius_all(4)
+	menu_panel_style.shadow_color = Color(0.72, 0.0, 0.10, 0.62)
+	menu_panel_style.shadow_size = 14
+	menu_panel_style.content_margin_left = 5.0
+	menu_panel_style.content_margin_right = 5.0
+	menu_panel_style.content_margin_top = 5.0
+	menu_panel_style.content_margin_bottom = 5.0
+	menu_panel.add_theme_stylebox_override("panel", menu_panel_style)
+	stage2_menu_layer.add_child(menu_panel)
+	var menu_contents := VBoxContainer.new()
+	menu_panel.add_child(menu_contents)
+	var title_button := _make_menu_button("RETURN TO TITLE SCREEN")
+	title_button.name = "ReturnToTitleScreenButton"
+	title_button.custom_minimum_size = Vector2(240, 48)
+	title_button.pressed.connect(_return_to_title_screen)
+	menu_contents.add_child(title_button)
+	var stage_select_button := _make_menu_button("RETURN TO STAGE SELECT")
+	stage_select_button.name = "ReturnToStageSelectButton"
+	stage_select_button.custom_minimum_size = Vector2(240, 48)
+	stage_select_button.pressed.connect(_return_to_stage_select)
+	menu_contents.add_child(stage_select_button)
+	var mission_select_button := _make_menu_button("RETURN TO MISSION SELECT")
+	mission_select_button.name = "ReturnToMissionSelectButton"
+	mission_select_button.custom_minimum_size = Vector2(240, 48)
+	mission_select_button.pressed.connect(_return_to_mission_select)
+	menu_contents.add_child(mission_select_button)
+	menu_button.pressed.connect(func(): menu_panel.visible = not menu_panel.visible)
+
+
+func _clear_stage2_driving_layers() -> void:
+	stage2_driving_active = false
+	if is_instance_valid(stage2_driving_music_player):
+		stage2_driving_music_player.stop()
+		stage2_driving_music_player.queue_free()
+	stage2_driving_music_player = null
+	if is_instance_valid(stage2_menu_layer):
+		stage2_menu_layer.queue_free()
+	stage2_menu_layer = null
+	if is_instance_valid(stage2_drive_hud):
+		stage2_drive_hud.queue_free()
+	stage2_drive_hud = null
+	if is_instance_valid(stage2_truck_layer):
+		stage2_truck_layer.queue_free()
+	stage2_truck_layer = null
+	if is_instance_valid(stage2_drive_clown_layer):
+		stage2_drive_clown_layer.queue_free()
+	stage2_drive_clown_layer = null
+	if is_instance_valid(stage2_street3_cinematic_layer):
+		stage2_street3_cinematic_layer.queue_free()
+	stage2_street3_cinematic_layer = null
+	stage2_truck_root = null
+	stage2_truck_art = null
+	stage2_truck_rear_hubcap = null
+	stage2_truck_front_hubcap = null
+	stage2_drive_clowns.clear()
+
 
 
 func _create_stage2_drive_clowns() -> void:
@@ -3489,6 +3581,7 @@ func _complete_game_return(destination: String) -> void:
 	if not _save_slot_progress():
 		push_error("Could not save the active slot; staying in gameplay instead of losing progress.")
 		return
+	_clear_stage2_driving_layers()
 	_reset_davy_boss_state()
 	# Remove the entire encounter before switching screens. The Continue route
 	# uses a separate menu teardown, so both exits share the same cleanup helper.
