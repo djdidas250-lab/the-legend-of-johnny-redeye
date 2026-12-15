@@ -395,6 +395,33 @@ func _ready() -> void:
 	var road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
 	var expected_lane_shift := minf(10.0, maxf(0.0, road_half_depth - 6.0))
 	if not _check(is_equal_approx(absf(truck_lane_bounds.x), expected_lane_shift) and is_equal_approx(truck_lane_bounds.y, expected_lane_shift), "Stage 2 truck lane travel must stay small, symmetric and safely inside the narrow asphalt strip."): return
+	var driving_controls := game.get("stage2_drive_hud") as CanvasLayer
+	var drive_up_button := driving_controls.find_child("Stage2DriveMoveUpButton", true, false) as Button if driving_controls != null else null
+	var drive_down_button := driving_controls.find_child("Stage2DriveMoveDownButton", true, false) as Button if driving_controls != null else null
+	game.set("stage2_drive_lane", 0.0)
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_drive_up_was_held", false)
+	game.set("stage2_drive_down_was_held", false)
+	if not _check(drive_up_button != null and drive_down_button != null, "Both Stage 2 driving direction buttons must exist in the visible controls layer."): return
+	drive_up_button.emit_signal("button_down")
+	game.call("_physics_process", 0.016)
+	if not _check(is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x) and bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up", "Pressing the on-screen UP control must start the truck's upward lane change and swerve animation."): return
+	drive_up_button.emit_signal("button_up")
+	game.set("stage2_drive_lane", truck_lane_bounds.x)
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_drive_up_was_held", false)
+	game.set("stage2_drive_down_was_held", false)
+	truck_animation.play("drive")
+	drive_down_button.emit_signal("button_down")
+	game.call("_physics_process", 0.016)
+	if not _check(is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.y) and bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_down", "Pressing the on-screen DOWN control must start the truck's downward lane change and swerve animation."): return
+	drive_down_button.emit_signal("button_up")
+	game.set("stage2_drive_lane", 0.0)
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_drive_lane_shift_elapsed", 0.0)
+	game.set("stage2_drive_up_was_held", false)
+	game.set("stage2_drive_down_was_held", false)
+	truck_animation.play("drive")
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:") and bool(first_drive_clown_visual.get("walking")) and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + float(first_drive_clown_visual.call("get_ground_contact_offset"))) - (road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])))) < 1.0, "Stage 2 must visibly spawn an actual clown walk animation cell ahead of the truck on the road."): return
