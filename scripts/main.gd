@@ -5932,8 +5932,8 @@ func _finish_mattijuana_encounter() -> void:
 	# Keep the final monster visible and motionless in combat logic while his
 	# authored backward-fall frames play. These are the last two poses in the
 	# existing three-frame monster recovery strip.
-	# Slightly faster playback shortens the wait without making the cue sound unnaturally rushed; +4 dB lifts it above the fight mix.
-	var demon_death_audio := _start_mattijuana_sequence_audio(MATTIJUANA_DEMON_DEATH_AUDIO, 1.12, 4.0)
+	# Double the previously tested playback rate and double its amplitude (+6 dB over the prior +4 dB setting).
+	var demon_death_audio := _start_mattijuana_sequence_audio(MATTIJUANA_DEMON_DEATH_AUDIO, 2.24, 10.0)
 	if is_instance_valid(mattijuana_boss_visual):
 		mattijuana_boss_visual.call("play_animation", "fall", 2.0, false)
 		while is_instance_valid(mattijuana_boss_visual) and not bool(mattijuana_boss_visual.call("is_animation_finished")):
