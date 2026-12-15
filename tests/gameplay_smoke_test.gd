@@ -1315,14 +1315,14 @@ func _finish_successful_smoke_test() -> void:
 
 
 func _clown_frame_has_single_grouped_silhouette(image: Image) -> bool:
-	if image == null or image.get_width() != 256 or image.get_height() != 192:
+	if image == null or image.get_width() != 192 or image.get_height() != 192:
 		return false
 	var expanded := PackedByteArray()
-	expanded.resize(256 * 192)
+	expanded.resize(192 * 192)
 	expanded.fill(0)
 	var visible_count := 0
 	for y in range(192):
-		for x in range(256):
+		for x in range(192):
 			if image.get_pixel(x, y).a <= 0.01:
 				continue
 			visible_count += 1
@@ -1330,12 +1330,12 @@ func _clown_frame_has_single_grouped_silhouette(image: Image) -> bool:
 				for dx in range(-4, 5):
 					var px := x + dx
 					var py := y + dy
-					if px >= 0 and px < 256 and py >= 0 and py < 192:
-						expanded[py * 256 + px] = 1
+					if px >= 0 and px < 192 and py >= 0 and py < 192:
+						expanded[py * 192 + px] = 1
 	if visible_count == 0:
 		return false
 	var visited := PackedByteArray()
-	visited.resize(256 * 192)
+	visited.resize(192 * 192)
 	visited.fill(0)
 	var component_count := 0
 	for start in range(expanded.size()):
@@ -1350,15 +1350,15 @@ func _clown_frame_has_single_grouped_silhouette(image: Image) -> bool:
 		while cursor < queue.size():
 			var current := queue[cursor]
 			cursor += 1
-			var cx := current % 256
-			var cy := int(current / 256)
+			var cx := current % 192
+			var cy := int(current / 192)
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
 					var nx := cx + dx
 					var ny := cy + dy
-					if nx < 0 or nx >= 256 or ny < 0 or ny >= 192:
+					if nx < 0 or nx >= 192 or ny < 0 or ny >= 192:
 						continue
-					var neighbor := ny * 256 + nx
+					var neighbor := ny * 192 + nx
 					if expanded[neighbor] != 0 and visited[neighbor] == 0:
 						visited[neighbor] = 1
 						queue.append(neighbor)
