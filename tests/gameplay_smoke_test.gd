@@ -602,6 +602,7 @@ func _ready() -> void:
 		var clown_visible_bounds := clown_frame_image.get_used_rect()
 		if not _check(clown_visible_bounds.has_area() and clown_visible_bounds.position.y + clown_visible_bounds.size.y == 190 and is_equal_approx(float(clown_test_visual.call("get_ground_contact_offset")), 47.0), "All 14 clown walk poses must share the Y=190 ground-contact line without flattening their natural bounce."): return
 		if not _check(_frame_edges_are_clear(clown_frame_texture), "Every dedicated clown walk frame must have fully transparent outer edges and no white halo."): return
+		if not _check(_clown_frame_has_single_grouped_silhouette(clown_frame_image), "Each 192x192 clown walk cell must contain one grouped silhouette with no disconnected edge fragments."): return
 	if not _check(clown_test_visual.flip_h == false, "Clown walk frames must face right by default."): return
 	clown_test_visual.set("facing", -1.0)
 	clown_test_visual.call("_apply_clown_walk_frame", 13)
@@ -1311,6 +1312,58 @@ func _finish_successful_smoke_test() -> void:
 	_cleanup_game_under_test()
 	await get_tree().process_frame
 	get_tree().quit(0)
+
+
+func _clown_frame_has_single_grouped_silhouette(image: Image) -> bool:
+	if image == null or image.get_width() != 192 or image.get_height() != 192:
+		return false
+	var expanded := PackedByteArray()
+	expanded.resize(192 * 192)
+	expanded.fill(0)
+	var visible_count := 0
+	for y in range(192):
+		for x in range(192):
+			if image.get_pixel(x, y).a <= 0.01:
+				continue
+			visible_count += 1
+			for dy in range(-4, 5):
+				for dx in range(-4, 5):
+					var px := x + dx
+					var py := y + dy
+					if px >= 0 and px < 192 and py >= 0 and py < 192:
+						expanded[py * 192 + px] = 1
+	if visible_count == 0:
+		return false
+	var visited := PackedByteArray()
+	visited.resize(192 * 192)
+	visited.fill(0)
+	var component_count := 0
+	for start in range(expanded.size()):
+		if expanded[start] == 0 or visited[start] != 0:
+			continue
+		component_count += 1
+		if component_count > 1:
+			return false
+		var queue := PackedInt32Array([start])
+		visited[start] = 1
+		var cursor := 0
+		while cursor < queue.size():
+			var current := queue[cursor]
+			cursor += 1
+			var cx := current % 192
+			var cy := int(current / 192)
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var nx := cx + dx
+					var ny := cy + dy
+					if nx < 0 or nx >= 192 or ny < 0 or ny >= 192:
+						continue
+					var neighbor := ny * 192 + nx
+					if expanded[neighbor] != 0 and visited[neighbor] == 0:
+						visited[neighbor] = 1
+						queue.append(neighbor)
+	return component_count == 1
+
 
 func _frame_baseline(texture: Texture2D) -> int:
 	if texture == null:
