@@ -602,7 +602,7 @@ func _ready() -> void:
 		var clown_visible_bounds := clown_frame_image.get_used_rect()
 		if not _check(clown_visible_bounds.has_area() and clown_visible_bounds.position.y + clown_visible_bounds.size.y == 190 and is_equal_approx(float(clown_test_visual.call("get_ground_contact_offset")), 47.0), "All 14 clown walk poses must share the Y=190 ground-contact line without flattening their natural bounce."): return
 		if not _check(_frame_edges_are_clear(clown_frame_texture), "Every dedicated clown walk frame must have fully transparent outer edges and no white halo."): return
-		if not _check(_clown_frame_has_single_grouped_silhouette(clown_frame_image), "Each 256x192 clown walk cell must contain one grouped silhouette with no disconnected edge fragments."): return
+		if not _check(_clown_frame_has_single_grouped_silhouette(clown_frame_image), "Each 192x192 clown walk cell must contain one grouped silhouette with no disconnected edge fragments."): return
 	if not _check(clown_test_visual.flip_h == false, "Clown walk frames must face right by default."): return
 	clown_test_visual.set("facing", -1.0)
 	clown_test_visual.call("_apply_clown_walk_frame", 13)
