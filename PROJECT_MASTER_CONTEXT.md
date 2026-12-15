@@ -1785,3 +1785,20 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Starting-point and rollback rule:** All future changes must start from Build #1312 / commit `b9cbcd3b1c54ee717f266da389e4245bd80be447` or a verified descendant. If a later change breaks the project, restore this exact commit or `preserved/build-1312-2026-12-15` before attempting another fix. Do not roll back to Build #1310 or older unless the user explicitly directs otherwise.
 - **Preservation rule:** Keep the full-screen Stage 2 end-of-road cinematic presentation exactly as tested. Preserve all other user-approved behaviour. Implement only the smallest change explicitly requested in future work.
 - This master-file update is documentation-only; it does not change game code, assets, tests, workflow configuration, or the Build #1312 APK.
+
+
+## 2026-12-15 — USER-DESIGNATED ROLLBACK CHECKPOINT: Android Build #1316
+
+- **User instruction:** The user explicitly requested that the newly implemented Johnny player-damage sound build be documented as the rollback point.
+- **Authoritative development branch:** `development/stage2-driving`.
+- **Checkpoint source commit:** `03a671c69ca843391e39aa906222a4fa5fa2097c` (short SHA `03a671c`).
+- **GitHub Actions:** Android Build **#1316**, run ID `49647577920`, completed with conclusion **success**. The run head SHA matches this exact source commit. The `Export Android APK` job, including script validation, startup/gameplay smoke tests, APK export, package/launcher verification, artifact upload and release publication, completed successfully.
+- **APK artifact:** `TheLegendOfJohnnyRedeye-Android-APK`, artifact ID `16931287185`, 228,152,578 bytes; artifact expiry 2026-12-29 21:15 UTC. The workflow also published the APK to the rolling `android-latest` release.
+- **Immutable recovery branch:** `preserved/build-1316-2026-12-15`, created at the exact checkpoint commit above. Restore from this branch or exact commit if a later change causes a regression.
+- **Latest requested feature:** Added the user-supplied `images/take damage.mp3` asset (filename includes a space) from `main` to the development branch, preserving the original on `main`. Added a dedicated player-damage audio player and connected it to the existing `_hurt_player()` handler.
+- **Trigger semantics:** The sound plays for every accepted enemy hit after the existing invulnerability/recovery/game-over gate. Hits rejected by the existing gate do not retrigger it. The dedicated player keeps this sound separate from other SFX and preserves the existing fatal-damage/death audio and music.
+- **Implementation scope:** Added the audio asset and changed only the relevant player-damage audio setup and trigger in `scripts/main.gd`. No intended changes to damage/health/invulnerability rules, enemy or boss audio, music, animation, collision, controls, progression, cutscenes, UI, or other gameplay.
+- **Verification qualification:** Build #1316 is confirmed green and its APK artifact is present. The user has designated this commit as the rollback point, but has not yet reported device-testing this particular APK. Do not describe the new sound as device-tested until the user confirms.
+- **Starting-point and rollback rule:** All future work must start from Build #1316 / commit `03a671c69ca843391e39aa906222a4fa5fa2097c` or a verified descendant. If a later change breaks the game, restore this exact commit or `preserved/build-1316-2026-12-15` before attempting another fix. This supersedes Build #1312 as the designated rollback point.
+- **Preservation rule:** Preserve the accepted-hit-only playback behaviour, the dedicated sound player, the original source asset on `main`, and all previously approved game behaviour. Continue making only the smallest change explicitly requested.
+- This entry documents the checkpoint; the documentation update itself does not alter game code, assets, tests, workflow configuration, or the Build #1316 APK.
