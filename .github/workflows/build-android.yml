@@ -22,6 +22,18 @@ jobs:
     steps:
       - name: Check out game
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch authored clown walk source from main
+        run: |
+          if git show-ref --verify --quiet refs/remotes/origin/main; then
+            echo "origin/main is already available."
+          elif git fetch origin main:refs/remotes/origin/main --depth=1; then
+            echo "Fetched origin/main for clown walk source extraction."
+          else
+            echo "::warning::Could not fetch origin/main; the sprite generator will retain its validated fallback strip if available."
+          fi
 
       - name: Extract Stage One opening cutscene assets
         run: |
