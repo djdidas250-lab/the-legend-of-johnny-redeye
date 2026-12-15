@@ -439,6 +439,8 @@ func _touch_direction_strength(action: String) -> float:
 
 func _clear_touch_directions() -> void:
 	touch_direction_by_finger.clear()
+	stage2_drive_touch_up_pending = false
+	stage2_drive_touch_down_pending = false
 
 func _start_title_music() -> void:
 	music_player = AudioStreamPlayer.new()
@@ -4620,7 +4622,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
 				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))
-						var up_pressed := (up > 0.01 and not stage2_drive_up_was_held) or stage2_drive_touch_up_pending
+				var up_pressed := (up > 0.01 and not stage2_drive_up_was_held) or stage2_drive_touch_up_pending
 				var down_pressed := (down > 0.01 and not stage2_drive_down_was_held) or stage2_drive_touch_down_pending
 				stage2_drive_up_was_held = up > 0.01
 				stage2_drive_down_was_held = down > 0.01
