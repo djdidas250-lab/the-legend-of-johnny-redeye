@@ -47,64 +47,80 @@ def load_source() -> Image.Image:
         ) from exc
 
 
-def cell_bounds(length: int, count: int, index: int) -> tuple[int, int]:
-    # Integer partitioning preserves every source pixel when dimensions do
-    # not divide evenly by the 7-column grid.
-    return round(index * length / count), round((index + 1) * length / count)
+def row_foreground_mask(row: np.ndarray) -> np.ndarray:
+    """Remove the white atlas background across the complete 1152px row."""
+    rgb = row[:, :, :3].astype(np.int16)
+    source_alpha = row[:, :, 3]
+    # White/near-white pixels are background; use the darkest channel so
+    # colored outlines and anti-aliased edges remain part of the silhouette.
+    darkness = 255 - rgb.min(axis=2)
+    mask = ((darkness >= 18) & (source_alpha >= 8)).astype(np.uint8)
+    # Close tiny breaks in anti-aliased outlines without imposing any cell
+    # boundaries or cutting off limbs that cross the old 1/7th divisions.
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
 
 
-def extract_alpha(cell: np.ndarray, frame_index: int) -> np.ndarray:
-    """Return a full-figure alpha mask without rectangular frame slicing."""
-    h, w = cell.shape[:2]
-    source_alpha = cell[:, :, 3]
-    if int(source_alpha.max()) > int(source_alpha.min()):
-        alpha = source_alpha.copy()
-        alpha[alpha < 8] = 0
-        mask = (alpha > 0).astype(np.uint8)
-    else:
-        # Opaque atlas: GrabCut separates the complete foreground silhouette
-        # from the cell background. A one-pixel definite-background guard is
-        # used only as a segmentation seed, never as an output crop.
-        bgr = cv2.cvtColor(cell[:, :, :3], cv2.COLOR_RGB2BGR)
-        labels = np.full((h, w), cv2.GC_PR_FGD, dtype=np.uint8)
-        labels[:2, :] = cv2.GC_BGD
-        labels[-2:, :] = cv2.GC_BGD
-        labels[:, :2] = cv2.GC_BGD
-        labels[:, -2:] = cv2.GC_BGD
-        # Pixels in the extreme outer ring are background seeds; the interior
-        # remains probable foreground so narrow limbs and coat tails survive.
-        bg_model = np.zeros((1, 65), np.float64)
-        fg_model = np.zeros((1, 65), np.float64)
-        try:
-            cv2.grabCut(
-                bgr, labels, None, bg_model, fg_model, 8, cv2.GC_INIT_WITH_MASK
-            )
-        except cv2.error as exc:
-            raise RuntimeError(f"GrabCut failed for clown frame {frame_index + 1}") from exc
-        mask = np.isin(labels, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
-
-    # Retain all meaningful connected components (hands, shoes, and coat
-    # tails can be detached by anti-aliased edges); discard only tiny noise.
-    count, components, stats, _ = cv2.connectedComponentsWithStats(mask, 8)
-    cleaned = np.zeros_like(mask)
-    min_area = max(3, int(h * w * 0.000015))
+def locate_row_poses(row: np.ndarray, row_number: int) -> list[tuple[np.ndarray, tuple[int, int, int, int]]]:
+    """Group full-row connected components into seven left-to-right poses."""
+    mask = row_foreground_mask(row)
+    count, labels, stats, centroids = cv2.connectedComponentsWithStats(mask, 8)
+    min_area = max(12, int(mask.shape[0] * mask.shape[1] * 0.000015))
+    components = []
     for label in range(1, count):
-        if stats[label, cv2.CC_STAT_AREA] >= min_area:
-            cleaned[components == label] = 1
+        x, y, w, h, area = (int(v) for v in stats[label])
+        if area >= min_area:
+            components.append((label, x, y, w, h, area, float(centroids[label][0])))
 
-    ys, xs = np.where(cleaned > 0)
-    if len(xs) == 0:
-        raise RuntimeError(f"No clown silhouette detected in frame {frame_index + 1}")
-
-    # If foreground reaches the source-cell edge, stop instead of silently
-    # cutting off a hand, shoe, or coat tail at the atlas boundary.
-    if xs.min() <= 1 or ys.min() <= 1 or xs.max() >= w - 2 or ys.max() >= h - 2:
+    if len(components) < COLS:
         raise RuntimeError(
-            f"Clown frame {frame_index + 1} silhouette touches its source-cell "
-            "edge; refusing a clipped extraction"
+            f"Row {row_number + 1}: found only {len(components)} usable "
+            f"foreground components; expected seven clown poses"
         )
 
-    return cleaned
+    # The seven largest substantial components provide pose anchors. Enforce
+    # horizontal separation so detached shoes/hands cannot become duplicate
+    # anchors for the same clown.
+    ranked = sorted(components, key=lambda item: item[5], reverse=True)
+    anchors = []
+    min_separation = max(48.0, row.shape[1] / (COLS * 2.4))
+    for component in ranked:
+        cx = component[6]
+        if all(abs(cx - anchor[6]) >= min_separation for anchor in anchors):
+            anchors.append(component)
+            if len(anchors) == COLS:
+                break
+    if len(anchors) != COLS:
+        raise RuntimeError(
+            f"Row {row_number + 1}: could not identify seven distinct silhouette anchors"
+        )
+    anchors.sort(key=lambda item: item[6])
+
+    # Assign every retained component (including detached costume details) to
+    # its nearest anchor. This groups contours over the entire row rather than
+    # clipping them at the atlas's former equal-width column guides.
+    groups: list[list[int]] = [[] for _ in range(COLS)]
+    for component in components:
+        nearest = min(range(COLS), key=lambda i: abs(component[6] - anchors[i][6]))
+        groups[nearest].append(component[0])
+
+    poses = []
+    for pose_index, group in enumerate(groups):
+        pose_mask = np.isin(labels, group).astype(np.uint8)
+        ys, xs = np.where(pose_mask > 0)
+        if len(xs) == 0:
+            raise RuntimeError(
+                f"Row {row_number + 1}, pose {pose_index + 1}: empty silhouette group"
+            )
+        x0, x1 = int(xs.min()), int(xs.max()) + 1
+        y0, y1 = int(ys.min()), int(ys.max()) + 1
+        if x0 <= 1 or x1 >= row.shape[1] - 1 or y0 <= 1 or y1 >= row.shape[0] - 1:
+            raise RuntimeError(
+                f"Row {row_number + 1}, pose {pose_index + 1} touches the full-row "
+                "atlas edge; refusing a clipped extraction"
+            )
+        poses.append((pose_mask[y0:y1, x0:x1], (x0, y0, x1, y1)))
+    return poses
 
 
 def main() -> None:
@@ -112,52 +128,76 @@ def main() -> None:
     height, width = atlas.shape[:2]
     if (width, height) != (1152, 864):
         raise RuntimeError(
-            f"Expected authored 2x7 clown atlas 1152x864, got {width}x{height}"
+            f"Expected authored clown atlas 1152x864, got {width}x{height}"
         )
 
+    # The only source partition is the two complete 432px-high rows.
+    source_rows = [atlas[0:432, :], atlas[432:864, :]]
+    extracted: list[tuple[np.ndarray, np.ndarray, int]] = []
+    for row_number, source_row in enumerate(source_rows):
+        for alpha_mask, (x0, y0, x1, y1) in locate_row_poses(source_row, row_number):
+            rgba = source_row[y0:y1, x0:x1].copy()
+            # Preserve antialiasing while making the white background truly
+            # transparent. The binary component mask defines the full pose.
+            rgba[:, :, 3] = np.where(alpha_mask > 0, rgba[:, :, 3], 0).astype(np.uint8)
+            extracted.append((rgba, alpha_mask, row_number))
+
+    if len(extracted) != FRAME_COUNT:
+        raise RuntimeError(f"Expected 14 extracted poses, got {len(extracted)}")
+
+    # One shared scale, based on the widest/tallest pose, keeps every frame
+    # visually consistent and guarantees transparent side margins.
+    widest = max(item[0].shape[1] for item in extracted)
+    tallest = max(item[0].shape[0] for item in extracted)
+    scale = min(MAX_CONTENT_W / widest, MAX_CONTENT_H / tallest)
+    if scale <= 0:
+        raise RuntimeError("Invalid shared clown silhouette scale")
+
+    # Preserve the original per-row vertical bounce: each pose's foot position
+    # remains offset from that row's lowest detected foot, while the baseline
+    # lands on the requested Y=190 ground contact.
+    row_foot_baselines = {}
+    for row_number in range(ROWS):
+        row_bottoms = [
+            int(np.where(mask > 0)[0].max())
+            for _, mask, source_row_number in extracted
+            if source_row_number == row_number
+        ]
+        row_foot_baselines[row_number] = max(row_bottoms)
+
     out = np.zeros((FRAME_H, FRAME_W * FRAME_COUNT, 4), dtype=np.uint8)
-    for frame_index in range(FRAME_COUNT):
-        row, col = divmod(frame_index, COLS)
-        x0, x1 = cell_bounds(width, COLS, col)
-        y0, y1 = cell_bounds(height, ROWS, row)
-        source_cell = atlas[y0:y1, x0:x1]
-        alpha_mask = extract_alpha(source_cell, frame_index)
-
-        ys, xs = np.where(alpha_mask > 0)
-        x_min, x_max = int(xs.min()), int(xs.max()) + 1
-        y_min, y_max = int(ys.min()), int(ys.max()) + 1
-        rgba = source_cell[y_min:y_max, x_min:x_max].copy()
-        local_alpha = alpha_mask[y_min:y_max, x_min:x_max] * 255
-        rgba[:, :, 3] = local_alpha.astype(np.uint8)
-
-        # Keep the entire silhouette; scale uniformly and center horizontally.
+    for frame_index, (rgba, alpha_mask, row_number) in enumerate(extracted):
         crop_h, crop_w = rgba.shape[:2]
-        scale = min(MAX_CONTENT_W / crop_w, MAX_CONTENT_H / crop_h)
         new_w = max(1, int(round(crop_w * scale)))
         new_h = max(1, int(round(crop_h * scale)))
         resized = cv2.resize(rgba, (new_w, new_h), interpolation=cv2.INTER_LANCZOS4)
 
         frame = np.zeros((FRAME_H, FRAME_W, 4), dtype=np.uint8)
         dest_x = (FRAME_W - new_w) // 2
-        dest_y = GROUND_ROW - new_h
-        if dest_x < 0 or dest_y < 0 or dest_x + new_w > FRAME_W or dest_y + new_h > FRAME_H:
+        source_bottom = int(np.where(alpha_mask > 0)[0].max())
+        baseline_offset = int(round(
+            (row_foot_baselines[row_number] - source_bottom) * scale
+        ))
+        dest_y = GROUND_ROW - new_h - baseline_offset
+        if dest_x < SAFE_MARGIN or dest_x + new_w > FRAME_W - SAFE_MARGIN:
+            raise RuntimeError(f"Frame {frame_index + 1} lacks clean transparent side margins")
+        if dest_y < 0 or dest_y + new_h > FRAME_H:
             raise RuntimeError(f"Frame {frame_index + 1} would exceed its 256x192 cell")
         frame[dest_y:dest_y + new_h, dest_x:dest_x + new_w] = resized
         out[:, frame_index * FRAME_W:(frame_index + 1) * FRAME_W] = frame
 
-    # This is the required hard contract: 14 RGBA cells, each 256x192.
     assert out.shape == (192, 3584, 4), f"Unexpected clown walk output shape: {out.shape}"
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(out, mode="RGBA").save(OUTPUT, format="PNG", optimize=True)
-
-    # Re-open the written PNG so a truncated or incorrectly encoded output
-    # cannot pass the generator step.
     with Image.open(OUTPUT) as check:
         if check.mode != "RGBA" or check.size != (3584, 192):
             raise RuntimeError(
                 f"Saved clown walk sheet must be RGBA 3584x192, got {check.mode} {check.size}"
             )
-    print(f"Generated {OUTPUT.relative_to(ROOT)}: 3584x192 RGBA, 14 frames, ground Y={GROUND_ROW}")
+    print(
+        f"Generated {OUTPUT.relative_to(ROOT)}: 3584x192 RGBA, "
+        f"14 full-row poses, shared scale={scale:.5f}, ground Y={GROUND_ROW}"
+    )
 
 
 if __name__ == "__main__":
