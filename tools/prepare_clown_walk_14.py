@@ -65,12 +65,10 @@ def clean_cell(cell: Image.Image, index: int) -> Image.Image:
         rgba[:, :, 3][np.isin(labels, background_labels)] = 0
 
     alpha = _largest_group_mask(rgba[:, :, 3], index)
-    # Remove pale matte pixels adjacent to transparency without erasing enclosed
-    # white costume details.
-    transparent = (alpha == 0).astype(np.uint8)
-    adjacent = cv2.dilate(transparent, np.ones((3, 3), np.uint8), iterations=1).astype(bool)
-    pale = adjacent & (alpha > 0) & (rgb.min(axis=2) >= 232) & (spread <= 38)
-    alpha[pale] = 0
+    # Preserve antialiased edge pixels on white gloves and shoes. The former
+    # pale-matte pass erased near-white pixels adjacent to transparency, which
+    # can shave the outermost fist and shoe contours. Background removal above
+    # is flood-connected to the cell border; do not erode the remaining artwork.
     rgba[:, :, 3] = alpha
     return Image.fromarray(rgba, "RGBA")
 
@@ -158,13 +156,10 @@ def normalize_frame(frame: Image.Image, index: int) -> Image.Image:
     alpha = np.asarray(normalized.getchannel("A"))
     if alpha[0].max() or alpha[-1].max() or alpha[:, 0].max() or alpha[:, -1].max():
         raise AssertionError(f"Frame {index} touches the 192x192 canvas edge.")
-    # Remove clipped neighbouring-pose fragments that sit close enough to
-    # pass the smoke test's four-pixel grouping tolerance but are detached in
-    # the actual foot area. Keep up to two genuine foot masses if both feet are
-    # separate; connected legs/body and natural pose heights remain unchanged.
-    alpha = _remove_foot_band_fragments(alpha, index)
-    normalized.putalpha(Image.fromarray(alpha, "L"))
-    # Re-run the grouped-silhouette check after translation and foot cleanup.
+    # Do not prune isolated details in the foot band: shoe tips and soles can
+    # be legitimate parts of a walking pose. Preserve the extracted contour;
+    # the smoke test remains responsible for flagging disconnected debris.
+    # Re-run the grouped-silhouette check after translation.
     _largest_group_mask(alpha, index)
     return normalized
 
