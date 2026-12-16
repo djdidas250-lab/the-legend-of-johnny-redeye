@@ -2922,6 +2922,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_sprite.scale = Vector2.ONE * stage2_police_scale
 	stage2_police_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	stage2_police_sprite.frame_changed.connect(_update_stage2_police_frame_effects)
+	stage2_police_sprite.frame_changed.connect(_on_stage2_police_frame_changed)
 	stage2_police_sprite.animation_finished.connect(_on_stage2_police_animation_finished)
 	stage2_police_root.add_child(stage2_police_sprite)
 	stage2_police_rear_hubcap = AnimatedSprite2D.new()
