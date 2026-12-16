@@ -523,7 +523,7 @@ func _ready() -> void:
 	var mission_two_overlap_index := mission_two_sequence_block.find("_play_stage2_truck_start_with_lets_roll()")
 	var mission_two_screech_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO")
 	var truck_roll_start := davy_script_text.find("func _play_stage2_truck_start_with_lets_roll()")
-	var truck_roll_end := davy_script_text.find("\\nfunc ", truck_roll_start + 8)
+	var truck_roll_end := davy_script_text.find("\nfunc ", truck_roll_start + 8)
 	var truck_roll_block := davy_script_text.substr(truck_roll_start, truck_roll_end - truck_roll_start)
 	var truck_start_play_index := truck_roll_block.find("truck_player.play()")
 	var roll_delay_index := truck_roll_block.find("create_timer(2.0)")
