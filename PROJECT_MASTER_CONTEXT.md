@@ -1913,3 +1913,16 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Regression test:** The gameplay smoke test checks the helper's direction and exact 34 px/s displacement, its use in the live enemy update, and the gait-distance connection while retaining the 175 px/s truck scroll assertion.
 - **Current development baseline:** Build #1358 is now the user's accepted current state. All future development on `development/stage2-driving` must start from this commit/state and preserve its tested enemy locomotion and death behaviour.
 - **Historical rollback checkpoint:** Build #1335 remains preserved as the earlier known-good rollback point; it is no longer the current development baseline.
+
+
+---
+
+## 2026-12-16 — Stage 2 Mission 2 Woodlawn expansion and South Pelham briefing (candidate)
+
+- **Starting point:** Build #1371, commit `ca3630c67510aadaf28dab27c7d500102081a111` on `development/stage2-driving`. Preserve the accepted Stage 2 clown locomotion, collision, splatter/death animation, truck controls, and existing music timing.
+- **Asset transfer:** The latest `Woodlawn 2.jpg` plus `Woodlawn 3.jpg`, `Woodlawn 4.jpg`, `Woodlawn 5.jpg`, `Woodlawn 6.jpg`, and `South Pelham brief.png` are copied from `main/images` into `development/stage2-driving/images`. The new Woodlawn 2 replaces the previous file at the same path; it is not appended as a seventh segment.
+- **Mission 2 panorama:** Rebuilds the left-to-right panorama from Woodlawn 1, new Woodlawn 2, and Woodlawn 3–6 in that exact order. Existing truck, steering, road-enemy, scroll speed, and direction are preserved.
+- **Golden Variety handoff:** The pull-out screech remains the final audio cue. When it finishes, the outgoing cutscene layer is hidden and removed synchronously before showing the Mission 2 briefing; the extra 0.38-second outgoing cover tween is removed.
+- **Mission 2 briefing:** Keeps the supplied `mission 2 brief.jpg`, the 0.55-second reveal, 3-second hold, 0.45-second cover, Dragula playback, saved Mission 2 unlock, and handoff into the existing driving sequence. Its bottom panel now uses the road-transition style from Leaside-to-McCrae, with heading `Woodlawn Road to South Pelham` and the exact agreed objective. It no longer uses the Stage One button panel.
+- **South Pelham endpoint:** At the end of Woodlawn 6, stop the Mission 2 soundtrack and fade to `South Pelham brief.png` with the road-transition panel: `South Pelham Road` / `Final stretch. Make your way down South Pelham and link up with Al at Toke Cannabis.` The image and panel remain as the endpoint. No South Pelham driving, meeting with Al, new mission, map marker, or checkpoint unlock is added.
+- **Verification:** Regression checks cover the new assets, six-image order, immediate cutscene handoff, both briefing texts/styles, and the absence of unrequested next-mission gameplay. Android workflow verification is pending.

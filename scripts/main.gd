@@ -45,6 +45,11 @@ const STAGE2_MISSION_TWO_BRIEFING_IMAGE := preload("res://images/mission 2 brief
 const STAGE2_MISSION_TWO_MUSIC := preload("res://images/03 - Rob Zombie - Dragula.mp3")
 const STAGE2_MISSION_TWO_LEFT_IMAGE := preload("res://images/Woodlawn 1.jpg")
 const STAGE2_MISSION_TWO_RIGHT_IMAGE := preload("res://images/Woodlawn 2.jpg")
+const STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE := preload("res://images/Woodlawn 3.jpg")
+const STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE := preload("res://images/Woodlawn 4.jpg")
+const STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE := preload("res://images/Woodlawn 5.jpg")
+const STAGE2_MISSION_TWO_WOODLAWN_6_IMAGE := preload("res://images/Woodlawn 6.jpg")
+const STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE := preload("res://images/South Pelham brief.png")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
 const STAGE2_TRUCK_SWERVE_SPRITE_SHEET := preload("res://images/Truck Swirve.png")
@@ -2837,17 +2842,57 @@ func _finish_stage2_driving_sequence() -> void:
 		stage2_drive_clown_layer.queue_free()
 	stage2_drive_clown_layer = null
 	if stage2_current_mission == 2:
-		# Mission Two ends at Woodlawn Road and South Pelham. The next checkpoint
-		# remains locked; return to the Stage Two map with Missions One and Two shown.
+		# Mission Two ends at Woodlawn Road and South Pelham. Show the supplied
+		# South Pelham briefing as the endpoint; no next-road gameplay, meeting,
+		# checkpoint unlock, or additional mission is created here.
 		if is_instance_valid(stage2_mission_two_music_player):
 			stage2_mission_two_music_player.stop()
 			stage2_mission_two_music_player.queue_free()
 		stage2_mission_two_music_player = null
-		_show_map_screen()
+		_show_stage_two_south_pelham_briefing()
 		return
 	# Mission One ends at Golden Variety. Preserve its measured final-bell/video
 	# timing, then continue directly into the supplied parking-lot scene.
 	await _play_stage2_street3_cinematic()
+
+
+func _show_stage_two_south_pelham_briefing() -> void:
+	# This is the endpoint of the current implementation batch. Keep the
+	# supplied destination image and road-transition box on screen; South
+	# Pelham driving and the meeting with Al are intentionally not implemented.
+	if is_instance_valid(splash_layer):
+		splash_layer.queue_free()
+	splash_layer = CanvasLayer.new()
+	splash_layer.name = "StageTwoSouthPelhamBriefing"
+	splash_layer.layer = 40
+	add_child(splash_layer)
+
+	var art := TextureRect.new()
+	art.name = "StageTwoSouthPelhamBriefingArtwork"
+	art.texture = STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	splash_layer.add_child(art)
+
+	_create_road_transition_briefing_panel(
+		splash_layer,
+		"South Pelham Road",
+		"Final stretch. Make your way down South Pelham and link up with Al at Toke Cannabis."
+	)
+
+	var fade := ColorRect.new()
+	fade.name = "StageTwoSouthPelhamBriefingFade"
+	fade.color = Color.BLACK
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	splash_layer.add_child(fade)
+	var reveal := create_tween()
+	reveal.tween_property(fade, "color:a", 0.0, 0.55)
+	await reveal.finished
 
 
 func _play_stage2_street3_cinematic() -> void:
@@ -3059,10 +3104,10 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO)
 	await _play_stage2_truck_start_with_lets_roll()
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO)
-	var cover := create_tween()
-	cover.tween_property(fade, "color:a", 1.0, 0.38)
-	await cover.finished
+	# The screech is the final cue. Hide and remove the outgoing layer
+	# synchronously so it cannot sit above the new Mission Two briefing.
 	if is_instance_valid(exit_layer):
+		exit_layer.hide()
 		exit_layer.queue_free()
 	if stage2_golden_variety_exit_layer == exit_layer:
 		stage2_golden_variety_exit_layer = null
@@ -3070,34 +3115,52 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 
 
 func _build_stage2_mission_two_panorama() -> void:
-	# Mission Two is a simple left-to-right stitch: Woodlawn 1 is the left
-	# section and Woodlawn 2 is placed immediately to its right. No artwork
-	# treatment, seam blend, crop, or decorative overlay is applied.
-	var left_image := STAGE2_MISSION_TWO_LEFT_IMAGE.get_image()
-	var right_image := STAGE2_MISSION_TWO_RIGHT_IMAGE.get_image()
-	if left_image == null or right_image == null:
-		push_error("Mission Two Woodlawn panorama source image is missing.")
-		return
-	if left_image.is_compressed() and left_image.decompress() != OK:
-		push_error("Could not decompress Woodlawn 1.jpg.")
-		return
-	if right_image.is_compressed() and right_image.decompress() != OK:
-		push_error("Could not decompress Woodlawn 2.jpg.")
-		return
-	left_image.convert(Image.FORMAT_RGBA8)
-	right_image.convert(Image.FORMAT_RGBA8)
-	var target_height := maxi(left_image.get_height(), right_image.get_height())
+	# Stitch the six supplied Woodlawn captures in the authored left-to-right
+	# order. Woodlawn 2 is the replacement upload from main; the previous
+	# two-image panorama is not retained or appended.
+	var source_textures: Array[Texture2D] = [
+		STAGE2_MISSION_TWO_LEFT_IMAGE,
+		STAGE2_MISSION_TWO_RIGHT_IMAGE,
+		STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE,
+		STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE,
+		STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE,
+		STAGE2_MISSION_TWO_WOODLAWN_6_IMAGE
+	]
+	var source_images: Array[Image] = []
+	var target_height := 0
+	for index in range(source_textures.size()):
+		var source_image := source_textures[index].get_image()
+		if source_image == null or source_image.is_empty():
+			push_error("Mission Two Woodlawn panorama source image %d is missing." % (index + 1))
+			return
+		if source_image.is_compressed() and source_image.decompress() != OK:
+			push_error("Could not decompress Mission Two Woodlawn source image %d." % (index + 1))
+			return
+		source_image.convert(Image.FORMAT_RGBA8)
+		target_height = maxi(target_height, source_image.get_height())
+		source_images.append(source_image)
 	if target_height <= 0:
+		push_error("Mission Two Woodlawn panorama has no valid image height.")
 		return
-	if left_image.get_height() != target_height:
-		var left_width := maxi(1, int(round(float(left_image.get_width()) * float(target_height) / float(left_image.get_height()))))
-		left_image.resize(left_width, target_height, Image.INTERPOLATE_LANCZOS)
-	if right_image.get_height() != target_height:
-		var right_width := maxi(1, int(round(float(right_image.get_width()) * float(target_height) / float(right_image.get_height()))))
-		right_image.resize(right_width, target_height, Image.INTERPOLATE_LANCZOS)
-	var panorama := Image.create(left_image.get_width() + right_image.get_width(), target_height, false, Image.FORMAT_RGBA8)
-	panorama.blit_rect(left_image, Rect2i(0, 0, left_image.get_width(), target_height), Vector2i.ZERO)
-	panorama.blit_rect(right_image, Rect2i(0, 0, right_image.get_width(), target_height), Vector2i(left_image.get_width(), 0))
+
+	# Keep each supplied capture at its native dimensions when the heights
+	# already match; only normalize a mismatched height while preserving ratio.
+	var panorama_width := 0
+	for source_image in source_images:
+		if source_image.get_height() != target_height:
+			var normalized_width := maxi(1, int(round(float(source_image.get_width()) * float(target_height) / float(source_image.get_height()))))
+			source_image.resize(normalized_width, target_height, Image.INTERPOLATE_LANCZOS)
+		panorama_width += source_image.get_width()
+
+	var panorama := Image.create(panorama_width, target_height, false, Image.FORMAT_RGBA8)
+	var cursor_x := 0
+	for source_image in source_images:
+		panorama.blit_rect(
+			source_image,
+			Rect2i(0, 0, source_image.get_width(), target_height),
+			Vector2i(cursor_x, 0)
+		)
+		cursor_x += source_image.get_width()
 	stage2_mission_two_panorama = ImageTexture.create_from_image(panorama)
 
 
@@ -3364,14 +3427,12 @@ func _show_stage_two_mission_two_briefing() -> void:
 	fade.color = Color.BLACK
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Reuse the exact Stage One briefing panel, typography, crimson frame and
-	# functional continue button over the supplied Mission Two artwork.
-	_create_transition_briefing_panel(
+	# Match the established road-to-road transition box used for
+	# Leaside-to-McCrae; this is an automatic timed handoff, not a button prompt.
+	_create_road_transition_briefing_panel(
 		splash_layer,
-		"STAGE 2  —  MISSION 2",
-		"Continue down Woodlawn Road and make your way to South Pelham. Al is still waiting for you at Toke Cannabis.",
-		"CLICK HERE TO CONTINUE",
-		_complete_stage2_mission_two_briefing
+		"Woodlawn Road to South Pelham",
+		"Continue down Woodlawn Road and make your way to South Pelham. Al is still waiting for you at Toke Cannabis."
 	)
 	# Keep the fade above both the supplied artwork and the briefing panel so
 	# the entire screen reveals and fades as one composition.
@@ -3756,6 +3817,68 @@ func _create_transition_briefing_panel(
 		_run_title_button_action(prompt, action)
 	)
 	content.add_child(prompt)
+	return panel
+
+
+func _create_road_transition_briefing_panel(
+	layer: CanvasLayer,
+	heading_text: String,
+	objective_text: String
+) -> PanelContainer:
+	# Match the established Leaside-to-McCrae / road-entry briefing treatment:
+	# compact square-corner crimson frame, warm-gold heading and cream objective.
+	var panel := PanelContainer.new()
+	panel.name = "RoadTransitionBriefingPanel"
+	panel.anchor_left = 0.10
+	panel.anchor_right = 0.90
+	panel.anchor_top = 0.70
+	panel.anchor_bottom = 0.94
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#08070c")
+	panel_style.border_color = Color("#b10e2d")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(4)
+	panel_style.shadow_color = Color(0.72, 0.0, 0.10, 0.62)
+	panel_style.shadow_size = 14
+	panel.add_theme_stylebox_override("panel", panel_style)
+	layer.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 6)
+	margin.add_child(content)
+
+	var heading := Label.new()
+	heading.name = "RoadTransitionHeading"
+	heading.text = heading_text
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 25)
+	heading.add_theme_color_override("font_color", Color("#f2c879"))
+	heading.add_theme_color_override("font_shadow_color", Color("#142332"))
+	heading.add_theme_constant_override("shadow_offset_x", 2)
+	heading.add_theme_constant_override("shadow_offset_y", 2)
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(heading)
+
+	var objective := Label.new()
+	objective.name = "RoadTransitionObjective"
+	objective.text = objective_text
+	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective.add_theme_font_size_override("font_size", 18)
+	objective.add_theme_color_override("font_color", Color("#fff4d5"))
+	objective.add_theme_color_override("font_shadow_color", Color("#142332"))
+	objective.add_theme_constant_override("shadow_offset_x", 1)
+	objective.add_theme_constant_override("shadow_offset_y", 1)
+	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(objective)
 	return panel
 
 
