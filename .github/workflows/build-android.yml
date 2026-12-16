@@ -5,12 +5,15 @@ name: Build Android APK
 on:
   push:
     branches: [main, "work/*", "build/*", "development/stage2-driving", "cleanup/purge-unused-assets", "feature/navigation-shortcuts-build361", "feature/cinematic-new-game-intro", "feature/post-boss-phone-cinematic", "fix/cinematic-fullscreen-side-bars", "fix/cinematic-aspect-cover", "rollback/dialogue-panels-restored", "feature/mission-select-map-replacement"]
+    paths-ignore:
+      - '.github/workflows/build-android.yml'
   workflow_dispatch:
 
 concurrency:
   group: android-apk-build
-  # Queue new builds instead of cancelling an active APK export.
-  cancel-in-progress: true
+  # Never interrupt an active APK export (including long FFmpeg cinematic conversions).
+  # New commits wait for the active build; the newest pending run is retained by GitHub.
+  cancel-in-progress: false
 
 permissions:
   contents: write
