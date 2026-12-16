@@ -1992,3 +1992,20 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Automated build:** Pending. Do not distribute an APK until the workflow for this exact source has completed successfully and the APK artifact/release is verified.
 - **Device verification:** Pending. The user must test the resulting Android APK to confirm the door-close cue, dialogue tail, screech sync and visual alignment/illumination.
 
+
+
+---
+
+## 2026-12-16 — Golden Variety reference-calibrated visual effects (Build candidate)
+
+- Starting point: current development/stage2-driving head 935c31201bb16d20f172e31dfd05b16b94ae1e2d, a verified descendant of the protected Build #1398 baseline. Build #1406 for that source completed successfully; this visual-effects change is a new candidate and requires its own green workflow before APK distribution.
+- Reference: user-supplied Golden Variety cutscene artwork at its native 1536x645 resolution. All overlay coordinates use that same source-art space and retain the existing aspect-cover transform.
+- Wheel alignment: rear hubcap centre (638, 488), radius 38; front hubcap centre (1144, 507), radius 49. Separate six-spoke rotating overlays now match the visible metal hubcap faces, replacing the incorrect centres (675,373) and (1056,385). Original wheel artwork is untouched.
+- Store sign: corrected glow alignment to the actual Golden Variety sign face (centre (367,185), bounds approximately (254,103,226,165)). Added stronger warm halo and independent per-letter electrical dips/flicker while retaining legible underlying artwork.
+- OPEN neon and windows: corrected OPEN centre to (267,328) and aligned its purple radial glow to the actual sign. Warm storefront illumination is confined to visible glazing.
+- Headlights: increased warm lens bloom, beam visibility and pavement spill, with a gentle independent pulse in Scenes 3 and 4. Existing scene timing and audio triggers are unchanged.
+- Tire smoke: increased rear plume to 20 deterministic CanvasItem puffs and front plume to 10, moved both to the tire contact areas, and raised opacity/size for visibility. Existing illustrated tire smoke remains visible underneath.
+- Performance: retains one custom Control/CanvasItem overlay, fixed-count draw calls, no GPUParticles2D, shaders, additional textures, Viewports or render targets. Current single-image cutscene loading strategy is unchanged.
+- Protected behaviour: no changes to door-close timing, dialogue timing, truck-start/headlight activation cue, engine-start audio tail, pull-out screech synchronization, or screech-to-briefing transition. No original artwork or gameplay behaviour changed.
+- Regression test: updated visual-effects source assertions to require the reference-derived wheel/sign/neon coordinates and visible smoke, pulsing-light and letter-flicker implementations.
+- Build/device status: candidate only until its exact commit's Android workflow completes successfully. User device verification remains pending.
