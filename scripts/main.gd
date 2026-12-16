@@ -47,6 +47,9 @@ const STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO := preload("res://images/Golden Varie
 const STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO := preload("res://images/Truck Start.mp3")
 const STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO := preload("res://images/lets roll.mp3")
 const STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO := preload("res://images/pull out screech.mp3")
+# The door-close transient lands near the end of the combined open/close cue.
+const STAGE2_GOLDEN_VARIETY_DOOR_CLOSE_LEAD_SECONDS := 1.5
+const STAGE2_GOLDEN_VARIETY_TRUCK_START_TAIL_SECONDS := 2.0
 const STAGE2_MISSION_TWO_BRIEFING_IMAGE := preload("res://images/mission 2 brief.jpg")
 const STAGE2_MISSION_TWO_MUSIC := preload("res://images/03 - Rob Zombie - Dragula.mp3")
 const STAGE2_MISSION_TWO_LEFT_IMAGE := preload("res://images/Woodlawn 1.jpg")
@@ -2984,8 +2987,9 @@ func _play_stage2_street3_cinematic_cue(stream: AudioStream, cue_tag: String) ->
 
 
 func _play_stage2_truck_start_with_lets_roll() -> void:
-	# Both supplied cues begin together when the headlights turn on.
-	# Truck Start is the authoritative cue for advancing to the pull-out image.
+	# The engine-start bed and Gil's "Let's Roll" line begin together with the headlights.
+	# Keep the engine audio under the complete spoken line, then let it trail by two
+	# seconds before cutting it so the pull-out screech has a clean audio handoff.
 	var truck_player := AudioStreamPlayer.new()
 	truck_player.name = "StageTwoGoldenVarietyTruckStartAudio"
 	truck_player.stream = STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO
@@ -3001,15 +3005,65 @@ func _play_stage2_truck_start_with_lets_roll() -> void:
 
 	truck_player.play()
 	roll_player.play()
-	await truck_player.finished
+	await roll_player.finished
+	await get_tree().create_timer(STAGE2_GOLDEN_VARIETY_TRUCK_START_TAIL_SECONDS).timeout
 
 	if is_instance_valid(truck_player):
+		truck_player.stop()
 		truck_player.queue_free()
 	if is_instance_valid(roll_player):
-		roll_player.stop()
 		roll_player.queue_free()
 	if stage2_mission_two_sequence_audio_player == truck_player:
 		stage2_mission_two_sequence_audio_player = null
+
+
+func _play_stage2_door_close_transition(art: TextureRect, effects: Control) -> void:
+	# Show the closed-door artwork at the close transient, before the combined
+	# open/close sound file reaches its trailing silence/end padding.
+	var audio_player := AudioStreamPlayer.new()
+	audio_player.name = "StageTwoGoldenVarietyDoorAudio"
+	audio_player.stream = STAGE2_GOLDEN_VARIETY_DOOR_AUDIO
+	audio_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	stage2_mission_two_sequence_audio_player = audio_player
+	add_child(audio_player)
+	audio_player.play()
+
+	var cue_time := maxf(0.0, STAGE2_GOLDEN_VARIETY_DOOR_AUDIO.get_length() - STAGE2_GOLDEN_VARIETY_DOOR_CLOSE_LEAD_SECONDS)
+	if cue_time > 0.0:
+		await get_tree().create_timer(cue_time).timeout
+	if not _set_stage2_golden_variety_scene(art, effects, 2):
+		audio_player.stop()
+		audio_player.queue_free()
+		stage2_mission_two_sequence_audio_player = null
+		return
+
+	await audio_player.finished
+	if is_instance_valid(audio_player):
+		audio_player.queue_free()
+	if stage2_mission_two_sequence_audio_player == audio_player:
+		stage2_mission_two_sequence_audio_player = null
+
+
+func _play_stage2_golden_variety_scene_with_audio(art: TextureRect, effects: Control, scene_index: int, stream: AudioStream) -> bool:
+	# Prepare the sound player first, then switch the artwork and start the cue
+	# in the same frame so the tire screech begins with the spinning-wheel image.
+	var audio_player := AudioStreamPlayer.new()
+	audio_player.name = "StageTwoGoldenVarietyPullOutAudio"
+	audio_player.stream = stream
+	audio_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	stage2_mission_two_sequence_audio_player = audio_player
+	add_child(audio_player)
+	if not _set_stage2_golden_variety_scene(art, effects, scene_index):
+		audio_player.queue_free()
+		stage2_mission_two_sequence_audio_player = null
+		return false
+	audio_player.play()
+	await audio_player.finished
+	if is_instance_valid(audio_player):
+		audio_player.queue_free()
+	if stage2_mission_two_sequence_audio_player == audio_player:
+		stage2_mission_two_sequence_audio_player = null
+	return true
 
 
 func _on_stage2_street3_cinematic_cue_finished(cue_player: AudioStreamPlayer, cue_tag: String) -> void:
@@ -3291,20 +3345,18 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	await reveal.finished
 	fade.queue_free()
 
-	# Scene 1: Johnny closes the truck door; the store signs remain animated.
-	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DOOR_AUDIO)
-	# Scene 2: the headlights are still off while the dialogue cue plays.
-	if not _set_stage2_golden_variety_scene(art, effects, 2):
-		return
+	# Scene 1: keep the door-open artwork until the closing transient in the door cue.
+	await _play_stage2_door_close_transition(art, effects)
+	# Scene 2: the closed-door artwork remains while Gil's dialogue plays.
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO)
-	# Scene 3: headlights illuminate as the two start-up cues begin together.
+	# Scene 3: headlights illuminate as the engine-start bed and Gil's line begin together.
 	if not _set_stage2_golden_variety_scene(art, effects, 3):
 		return
 	await _play_stage2_truck_start_with_lets_roll()
-	# Scene 4: wheel rotation and tire smoke animate for the pull-out screech.
-	if not _set_stage2_golden_variety_scene(art, effects, 4):
+	# Scene 4 and the tire-screech cue start together; smoke and hubcap motion begin here.
+	var pull_out_audio_completed := await _play_stage2_golden_variety_scene_with_audio(art, effects, 4, STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO)
+	if not pull_out_audio_completed:
 		return
-	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO)
 
 	# The screech is the final cue. Hide and remove the outgoing layer
 	# synchronously so it cannot sit above the new Mission Two briefing.

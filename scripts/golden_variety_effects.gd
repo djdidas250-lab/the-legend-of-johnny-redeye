@@ -44,24 +44,43 @@ func _draw() -> void:
 
 
 func _draw_store_signs() -> void:
-	# The awning sign receives a restrained warm halo and occasional small
-	# brightness flutter. The original lettering and sign artwork stay intact.
-	var slow_wave := 0.5 + 0.5 * sin(elapsed * 3.1)
-	var flicker := 0.82 + 0.12 * slow_wave
-	if fposmod(elapsed, 7.3) > 7.08:
-		flicker *= 0.72
-	var awning := Rect2(252.0, 104.0, 260.0, 163.0)
-	draw_rect(awning.grow(7.0), Color(1.0, 0.68, 0.20, 0.018 * flicker), true)
-	draw_rect(awning.grow(4.0), Color(1.0, 0.74, 0.32, 0.055 * flicker), false, 5.0)
-	draw_rect(awning.grow(1.5), Color(1.0, 0.82, 0.48, 0.11 * flicker), false, 2.0)
+	# Coordinates are measured in the supplied 1536x645 artwork space. The
+	# original pass used guessed offsets, which placed square outlines beside
+	# the actual sign and OPEN window. Broad radial spill avoids panel-like edges.
+	var slow_wave := 0.5 + 0.5 * sin(elapsed * 2.7)
+	var irregular_flicker := 1.0
+	if fposmod(elapsed, 6.8) > 6.48:
+		irregular_flicker = 0.62
+	var sign_flicker := (0.78 + 0.22 * slow_wave) * irregular_flicker
+	var sign_center := Vector2(475.0, 135.0)
+	var sign_rect := Rect2(389.0, 76.0, 171.0, 118.0)
+	draw_circle(sign_center, 116.0, Color(1.0, 0.56, 0.12, 0.020 * sign_flicker))
+	draw_circle(sign_center, 82.0, Color(1.0, 0.66, 0.20, 0.030 * sign_flicker))
+	draw_circle(sign_center, 48.0, Color(1.0, 0.78, 0.34, 0.035 * sign_flicker))
+	draw_rect(sign_rect, Color(1.0, 0.68, 0.20, 0.045 * sign_flicker), true)
 
-	# The OPEN tubing pulses more smoothly, with blue outer spill and a warm
-	# red inner edge. Only the sign's small window area is affected.
-	var neon_pulse := 0.52 + 0.48 * (0.5 + 0.5 * sin(elapsed * 2.45))
-	var open_sign := Rect2(232.0, 307.0, 64.0, 43.0)
-	draw_rect(open_sign.grow(9.0), Color(0.18, 0.48, 1.0, 0.018 * neon_pulse), false, 12.0)
-	draw_rect(open_sign.grow(5.0), Color(0.20, 0.55, 1.0, 0.075 * neon_pulse), false, 6.0)
-	draw_rect(open_sign.grow(1.5), Color(1.0, 0.24, 0.24, 0.12 * neon_pulse), false, 3.0)
+	# Warm light is confined to the actual storefront glass, preserving detail.
+	var interior_pulse := 0.82 + 0.18 * (0.5 + 0.5 * sin(elapsed * 1.9 + 0.7))
+	for window in [
+		Rect2(194.0, 202.0, 169.0, 130.0),
+		Rect2(365.0, 202.0, 157.0, 130.0),
+		Rect2(520.0, 208.0, 48.0, 123.0)
+	]:
+		var window_center := window.get_center()
+		draw_circle(window_center, 78.0, Color(1.0, 0.57, 0.20, 0.014 * interior_pulse))
+		draw_rect(window, Color(1.0, 0.66, 0.29, 0.060 * interior_pulse), true)
+
+	# Purple neon spill follows the actual OPEN sign window, not a misplaced box.
+	var neon_pulse := 0.68 + 0.32 * (0.5 + 0.5 * sin(elapsed * 3.0))
+	if fposmod(elapsed, 8.1) > 7.82:
+		neon_pulse *= 0.58
+	var open_center := Vector2(398.0, 242.0)
+	var open_rect := Rect2(370.0, 226.0, 54.0, 31.0)
+	draw_circle(open_center, 66.0, Color(0.48, 0.12, 1.0, 0.025 * neon_pulse))
+	draw_circle(open_center, 43.0, Color(0.62, 0.20, 1.0, 0.045 * neon_pulse))
+	draw_circle(open_center, 25.0, Color(0.72, 0.30, 1.0, 0.055 * neon_pulse))
+	draw_rect(open_rect.grow(2.0), Color(0.60, 0.18, 1.0, 0.075 * neon_pulse), true)
+	draw_rect(open_rect.grow(1.0), Color(0.82, 0.48, 1.0, 0.12 * neon_pulse), false, 2.0)
 
 
 func _draw_headlights() -> void:
@@ -94,10 +113,10 @@ func _draw_headlights() -> void:
 
 
 func _draw_wheel_motion() -> void:
-	# Rotating hubcap spokes provide motion without replacing or rotating the
-	# original tire artwork. The rear wheel is intentionally more prominent.
-	_draw_spinning_wheel(Vector2(640.0, 480.0), 28.0, 1.0)
-	_draw_spinning_wheel(Vector2(1105.0, 501.0), 34.0, 1.18)
+	# Centres calibrated against the visible wheel hubs in the 1536x645 source
+	# artwork after accounting for the full-rect aspect-cover crop.
+	_draw_spinning_wheel(Vector2(675.0, 373.0), 25.0, 1.0)
+	_draw_spinning_wheel(Vector2(1056.0, 385.0), 30.0, 1.18)
 
 
 func _draw_spinning_wheel(center: Vector2, radius: float, speed: float) -> void:
@@ -111,26 +130,25 @@ func _draw_spinning_wheel(center: Vector2, radius: float, speed: float) -> void:
 
 
 func _draw_tire_smoke() -> void:
-	# A bounded set of 12 deterministic puffs loops around the authored rear
-	# tire smoke. Four smaller wisps support the front tire. No GPUParticles2D,
-	# per-puff nodes, or unbounded particle allocation is created.
+	# A fixed number of deterministic puffs keeps the effect inexpensive while
+	# increasing its footprint and anchoring each plume at the tire contact.
 	for index in range(12):
 		var phase := fposmod(elapsed * 0.62 + float(index) / 12.0, 1.0)
-		var drift := phase * 112.0
+		var drift := phase * 126.0
 		var puff := Vector2(
-			625.0 - drift + sin(elapsed * 2.1 + float(index)) * 7.0,
-			465.0 - phase * 54.0 + sin(elapsed * 1.7 + float(index) * 0.8) * 5.0
+			678.0 - drift + sin(elapsed * 2.1 + float(index)) * 8.0,
+			426.0 - phase * 57.0 + sin(elapsed * 1.7 + float(index) * 0.8) * 6.0
 		)
-		var radius := 7.0 + phase * 22.0
-		var alpha := (1.0 - phase) * 0.19
+		var radius := 10.0 + phase * 29.0
+		var alpha := (1.0 - phase) * 0.21
 		_draw_soft_smoke_puff(puff, radius, alpha)
-	for index in range(4):
-		var phase := fposmod(elapsed * 0.48 + float(index) / 4.0, 1.0)
+	for index in range(6):
+		var phase := fposmod(elapsed * 0.48 + float(index) / 6.0, 1.0)
 		var puff := Vector2(
-			1092.0 - phase * 48.0 + sin(elapsed * 1.8 + float(index)) * 4.0,
-			558.0 - phase * 20.0
+			1056.0 - phase * 64.0 + sin(elapsed * 1.8 + float(index)) * 5.0,
+			442.0 - phase * 25.0
 		)
-		_draw_soft_smoke_puff(puff, 5.0 + phase * 13.0, (1.0 - phase) * 0.13)
+		_draw_soft_smoke_puff(puff, 8.0 + phase * 18.0, (1.0 - phase) * 0.16)
 
 
 func _draw_soft_smoke_puff(center: Vector2, radius: float, alpha: float) -> void:
