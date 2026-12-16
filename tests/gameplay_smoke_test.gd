@@ -339,7 +339,7 @@ func _ready() -> void:
 	var stage_two_clowns: Array = game.get("stage2_drive_clowns")
 	var stage_two_start_cue := game.find_child("Stage2DrivingStartCue", true, false) as AudioStreamPlayer
 	var stage_two_driving_func_index := davy_script_text.find("func _start_stage2_driving(mission_two: bool = false) -> void:")
-	var stage_two_prebuild_func_index := davy_script_text.find("func _prepare_stage2_driving_scene() -> void:")
+	var stage_two_prebuild_func_index := davy_script_text.find("func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: bool = true) -> void:")
 	var stage_two_prebuild_call_index := davy_script_text.find("_prepare_stage2_driving_scene()", davy_script_text.find("func _start_stage_two_opening_cinematic() -> void:"))
 	var stage_two_yippee_start_index := davy_script_text.find("_play_stage2_one_shot(STAGE2_DRIVING_START_CUE", stage_two_driving_func_index)
 	if not _check(stage_two_start_cue != null and stage_two_start_cue.playing and stage_two_start_cue.stream != null and stage_two_start_cue.stream.resource_path == "res://images/Yippee.mp3" and stage_two_prebuild_func_index > 0 and stage_two_prebuild_call_index > davy_script_text.find("stage_two_cutscene_audio_player.play()", davy_script_text.find("func _start_stage_two_opening_cinematic() -> void:")) and stage_two_yippee_start_index > stage_two_driving_func_index, "Stage 2 driving objects must be prebuilt during Gil's cinematic and Yippee must start only in the immediate driving handoff."): return
