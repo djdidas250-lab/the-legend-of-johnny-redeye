@@ -192,6 +192,7 @@ var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
 var stage2_street3_cinematic_finished := false
 var stage2_street3_final_bell_player: AudioStreamPlayer
+const STAGE2_CLOWN_FORWARD_SPEED := 34.0
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.80
 const STAGE2_TRUCK_UPPER_STOP_INSET := 40.0
@@ -2454,10 +2455,21 @@ func _create_stage2_drive_clowns() -> void:
 		})
 
 
+func _stage2_clown_forward_world_x(world_x: float, delta: float) -> float:
+	# Match Stage One's 34 px/s pursuit speed in the road's world coordinates.
+	# The panorama scroll remains the truck's movement; this is independent
+	# clown locomotion toward the truck, not a second change to truck speed.
+	return world_x - STAGE2_CLOWN_FORWARD_SPEED * maxf(delta, 0.0)
+
+
 func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) -> void:
 	if not is_instance_valid(stage2_drive_clown_layer) or not is_instance_valid(stage2_truck_root):
 		return
-	var clown_travel_distance := stage2_drive_speed * delta if horizontal_travel < 0.0 else maxf(horizontal_travel, 0.0)
+	# Stage One's gait advances from actual enemy displacement, scaled by the
+	# same factor used by _update_rivals(). Stage 2 keeps its original 24px pose
+	# threshold and uses the 34px/s enemy speed for both movement and footfall.
+	var clown_forward_distance := STAGE2_CLOWN_FORWARD_SPEED * delta
+	var clown_gait_distance := clown_forward_distance * STAGE1_CLOWN_WALK_DISTANCE_SCALE
 	var viewport := get_viewport_rect().size
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
@@ -2477,8 +2489,16 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 			stage2_drive_clowns.remove_at(i)
 			continue
 
+		var already_hit := bool(encounter.get("hit", false))
+		# Living clowns walk toward the approaching truck relative to the road.
+		# Pause their locomotion during the shared Stage One headbutt action and
+		# freeze world position entirely once the bumper collision starts.
+		if not already_hit and str(clown_visual.get("action_kind")) == "":
+			encounter["world_x"] = _stage2_clown_forward_world_x(float(encounter["world_x"]), delta)
+			clown_visual.set("walking", true)
+			clown_visual.call("advance_clown_walk_distance", clown_gait_distance)
 		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
-		if bool(encounter.get("hit", false)):
+		if already_hit:
 			# A struck clown stays attached to the moving road until its complete
 			# Stage One fall and grounded-pose hold emit the completion signal.
 			var death_ground_y := float(encounter.get("current_ground_y", wheel_y))
@@ -2486,14 +2506,6 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 			clown_visual.base_position = Vector2(screen_x, death_anchor_y)
 			clown_visual.position = clown_visual.base_position
 			continue
-
-		# The panorama scroll is the only source of forward world travel. Do not
-		# add a second 34 px/s chase velocity on top of the 175 px/s road motion:
-		# that would make the clowns approach the pickup too quickly. Advance
-		# their exact 14-pose Stage One gait from the actual ground-scroll delta.
-		if str(clown_visual.get("action_kind")) == "":
-			clown_visual.set("walking", true)
-			clown_visual.call("advance_clown_walk_distance", clown_travel_distance)
 
 		# Preserve each enemy's assigned road depth. No idle sine-wave bobbing:
 		# lane positions stay distinct and the truck's own steering remains the
