@@ -5407,6 +5407,16 @@ func _on_stage2_drive_button_down(action: String) -> void:
 	_request_stage2_truck_lane_shift(action)
 
 
+func _is_stage2_truck_fully_offscreen(viewport_width: float) -> bool:
+	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
+		return false
+	# Use the current animated frame's real rendered bounds, including its scale
+	# and local placement, rather than the old fixed 35-pixel visible-tail cutoff.
+	var truck_art_rect := stage2_truck_art.get_rect()
+	var truck_left_edge := stage2_truck_root.position.x + stage2_truck_art.position.x + truck_art_rect.position.x * absf(stage2_truck_art.scale.x)
+	return truck_left_edge >= viewport_width + 4.0
+
+
 func _physics_process(delta: float) -> void:
 	if stage2_driving_active:
 		var viewport := get_viewport_rect().size
@@ -5418,7 +5428,7 @@ func _physics_process(delta: float) -> void:
 				stage2_truck_root.position.x += 530.0 * delta
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				# Hubcaps inherit truck movement through the sprite hierarchy.
-				if stage2_truck_root.position.x + 26.0 >= viewport.x - 35.0:
+				if _is_stage2_truck_fully_offscreen(viewport.x):
 					# Do not cut off a final collision's authored death animation.
 					var clown_death_still_playing := false
 					for encounter in stage2_drive_clowns:
