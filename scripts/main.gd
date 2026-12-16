@@ -30,6 +30,9 @@ const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic
 # VideoStreamTheora exposes playback position/finished but no get_length().
 # This is the measured duration of the supplied Street 3 source cinematic.
 const STAGE2_STREET3_CINEMATIC_DURATION := 120.12
+# Source-video transition onsets measured from the uploaded Street 3 cinematic.
+const STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME := 50.75
+const STAGE2_CASH_REGISTER_TIME := 81.75
 const STAGE2_GOLDEN_VARIETY_BELL := preload("res://images/Golden Variety bell.mp3")
 const STAGE2_CASH_REGISTER_SOUND := preload("res://images/Cash Register.mp3")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
@@ -173,8 +176,6 @@ var stage2_driving_music_elapsed := 0.0
 var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
 var stage2_street3_cinematic_finished := false
-var stage2_street3_diagnostic_label: Label
-var stage2_street3_diagnostic_events: Array[String] = []
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.80
 const STAGE2_TRUCK_UPPER_STOP_INSET := 40.0
@@ -2763,17 +2764,14 @@ func _play_stage2_street3_cinematic() -> void:
 
 
 
-func _play_stage2_street3_cinematic_cue(stream: AudioStream, diagnostic_tag: String = "") -> AudioStreamPlayer:
+func _play_stage2_street3_cinematic_cue(stream: AudioStream, cue_tag: String) -> AudioStreamPlayer:
 	var cue_player := AudioStreamPlayer.new()
 	cue_player.stream = stream
 	cue_player.name = "StageTwoStreetThreeCinematicCue"
 	add_child(cue_player)
-	var cue_tag := diagnostic_tag if not diagnostic_tag.is_empty() else stream.resource_path
-	print("[STREET3 AUDIO] PLAY tag=", cue_tag, " stream=", stream.resource_path, " class=", stream.get_class(), " length=", stream.get_length(), " bus=", cue_player.bus, " volume_db=", cue_player.volume_db, " process_mode=", cue_player.process_mode)
+	print("[STREET3 AUDIO] PLAY tag=", cue_tag, " stream=", stream.resource_path)
 	cue_player.finished.connect(_on_stage2_street3_cinematic_cue_finished.bind(cue_player, cue_tag))
-	_probe_stage2_street3_cinematic_cue(cue_player, cue_tag)
 	cue_player.play()
-	print("[STREET3_CUE_PLAY_CALLED] tag=", cue_tag, " playing=", cue_player.playing, " has_stream_playback=", cue_player.has_stream_playback(), " position=", cue_player.get_playback_position(), " bus=", cue_player.bus, " volume_db=", cue_player.volume_db, " process_mode=", cue_player.process_mode)
 	return cue_player
 
 
@@ -2783,126 +2781,34 @@ func _on_stage2_street3_cinematic_cue_finished(cue_player: AudioStreamPlayer, cu
 		cue_player.queue_free()
 
 
-func _probe_stage2_street3_cinematic_cue(cue_player: AudioStreamPlayer, cue_tag: String) -> void:
-	await get_tree().create_timer(0.1).timeout
-	if is_instance_valid(cue_player):
-		var playing_at_100ms := cue_player.playing
-		var has_playback_at_100ms := cue_player.has_stream_playback()
-		var position_at_100ms := cue_player.get_playback_position()
-		_record_stage2_street3_diagnostic_event("100ms %s: playing=%s playback=%s pos=%.2fs" % [cue_tag, str(playing_at_100ms), str(has_playback_at_100ms), position_at_100ms])
-		print("[STREET3_CUE_PLAYBACK_ACTIVE] tag=", cue_tag, " playing=", playing_at_100ms, " has_stream_playback=", has_playback_at_100ms, " position=", position_at_100ms)
-	else:
-		_record_stage2_street3_diagnostic_event("100ms %s: player already freed" % cue_tag)
-		print("[STREET3 AUDIO] PROBE_100MS tag=", cue_tag, " player_freed=true")
-	await get_tree().create_timer(0.4).timeout
-	if is_instance_valid(cue_player):
-		var playing_at_500ms := cue_player.playing
-		var has_playback_at_500ms := cue_player.has_stream_playback()
-		var position_at_500ms := cue_player.get_playback_position()
-		_record_stage2_street3_diagnostic_event("500ms %s: playing=%s playback=%s pos=%.2fs" % [cue_tag, str(playing_at_500ms), str(has_playback_at_500ms), position_at_500ms])
-		print("[STREET3_CUE_PLAYBACK_ADVANCING] tag=", cue_tag, " playing=", playing_at_500ms, " has_stream_playback=", has_playback_at_500ms, " position=", position_at_500ms)
-	else:
-		_record_stage2_street3_diagnostic_event("500ms %s: player already freed" % cue_tag)
-		print("[STREET3 AUDIO] PROBE_500MS tag=", cue_tag, " player_freed=true")
-
-
-func _record_stage2_street3_diagnostic_event(message: String) -> void:
-	stage2_street3_diagnostic_events.append(message)
-	while stage2_street3_diagnostic_events.size() > 4:
-		stage2_street3_diagnostic_events.pop_front()
-	print("[STREET3 AUDIO] ", message)
-
-
-func _update_stage2_street3_diagnostic_overlay(video: VideoStreamPlayer, elapsed: float) -> void:
-	if not is_instance_valid(stage2_street3_diagnostic_label):
-		return
-	var video_time := video.get_stream_position() if is_instance_valid(video) else -1.0
-	var master_bus := AudioServer.get_bus_index("Master")
-	var master_muted := AudioServer.is_bus_mute(master_bus) if master_bus >= 0 else false
-	var master_gain := AudioServer.get_bus_volume_db(master_bus) if master_bus >= 0 else -80.0
-	var recent_events := "\n".join(PackedStringArray(stage2_street3_diagnostic_events))
-	stage2_street3_diagnostic_label.text = "STREET 3 AUDIO DIAGNOSTIC\nElapsed: %.1fs | Video: %.1fs | Playing: %s\nMaster muted: %s | Master gain: %.1f dB\n%s" % [elapsed, video_time, str(is_instance_valid(video) and video.is_playing()), str(master_muted), master_gain, recent_events]
-
-
 func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
-	# Diagnostic-only probes deliberately leave the production 50s/80s/final
-	# cue schedule, fade duration, player bus, volume, and process mode unchanged.
-	var bell_played := false
+	var first_bell_played := false
 	var cash_register_played := false
 	var final_bell_played := false
 	var cinematic_duration := STAGE2_STREET3_CINEMATIC_DURATION
 	var final_bell_duration := maxf(0.01, STAGE2_GOLDEN_VARIETY_BELL.get_length())
 	var final_bell_start_time := maxf(0.0, cinematic_duration - final_bell_duration)
-	var diagnostic_start_msec := Time.get_ticks_msec()
-	var next_clock_log_msec := 0
-	var next_overlay_update_msec := 0
-	var known_sound_tested := false
-	var bell_tested := false
-	var cash_register_tested := false
 
-	stage2_street3_diagnostic_events.clear()
-	var diagnostic_panel := PanelContainer.new()
-	diagnostic_panel.name = "StageTwoStreetThreeAudioDiagnosticPanel"
-	diagnostic_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	diagnostic_panel.offset_left = 10.0
-	diagnostic_panel.offset_top = 10.0
-	diagnostic_panel.offset_right = 470.0
-	diagnostic_panel.offset_bottom = 118.0
-	diagnostic_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	diagnostic_panel.z_index = 100
-	var diagnostic_style := StyleBoxFlat.new()
-	diagnostic_style.bg_color = Color(0.015, 0.015, 0.02, 0.86)
-	diagnostic_style.border_color = Color(0.85, 0.12, 0.16, 0.9)
-	diagnostic_style.set_border_width_all(1)
-	diagnostic_style.set_content_margin_all(7.0)
-	diagnostic_panel.add_theme_stylebox_override("panel", diagnostic_style)
-	stage2_street3_diagnostic_label = Label.new()
-	stage2_street3_diagnostic_label.add_theme_font_size_override("font_size", 12)
-	stage2_street3_diagnostic_label.add_theme_color_override("font_color", Color.WHITE)
-	stage2_street3_diagnostic_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	diagnostic_panel.add_child(stage2_street3_diagnostic_label)
-	if is_instance_valid(stage2_street3_cinematic_layer):
-		stage2_street3_cinematic_layer.add_child(diagnostic_panel)
-	_update_stage2_street3_diagnostic_overlay(video, 0.0)
+	print("[STREET3_MONITOR_STARTED] video_stream=", video.stream.resource_path, " measured_duration=", cinematic_duration, " first_bell_time=", STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME, " cash_register_time=", STAGE2_CASH_REGISTER_TIME, " final_bell_start=", final_bell_start_time)
 
-	print("[STREET3_MONITOR_STARTED] video_stream=", video.stream.resource_path, " video_stream_class=", video.stream.get_class(), " measured_duration=", cinematic_duration, " duration_source=measured_source_timeline_constant", " bell_length=", final_bell_duration, " master_bus_index=", AudioServer.get_bus_index("Master"), " tree_paused=", get_tree().paused, " monitor_process_mode=", process_mode)
+	# Cue times are the measured start of each visual crossfade in the source video.
+	# Wait for actual video playback so delayed startup cannot shift the cue schedule.
 	while is_instance_valid(video) and not stage2_street3_cinematic_finished:
-		var now_msec := Time.get_ticks_msec()
-		var elapsed := float(now_msec - diagnostic_start_msec) / 1000.0
-		var video_time := video.get_stream_position()
-		if now_msec >= next_clock_log_msec:
-			next_clock_log_msec = now_msec + 1000
-			print("[STREET3_VIDEO_CLOCK] elapsed=", snappedf(elapsed, 0.01), " video_position=", snappedf(video_time, 0.01), " video_playing=", video.is_playing(), " tree_paused=", get_tree().paused, " video_process_mode=", video.process_mode)
-		if not known_sound_tested and elapsed >= 3.0:
-			known_sound_tested = true
-			_record_stage2_street3_diagnostic_event("3s: testing known-working take damage.mp3")
-			_play_stage2_street3_cinematic_cue(PLAYER_DAMAGE_SOUND, "diagnostic-known-working-3s")
-		if not bell_tested and elapsed >= 8.0:
-			bell_tested = true
-			_record_stage2_street3_diagnostic_event("8s: testing Golden Variety bell.mp3")
-			_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL, "diagnostic-bell-8s")
-		if not cash_register_tested and elapsed >= 13.0:
-			cash_register_tested = true
-			_record_stage2_street3_diagnostic_event("13s: testing Cash Register.mp3")
-			_play_stage2_street3_cinematic_cue(STAGE2_CASH_REGISTER_SOUND, "diagnostic-cash-register-13s")
-		if is_instance_valid(stage2_street3_diagnostic_label) and now_msec >= next_overlay_update_msec:
-			next_overlay_update_msec = now_msec + 250
-			_update_stage2_street3_diagnostic_overlay(video, elapsed)
 		if video.is_playing():
-			if not bell_played and video_time >= 50.0:
-				bell_played = true
-				_record_stage2_street3_diagnostic_event("Video clock reached 50s: scheduled bell")
-				_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL, "scheduled-bell-50s")
-			if not cash_register_played and video_time >= 80.0:
+			var video_time := video.get_stream_position()
+			if not first_bell_played and video_time >= STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME:
+				first_bell_played = true
+				print("[STREET3 AUDIO] Golden Variety entrance transition at ", video_time)
+				_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL, "golden-variety-entry-bell")
+			if not cash_register_played and video_time >= STAGE2_CASH_REGISTER_TIME:
 				cash_register_played = true
-				_record_stage2_street3_diagnostic_event("Video clock reached 80s: scheduled cash register")
-				_play_stage2_street3_cinematic_cue(STAGE2_CASH_REGISTER_SOUND, "scheduled-cash-register-80s")
+				print("[STREET3 AUDIO] Counter-perspective transition at ", video_time)
+				_play_stage2_street3_cinematic_cue(STAGE2_CASH_REGISTER_SOUND, "golden-variety-register-perspective")
 			if not final_bell_played and video_time >= final_bell_start_time:
 				final_bell_played = true
-				_record_stage2_street3_diagnostic_event("Video clock reached final-bell threshold")
+				print("[STREET3 AUDIO] Final bell threshold at ", video_time)
 				_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL, "scheduled-final-bell")
-				# Fade across the same final interval as the bell; the video itself
-				# continues playing and the transition occurs on its finished signal.
+				# Preserve the existing end fade: it spans the final bell's full duration.
 				var fade := ColorRect.new()
 				fade.name = "StageTwoStreetThreeVideoEndFade"
 				fade.color = Color(0, 0, 0, 0)
@@ -2918,8 +2824,6 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 func _on_stage2_street3_cinematic_finished() -> void:
 	stage2_street3_cinematic_finished = true
 	print("[STREET3 AUDIO] CINEMATIC_FINISHED video_layer_valid=", is_instance_valid(stage2_street3_cinematic_layer))
-	stage2_street3_diagnostic_label = null
-	stage2_street3_diagnostic_events.clear()
 	if not is_instance_valid(stage2_street3_cinematic_layer):
 		return
 	# The final bell and end fade were both started before the final video frame.
