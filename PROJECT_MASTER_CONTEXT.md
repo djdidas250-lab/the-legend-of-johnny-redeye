@@ -2038,3 +2038,14 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - No panorama pixels, dimensions, joins, collision, truck, wheel, enemy, audio or transition logic intentionally changed. Existing panorama artwork remains the base; atmospheric treatment is an overlay.
 - Added gameplay smoke-test source assertions for both panorama profiles, shared Stage One atmosphere controller, scrolling follow behaviour and the dimmer/faster OPEN neon.
 - Build/device status: source candidate must pass its exact Android workflow and APK artifact verification before distribution. User device verification of the atmospheric intensity and neon remains pending.
+
+
+---
+
+## 2026-12-16 — Mission Two replay lifecycle repair
+
+- Root cause: Mission Two completion and hamburger-menu return freed the prebuilt driving nodes but left stage2_mission_two_preload_started, stage2_mission_two_lightweight_ready, and stage2_mission_two_preload_ready set. Re-entering from the second map X could therefore skip preparation and accept stale readiness, leaving only the background visible.
+- Repair: both driving-layer teardown and Mission Two completion teardown now invalidate all preload/readiness/transition flags. The Mission Two briefing verifies that the actual HUD, truck, menu and sprite-warmup nodes still exist before trusting lightweight readiness; stale state forces a fresh preload. Final scene readiness rejects queued-for-deletion nodes and requires the actual truck sprite.
+- Regression coverage: gameplay smoke test asserts teardown invalidation and live-node readiness checks.
+- Protected behaviour: first-entry briefing timing, panorama construction, truck/clown assets, road scroll, audio cues, and the existing screech-to-briefing handoff are unchanged.
+- Build status: this source change requires its own Android workflow run and green result before APK distribution. Device verification of repeated map-X entry and hamburger-menu exit/re-entry remains pending.
