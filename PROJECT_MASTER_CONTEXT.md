@@ -1971,3 +1971,24 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Performance design:** A single custom Control/CanvasItem draws all effects in source-image coordinates, scaled to the same aspect-cover crop as the background. No GPUParticles2D, shaders, additional Viewports, full-screen render textures, extra effect textures, per-particle nodes or duplicate full-resolution images are created. Only the current cutscene JPEG is loaded at a time using ResourceLoader cache-ignore mode; assigning the next image replaces the previous TextureRect texture reference.
 - **Audio and transitions:** Existing door and dialogue cues and final pull-out screech handoff are retained. Truck Start and Let's Roll are started together on Scene 3; Truck Start completion advances to Scene 4. The screech remains the authoritative transition trigger.
 - **Verification:** Gameplay smoke tests assert the four image resources, effects script load/instantiation and four scene states, image/audio order, simultaneous start cues, cache-ignore loading, and absence of the old single-image preload. Automated Android build and user device test are pending.
+
+
+---
+
+## 2026-12-16 — Golden Variety timing, wheel alignment and storefront lighting correction (Android build pending)
+
+- **Protected recovery point:** Build #1398 / commit `334cf240f5918d4fd3a483b963d4e4d268fb09c9` remains the confirmed stable rollback baseline. The current working source is a descendant on `development/stage2-driving`; preserve the corrected full-truck-offscreen exit and the immediate screech-to-briefing handoff.
+- **Door timing:** The door-open image now remains visible while the combined door sound plays. The closed-door image switches at a cue 1.5 seconds before the audio stream ends (the close transient / trailing-end correction), while the audio is allowed to finish before dialogue begins.
+- **Engine-start timing:** Truck Start and Gil's Let's Roll dialogue still begin together with the headlights. The engine-start bed now continues until Gil's line finishes, then plays a two-second tail and stops.
+- **Pull-out synchronization:** The Scene 4 artwork and pull-out tire-screech MP3 are started in the same frame. The existing screech completion remains the trigger for the immediate Mission 2 briefing handoff.
+- **Wheel alignment:** Rotating hubcap overlays are now centred at source-art coordinates `(675, 373)` and `(1056, 385)`, calibrated against the two visible tire hubs after accounting for the 1536x645 aspect-cover transform. Original truck artwork is unchanged.
+- **Smoke:** Rear and front tire smoke remain deterministic CanvasItem puffs with fixed allocation; the rear plume is larger and both plumes are repositioned to their tire contact areas. The rear remains 12 puffs; the front is six puffs. No particle nodes or additional textures were introduced.
+- **Golden Variety sign:** Replaced the misplaced rectangular outline with a warm, radial sign halo and a visible irregular flicker aligned to the actual sign face.
+- **Store interior:** Added restrained warm, gently pulsing illumination confined to the storefront window glass.
+- **OPEN neon:** Repositioned the effect to the actual OPEN sign and changed the halo to a clearly purple/violet radial glow with a gentle pulse/flicker.
+- **Performance:** All storefront lighting, wheel spokes and tire smoke remain in the single lightweight custom Control/CanvasItem overlay. No shaders, Viewports, render textures, extra image assets or unbounded particle allocation were added. The current single cutscene image loading/caching strategy remains unchanged.
+- **Regression coverage:** Updated the gameplay smoke test to assert the new audio event order and two-second engine tail, plus the calibrated wheel and storefront effect coordinates.
+- **Source commit:** `bb509c16c1845e708e918110aac6f0325e662579`.
+- **Automated build:** Pending. Do not distribute an APK until the workflow for this exact source has completed successfully and the APK artifact/release is verified.
+- **Device verification:** Pending. The user must test the resulting Android APK to confirm the door-close cue, dialogue tail, screech sync and visual alignment/illumination.
+
