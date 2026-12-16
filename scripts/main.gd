@@ -5410,10 +5410,16 @@ func _on_stage2_drive_button_down(action: String) -> void:
 func _is_stage2_truck_fully_offscreen(viewport_width: float) -> bool:
 	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
 		return false
-	# Use the current animated frame's real rendered bounds, including its scale
-	# and local placement, rather than the old fixed 35-pixel visible-tail cutoff.
-	var truck_art_rect := stage2_truck_art.get_rect()
-	var truck_left_edge := stage2_truck_root.position.x + stage2_truck_art.position.x + truck_art_rect.position.x * absf(stage2_truck_art.scale.x)
+	# SpriteFrames exposes the actual cropped AtlasTexture used by the
+	# currently displayed animation frame. AnimatedSprite2D has no get_rect().
+	var frame_texture: Texture2D = stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
+	if frame_texture == null:
+		return false
+	var frame_size: Vector2 = frame_texture.get_size()
+	# The truck sprite is centred; account for the current frame's width and
+	# horizontal scale so the transition waits until its left edge clears screen.
+	var scaled_half_width: float = frame_size.x * absf(stage2_truck_art.scale.x) * 0.5
+	var truck_left_edge: float = stage2_truck_root.position.x + stage2_truck_art.position.x - scaled_half_width
 	return truck_left_edge >= viewport_width + 4.0
 
 
