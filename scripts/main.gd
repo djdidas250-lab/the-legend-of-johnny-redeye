@@ -48,7 +48,6 @@ const STAGE2_MISSION_TWO_RIGHT_IMAGE := preload("res://images/Woodlawn 2.jpg")
 const STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE := preload("res://images/Woodlawn 3.jpg")
 const STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE := preload("res://images/Woodlawn 4.jpg")
 const STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE := preload("res://images/Woodlawn 5.jpg")
-const STAGE2_MISSION_TWO_WOODLAWN_6_IMAGE := preload("res://images/Woodlawn 6.jpg")
 const STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE := preload("res://images/South Pelham brief.png")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
@@ -61,7 +60,6 @@ const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
 	preload("res://images/universfield-wet-squelch-impact-352302.mp3")
 ]
 const STAGE2_DRIVING_MUSIC_DURATION := 82.0
-const STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS := 7.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
@@ -179,8 +177,10 @@ var stage2_mission_two_music_player: AudioStreamPlayer
 var stage2_mission_two_sequence_audio_player: AudioStreamPlayer
 var stage2_mission_two_briefing_transition_started := false
 var stage2_mission_two_preload_started := false
+var stage2_mission_two_lightweight_ready := false
 var stage2_mission_two_preload_ready := false
 var stage2_mission_two_preload_failed := false
+var stage2_enemy_sprite_warmup_layer: CanvasLayer
 var stage2_golden_variety_exit_layer: CanvasLayer
 var stage2_drive_hud: CanvasLayer
 var stage2_menu_layer: CanvasLayer
@@ -2172,6 +2172,9 @@ func _add_stage_two_mission_two_marker() -> void:
 
 func _start_stage2_driving(mission_two: bool = false) -> void:
 	# Enter Stage 2 driving from the Mission One cinematic or Mission Two briefing.
+	if is_instance_valid(stage2_enemy_sprite_warmup_layer):
+		stage2_enemy_sprite_warmup_layer.queue_free()
+	stage2_enemy_sprite_warmup_layer = null
 	# Clear the previous scene while preserving the active save slot.
 	_clear_gameplay_for_menu()
 	if is_instance_valid(map_layer):
@@ -2220,10 +2223,12 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 
 
 
-func _prepare_stage2_driving_scene() -> void:
-	# Construct all visible gameplay objects while Gil's cinematic is playing.
-	# Keep every layer hidden until the audio-finished handoff.
-	if is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(stage2_menu_layer):
+func _prepare_stage2_driving_scene(prepare_clowns: bool = true) -> void:
+	# Build the lightweight controls/menu/truck during the cinematic.
+	# The panorama-dependent enemy wave is deliberately deferred to briefing.
+	if is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_menu_layer):
+		if prepare_clowns and stage2_blended_panorama != null and not is_instance_valid(stage2_drive_clown_layer):
+			_create_stage2_drive_clowns()
 		return
 	stage2_drive_hud = CanvasLayer.new()
 	stage2_drive_hud.name = "Stage2DrivingControls"
@@ -2290,7 +2295,8 @@ func _prepare_stage2_driving_scene() -> void:
 		truck_art.frame_changed.connect(_update_stage2_truck_hubcap_positions)
 		truck_art.animation_changed.connect(_update_stage2_truck_hubcap_positions)
 		_update_stage2_truck_hubcap_positions()
-	_create_stage2_drive_clowns()
+	if prepare_clowns:
+		_create_stage2_drive_clowns()
 	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.visible = false
 	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = false
 	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = false
@@ -2928,9 +2934,10 @@ func _play_stage2_street3_cinematic() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_street3_cinematic_layer.add_child(fade)
 
-	# Start preparing Mission Two immediately after video playback starts.
-	# The preload coroutine yields one frame first so the cinematic can render.
+	# Start the cinematic first. Lightweight gameplay resources are prepared
+	# in separate frame-spaced stages while the video continues playing.
 	stage2_mission_two_preload_started = false
+	stage2_mission_two_lightweight_ready = false
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	video.play()
@@ -3083,40 +3090,78 @@ func _start_stage2_mission_two_preload() -> void:
 	if stage2_mission_two_preload_started:
 		return
 	stage2_mission_two_preload_started = true
+	stage2_mission_two_lightweight_ready = false
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	stage2_current_mission = 2
-	var preload_started_usec := Time.get_ticks_usec()
-	print("[MISSION 2 PRELOAD] SCHEDULED; waiting ", STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS, " seconds after Street 3 video start")
-	# This delay is measured from the call immediately after video.play(); it is
-	# independent of the later cinematic audio cues and Golden Variety exit audio.
-	# Give the first driving sequence a clean exit before any panorama decoding,
-	# image stitching, or scene construction begins.
-	await get_tree().create_timer(STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS).timeout
-	if not is_inside_tree() or stage2_street3_cinematic_finished:
-		stage2_mission_two_preload_failed = true
-		return
-	print("[MISSION 2 PRELOAD] DELAY_COMPLETE video_time_started_seconds=", STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS)
-	# Build the large panorama as its own phase. Yield a rendered frame before
-	# creating the truck, HUD, menu, and enemy wave so the two heavy operations
-	# cannot land in the same frame.
-	if stage2_mission_two_panorama == null:
-		print("[MISSION 2 PRELOAD] PANORAMA_BUILD_BEGIN")
-		_build_stage2_mission_two_panorama()
-	if stage2_mission_two_panorama == null:
-		stage2_mission_two_preload_failed = true
-		push_error("Mission Two panorama could not be created during delayed preload.")
-		return
-	stage2_blended_panorama = stage2_mission_two_panorama
-	print("[MISSION 2 PRELOAD] PANORAMA_READY; yielding before gameplay scene construction")
+	# Phase 1: create controls, menu and truck only. No Woodlawn images are
+	# decoded, stitched or uploaded during the cinematic.
 	await get_tree().process_frame
 	if not is_inside_tree() or stage2_street3_cinematic_finished:
 		stage2_mission_two_preload_failed = true
 		return
+	print("[MISSION 2 PRELOAD] LIGHTWEIGHT_CONTROLS_TRUCK_BEGIN")
+	stage2_mission_two_panorama = null
+	stage2_blended_panorama = null
+	_prepare_stage2_driving_scene(false)
+	await get_tree().process_frame
+	if not is_inside_tree() or stage2_street3_cinematic_finished:
+		stage2_mission_two_preload_failed = true
+		return
+	# Phase 2: instantiate one real rival visual behind the video to decode and
+	# warm the authored clown walk sheet before the enemy wave is constructed.
+	_prewarm_stage2_enemy_sprites()
+	await get_tree().process_frame
+	stage2_mission_two_lightweight_ready = (
+		is_instance_valid(stage2_drive_hud)
+		and is_instance_valid(stage2_truck_layer)
+		and is_instance_valid(stage2_truck_root)
+		and is_instance_valid(stage2_menu_layer)
+	)
+	stage2_mission_two_preload_failed = not stage2_mission_two_lightweight_ready
+	print("[MISSION 2 PRELOAD] LIGHTWEIGHT_READY=", stage2_mission_two_lightweight_ready,
+		" panorama_deferred=true enemy_wave_deferred=true")
+
+
+func _prewarm_stage2_enemy_sprites() -> void:
+	if is_instance_valid(stage2_enemy_sprite_warmup_layer):
+		return
+	stage2_enemy_sprite_warmup_layer = CanvasLayer.new()
+	stage2_enemy_sprite_warmup_layer.name = "Stage2EnemySpriteWarmup"
+	stage2_enemy_sprite_warmup_layer.layer = 49
+	add_child(stage2_enemy_sprite_warmup_layer)
+	var warmup_visual := CHARACTER_VISUAL.new() as Sprite2D
+	warmup_visual.name = "Stage2ClownSpriteWarmup"
+	warmup_visual.set("is_rival", true)
+	warmup_visual.set("facing", -1.0)
+	warmup_visual.set("rival_display_scale", 0.5)
+	warmup_visual.set("walking", true)
+	warmup_visual.position = get_viewport_rect().size * 0.5
+	stage2_enemy_sprite_warmup_layer.add_child(warmup_visual)
+	warmup_visual.call("_update_pose")
+
+
+func _start_stage2_mission_two_panorama_preload() -> void:
+	if stage2_mission_two_preload_ready or stage2_mission_two_preload_failed:
+		return
+	_build_stage2_mission_two_panorama_async()
+
+
+func _build_stage2_mission_two_panorama_async() -> void:
+	print("[MISSION 2 PRELOAD] BRIEFING_VISIBLE_PANORAMA_BEGIN")
+	await _build_stage2_mission_two_panorama()
+	if not is_inside_tree() or stage2_mission_two_panorama == null:
+		stage2_mission_two_preload_failed = true
+		push_error("Mission Two Woodlawn panorama could not be created during briefing.")
+		return
+	stage2_blended_panorama = stage2_mission_two_panorama
+	await get_tree().process_frame
 	var prepared := _ensure_stage2_mission_two_driving_scene()
 	stage2_mission_two_preload_ready = prepared
 	stage2_mission_two_preload_failed = not prepared
-	print("[MISSION 2 PRELOAD] ", "READY" if prepared else "FAILED", " elapsed_ms=", (Time.get_ticks_usec() - preload_started_usec) / 1000.0, " panorama=", stage2_mission_two_panorama.get_width() if stage2_mission_two_panorama != null else 0, "x", stage2_mission_two_panorama.get_height() if stage2_mission_two_panorama != null else 0, " clowns=", stage2_drive_clowns.size())
+	print("[MISSION 2 PRELOAD] ", "READY" if prepared else "FAILED",
+		" panorama=", stage2_mission_two_panorama.get_width(), "x", stage2_mission_two_panorama.get_height(),
+		" clowns=", stage2_drive_clowns.size())
 
 
 func _stage2_mission_two_scene_is_prepared() -> bool:
@@ -3126,32 +3171,13 @@ func _stage2_mission_two_scene_is_prepared() -> bool:
 func _ensure_stage2_mission_two_driving_scene() -> bool:
 	stage2_current_mission = 2
 	if stage2_mission_two_panorama == null:
-		print("[MISSION 2 PRELOAD] PANORAMA_BUILD_BEGIN")
-		_build_stage2_mission_two_panorama()
-	if stage2_mission_two_panorama == null:
-		push_error("Mission Two panorama could not be created.")
+		push_error("Mission Two panorama must be ready before final scene assembly.")
 		return false
 	stage2_blended_panorama = stage2_mission_two_panorama
-	if not _stage2_mission_two_scene_is_prepared():
-		# If a partial/stale set of layers exists, clear it before rebuilding.
-		if is_instance_valid(stage2_drive_hud):
-			stage2_drive_hud.queue_free()
-		if is_instance_valid(stage2_truck_layer):
-			stage2_truck_layer.queue_free()
-		if is_instance_valid(stage2_drive_clown_layer):
-			stage2_drive_clown_layer.queue_free()
-		if is_instance_valid(stage2_menu_layer):
-			stage2_menu_layer.queue_free()
-		stage2_drive_hud = null
-		stage2_truck_layer = null
-		stage2_truck_root = null
-		stage2_truck_art = null
-		stage2_truck_rear_hubcap = null
-		stage2_truck_front_hubcap = null
-		stage2_drive_clown_layer = null
-		stage2_menu_layer = null
-		stage2_drive_clowns.clear()
-		_prepare_stage2_driving_scene()
+	if not is_instance_valid(stage2_drive_hud) or not is_instance_valid(stage2_truck_layer) or not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_menu_layer):
+		_prepare_stage2_driving_scene(false)
+	if not is_instance_valid(stage2_drive_clown_layer) or stage2_drive_clowns.size() < 16:
+		_create_stage2_drive_clowns()
 	if not _stage2_mission_two_scene_is_prepared():
 		push_error("Mission Two driving scene did not finish preparing.")
 		return false
@@ -3164,18 +3190,13 @@ func _ensure_stage2_mission_two_driving_scene() -> bool:
 
 
 func _run_stage2_golden_variety_exit_sequence() -> void:
-	# Mission Two's complete panorama, truck, animations, controls, menu and
-	# clown wave should already be prepared while the Street 3 video is playing.
-	# Finish any remaining preparation now, during the final-bell/exit-audio
-	# portion of the sequence, never after the pull-out screech.
-	if stage2_mission_two_preload_started and not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed:
-		while not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed:
+	# Only lightweight resources may be prepared during the movie. The large
+	# Woodlawn panorama and panorama-dependent clown wave wait until briefing.
+	if stage2_mission_two_preload_started and not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
+		while not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
 			await get_tree().process_frame
-	if not stage2_mission_two_preload_ready:
-		stage2_mission_two_preload_ready = _ensure_stage2_mission_two_driving_scene()
-		stage2_mission_two_preload_failed = not stage2_mission_two_preload_ready
-	if not stage2_mission_two_preload_ready:
-		push_error("Mission Two preload failed before the Golden Variety exit sequence.")
+	if not stage2_mission_two_lightweight_ready:
+		push_error("Mission Two lightweight preparation failed during the cinematic.")
 		return
 	if is_instance_valid(stage2_street3_final_bell_player) and stage2_street3_final_bell_player.playing:
 		await stage2_street3_final_bell_player.finished
@@ -3234,6 +3255,7 @@ func _build_stage2_mission_two_panorama() -> void:
 	var source_images: Array[Image] = []
 	var target_height := 0
 	for index in range(source_textures.size()):
+		await get_tree().process_frame
 		var source_image := source_textures[index].get_image()
 		if source_image == null or source_image.is_empty():
 			push_error("Mission Two Woodlawn panorama source image %d is missing." % (index + 1))
@@ -3266,6 +3288,7 @@ func _build_stage2_mission_two_panorama() -> void:
 			Vector2i(cursor_x, 0)
 		)
 		cursor_x += source_image.get_width()
+		await get_tree().process_frame
 	stage2_mission_two_panorama = ImageTexture.create_from_image(panorama)
 
 
@@ -3507,12 +3530,10 @@ func _show_stage_two_mission_two_briefing() -> void:
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 		splash_layer = null
-	# The video/exit path arrives here with this scene already prepared.
-	# Direct Mission Select replays use the same helper as a safe fallback.
-	if not _stage2_mission_two_scene_is_prepared():
-		stage2_mission_two_preload_ready = _ensure_stage2_mission_two_driving_scene()
-	if not stage2_mission_two_preload_ready or not _stage2_mission_two_scene_is_prepared():
-		push_error("Mission Two driving scene is not ready; refusing to show an incomplete briefing.")
+	# Show the supplied briefing immediately. The large Woodlawn images and
+	# panorama-dependent enemy wave are deliberately deferred until it is visible.
+	if not stage2_mission_two_lightweight_ready:
+		push_error("Mission Two lightweight resources were not ready before briefing.")
 		return
 	splash_layer = CanvasLayer.new()
 	splash_layer.name = "StageTwoMissionTwoBriefing"
@@ -3550,7 +3571,14 @@ func _show_stage_two_mission_two_briefing() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
+	# Begin the remaining large-image work only after the briefing is visible.
+	_start_stage2_mission_two_panorama_preload()
 	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	while not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed:
+		await get_tree().process_frame
+	if not stage2_mission_two_preload_ready:
+		push_error("Mission Two panorama/scene preparation failed; keeping the briefing visible.")
+		return
 	await _complete_stage2_mission_two_briefing()
 
 
