@@ -35,7 +35,13 @@ const STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME := 50.75
 const STAGE2_CASH_REGISTER_TIME := 81.75
 const STAGE2_GOLDEN_VARIETY_BELL := preload("res://images/Golden Variety bell.mp3")
 const STAGE2_CASH_REGISTER_SOUND := preload("res://images/Cash Register.mp3")
-const STAGE2_GOLDEN_VARIETY_EXIT_IMAGE := preload("res://images/Golden Variety Cut Scene.jpeg")
+const STAGE2_GOLDEN_VARIETY_SCENE_PATHS: Array[String] = [
+	"res://images/Golden Variety Cut Scene 1.jpg",
+	"res://images/Golden Variety Cut Scene 2.jpg",
+	"res://images/Golden Variety Cut Scene 3.jpg",
+	"res://images/Golden Variety Cut Scene 4.jpg"
+]
+const STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT := preload("res://scripts/golden_variety_effects.gd")
 const STAGE2_GOLDEN_VARIETY_DOOR_AUDIO := preload("res://images/car door open and close.mp3")
 const STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO := preload("res://images/Golden Variety Cut Scene.mp3")
 const STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO := preload("res://images/Truck Start.mp3")
@@ -2978,32 +2984,29 @@ func _play_stage2_street3_cinematic_cue(stream: AudioStream, cue_tag: String) ->
 
 
 func _play_stage2_truck_start_with_lets_roll() -> void:
-	# Truck Start begins alone. Two seconds later Let's Roll overlays it;
-	# both play together until Let's Roll ends, then Truck Start is stopped.
+	# Both supplied cues begin together when the headlights turn on.
+	# Truck Start is the authoritative cue for advancing to the pull-out image.
 	var truck_player := AudioStreamPlayer.new()
 	truck_player.name = "StageTwoGoldenVarietyTruckStartAudio"
 	truck_player.stream = STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO
 	truck_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	stage2_mission_two_sequence_audio_player = truck_player
 	add_child(truck_player)
-	truck_player.play()
-
-	await get_tree().create_timer(2.0).timeout
-	if not is_instance_valid(truck_player):
-		return
 
 	var roll_player := AudioStreamPlayer.new()
 	roll_player.name = "StageTwoGoldenVarietyLetsRollAudio"
 	roll_player.stream = STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO
 	roll_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(roll_player)
+
+	truck_player.play()
 	roll_player.play()
-	await roll_player.finished
+	await truck_player.finished
 
 	if is_instance_valid(truck_player):
-		truck_player.stop()
 		truck_player.queue_free()
 	if is_instance_valid(roll_player):
+		roll_player.stop()
 		roll_player.queue_free()
 	if stage2_mission_two_sequence_audio_player == truck_player:
 		stage2_mission_two_sequence_audio_player = null
@@ -3217,6 +3220,25 @@ func _ensure_stage2_mission_two_driving_scene() -> bool:
 	return true
 
 
+func _set_stage2_golden_variety_scene(art: TextureRect, effects: Control, scene_index: int) -> bool:
+	if not is_instance_valid(art) or not is_instance_valid(effects):
+		return false
+	if scene_index < 1 or scene_index > STAGE2_GOLDEN_VARIETY_SCENE_PATHS.size():
+		push_error("Golden Variety scene index is outside the four-image sequence.")
+		return false
+	var image_path: String = STAGE2_GOLDEN_VARIETY_SCENE_PATHS[scene_index - 1]
+	# Ignore the global resource cache so only the currently displayed JPEG
+	# remains referenced by the cutscene layer. Replacing this texture releases
+	# the previous scene's decoded image instead of retaining all four at once.
+	var next_texture := ResourceLoader.load(image_path, "", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
+	if next_texture == null:
+		push_error("Could not load Golden Variety cutscene image: " + image_path)
+		return false
+	art.texture = next_texture
+	effects.call("set_scene_index", scene_index)
+	return true
+
+
 func _run_stage2_golden_variety_exit_sequence() -> void:
 	# Only lightweight resources may be prepared during the movie. The large
 	# Woodlawn panorama and panorama-dependent clown wave wait until briefing.
@@ -3231,20 +3253,33 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	if is_instance_valid(stage2_street3_cinematic_layer):
 		stage2_street3_cinematic_layer.queue_free()
 	stage2_street3_cinematic_layer = null
+
 	var exit_layer := CanvasLayer.new()
 	exit_layer.name = "StageTwoGoldenVarietyExitScene"
 	exit_layer.layer = 50
 	stage2_golden_variety_exit_layer = exit_layer
 	add_child(exit_layer)
+
 	var art := TextureRect.new()
 	art.name = "GoldenVarietyCutSceneArtwork"
-	art.texture = STAGE2_GOLDEN_VARIETY_EXIT_IMAGE
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	exit_layer.add_child(art)
+
+	var effects := STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT.new() as Control
+	effects.name = "GoldenVarietyEnvironmentalEffects"
+	effects.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	exit_layer.add_child(effects)
+
+	if not _set_stage2_golden_variety_scene(art, effects, 1):
+		exit_layer.queue_free()
+		stage2_golden_variety_exit_layer = null
+		return
+
 	var fade := ColorRect.new()
 	fade.name = "GoldenVarietyExitFade"
 	fade.color = Color.BLACK
@@ -3254,12 +3289,23 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	# Keep this image on screen through the door and dialogue cues, then
-	# overlap Truck Start with Let's Roll before the final pull-out screech.
+	fade.queue_free()
+
+	# Scene 1: Johnny closes the truck door; the store signs remain animated.
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DOOR_AUDIO)
+	# Scene 2: the headlights are still off while the dialogue cue plays.
+	if not _set_stage2_golden_variety_scene(art, effects, 2):
+		return
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO)
+	# Scene 3: headlights illuminate as the two start-up cues begin together.
+	if not _set_stage2_golden_variety_scene(art, effects, 3):
+		return
 	await _play_stage2_truck_start_with_lets_roll()
+	# Scene 4: wheel rotation and tire smoke animate for the pull-out screech.
+	if not _set_stage2_golden_variety_scene(art, effects, 4):
+		return
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO)
+
 	# The screech is the final cue. Hide and remove the outgoing layer
 	# synchronously so it cannot sit above the new Mission Two briefing.
 	if is_instance_valid(exit_layer):
@@ -3268,7 +3314,6 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	if stage2_golden_variety_exit_layer == exit_layer:
 		stage2_golden_variety_exit_layer = null
 	_show_stage_two_mission_two_briefing()
-
 
 func _build_stage2_mission_two_panorama() -> void:
 	# Stitch the five approved Woodlawn captures left-to-right. Woodlawn 6
