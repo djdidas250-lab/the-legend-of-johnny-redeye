@@ -2710,7 +2710,10 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		encounter["current_lane_offset"] = current_lane_offset
 		var clown_foot_offset := float(clown_visual.call("get_ground_contact_offset"))
 		var clown_anchor_y := clown_ground_y - clown_foot_offset
-		var same_lane := absf(clown_ground_y - truck_wheel_y) <= 22.0
+		# Compare assigned road-depth lanes, not independently clamped screen Y values.
+		# The road-edge clamp is visual safety for each sprite; it must not make two
+		# actors assigned to the same lane appear to occupy different lanes.
+		var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= 22.0
 
 		# Enemies use the same Stage One headbutt attack when they reach the
 		# truck's front on the same lane. The short visual lunge is toward the
