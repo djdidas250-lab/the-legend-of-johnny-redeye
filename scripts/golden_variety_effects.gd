@@ -66,7 +66,7 @@ func _draw_store_signs() -> void:
 		Rect2(365.0, 202.0, 157.0, 130.0),
 		Rect2(520.0, 208.0, 48.0, 123.0)
 	]:
-		var window_center := window.get_center()
+		var window_center: Vector2 = window.get_center()
 		draw_circle(window_center, 78.0, Color(1.0, 0.57, 0.20, 0.014 * interior_pulse))
 		draw_rect(window, Color(1.0, 0.66, 0.29, 0.060 * interior_pulse), true)
 
