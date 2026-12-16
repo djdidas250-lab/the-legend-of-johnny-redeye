@@ -2025,3 +2025,16 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Protected audio/visual timing unchanged: door-close transition, dialogue, truck-start audio tail, headlight activation cue, pull-out screech and screech-to-briefing handoff.
 - Important implementation detail: all ellipse geometry is generated directly in source coordinates so it remains under the aspect-cover transform; helper routines do not override/reset the parent draw transform.
 - Candidate requires its exact GitHub Actions run to complete green and its APK artifact/package to be verified before installation. Device-side appearance verification remains pending.
+
+
+---
+
+## 2026-12-16 — Stage Two panorama atmosphere and OPEN neon refinement
+
+- User approved the current truck hubcap alignment, headlight brightness, smoke and overall gameplay appearance. Preserve these.
+- OPEN neon: reduced each purple halo/border layer's alpha by roughly 20–25%; lowered the pulse baseline and amplitude; added faster multi-frequency flutter and three short irregular electrical dips per 2.35-second cycle. Keep the glow visible but less overpowering.
+- Stage One atmosphere was inspected in `scripts/environmental_atmosphere.gd` and its existing gameplay QA. Reuse the exact controller rather than recreate approximations: 40% cool night background grade (sky pixels preserved), localized warm streetlamp PointLight2D halos, pulsing distant-fire PointLight2D sources, layered amber fire auras, three full-width drifting road-fog banks, 30 rising embers, and the existing Woodlawn/park falling-leaf effect.
+- Stage Two first driving panorama uses the NEWLEAF light/fire profile; the second (Woodlawn) panorama uses the WOODLAWN profile and its park leaves. The effect controller is configured once at driving-scene handoff, follows the panorama's horizontal scroll, and uses the existing background-only light mask so the truck, clowns, HUD and controls remain unaffected.
+- No panorama pixels, dimensions, joins, collision, truck, wheel, enemy, audio or transition logic intentionally changed. Existing panorama artwork remains the base; atmospheric treatment is an overlay.
+- Added gameplay smoke-test source assertions for both panorama profiles, shared Stage One atmosphere controller, scrolling follow behaviour and the dimmer/faster OPEN neon.
+- Build/device status: source candidate must pass its exact Android workflow and APK artifact verification before distribution. User device verification of the atmospheric intensity and neon remains pending.

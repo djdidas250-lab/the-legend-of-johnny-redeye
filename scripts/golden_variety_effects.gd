@@ -45,18 +45,22 @@ func _draw_storefront_windows() -> void:
 		draw_rect(window, Color(1.0, 0.66, 0.29, 0.095 * pulse), true)
 
 func _draw_open_neon() -> void:
-	var wave := 0.5 + 0.5 * sin(elapsed * 3.0 + 0.4)
-	var pulse := 0.82 + 0.30 * wave
-	if fposmod(elapsed, 7.4) > 7.08:
-		pulse *= 0.62
+	# Slightly restrained overall brightness, with more frequent irregular
+	# electrical flutter instead of the previous rare long-interval dip.
+	var wave := 0.5 + 0.5 * sin(elapsed * 3.4 + 0.4)
+	var flutter := 0.5 + 0.5 * sin(elapsed * 11.8 + sin(elapsed * 4.7) * 1.6)
+	var pulse := 0.68 + 0.19 * wave + 0.09 * flutter
+	var flicker_cycle := fposmod(elapsed, 2.35)
+	if flicker_cycle < 0.075 or (flicker_cycle > 0.34 and flicker_cycle < 0.39) or (flicker_cycle > 1.42 and flicker_cycle < 1.47):
+		pulse *= 0.52
 	var center := Vector2(267.0, 328.0)
 	var bounds := Rect2(234.0, 310.0, 66.0, 35.0)
-	draw_circle(center, 105.0, Color(0.43, 0.08, 1.0, 0.17 * pulse))
-	draw_circle(center, 76.0, Color(0.54, 0.12, 1.0, 0.23 * pulse))
-	draw_circle(center, 49.0, Color(0.68, 0.22, 1.0, 0.27 * pulse))
-	draw_circle(center, 27.0, Color(0.82, 0.42, 1.0, 0.22 * pulse))
-	draw_rect(bounds.grow(7.0), Color(0.48, 0.10, 1.0, 0.18 * pulse), true)
-	draw_rect(bounds.grow(2.0), Color(0.72, 0.38, 1.0, 0.26 * pulse), false, 3.0)
+	draw_circle(center, 105.0, Color(0.43, 0.08, 1.0, 0.12 * pulse))
+	draw_circle(center, 76.0, Color(0.54, 0.12, 1.0, 0.17 * pulse))
+	draw_circle(center, 49.0, Color(0.68, 0.22, 1.0, 0.21 * pulse))
+	draw_circle(center, 27.0, Color(0.82, 0.42, 1.0, 0.17 * pulse))
+	draw_rect(bounds.grow(7.0), Color(0.48, 0.10, 1.0, 0.13 * pulse), true)
+	draw_rect(bounds.grow(2.0), Color(0.72, 0.38, 1.0, 0.20 * pulse), false, 3.0)
 
 func _draw_headlights() -> void:
 	var pulse := 0.88 + 0.42 * (0.5 + 0.5 * sin(elapsed * 4.0))

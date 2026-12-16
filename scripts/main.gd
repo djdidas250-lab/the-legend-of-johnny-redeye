@@ -2197,6 +2197,7 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	# The Street 1–3 panorama is prepared during the Mission 1 briefing,
 	# before the cinematic begins, so this handoff stays frame-immediate.
 	stage2_current_mission = 2 if mission_two else 1
+	_setup_stage2_driving_atmosphere()
 	stage2_driving_active = true
 	# Match Mission One's left-to-right travel exactly: begin at panorama x=0,
 	# keep the truck on the left side of the screen, and advance the positive
@@ -2231,6 +2232,29 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	# The complete truck, HUD, menu and clown wave were prebuilt during the cinematic.
 
 
+
+
+func _setup_stage2_driving_atmosphere() -> void:
+	# Stage Two uses the exact Stage One street-atmosphere controller, with the
+	# correct street-light/fire layout selected for each complete panorama.
+	if is_instance_valid(horror_atmosphere):
+		remove_child(horror_atmosphere)
+		horror_atmosphere.free()
+	horror_atmosphere = null
+	if stage2_blended_panorama == null:
+		material = null
+		light_mask = 1
+		return
+	var viewport := get_viewport_rect().size
+	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
+	var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else "WOODLAWN PARK"
+	light_mask = 2
+	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.40)
+	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
+	horror_atmosphere.name = "Stage2PanoramaAtmosphere"
+	horror_atmosphere.call("configure", panorama_width, atmosphere_street)
+	horror_atmosphere.position = Vector2(-stage2_drive_scroll, 0.0)
+	add_child(horror_atmosphere)
 
 func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: bool = true) -> void:
 	# Controls/menu and truck are separate preparation stages. The cinematic
@@ -4730,6 +4754,11 @@ func _process(delta: float) -> void:
 				stage2_driving_music_player = null
 	if intro_active:
 		_update_intro_sequence()
+	if stage2_driving_active and is_instance_valid(horror_atmosphere):
+		# Scroll the world-anchored lights/fog with the panorama; keep camera-space
+		# leaf particles following the same virtual camera as Stage One.
+		horror_atmosphere.position.x = -stage2_drive_scroll
+		horror_atmosphere.call("follow_camera", Vector2(stage2_drive_scroll, 0.0))
 	if not is_instance_valid(horror_atmosphere):
 		return
 	var active_camera := get_viewport().get_camera_2d()
