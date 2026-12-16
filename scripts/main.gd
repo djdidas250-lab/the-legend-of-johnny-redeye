@@ -2252,6 +2252,10 @@ func _prepare_stage2_driving_truck() -> void:
 	stage2_truck_layer.name = "Stage2TemporaryTruckLayer"
 	stage2_truck_layer.layer = 25
 	add_child(stage2_truck_layer)
+	# This layer is created after the controls/menu preparation pass, so hide it
+	# here as well. The cinematic covers the scene visually, but the prebuilt
+	# truck must remain explicitly hidden until the briefing handoff.
+	stage2_truck_layer.visible = false
 	var viewport := get_viewport_rect().size
 	stage2_truck_root = Control.new()
 	stage2_truck_root.name = "TemporaryPickupTruck"
