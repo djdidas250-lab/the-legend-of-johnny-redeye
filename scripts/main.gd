@@ -3385,7 +3385,7 @@ func _show_stage_two_mission_two_briefing() -> void:
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
 	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
-	_complete_stage2_mission_two_briefing()
+	await _complete_stage2_mission_two_briefing()
 
 
 func _complete_stage2_mission_two_briefing() -> void:
@@ -3393,7 +3393,13 @@ func _complete_stage2_mission_two_briefing() -> void:
 		return
 	stage2_mission_two_briefing_transition_started = true
 	if is_instance_valid(splash_layer):
-		splash_layer.queue_free()
+		var fade := splash_layer.get_node_or_null("StageTwoMissionTwoBriefingFade") as ColorRect
+		if fade != null:
+			var cover := create_tween()
+			cover.tween_property(fade, "color:a", 1.0, 0.45)
+			await cover.finished
+		if is_instance_valid(splash_layer):
+			splash_layer.queue_free()
 	splash_layer = null
 	_start_stage2_driving(true)
 
