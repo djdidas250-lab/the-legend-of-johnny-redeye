@@ -1884,3 +1884,14 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - The driving exit waits for any active collision death animation to finish before transitioning.
 - Truck artwork, steering, panorama, direction, enemy spacing/density (Mission 1: 12–22; Mission 2: 16–30), impact sound selection, soundtrack, checkpoint progression, and unrelated Stage One/Stage Two content are unchanged.
 - Automated gameplay smoke tests now cover the Stage One attack animation/lunge, Stage One death and full grounded hold, signal-driven cleanup, unchanged collision sound selection, and off-screen-only cleanup for missed enemies.
+
+
+### Build 1354 — Stage 2 road-clown alignment candidate (2026-12-16)
+
+- **Automated build:** GitHub Actions Build #1354 completed successfully.
+- **Code commit:** `791ff06b466ff1e3151bf3fb2da356726b1b8a47`.
+- **Workflow:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/49756399270
+- **APK:** `TheLegendOfJohnnyRedeye.apk`, exported, ZIP/package checked, signature verified, and published to the `android-latest` GitHub Release.
+- **APK release:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- Godot resource import, project script validation, startup smoke test, full gameplay smoke test, Android export, APK verification, artifact upload, and release publication all passed.
+- This is a new candidate for device testing. **Build 1335 remains the protected, user-approved rollback baseline** until this candidate is tested and accepted on the Android device.
