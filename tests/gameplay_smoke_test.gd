@@ -495,7 +495,7 @@ func _ready() -> void:
 	if not _check(davy_script_text.contains('cfg.set_value(section, "unlocked_stage2_mission_two", active_slot_unlocked_stage2_mission_two)') and davy_script_text.contains('cfg.get_value(section, "unlocked_stage2_mission_two", false)') and davy_script_text.contains("active_slot_unlocked_stage2_mission_two = true"), "Mission Two checkpoint unlock must be saved at briefing appearance and restored with the save slot."): return
 	# Verify the second checkpoint is hidden before the briefing unlock and
 	# appears beside Mission One afterward; Missions Three and Four stay absent.
-	stage_three_cinematic.queue_free()
+	street_three_cinematic.queue_free()
 	game.set("stage2_street3_cinematic_layer", null)
 	game.set("stage2_street3_cinematic_finished", true)
 	game.set("active_slot_unlocked_stage2_mission_two", false)
