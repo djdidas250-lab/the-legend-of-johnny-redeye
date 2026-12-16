@@ -203,6 +203,8 @@ var stage2_truck_drive_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: CanvasLayer
 var stage2_drive_clowns: Array[Dictionary] = []
+var stage2_drive_late_spawn_targets: Array[float] = []
+var stage2_drive_late_spawn_index := 0
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
 var stage2_driving_music_player: AudioStreamPlayer
@@ -212,6 +214,7 @@ var stage2_street3_cinematic_layer: CanvasLayer
 var stage2_street3_cinematic_finished := false
 var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
+const STAGE2_LATE_CLOWN_SPAWN_LEAD := 430.0
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.80
 const STAGE2_TRUCK_UPPER_STOP_INSET := 40.0
@@ -2120,9 +2123,11 @@ func _add_stage_two_mission_one_marker() -> void:
 	var marker := _make_checkpoint_marker(0.873, 0.1625, 0.943, 0.3025, false)
 	marker.name = "StageTwoMissionOneMarker"
 	map_layer.add_child(marker)
-	var pulse := create_tween().bind_node(marker).set_loops()
-	pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Mission One is the active marker only until Mission Two is unlocked.
+	if not active_slot_unlocked_stage2_mission_two:
+		var pulse := create_tween().bind_node(marker).set_loops()
+		pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var hitbox := Button.new()
 	hitbox.name = "StageTwoMissionOneHitbox"
 	hitbox.anchor_left = 0.83
@@ -2150,7 +2155,7 @@ func _add_stage_two_mission_two_marker() -> void:
 	# Mission Two is the Woodlawn Road–Clare checkpoint. Keep the X the same
 	# footprint as Mission One; it appears only after the Mission Two briefing
 	# has actually appeared and its unlock has been saved.
-	var marker := _make_checkpoint_marker(0.455, 0.10, 0.525, 0.24, false)
+	var marker := _make_checkpoint_marker(0.455, 0.12, 0.525, 0.26, false)
 	marker.name = "StageTwoMissionTwoMarker"
 	map_layer.add_child(marker)
 	var pulse := create_tween().bind_node(marker).set_loops()
@@ -2160,8 +2165,8 @@ func _add_stage_two_mission_two_marker() -> void:
 	hitbox.name = "StageTwoMissionTwoHitbox"
 	hitbox.anchor_left = 0.42
 	hitbox.anchor_right = 0.56
-	hitbox.anchor_top = 0.07
-	hitbox.anchor_bottom = 0.27
+	hitbox.anchor_top = 0.09
+	hitbox.anchor_bottom = 0.29
 	hitbox.offset_left = 0
 	hitbox.offset_right = 0
 	hitbox.offset_top = 0
@@ -2449,9 +2454,21 @@ func _create_stage2_drive_clowns() -> void:
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	var road_scroll_limit := maxf(0.0, panorama_width - viewport.x)
 	var encounter_count := clampi(int(ceil(road_scroll_limit / 105.0)) + 2, 12, 22)
+	stage2_drive_late_spawn_targets.clear()
+	stage2_drive_late_spawn_index = 0
 	if stage2_current_mission == 2:
 		# Mission Two has a denser road encounter stream than Mission One.
+		# The pre-positioned clowns move toward the truck as the panorama scrolls,
+		# so their actual collision points occur before their nominal world offsets.
+		# Schedule four additional encounters by their intended collision distance;
+		# they are spawned just ahead of the truck late in the drive, still on-road.
 		encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 4, 16, 30)
+		var late_collision_fractions: Array[float] = [0.87, 0.91, 0.95, 0.98]
+		var closing_speed := stage2_drive_speed + STAGE2_CLOWN_FORWARD_SPEED
+		var scroll_before_collision := STAGE2_LATE_CLOWN_SPAWN_LEAD * stage2_drive_speed / closing_speed
+		for fraction in late_collision_fractions:
+			var intended_collision_scroll := road_scroll_limit * fraction
+			stage2_drive_late_spawn_targets.append(maxf(0.0, intended_collision_scroll - scroll_before_collision))
 	# Keep a dense stream of encounters across the full drive instead of only
 	# three to six isolated enemies. The first group is visible immediately.
 	var first_hit_scroll := 112.0
@@ -2497,6 +2514,54 @@ func _create_stage2_drive_clowns() -> void:
 			"lane_offset": lane_offsets[i % lane_offsets.size()],
 			"lane_phase": float(i) * 0.83,
 			"current_lane_offset": lane_offsets[i % lane_offsets.size()],
+			"hit": false,
+			"elapsed": 0.0
+		})
+
+
+func _spawn_stage2_late_drive_clowns() -> void:
+	# The original Mission Two wave is placed before driving begins. Because
+	# clowns walk toward the truck while the panorama scrolls, the final part of
+	# that fixed wave is encountered too early. These four late encounters are
+	# spawned at the right edge of the remaining road and timed by their actual
+	# truck/enemy closing speed so their impacts span the final stretch.
+	if stage2_current_mission != 2 or stage2_drive_exit_started:
+		return
+	if not is_instance_valid(stage2_drive_clown_layer) or not is_instance_valid(stage2_truck_root) or stage2_blended_panorama == null:
+		return
+	var viewport := get_viewport_rect().size
+	var truck_front_x := stage2_truck_root.position.x + 304.0
+	var spawn_screen_x := truck_front_x + STAGE2_LATE_CLOWN_SPAWN_LEAD
+	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
+	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
+	var lane_offsets := [-34.0, 34.0, -22.0, 22.0]
+	while stage2_drive_late_spawn_index < stage2_drive_late_spawn_targets.size() and stage2_drive_scroll >= stage2_drive_late_spawn_targets[stage2_drive_late_spawn_index]:
+		var spawn_index := stage2_drive_late_spawn_index
+		stage2_drive_late_spawn_index += 1
+		var world_x := stage2_drive_scroll + spawn_screen_x
+		var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
+		if world_x >= panorama_width - 8.0:
+			continue
+		var lane_offset: float = lane_offsets[spawn_index % lane_offsets.size()]
+		var clown_visual := CHARACTER_VISUAL.new() as Sprite2D
+		clown_visual.name = "Stage2DrivingClown_Late_%02d" % (spawn_index + 1)
+		clown_visual.set("is_rival", true)
+		clown_visual.z_index = 1
+		stage2_drive_clown_layer.add_child(clown_visual)
+		clown_visual.set("facing", -1.0)
+		clown_visual.set("rival_display_scale", 0.5)
+		clown_visual.set("walking", true)
+		clown_visual.call("_update_pose")
+		var ground_y: float = clampf(stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset, road_top_y + 2.0, road_bottom_y - 2.0)
+		var anchor_y := ground_y - float(clown_visual.call("get_ground_contact_offset"))
+		clown_visual.base_position = Vector2(spawn_screen_x, anchor_y)
+		clown_visual.position = clown_visual.base_position
+		stage2_drive_clowns.append({
+			"visual": clown_visual,
+			"world_x": world_x,
+			"lane_offset": lane_offset,
+			"lane_phase": float(spawn_index + 30) * 0.83,
+			"current_lane_offset": lane_offset,
 			"hit": false,
 			"elapsed": 0.0
 		})
@@ -2635,6 +2700,8 @@ func _on_stage2_drive_clown_death_animation_finished(clown_visual: Sprite2D) -> 
 
 func _clear_stage2_drive_clowns() -> void:
 	stage2_drive_clowns.clear()
+	stage2_drive_late_spawn_targets.clear()
+	stage2_drive_late_spawn_index = 0
 	if is_instance_valid(stage2_drive_clown_layer):
 		stage2_drive_clown_layer.queue_free()
 	stage2_drive_clown_layer = null
@@ -2934,6 +3001,17 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
+	# Match every other road briefing: 0.55s reveal, 3s readable hold,
+	# and 0.45s cover. This endpoint returns to Mission Select for now.
+	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	var cover := create_tween()
+	cover.tween_property(fade, "color:a", 1.0, 0.45)
+	await cover.finished
+	if is_instance_valid(splash_layer):
+		splash_layer.queue_free()
+	splash_layer = null
+	active_stage_id = "stage_two"
+	_show_map_screen()
 
 
 func _play_stage2_street3_cinematic() -> void:
@@ -5603,6 +5681,7 @@ func _physics_process(delta: float) -> void:
 					stage2_drive_scroll = road_end_scroll
 					stage2_drive_exit_started = true
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
+		_spawn_stage2_late_drive_clowns()
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		queue_redraw()
 		return
