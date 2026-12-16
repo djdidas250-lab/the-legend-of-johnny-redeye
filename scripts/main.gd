@@ -3154,14 +3154,14 @@ func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, c
 	# Use the exact silver hubcap pixels from the supplied truck artwork. Each
 	# Sprite2D is centred on its own wheel and rotates around that geometric
 	# centre; no replacement wheel graphic is drawn.
-	var patch_center := int(ceil(radius))
-	var patch_size := patch_center * 2 + 1
+	var patch_center := int(ceil(radius)) + 1
+	var patch_size := patch_center * 2
 	var patch := Image.create(patch_size, patch_size, false, Image.FORMAT_RGBA8)
 	patch.fill(Color.TRANSPARENT)
 	var source_center := Vector2i(roundi(wheel_center.x), roundi(wheel_center.y))
 	for y in range(patch_size):
 		for x in range(patch_size):
-			var offset := Vector2(float(x - patch_center), float(y - patch_center))
+			var offset := Vector2(float(x - patch_center) + 0.5, float(y - patch_center) + 0.5)
 			var distance := offset.length()
 			if distance > radius:
 				continue
@@ -3185,7 +3185,7 @@ func _clear_stage2_truck_hubcap_area(frame_image: Image, wheel_center: Vector2, 
 	var max_y := mini(frame_image.get_height() - 1, ceili(wheel_center.y + radius))
 	for y in range(min_y, max_y + 1):
 		for x in range(min_x, max_x + 1):
-			if Vector2(float(x), float(y)).distance_squared_to(wheel_center) <= radius_squared:
+			if Vector2(float(x) + 0.5, float(y) + 0.5).distance_squared_to(wheel_center) <= radius_squared:
 				frame_image.set_pixel(x, y, Color.TRANSPARENT)
 
 
