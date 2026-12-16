@@ -1867,3 +1867,20 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Release tag: `android-latest`.
 - Installable APK asset: `TheLegendOfJohnnyRedeye.apk`.
 - This candidate has passed automated checks but has not yet been tested on the user's Android device.
+
+
+---
+
+## 2026-12-16 — Stage 2 road-clown behaviour aligned with Stage One
+
+**Build candidate change — Build 1335 remains the protected rollback baseline.** This change is limited to the road-clown logic in the Stage 2 driving segment.
+
+- Reuses the existing Stage One clown CharacterVisual, the same 14-cell forward walking strip, the shared six-frame attack sequence, and the shared six-frame death sequence. No new enemy artwork is introduced.
+- Removes the road-clown sine-wave lane bob. Each clown retains its assigned, road-clamped lane/depth position while the truck retains its existing steering controls.
+- Uses the panorama scroll delta as the single source of forward world travel and walking-stride progression. No second Stage One chase velocity is added to the moving-road coordinate, avoiding double-counted approach speed.
+- When a clown reaches the truck's front within the Stage One attack range and in the same lane, it plays the same headbutt attack animation with a short visual lunge toward the truck. The lunge does not alter the panorama/world coordinate or truck movement.
+- A successful bumper collision now plays the Stage One clown death animation at the normal enemy scale. The existing randomized collision sound is unchanged. The enemy remains attached to the scrolling road through all six death frames (6 × 0.22 seconds) and the full 0.85-second grounded-pose hold; cleanup occurs only from the visual's one-shot death-finished signal.
+- A missed clown is not deleted when it passes the truck's rear/collision point. It remains alive and continues moving with the panorama until the complete rendered sprite has crossed the left screen edge.
+- The driving exit waits for any active collision death animation to finish before transitioning.
+- Truck artwork, steering, panorama, direction, enemy spacing/density (Mission 1: 12–22; Mission 2: 16–30), impact sound selection, soundtrack, checkpoint progression, and unrelated Stage One/Stage Two content are unchanged.
+- Automated gameplay smoke tests now cover the Stage One attack animation/lunge, Stage One death and full grounded hold, signal-driven cleanup, unchanged collision sound selection, and off-screen-only cleanup for missed enemies.

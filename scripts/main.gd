@@ -2477,63 +2477,101 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 			stage2_drive_clowns.remove_at(i)
 			continue
 
+		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
 		if bool(encounter.get("hit", false)):
-			encounter["elapsed"] = float(encounter.get("elapsed", 0.0)) + delta
-			if float(encounter["elapsed"]) >= 0.70:
-				clown_visual.queue_free()
-				stage2_drive_clowns.remove_at(i)
-			else:
-				stage2_drive_clowns[i] = encounter
+			# A struck clown stays attached to the moving road until its complete
+			# Stage One fall and grounded-pose hold emit the completion signal.
+			var death_ground_y := float(encounter.get("current_ground_y", wheel_y))
+			var death_anchor_y := death_ground_y - float(clown_visual.call("get_ground_contact_offset"))
+			clown_visual.base_position = Vector2(screen_x, death_anchor_y)
+			clown_visual.position = clown_visual.base_position
 			continue
 
-		encounter["elapsed"] = float(encounter.get("elapsed", 0.0)) + delta
-		# Stage 2 clowns are carried horizontally by the scrolling street rather
-		# than by their own CharacterBody2D velocity. Reassert their locomotion
-		# state before applying that ground travel so an idle-state update cannot
-		# discard the scroll-driven stride between controller and visual ticks.
+		# The panorama scroll is the only source of forward world travel. Do not
+		# add a second 34 px/s chase velocity on top of the 175 px/s road motion:
+		# that would make the clowns approach the pickup too quickly. Advance
+		# their exact 14-pose Stage One gait from the actual ground-scroll delta.
 		if str(clown_visual.get("action_kind")) == "":
 			clown_visual.set("walking", true)
 			clown_visual.call("advance_clown_walk_distance", clown_travel_distance)
-		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
-		# Clowns actively pace and weave across the road while their walk cycle
-		# runs. Each gets a different phase so the group does not move in lockstep.
-		var lane_sway := sin(float(encounter["elapsed"]) * 1.7 + float(encounter.get("lane_phase", 0.0))) * 14.0
-		var requested_lane_offset := clampf(float(encounter["lane_offset"]) + lane_sway, -42.0, 42.0)
-		# Keep clown foot-contact points on the visible road, inset slightly
-		# from its bottom edge so the full sprite remains on-screen.
+
+		# Preserve each enemy's assigned road depth. No idle sine-wave bobbing:
+		# lane positions stay distinct and the truck's own steering remains the
+		# only player-controlled lane movement.
+		var requested_lane_offset := clampf(float(encounter["lane_offset"]), -42.0, 42.0)
 		var clown_ground_y := clampf(wheel_y + requested_lane_offset, road_top_y + clown_foot_margin, road_bottom_y - clown_foot_margin)
 		var current_lane_offset := clown_ground_y - wheel_y
 		encounter["current_lane_offset"] = current_lane_offset
-		stage2_drive_clowns[i] = encounter
-		# Sprite2D uses a centred origin. Clamp the full rendered frame, not
-		# an assumed foot offset: the bottom edge of the texture must remain
-		# inside the road even when the clown's feet are near the screen edge.
 		var clown_foot_offset := float(clown_visual.call("get_ground_contact_offset"))
 		var clown_anchor_y := clown_ground_y - clown_foot_offset
-		# CharacterVisual._process() restores base_position every frame, so
-		# keep its anchor synchronized with the driving position.
-		clown_visual.base_position = Vector2(screen_x, clown_anchor_y)
+		var same_lane := absf(clown_ground_y - truck_wheel_y) <= 22.0
+
+		# Enemies use the same Stage One headbutt attack when they reach the
+		# truck's front on the same lane. The short visual lunge is toward the
+		# truck; it does not alter world_x or add movement to the road scroll.
+		var attack_cooldown := maxf(0.0, float(encounter.get("attack_cooldown", 0.0)) - delta)
+		var attacking := bool(encounter.get("attacking", false))
+		var attack_elapsed := float(encounter.get("attack_elapsed", 0.0))
+		if not attacking and same_lane and absf(screen_x - truck_front_x) <= 62.0 and attack_cooldown <= 0.0:
+			attacking = true
+			attack_elapsed = 0.0
+			attack_cooldown = 1.55
+			clown_visual.call("play_headbutt")
+		var attack_lunge_offset := 0.0
+		if attacking:
+			attack_elapsed += delta
+			if attack_elapsed >= 0.35:
+				attacking = false
+				attack_elapsed = 0.0
+			else:
+				var lunge_progress := clampf(attack_elapsed / 0.35, 0.0, 1.0)
+				attack_lunge_offset = -14.0 * sin(lunge_progress * PI)
+		encounter["attacking"] = attacking
+		encounter["attack_elapsed"] = attack_elapsed
+		encounter["attack_cooldown"] = attack_cooldown
+
+		# CharacterVisual restores base_position every frame; keep the attack
+		# lunge in that base transform so the pose cannot snap back between ticks.
+		clown_visual.base_position = Vector2(screen_x + attack_lunge_offset, clown_anchor_y)
 		clown_visual.position = clown_visual.base_position
 		encounter["current_ground_y"] = clown_ground_y
-		stage2_drive_clowns[i] = encounter
-		# If the truck passes in another lane, this clown is missed and leaves
-		# behind the vehicle. A successful bumper contact plays all 14 impact
-		# cells once, then removes the character after the animation completes.
-		if screen_x < truck_rear_x - 34.0:
+
+		# A missed enemy remains alive after the truck passes. It is removed only
+		# after the complete rendered sprite has crossed the left screen edge.
+		var rendered_half_width := float(clown_visual.texture.get_width()) * absf(clown_visual.scale.x) * 0.5 if clown_visual.texture != null else 0.0
+		if screen_x + rendered_half_width < -8.0:
 			clown_visual.queue_free()
 			stage2_drive_clowns.remove_at(i)
 			continue
-		var clown_contact_y := float(encounter.get("current_ground_y", clown_ground_y))
-		var same_lane := absf(clown_contact_y - truck_wheel_y) <= 22.0
-		# The pickup bumper and clown art both have transparent margins. Use a
-		# generous physical contact window so lane overlap cannot tunnel through.
+
+		# The pickup bumper and clown art both have transparent margins. Keep
+		# the established collision window and impact sounds unchanged.
 		var inside_bumper_span := screen_x <= truck_front_x + 34.0 and screen_x >= truck_rear_x - 58.0
 		if same_lane and inside_bumper_span:
 			encounter["hit"] = true
 			encounter["elapsed"] = 0.0
-			clown_visual.call("play_truck_impact")
+			encounter["attacking"] = false
+			clown_visual.set("walking", false)
+			clown_visual.connect(
+				"death_animation_finished",
+				Callable(self, "_on_stage2_drive_clown_death_animation_finished").bind(clown_visual),
+				CONNECT_ONE_SHOT
+			)
+			clown_visual.call("play_death")
 			_play_stage2_clown_impact_sound()
-			stage2_drive_clowns[i] = encounter
+		stage2_drive_clowns[i] = encounter
+
+
+func _on_stage2_drive_clown_death_animation_finished(clown_visual: Sprite2D) -> void:
+	# Match Stage One cleanup: the sprite stays on the road for all six death
+	# frames plus the complete 0.85-second grounded-pose hold.
+	for i in range(stage2_drive_clowns.size() - 1, -1, -1):
+		var encounter: Dictionary = stage2_drive_clowns[i]
+		if encounter.get("visual") == clown_visual:
+			stage2_drive_clowns.remove_at(i)
+			break
+	if is_instance_valid(clown_visual):
+		clown_visual.queue_free()
 
 
 func _clear_stage2_drive_clowns() -> void:
@@ -5019,9 +5057,16 @@ func _physics_process(delta: float) -> void:
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				# Hubcaps inherit truck movement through the sprite hierarchy.
 				if stage2_truck_root.position.x + 26.0 >= viewport.x - 35.0:
-					queue_redraw()
-					_finish_stage2_driving_sequence()
-					return
+					# Do not cut off a final collision's authored death animation.
+					var clown_death_still_playing := false
+					for encounter in stage2_drive_clowns:
+						if bool(encounter.get("hit", false)):
+							clown_death_still_playing = true
+							break
+					if not clown_death_still_playing:
+						queue_redraw()
+						_finish_stage2_driving_sequence()
+						return
 			else:
 				var up := maxf(Input.get_action_strength("move_up"), _touch_direction_strength("move_up"))
 				var down := maxf(Input.get_action_strength("move_down"), _touch_direction_strength("move_down"))

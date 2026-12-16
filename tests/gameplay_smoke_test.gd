@@ -345,6 +345,7 @@ func _ready() -> void:
 	if not _check(stage_two_start_cue != null and stage_two_start_cue.playing and stage_two_start_cue.stream != null and stage_two_start_cue.stream.resource_path == "res://images/Yippee.mp3" and stage_two_prebuild_func_index > 0 and stage_two_prebuild_call_index > davy_script_text.find("stage_two_cutscene_audio_player.play()", davy_script_text.find("func _start_stage_two_opening_cinematic() -> void:")) and stage_two_yippee_start_index > stage_two_driving_func_index, "Stage 2 driving objects must be prebuilt during Gil's cinematic and Yippee must start only in the immediate driving handoff."): return
 	if not _check(ResourceLoader.exists("res://images/Yippee.mp3") and ResourceLoader.exists("res://images/universfield-character-fall-impact-352287.mp3") and ResourceLoader.exists("res://images/universfield-slime-impact-352473.mp3") and ResourceLoader.exists("res://images/universfield-wet-squelch-impact-352302.mp3"), "All four supplied Stage 2 audio assets must be packaged."): return
 	if not _check(stage_two_clown_layer != null and stage_two_clown_layer.layer == 24 and stage_two_clowns.size() >= 12 and stage_two_clowns.size() <= 22, "Stage 2 driving must place a dense stream of at least twelve clown enemies along the road beneath the truck layer."): return
+	if not _check(davy_script_text.contains('encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 4, 16, 30)'), "Mission Two must preserve its denser 16–30 enemy encounter stream."): return
 	var first_drive_clown: Dictionary = stage_two_clowns[0]
 	var first_drive_clown_visual := first_drive_clown.get("visual") as Sprite2D
 	var driving_truck := game.get("stage2_truck_root") as Control
@@ -453,10 +454,20 @@ func _ready() -> void:
 	var expected_clown_x := float(first_drive_clown["world_x"]) - float(game.get("stage2_drive_scroll"))
 	var expected_clown_y := road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])) - float(first_drive_clown_visual.call("get_ground_contact_offset"))
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.visible and first_drive_clown_visual.position.distance_to(Vector2(expected_clown_x, expected_clown_y)) < 1.0, "Stage 2 clown sprites must remain visible on the road after CharacterVisual processes its next frame."): return
-	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
+	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll")) + 50.0
 	first_drive_clown["lane_offset"] = float(game.get("stage2_drive_lane"))
 	first_drive_clown["current_lane_offset"] = float(game.get("stage2_drive_lane"))
 	first_drive_clown["elapsed"] = 0.0
+	first_drive_clown["attacking"] = false
+	first_drive_clown["attack_elapsed"] = 0.0
+	first_drive_clown["attack_cooldown"] = 0.0
+	stage_two_clowns[0] = first_drive_clown
+	game.call("_update_stage2_drive_clowns", 0.016)
+	if not _check(str(first_drive_clown_visual.get("action_kind")) == "attack" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_attack:") and first_drive_clown_visual.base_position.x < first_drive_clown_visual.position.x + 0.1, "A road clown reaching the truck in its lane must use the same Stage One attack animation and a forward lunge."): return
+	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
+	first_drive_clown["attacking"] = false
+	first_drive_clown["attack_elapsed"] = 0.0
+	first_drive_clown["attack_cooldown"] = 0.0
 	stage_two_clowns[0] = first_drive_clown
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var impact_sfx_players := game.find_children("Stage2ClownImpactSFX", "AudioStreamPlayer", true, false)
@@ -465,8 +476,30 @@ func _ready() -> void:
 		var impact_sfx_player := impact_sfx_players[impact_sfx_players.size() - 1] as AudioStreamPlayer
 		if impact_sfx_player.stream != null:
 			impact_sfx_path = impact_sfx_player.stream.resource_path
-	if not _check(bool(stage_two_clowns[0].get("hit", false)) and first_drive_clown_visual != null and str(first_drive_clown_visual.get("action_kind")) == "truck_impact" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_truck_impact:") and float(first_drive_clown_visual.get("facing")) < 0.0 and is_equal_approx(first_drive_clown_visual.scale.x, 0.82), "A truck collision must trigger the larger, left-facing clown impact animation."): return
+	if not _check(bool(stage_two_clowns[0].get("hit", false)) and first_drive_clown_visual != null and str(first_drive_clown_visual.get("action_kind")) == "death" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_death:") and float(first_drive_clown_visual.get("facing")) < 0.0 and is_equal_approx(first_drive_clown_visual.scale.x, 0.5), "A truck collision must use the exact Stage One clown death animation and scale, not the separate truck-impact art."): return
 	if not _check(impact_sfx_path in ["res://images/universfield-character-fall-impact-352287.mp3", "res://images/universfield-slime-impact-352473.mp3", "res://images/universfield-wet-squelch-impact-352302.mp3"], "A real truck/clown collision must randomly play one of the three supplied impact sounds."): return
+	var death_frame_timer := float(first_drive_clown_visual.get("action_timer"))
+	first_drive_clown_visual.call("_process", death_frame_timer)
+	if not _check(str(first_drive_clown_visual.get("action_kind")) == "death_hold" and stage_two_clowns.has(first_drive_clown), "The struck clown must remain in the road on the final blood-pool pose after all six fall frames."): return
+	first_drive_clown_visual.call("_process", 0.84)
+	if not _check(stage_two_clowns.has(first_drive_clown), "The fallen clown must remain visible throughout the full Stage One grounded-pose hold."): return
+	first_drive_clown_visual.call("_process", 0.02)
+	if not _check(not stage_two_clowns.has(first_drive_clown), "The struck clown may be removed only after its death-finished signal fires."): return
+	# A missed clown must survive the truck's pass while any part of its sprite
+	# remains visible, then be removed only after scrolling fully off the left.
+	var missed_clown: Dictionary = stage_two_clowns[0]
+	var missed_visual := missed_clown.get("visual") as Sprite2D
+	missed_clown["world_x"] = float(game.get("stage2_drive_scroll")) + 10.0
+	missed_clown["lane_offset"] = 42.0
+	missed_clown["current_lane_offset"] = 42.0
+	missed_clown["attacking"] = false
+	missed_clown["attack_cooldown"] = 5.0
+	stage_two_clowns[0] = missed_clown
+	game.call("_update_stage2_drive_clowns", 0.016)
+	if not _check(stage_two_clowns.has(missed_clown) and is_instance_valid(missed_visual), "A missed enemy must remain alive after passing the truck while still partly on-screen."): return
+	game.set("stage2_drive_scroll", float(game.get("stage2_drive_scroll")) + 80.0)
+	game.call("_update_stage2_drive_clowns", 0.016)
+	if not _check(not stage_two_clowns.has(missed_clown), "A missed enemy may be cleaned up only after its complete sprite scrolls beyond the left edge."): return
 	if not _check(ResourceLoader.exists("res://videos/stage2_street3_cinematic.ogv") and davy_script_text.contains("STAGE2_STREET3_CINEMATIC") and davy_script_text.contains("_play_stage2_street3_cinematic()") and davy_script_text.contains("_on_stage2_street3_cinematic_finished"), "The uploaded Street 3 cinematic must be converted, packaged, and connected to the end of the driving sequence."): return
 	var street3_cue_start := davy_script_text.find("func _run_stage2_street3_cinematic_sound_cues(")
 	var street3_cue_end := davy_script_text.find("func _on_stage2_street3_cinematic_finished()", street3_cue_start)
