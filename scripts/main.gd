@@ -3088,8 +3088,10 @@ func _start_stage2_mission_two_preload() -> void:
 	stage2_current_mission = 2
 	var preload_started_usec := Time.get_ticks_usec()
 	print("[MISSION 2 PRELOAD] SCHEDULED; waiting ", STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS, " seconds after Street 3 video start")
-	# Give the first driving sequence a clean exit and let the cinematic establish
-	# itself before any panorama decoding, image stitching, or scene construction.
+	# This delay is measured from the call immediately after video.play(); it is
+	# independent of the later cinematic audio cues and Golden Variety exit audio.
+	# Give the first driving sequence a clean exit before any panorama decoding,
+	# image stitching, or scene construction begins.
 	await get_tree().create_timer(STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS).timeout
 	if not is_inside_tree() or stage2_street3_cinematic_finished:
 		stage2_mission_two_preload_failed = true
