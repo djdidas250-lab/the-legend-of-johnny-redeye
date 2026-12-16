@@ -2436,6 +2436,13 @@ func _clear_stage2_driving_layers() -> void:
 	stage2_truck_rear_hubcap = null
 	stage2_truck_front_hubcap = null
 	stage2_drive_clowns.clear()
+	# A teardown invalidates the prebuilt scene even when the panorama texture
+	# remains cached. The next Mission Two X press must rebuild all live nodes.
+	stage2_mission_two_preload_started = false
+	stage2_mission_two_lightweight_ready = false
+	stage2_mission_two_preload_ready = false
+	stage2_mission_two_preload_failed = false
+	stage2_mission_two_briefing_transition_started = false
 
 
 
@@ -2949,6 +2956,13 @@ func _finish_stage2_driving_sequence() -> void:
 	if is_instance_valid(stage2_drive_clown_layer):
 		stage2_drive_clown_layer.queue_free()
 	stage2_drive_clown_layer = null
+	# Mission completion frees the live scene just like a menu exit. Invalidate
+	# readiness so replaying the map checkpoint cannot reuse stale state.
+	stage2_mission_two_preload_started = false
+	stage2_mission_two_lightweight_ready = false
+	stage2_mission_two_preload_ready = false
+	stage2_mission_two_preload_failed = false
+	stage2_mission_two_briefing_transition_started = false
 	if stage2_current_mission == 2:
 		# Mission Two ends at Woodlawn Road and South Pelham. Show the supplied
 		# South Pelham briefing as the endpoint; no next-road gameplay, meeting,
@@ -3352,7 +3366,7 @@ func _build_stage2_mission_two_panorama_async() -> void:
 
 
 func _stage2_mission_two_scene_is_prepared() -> bool:
-	return stage2_mission_two_panorama != null and stage2_blended_panorama == stage2_mission_two_panorama and is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(stage2_menu_layer) and stage2_drive_clowns.size() >= 16
+	return stage2_mission_two_panorama != null and stage2_blended_panorama == stage2_mission_two_panorama and is_instance_valid(stage2_drive_hud) and not stage2_drive_hud.is_queued_for_deletion() and is_instance_valid(stage2_truck_layer) and not stage2_truck_layer.is_queued_for_deletion() and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_menu_layer) and not stage2_menu_layer.is_queued_for_deletion() and is_instance_valid(stage2_drive_clown_layer) and not stage2_drive_clown_layer.is_queued_for_deletion() and stage2_drive_clowns.size() >= 16
 
 
 func _ensure_stage2_mission_two_driving_scene() -> bool:
@@ -3749,6 +3763,21 @@ func _start_stage2_mission_two_music() -> void:
 func _show_stage_two_mission_two_briefing() -> void:
 	stage2_current_mission = 2
 	stage2_mission_two_briefing_transition_started = false
+	# Trust readiness only while the actual lightweight nodes still exist.
+	# Completion/menu teardown can free them while old flags remain set.
+	var lightweight_scene_alive := (
+		is_instance_valid(stage2_drive_hud)
+		and is_instance_valid(stage2_truck_layer)
+		and is_instance_valid(stage2_truck_root)
+		and is_instance_valid(stage2_truck_art)
+		and is_instance_valid(stage2_menu_layer)
+		and is_instance_valid(stage2_enemy_sprite_warmup_layer)
+	)
+	if not lightweight_scene_alive:
+		stage2_mission_two_preload_started = false
+		stage2_mission_two_lightweight_ready = false
+		stage2_mission_two_preload_ready = false
+		stage2_mission_two_preload_failed = false
 	# Direct Mission Select replays do not have a cinematic preload phase.
 	# Prepare the same lightweight assets before revealing their briefing.
 	if not stage2_mission_two_lightweight_ready:
