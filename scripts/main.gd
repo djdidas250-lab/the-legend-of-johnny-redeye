@@ -60,6 +60,53 @@ const STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE := preload("res://images/Woodlawn 5.jp
 const STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE := preload("res://images/South Pelham brief.png")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
+const STAGE2_POLICE_CAR_SPRITE_SHEET := preload("res://images/Pig 1.png")
+const STAGE2_POLICE_DESTRUCTION_SPRITE_SHEET := preload("res://images/Pig 2.png")
+const STAGE2_POLICE_FIRST_HIT_SOUND := preload("res://images/car hit 1.mp3")
+const STAGE2_POLICE_SECOND_HIT_SOUND := preload("res://images/car crash.mp3")
+const STAGE2_POLICE_FINAL_EXPLOSION_SOUND := preload("res://images/car explode.mp3")
+# Exact alpha-component crops measured from the two uploaded source sheets.
+# The drive sheet contains 12 independent car frames; no guessed uniform grid is used.
+const STAGE2_POLICE_FRAME_RECTS: Array[Rect2i] = [
+	Rect2i(3, 221, 212, 113), Rect2i(228, 216, 212, 118),
+	Rect2i(452, 215, 211, 120), Rect2i(677, 233, 211, 101),
+	Rect2i(899, 237, 212, 97), Rect2i(1133, 232, 203, 103),
+	Rect2i(12, 441, 203, 109), Rect2i(227, 433, 212, 117),
+	Rect2i(450, 448, 213, 102), Rect2i(675, 436, 212, 114),
+	Rect2i(898, 445, 213, 105), Rect2i(1123, 434, 212, 116)
+]
+const STAGE2_POLICE_REAR_HUBCAP_CENTRES: Array[Vector2] = [
+	Vector2(60.5, 314.5), Vector2(285.5, 312.5), Vector2(511.5, 315.5),
+	Vector2(735.5, 312.5), Vector2(955.5, 311.5), Vector2(1182.5, 315.5),
+	Vector2(61.5, 532.5), Vector2(287.5, 525.5), Vector2(513.5, 528.5),
+	Vector2(733.5, 533.5), Vector2(958.5, 529.5), Vector2(1185.5, 528.5)
+]
+const STAGE2_POLICE_FRONT_HUBCAP_CENTRES: Array[Vector2] = [
+	Vector2(175.5, 316.5), Vector2(399.5, 316.5), Vector2(625.5, 312.5),
+	Vector2(847.5, 315.5), Vector2(1071.5, 315.5), Vector2(1295.5, 316.5),
+	Vector2(175.5, 532.5), Vector2(397.5, 527.5), Vector2(624.5, 527.5),
+	Vector2(847.5, 531.5), Vector2(1070.5, 532.5), Vector2(1297.5, 527.5)
+]
+const STAGE2_POLICE_LIGHT_POSITIONS: Array[Vector2] = [
+	Vector2(127.2, 36.0), Vector2(119.6, 34.8), Vector2(122.1, 35.7),
+	Vector2(120.3, 38.0), Vector2(123.5, 38.7), Vector2(119.9, 34.8),
+	Vector2(125.8, 32.9), Vector2(118.7, 38.1), Vector2(116.5, 39.3),
+	Vector2(121.5, 33.9), Vector2(124.3, 35.7), Vector2(122.8, 39.7)
+]
+const STAGE2_POLICE_LIGHT_COLORS: Array[Color] = [
+	Color(1.0, 0.08, 0.06), Color(0.12, 0.42, 1.0), Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0), Color(1.0, 0.08, 0.06), Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06), Color(1.0, 0.08, 0.06), Color(0.12, 0.42, 1.0),
+	Color(0.12, 0.42, 1.0), Color(1.0, 0.08, 0.06), Color(1.0, 0.08, 0.06)
+]
+const STAGE2_POLICE_DESTRUCTION_RECTS: Array[Rect2i] = [
+	Rect2i(5, 128, 282, 140), Rect2i(293, 106, 264, 162),
+	Rect2i(582, 116, 265, 152), Rect2i(868, 85, 267, 183),
+	Rect2i(5, 357, 266, 199), Rect2i(304, 395, 260, 168),
+	Rect2i(585, 356, 266, 223), Rect2i(872, 341, 263, 224),
+	Rect2i(16, 630, 252, 216), Rect2i(309, 666, 246, 181),
+	Rect2i(597, 682, 246, 165), Rect2i(884, 749, 249, 98)
+]
 const STAGE2_TRUCK_SWERVE_SPRITE_SHEET := preload("res://images/Truck Swirve.png")
 const STAGE2_DRIVING_START_CUE := preload("res://images/Yippee.mp3")
 const STAGE2_TIRE_SCREECH_SOUND := preload("res://images/Tire Screech.mp3")
@@ -203,6 +250,25 @@ var stage2_truck_drive_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: CanvasLayer
 var stage2_drive_clowns: Array[Dictionary] = []
+var stage2_police_layer: CanvasLayer
+var stage2_police_root: Node2D
+var stage2_police_sprite: AnimatedSprite2D
+var stage2_police_rear_hubcap: AnimatedSprite2D
+var stage2_police_front_hubcap: AnimatedSprite2D
+var stage2_police_light_glow: Sprite2D
+var stage2_police_light_glow_texture: Texture2D
+var stage2_police_state := ""
+var stage2_police_screen_x := 0.0
+var stage2_police_lane_offset := 0.0
+var stage2_police_lane_lock_active := false
+var stage2_police_damage_enabled := false
+var stage2_police_first_hit := false
+var stage2_police_second_hit := false
+var stage2_police_destroy_elapsed := 0.0
+var stage2_police_destroy_start_x := 0.0
+var stage2_police_explosion_sound_played := false
+var stage2_police_light_elapsed := 0.0
+var stage2_police_scale := 1.05
 var stage2_drive_late_spawn_targets: Array[float] = []
 var stage2_drive_late_spawn_index := 0
 var stage2_drive_base_y := 0.0
@@ -2227,6 +2293,10 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.visible = true
 	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = true
 	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = true
+	if mission_two:
+		_create_stage2_police_encounter()
+	else:
+		_clear_stage2_police_encounter()
 	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = true
 	if not mission_two:
 		_start_stage2_driving_music()
@@ -2428,6 +2498,7 @@ func _clear_stage2_driving_layers() -> void:
 	if is_instance_valid(stage2_drive_clown_layer):
 		stage2_drive_clown_layer.queue_free()
 	stage2_drive_clown_layer = null
+	_clear_stage2_police_encounter()
 	if is_instance_valid(stage2_street3_cinematic_layer):
 		stage2_street3_cinematic_layer.queue_free()
 	stage2_street3_cinematic_layer = null
@@ -2935,6 +3006,7 @@ func _finish_stage2_driving_sequence() -> void:
 	if not stage2_driving_active:
 		return
 	_clear_stage2_drive_clowns()
+	_clear_stage2_police_encounter()
 	stage2_driving_active = false
 	game_started = false
 	_clear_touch_directions()
@@ -4850,6 +4922,15 @@ func _process(delta: float) -> void:
 			stage2_truck_rear_hubcap.rotation += delta * 7.95
 		if is_instance_valid(stage2_truck_front_hubcap):
 			stage2_truck_front_hubcap.rotation += delta * 7.95
+	if stage2_driving_active and is_instance_valid(stage2_police_root):
+		if is_instance_valid(stage2_police_rear_hubcap) and stage2_police_rear_hubcap.visible:
+			stage2_police_rear_hubcap.rotation += delta * 13.5
+		if is_instance_valid(stage2_police_front_hubcap) and stage2_police_front_hubcap.visible:
+			stage2_police_front_hubcap.rotation += delta * 13.5
+		if is_instance_valid(stage2_police_light_glow) and stage2_police_light_glow.visible:
+			stage2_police_light_elapsed += delta
+			var flash := 0.38 + 0.58 * absf(sin(stage2_police_light_elapsed * TAU * 2.7))
+			stage2_police_light_glow.modulate.a = flash
 	# Keep the driving soundtrack timer running through the cinematic transition.
 	if stage2_driving_music_active:
 		stage2_driving_music_elapsed += delta
@@ -5619,6 +5700,11 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if not stage2_driving_active or stage2_drive_exit_started or stage2_drive_lane_shift_active or not is_instance_valid(stage2_truck_root):
 		return
 	var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+	var requested_lane := lane_bounds.x if action == "move_up" else lane_bounds.y
+	# The police car owns its passing lane until its entire rear bumper clears
+	# the truck's front bumper. This is independent of the damage permission.
+	if stage2_police_lane_lock_active and absf(requested_lane - stage2_police_lane_offset) <= 2.0:
+		return
 	if action == "move_up" and stage2_drive_lane > lane_bounds.x + 1.0:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = lane_bounds.x
@@ -5674,7 +5760,8 @@ func _physics_process(delta: float) -> void:
 						if bool(encounter.get("hit", false)):
 							clown_death_still_playing = true
 							break
-					if not clown_death_still_playing:
+					var police_wreck_still_visible := stage2_police_state == "wreck" and is_instance_valid(stage2_police_root)
+					if not clown_death_still_playing and not police_wreck_still_visible:
 						queue_redraw()
 						_finish_stage2_driving_sequence()
 						return
@@ -5712,6 +5799,7 @@ func _physics_process(delta: float) -> void:
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
 		_spawn_stage2_late_drive_clowns()
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
+		_update_stage2_police_encounter(delta)
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
