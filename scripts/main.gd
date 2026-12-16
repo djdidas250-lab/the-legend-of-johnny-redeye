@@ -2952,7 +2952,9 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_light_glow.centered = true
 	stage2_police_light_glow.scale = Vector2(1.45, 1.1)
 	stage2_police_light_glow.z_index = 1
-	stage2_police_light_glow.blend_mode = CanvasItem.BLEND_MODE_ADD
+	var police_light_glow_material := CanvasItemMaterial.new()
+	police_light_glow_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	stage2_police_light_glow.material = police_light_glow_material
 	stage2_police_sprite.add_child(stage2_police_light_glow)
 	stage2_police_screen_x = -145.0
 	stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
