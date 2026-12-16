@@ -525,6 +525,7 @@ func _ready() -> void:
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var attack_lunge_base: Vector2 = first_drive_clown_visual.get("base_position")
 	var expected_attack_screen_x := float(first_drive_clown["world_x"]) - float(game.get("stage2_drive_scroll"))
+	print("Clown attack regression diagnostics: action=", first_drive_clown_visual.get("action_kind"), " frame=", first_drive_clown_visual.get("current_frame_key"), " base=", attack_lunge_base, " expected_x=", expected_attack_screen_x, " world_x=", first_drive_clown.get("world_x"), " scroll=", game.get("stage2_drive_scroll"), " truck_front=", driving_truck.position.x + 304.0, " lane=", first_drive_clown.get("current_lane_offset"), " truck_lane=", game.get("stage2_drive_lane"), " truck_y=", driving_truck.position.y, " attack_elapsed=", first_drive_clown.get("attack_elapsed"), " cooldown=", first_drive_clown.get("attack_cooldown"))
 	if not _check(str(first_drive_clown_visual.get("action_kind")) == "attack" and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_attack:") and attack_lunge_base.x < expected_attack_screen_x, "A road clown reaching the truck in its lane must use the same Stage One attack animation and a forward lunge."): return
 	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll"))
 	first_drive_clown["attacking"] = false
