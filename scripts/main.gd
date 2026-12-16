@@ -250,6 +250,7 @@ var stage2_truck_drive_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: CanvasLayer
 var stage2_drive_clowns: Array[Dictionary] = []
+var stage2_police_sprite_frames_cache: Dictionary = {}
 var stage2_police_layer: CanvasLayer
 var stage2_police_root: Node2D
 var stage2_police_sprite: AnimatedSprite2D
@@ -2296,7 +2297,7 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	if mission_two:
 		_create_stage2_police_encounter()
 	else:
-		_clear_stage2_police_encounter()
+		_clear_stage2_police_encounter(true)
 	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = true
 	if not mission_two:
 		_start_stage2_driving_music()
@@ -2785,6 +2786,334 @@ func _clear_stage2_drive_clowns() -> void:
 	stage2_drive_clown_layer = null
 
 
+
+func _prepare_stage2_police_sprite_assets() -> void:
+	if not stage2_police_sprite_frames_cache.is_empty():
+		return
+	stage2_police_sprite_frames_cache = _make_stage2_police_sprite_frames()
+	if stage2_police_sprite_frames_cache.is_empty():
+		push_error("Police car animation assets could not be prepared; Mission Two will continue without the encounter.")
+	else:
+		print("[MISSION 2 PRELOAD] POLICE_CAR_FRAMES_READY drive=12 destruction=12 wheel_pivots=24")
+
+
+func _make_stage2_police_sprite_frames() -> Dictionary:
+	var car_image := STAGE2_POLICE_CAR_SPRITE_SHEET.get_image()
+	var destruction_image := STAGE2_POLICE_DESTRUCTION_SPRITE_SHEET.get_image()
+	if car_image == null or destruction_image == null:
+		return {}
+	if car_image.is_compressed() and car_image.decompress() != OK:
+		return {}
+	if destruction_image.is_compressed() and destruction_image.decompress() != OK:
+		return {}
+	car_image.convert(Image.FORMAT_RGBA8)
+	destruction_image.convert(Image.FORMAT_RGBA8)
+	var frames := SpriteFrames.new()
+	frames.add_animation("drive")
+	frames.set_animation_speed("drive", 9.0)
+	frames.set_animation_loop("drive", true)
+	frames.add_animation("destroy")
+	frames.set_animation_speed("destroy", 7.5)
+	frames.set_animation_loop("destroy", false)
+	var rear_frames := SpriteFrames.new()
+	rear_frames.add_animation("spin")
+	rear_frames.set_animation_speed("spin", 9.0)
+	rear_frames.set_animation_loop("spin", true)
+	var front_frames := SpriteFrames.new()
+	front_frames.add_animation("spin")
+	front_frames.set_animation_speed("spin", 9.0)
+	front_frames.set_animation_loop("spin", true)
+	var light_positions: Array[Vector2] = []
+	var light_colors: Array[Color] = []
+	for i in range(STAGE2_POLICE_FRAME_RECTS.size()):
+		var source_rect: Rect2i = STAGE2_POLICE_FRAME_RECTS[i]
+		var source_crop := car_image.get_region(source_rect)
+		var rear_global: Vector2 = STAGE2_POLICE_REAR_HUBCAP_CENTRES[i]
+		var front_global: Vector2 = STAGE2_POLICE_FRONT_HUBCAP_CENTRES[i]
+		var rear_local := rear_global - Vector2(source_rect.position)
+		var front_local := front_global - Vector2(source_rect.position)
+		var baseline_y := (rear_local.y + front_local.y) * 0.5
+		var frame_offset := Vector2i(roundi(60.0 - rear_local.x), roundi(103.0 - baseline_y))
+		var rear_patch := _extract_stage2_police_hubcap(source_crop, rear_local)
+		var front_patch := _extract_stage2_police_hubcap(source_crop, front_local)
+		var normalized_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
+		normalized_frame.fill(Color.TRANSPARENT)
+		normalized_frame.blit_rect(source_crop, Rect2i(Vector2i.ZERO, source_crop.get_size()), frame_offset)
+		frames.add_frame("drive", ImageTexture.create_from_image(normalized_frame))
+		rear_frames.add_frame("spin", ImageTexture.create_from_image(rear_patch))
+		front_frames.add_frame("spin", ImageTexture.create_from_image(front_patch))
+		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
+		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
+	for source_rect in STAGE2_POLICE_DESTRUCTION_RECTS:
+		var source_crop := destruction_image.get_region(source_rect)
+		var normalized_frame := Image.create(288, 288, false, Image.FORMAT_RGBA8)
+		normalized_frame.fill(Color.TRANSPARENT)
+		var destination := Vector2i((288 - source_rect.size.x) / 2, 268 - source_rect.size.y)
+		normalized_frame.blit_rect(source_crop, Rect2i(Vector2i.ZERO, source_crop.get_size()), destination)
+		frames.add_frame("destroy", ImageTexture.create_from_image(normalized_frame))
+	if frames.get_frame_count("drive") != 12 or frames.get_frame_count("destroy") != 12:
+		push_error("Police car sprite extraction did not produce all 24 authored frames.")
+		return {}
+	return {
+		"frames": frames,
+		"rear_wheels": rear_frames,
+		"front_wheels": front_frames,
+		"light_positions": light_positions,
+		"light_colors": light_colors
+	}
+
+
+func _extract_stage2_police_hubcap(source_crop: Image, centre: Vector2) -> Image:
+	# Extract the actual silver hubcap pixels from the supplied car frame, then
+	# alpha-remove that same disk from the body image. This is not a generated
+	# wheel overlay: the rotating patch is the original artwork, pixel-for-pixel.
+	var patch := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	patch.fill(Color.TRANSPARENT)
+	var centre_pixel := Vector2i(roundi(centre.x), roundi(centre.y))
+	for py in range(24):
+		for px in range(24):
+			var source_x := centre_pixel.x + px - 12
+			var source_y := centre_pixel.y + py - 12
+			if source_x < 0 or source_y < 0 or source_x >= source_crop.get_width() or source_y >= source_crop.get_height():
+				continue
+			var distance := Vector2(float(px) - 11.5, float(py) - 11.5).length()
+			var mask_alpha := clampf((10.2 - distance) / 1.15, 0.0, 1.0)
+			var original := source_crop.get_pixel(source_x, source_y)
+			var rotating_pixel := original
+			rotating_pixel.a *= mask_alpha
+			patch.set_pixel(px, py, rotating_pixel)
+			original.a *= 1.0 - mask_alpha
+			source_crop.set_pixel(source_x, source_y, original)
+	return patch
+
+
+func _make_stage2_police_light_glow_texture() -> Texture2D:
+	var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	for y in range(64):
+		for x in range(64):
+			var radius := Vector2(float(x) - 31.5, float(y) - 31.5).length() / 31.5
+			if radius <= 1.0:
+				var alpha := pow(1.0 - radius, 2.2) * 0.92
+				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return ImageTexture.create_from_image(image)
+
+
+func _create_stage2_police_encounter() -> void:
+	_clear_stage2_police_encounter()
+	if stage2_current_mission != 2 or not is_instance_valid(stage2_truck_root):
+		return
+	if stage2_police_sprite_frames_cache.is_empty():
+		_prepare_stage2_police_sprite_assets()
+	if stage2_police_sprite_frames_cache.is_empty():
+		return
+	stage2_police_layer = CanvasLayer.new()
+	stage2_police_layer.name = "Stage2MissionTwoPoliceCar"
+	stage2_police_layer.layer = 24
+	add_child(stage2_police_layer)
+	stage2_police_root = Node2D.new()
+	stage2_police_root.name = "PoliceCarEncounterRoot"
+	stage2_police_layer.add_child(stage2_police_root)
+	stage2_police_sprite = AnimatedSprite2D.new()
+	stage2_police_sprite.name = "PoliceCarAnimatedSprite"
+	stage2_police_sprite.sprite_frames = stage2_police_sprite_frames_cache["frames"]
+	stage2_police_sprite.animation = "drive"
+	stage2_police_sprite.centered = true
+	stage2_police_sprite.scale = Vector2.ONE * stage2_police_scale
+	stage2_police_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	stage2_police_sprite.frame_changed.connect(_update_stage2_police_frame_effects)
+	stage2_police_sprite.animation_finished.connect(_on_stage2_police_animation_finished)
+	stage2_police_root.add_child(stage2_police_sprite)
+	stage2_police_rear_hubcap = AnimatedSprite2D.new()
+	stage2_police_rear_hubcap.name = "PoliceRearOriginalHubcap"
+	stage2_police_rear_hubcap.sprite_frames = stage2_police_sprite_frames_cache["rear_wheels"]
+	stage2_police_rear_hubcap.animation = "spin"
+	stage2_police_rear_hubcap.position = Vector2(-52.0, 33.0)
+	stage2_police_rear_hubcap.z_index = 2
+	stage2_police_rear_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	stage2_police_sprite.add_child(stage2_police_rear_hubcap)
+	stage2_police_front_hubcap = AnimatedSprite2D.new()
+	stage2_police_front_hubcap.name = "PoliceFrontOriginalHubcap"
+	stage2_police_front_hubcap.sprite_frames = stage2_police_sprite_frames_cache["front_wheels"]
+	stage2_police_front_hubcap.animation = "spin"
+	stage2_police_front_hubcap.position = Vector2(60.0, 33.0)
+	stage2_police_front_hubcap.z_index = 2
+	stage2_police_front_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	stage2_police_sprite.add_child(stage2_police_front_hubcap)
+	stage2_police_light_glow = Sprite2D.new()
+	stage2_police_light_glow.name = "PoliceEmergencyBeaconGlow"
+	stage2_police_light_glow.texture = _make_stage2_police_light_glow_texture()
+	stage2_police_light_glow.centered = true
+	stage2_police_light_glow.scale = Vector2(1.45, 1.1)
+	stage2_police_light_glow.z_index = 1
+	stage2_police_light_glow.blend_mode = CanvasItem.BLEND_MODE_ADD
+	stage2_police_sprite.add_child(stage2_police_light_glow)
+	stage2_police_screen_x = -145.0
+	stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
+	stage2_police_lane_lock_active = true
+	stage2_police_damage_enabled = false
+	stage2_police_first_hit = false
+	stage2_police_second_hit = false
+	stage2_police_destroy_elapsed = 0.0
+	stage2_police_explosion_sound_played = false
+	stage2_police_light_elapsed = 0.0
+	stage2_police_state = "overtake_first"
+	stage2_police_rear_hubcap.play("spin")
+	stage2_police_front_hubcap.play("spin")
+	stage2_police_sprite.play("drive")
+	_update_stage2_police_frame_effects()
+	_update_stage2_police_root_position()
+
+
+func _stage2_police_choose_opposite_lane() -> float:
+	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+	if stage2_drive_lane > 1.0:
+		return bounds.x
+	if stage2_drive_lane < -1.0:
+		return bounds.y
+	return bounds.x
+
+
+func _update_stage2_police_frame_effects() -> void:
+	if not is_instance_valid(stage2_police_sprite):
+		return
+	var driving_animation := stage2_police_sprite.animation == "drive"
+	if is_instance_valid(stage2_police_rear_hubcap):
+		stage2_police_rear_hubcap.visible = driving_animation
+		if driving_animation:
+			stage2_police_rear_hubcap.frame = stage2_police_sprite.frame
+	if is_instance_valid(stage2_police_front_hubcap):
+		stage2_police_front_hubcap.visible = driving_animation
+		if driving_animation:
+			stage2_police_front_hubcap.frame = stage2_police_sprite.frame
+	if is_instance_valid(stage2_police_light_glow):
+		stage2_police_light_glow.visible = driving_animation
+		if driving_animation:
+			var frame_index := clampi(stage2_police_sprite.frame, 0, STAGE2_POLICE_LIGHT_POSITIONS.size() - 1)
+			stage2_police_light_glow.position = STAGE2_POLICE_LIGHT_POSITIONS[frame_index] - Vector2(112.0, 70.0)
+			var light_color: Color = STAGE2_POLICE_LIGHT_COLORS[frame_index]
+			stage2_police_light_glow.modulate = Color(light_color.r, light_color.g, light_color.b, 0.78)
+
+
+func _update_stage2_police_root_position() -> void:
+	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
+		return
+	var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset
+	var baseline_offset := 33.0 * stage2_police_scale if stage2_police_state != "destroying" and stage2_police_state != "wreck" else 124.0 * 0.82
+	stage2_police_root.position = Vector2(stage2_police_screen_x, ground_y - baseline_offset)
+
+
+func _update_stage2_police_encounter(delta: float) -> void:
+	if not stage2_driving_active or not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
+		return
+	var viewport := get_viewport_rect().size
+	var truck_front_x := stage2_truck_root.position.x + 304.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.54
+	var truck_rear_x := stage2_truck_root.position.x + 26.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.20
+	var car_half_width := 112.0 * stage2_police_scale
+	match stage2_police_state:
+		"overtake_first", "overtake_second":
+			stage2_police_screen_x += 420.0 * delta
+			# Unlock only after the entire rear edge of the police car has cleared
+			# the truck's front edge, not merely when their centres cross.
+			if stage2_police_screen_x - car_half_width > truck_front_x:
+				stage2_police_lane_lock_active = false
+			if stage2_police_screen_x >= truck_front_x + 320.0:
+				stage2_police_state = "fall_back_first" if stage2_police_state == "overtake_first" else "fall_back_second"
+		"fall_back_first", "fall_back_second":
+			var catch_position := truck_front_x + car_half_width - 5.0
+			stage2_police_screen_x = move_toward(stage2_police_screen_x, catch_position, 190.0 * delta)
+			if absf(stage2_police_screen_x - catch_position) <= 1.0:
+				stage2_police_state = "vulnerable_first" if stage2_police_state == "fall_back_first" else "vulnerable_second"
+				stage2_police_damage_enabled = true
+		"vulnerable_first", "vulnerable_second":
+			stage2_police_screen_x = truck_front_x + car_half_width - 5.0
+			var same_lane := absf(stage2_drive_lane - stage2_police_lane_offset) <= 3.5
+			var horizontal_overlap := stage2_police_screen_x - car_half_width <= truck_front_x + 34.0 and stage2_police_screen_x + car_half_width >= truck_rear_x - 58.0
+			if stage2_police_damage_enabled and same_lane and horizontal_overlap:
+				if stage2_police_state == "vulnerable_first" and not stage2_police_first_hit:
+					_stage2_police_first_collision()
+				elif stage2_police_state == "vulnerable_second" and stage2_police_first_hit and not stage2_police_second_hit:
+					_stage2_police_second_collision()
+		"falling_behind_first":
+			stage2_police_screen_x -= 420.0 * delta
+			if stage2_police_screen_x + car_half_width < -8.0:
+				stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
+				stage2_police_screen_x = -145.0
+				stage2_police_lane_lock_active = true
+				stage2_police_damage_enabled = false
+				stage2_police_state = "overtake_second"
+		"destroying":
+			stage2_police_destroy_elapsed += delta
+			var destruction_duration := 12.0 / 7.5
+			var progress := clampf(stage2_police_destroy_elapsed / destruction_duration, 0.0, 1.0)
+			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, viewport.x - 120.0, progress)
+		"wreck":
+			# The wreck remains road-anchored. It scrolls left with the panorama,
+			# then continues sliding left as the truck exits the final road segment.
+			stage2_police_screen_x -= stage2_drive_scroll_delta if stage2_drive_scroll_delta > 0.0 else (530.0 * delta if stage2_drive_exit_started else 0.0)
+			if stage2_police_screen_x + 144.0 * 0.82 < -8.0:
+				_clear_stage2_police_encounter(true)
+				stage2_police_state = "complete"
+	_update_stage2_police_root_position()
+
+
+func _stage2_police_first_collision() -> void:
+	stage2_police_first_hit = true
+	stage2_police_damage_enabled = false
+	stage2_police_lane_lock_active = false
+	stage2_police_state = "falling_behind_first"
+	_play_stage2_one_shot(STAGE2_POLICE_FIRST_HIT_SOUND, "Stage2PoliceFirstHitSFX")
+
+
+func _stage2_police_second_collision() -> void:
+	stage2_police_second_hit = true
+	stage2_police_damage_enabled = false
+	stage2_police_lane_lock_active = false
+	stage2_police_state = "destroying"
+	stage2_police_destroy_elapsed = 0.0
+	stage2_police_destroy_start_x = stage2_police_screen_x
+	stage2_police_explosion_sound_played = false
+	_play_stage2_one_shot(STAGE2_POLICE_SECOND_HIT_SOUND, "Stage2PoliceCrashSFX")
+	stage2_police_sprite.scale = Vector2.ONE * 0.82
+	stage2_police_sprite.play("destroy")
+	_update_stage2_police_frame_effects()
+
+
+func _on_stage2_police_animation_finished() -> void:
+	if stage2_police_state != "destroying" or not is_instance_valid(stage2_police_sprite):
+		return
+	# The last authored cell is the charred road wreck. Hold it until it scrolls
+	# completely out of view; do not delete it when the explosion animation ends.
+	stage2_police_sprite.stop()
+	stage2_police_sprite.animation = "destroy"
+	stage2_police_sprite.frame = 11
+	stage2_police_state = "wreck"
+	_update_stage2_police_frame_effects()
+	_update_stage2_police_root_position()
+
+
+func _on_stage2_police_frame_changed() -> void:
+	if stage2_police_state == "destroying" and is_instance_valid(stage2_police_sprite) and stage2_police_sprite.frame >= 7 and not stage2_police_explosion_sound_played:
+		stage2_police_explosion_sound_played = true
+		_play_stage2_one_shot(STAGE2_POLICE_FINAL_EXPLOSION_SOUND, "Stage2PoliceFinalExplosionSFX")
+
+
+func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
+	if is_instance_valid(stage2_police_layer):
+		stage2_police_layer.queue_free()
+	stage2_police_layer = null
+	stage2_police_root = null
+	stage2_police_sprite = null
+	stage2_police_rear_hubcap = null
+	stage2_police_front_hubcap = null
+	stage2_police_light_glow = null
+	stage2_police_state = ""
+	stage2_police_lane_lock_active = false
+	stage2_police_damage_enabled = false
+	if release_assets:
+		stage2_police_sprite_frames_cache.clear()
+
+
 func _make_stage2_hubcap_texture() -> Texture2D:
 	var image := Image.create(36, 36, false, Image.FORMAT_RGBA8)
 	image.fill(Color.TRANSPARENT)
@@ -3006,7 +3335,7 @@ func _finish_stage2_driving_sequence() -> void:
 	if not stage2_driving_active:
 		return
 	_clear_stage2_drive_clowns()
-	_clear_stage2_police_encounter()
+	_clear_stage2_police_encounter(true)
 	stage2_driving_active = false
 	game_started = false
 	_clear_touch_directions()
@@ -3355,6 +3684,13 @@ func _start_stage2_mission_two_preload() -> void:
 	# touch controls/menu so the video gets a frame between each work group.
 	print("[MISSION 2 PRELOAD] TRUCK_SPRITES_BEGIN")
 	_prepare_stage2_driving_truck()
+	await get_tree().process_frame
+	if not is_inside_tree() or stage2_street3_cinematic_finished:
+		stage2_mission_two_preload_failed = true
+		return
+	# Phase 2b: decode and crop the police-car animation sheets once behind
+	# the cinematic. Runtime driving only advances prebuilt frame textures.
+	_prepare_stage2_police_sprite_assets()
 	await get_tree().process_frame
 	if not is_inside_tree() or stage2_street3_cinematic_finished:
 		stage2_mission_two_preload_failed = true
