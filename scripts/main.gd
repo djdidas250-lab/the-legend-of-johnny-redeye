@@ -2847,8 +2847,8 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		front_frames.add_frame("spin", ImageTexture.create_from_image(front_patch))
 		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
 		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
-		rear_positions.append(rear_local + Vector2(frame_offset))
-		front_positions.append(front_local + Vector2(frame_offset))
+		rear_positions.append(rear_local + Vector2(float(frame_offset.x), float(frame_offset.y)))
+		front_positions.append(front_local + Vector2(float(frame_offset.x), float(frame_offset.y)))
 	for source_rect in STAGE2_POLICE_DESTRUCTION_RECTS:
 		var source_crop := destruction_image.get_region(source_rect)
 		var normalized_frame := Image.create(288, 288, false, Image.FORMAT_RGBA8)
