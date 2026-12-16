@@ -2223,22 +2223,31 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 
 
 
-func _prepare_stage2_driving_scene(prepare_clowns: bool = true) -> void:
-	# Build the lightweight controls/menu/truck during the cinematic.
-	# The panorama-dependent enemy wave is deliberately deferred to briefing.
-	if is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_menu_layer):
-		if prepare_clowns and stage2_blended_panorama != null and not is_instance_valid(stage2_drive_clown_layer):
-			_create_stage2_drive_clowns()
+func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: bool = true) -> void:
+	# Controls/menu and truck are separate preparation stages. The cinematic
+	# can render between them; the large panorama/enemy wave remain for briefing.
+	if not is_instance_valid(stage2_drive_hud) or not is_instance_valid(stage2_menu_layer):
+		stage2_drive_hud = CanvasLayer.new()
+		stage2_drive_hud.name = "Stage2DrivingControls"
+		stage2_drive_hud.layer = 20
+		add_child(stage2_drive_hud)
+		_create_stage2_driving_menu()
+		_add_stage2_drive_touch_button("▲", Vector2(78, -130), "move_up")
+		_add_stage2_drive_touch_button("▼", Vector2(78, -60), "move_down")
+	if prepare_truck and not is_instance_valid(stage2_truck_root):
+		_prepare_stage2_driving_truck()
+	if prepare_clowns and stage2_blended_panorama != null and is_instance_valid(stage2_truck_root) and not is_instance_valid(stage2_drive_clown_layer):
+		_create_stage2_drive_clowns()
+	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.visible = false
+	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = false
+	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = false
+	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = false
+
+
+func _prepare_stage2_driving_truck() -> void:
+	if is_instance_valid(stage2_truck_root):
 		return
-	stage2_drive_hud = CanvasLayer.new()
-	stage2_drive_hud.name = "Stage2DrivingControls"
-	stage2_drive_hud.layer = 20
-	add_child(stage2_drive_hud)
-	_create_stage2_driving_menu()
-	_add_stage2_drive_touch_button("▲", Vector2(78, -130), "move_up")
-	_add_stage2_drive_touch_button("▼", Vector2(78, -60), "move_down")
-	# The temporary truck is created AFTER the controls on a higher canvas
-	# layer, so it cannot be hidden behind the touch-control layer.
+	# Truck sprite-sheet extraction is isolated from controls/menu creation.
 	stage2_truck_layer = CanvasLayer.new()
 	stage2_truck_layer.name = "Stage2TemporaryTruckLayer"
 	stage2_truck_layer.layer = 25
@@ -2249,17 +2258,10 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true) -> void:
 	stage2_truck_root.size = Vector2(330, 150)
 	stage2_truck_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_truck_layer.add_child(stage2_truck_root)
-	# The panorama is fitted to the viewport height. Its asphalt begins at
-	# roughly 92.5% of the image height; place the truck by its wheel contact
-	# line (not its top edge) at the centre of that road band.
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
 	stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
-	# Keep the truck left of centre, with clear space from the on-screen controls.
 	stage2_truck_root.position = Vector2(viewport.x * 0.24, stage2_drive_base_y)
-	# Use the user's transparent eight-cell truck animation sheet. Only the
-	# artwork is animated here; the truck root transform and all driving physics
-	# remain unchanged, so an idle truck stays vertically steady.
 	var truck_frames := _make_stage2_truck_frames()
 	if truck_frames != null:
 		_add_stage2_truck_swerve_animations(truck_frames)
@@ -2275,8 +2277,6 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true) -> void:
 		stage2_truck_art = truck_art
 		stage2_truck_root.add_child(truck_art)
 		truck_art.play("drive")
-		# Hubcaps are Sprite2D children of the truck sprite, so all parent
-		# movement, scaling and rotation is inherited automatically.
 		var hubcap_texture := _make_stage2_hubcap_texture()
 		stage2_truck_rear_hubcap = Sprite2D.new()
 		stage2_truck_rear_hubcap.name = "RearHubcap"
@@ -2295,12 +2295,6 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true) -> void:
 		truck_art.frame_changed.connect(_update_stage2_truck_hubcap_positions)
 		truck_art.animation_changed.connect(_update_stage2_truck_hubcap_positions)
 		_update_stage2_truck_hubcap_positions()
-	if prepare_clowns:
-		_create_stage2_drive_clowns()
-	if is_instance_valid(stage2_drive_hud): stage2_drive_hud.visible = false
-	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = false
-	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = false
-	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = false
 
 
 func _create_stage2_driving_menu() -> void:
@@ -3103,19 +3097,28 @@ func _start_stage2_mission_two_preload() -> void:
 	print("[MISSION 2 PRELOAD] LIGHTWEIGHT_CONTROLS_TRUCK_BEGIN")
 	stage2_mission_two_panorama = null
 	stage2_blended_panorama = null
-	_prepare_stage2_driving_scene(false)
+	_prepare_stage2_driving_scene(false, false)
 	await get_tree().process_frame
 	if not is_inside_tree() or stage2_street3_cinematic_finished:
 		stage2_mission_two_preload_failed = true
 		return
-	# Phase 2: instantiate one real rival visual behind the video to decode and
-	# warm the authored clown walk sheet before the enemy wave is constructed.
+	# Phase 2: prepare the truck and its animation atlases separately from the
+	# touch controls/menu so the video gets a frame between each work group.
+	print("[MISSION 2 PRELOAD] TRUCK_SPRITES_BEGIN")
+	_prepare_stage2_driving_truck()
+	await get_tree().process_frame
+	if not is_inside_tree() or stage2_street3_cinematic_finished:
+		stage2_mission_two_preload_failed = true
+		return
+	# Phase 3: warm the authored clown walk sheet behind the video before the
+	# panorama-dependent enemy wave is constructed during briefing.
 	_prewarm_stage2_enemy_sprites()
 	await get_tree().process_frame
 	stage2_mission_two_lightweight_ready = (
 		is_instance_valid(stage2_drive_hud)
 		and is_instance_valid(stage2_truck_layer)
 		and is_instance_valid(stage2_truck_root)
+		and is_instance_valid(stage2_truck_art)
 		and is_instance_valid(stage2_menu_layer)
 	)
 	stage2_mission_two_preload_failed = not stage2_mission_two_lightweight_ready
