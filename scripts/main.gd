@@ -268,6 +268,7 @@ var stage2_police_second_hit := false
 var stage2_police_destroy_elapsed := 0.0
 var stage2_police_destroy_start_x := 0.0
 var stage2_police_explosion_sound_played := false
+var stage2_police_wreck_passed_by_truck := false
 var stage2_police_light_elapsed := 0.0
 var stage2_police_scale := 1.05
 var stage2_drive_late_spawn_targets: Array[float] = []
@@ -2957,10 +2958,11 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_second_hit = false
 	stage2_police_destroy_elapsed = 0.0
 	stage2_police_explosion_sound_played = false
+	stage2_police_wreck_passed_by_truck = false
 	stage2_police_light_elapsed = 0.0
 	stage2_police_state = "overtake_first"
-	stage2_police_rear_hubcap.play("spin")
-	stage2_police_front_hubcap.play("spin")
+	stage2_police_rear_hubcap.stop()
+	stage2_police_front_hubcap.stop()
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
 	_update_stage2_police_root_position()
@@ -3049,9 +3051,17 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			var progress := clampf(stage2_police_destroy_elapsed / destruction_duration, 0.0, 1.0)
 			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, viewport.x - 120.0, progress)
 		"wreck":
-			# The wreck remains road-anchored. It scrolls left with the panorama,
-			# then continues sliding left as the truck exits the final road segment.
-			stage2_police_screen_x -= stage2_drive_scroll_delta if stage2_drive_scroll_delta > 0.0 else (530.0 * delta if stage2_drive_exit_started else 0.0)
+			# During the normal drive the road scroll carries the wreck. At the
+			# road end, hold it in place until the truck's rear edge has passed it;
+			# only then let the abandoned wreck scroll off-screen.
+			if stage2_drive_scroll_delta > 0.0:
+				stage2_police_screen_x -= stage2_drive_scroll_delta
+			elif stage2_drive_exit_started and not stage2_police_wreck_passed_by_truck and is_instance_valid(stage2_truck_root):
+				var truck_rear_edge := stage2_truck_root.position.x + 26.0
+				if truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82:
+					stage2_police_wreck_passed_by_truck = true
+			elif stage2_drive_exit_started and stage2_police_wreck_passed_by_truck:
+				stage2_police_screen_x -= 530.0 * delta
 			if stage2_police_screen_x + 144.0 * 0.82 < -8.0:
 				_clear_stage2_police_encounter(true)
 				stage2_police_state = "complete"
@@ -3111,6 +3121,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_state = ""
 	stage2_police_lane_lock_active = false
 	stage2_police_damage_enabled = false
+	stage2_police_wreck_passed_by_truck = false
 	if release_assets:
 		stage2_police_sprite_frames_cache.clear()
 
