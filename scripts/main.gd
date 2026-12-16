@@ -3118,12 +3118,16 @@ func _start_stage2_mission_two_preload() -> void:
 	# panorama-dependent enemy wave is constructed during briefing.
 	_prewarm_stage2_enemy_sprites()
 	await get_tree().process_frame
+	var clown_warmup_visual := stage2_enemy_sprite_warmup_layer.get_node_or_null("Stage2ClownSpriteWarmup") as Sprite2D if is_instance_valid(stage2_enemy_sprite_warmup_layer) else null
 	stage2_mission_two_lightweight_ready = (
 		is_instance_valid(stage2_drive_hud)
 		and is_instance_valid(stage2_truck_layer)
 		and is_instance_valid(stage2_truck_root)
 		and is_instance_valid(stage2_truck_art)
 		and is_instance_valid(stage2_menu_layer)
+		and is_instance_valid(stage2_enemy_sprite_warmup_layer)
+		and is_instance_valid(clown_warmup_visual)
+		and clown_warmup_visual.texture != null
 	)
 	stage2_mission_two_preload_failed = not stage2_mission_two_lightweight_ready
 	print("[MISSION 2 PRELOAD] LIGHTWEIGHT_READY=", stage2_mission_two_lightweight_ready,
@@ -3131,13 +3135,25 @@ func _start_stage2_mission_two_preload() -> void:
 
 
 func _prewarm_stage2_enemy_sprites() -> void:
+	# A previous driving handoff may have queued an old warm-up layer for
+	# deletion. Never treat that pending node as a completed preload.
 	if is_instance_valid(stage2_enemy_sprite_warmup_layer):
-		return
+		if not stage2_enemy_sprite_warmup_layer.is_queued_for_deletion():
+			var existing_visual := stage2_enemy_sprite_warmup_layer.get_node_or_null("Stage2ClownSpriteWarmup") as Sprite2D
+			if is_instance_valid(existing_visual) and existing_visual.texture != null:
+				return
+		stage2_enemy_sprite_warmup_layer.queue_free()
+		stage2_enemy_sprite_warmup_layer = null
 	stage2_enemy_sprite_warmup_layer = CanvasLayer.new()
 	stage2_enemy_sprite_warmup_layer.name = "Stage2EnemySpriteWarmup"
 	stage2_enemy_sprite_warmup_layer.layer = 39
 	add_child(stage2_enemy_sprite_warmup_layer)
 	var warmup_visual := CHARACTER_VISUAL.new() as Sprite2D
+	if warmup_visual == null:
+		push_error("Mission Two clown sprite warm-up could not instantiate CharacterVisual.")
+		stage2_enemy_sprite_warmup_layer.queue_free()
+		stage2_enemy_sprite_warmup_layer = null
+		return
 	warmup_visual.name = "Stage2ClownSpriteWarmup"
 	warmup_visual.set("is_rival", true)
 	warmup_visual.set("facing", -1.0)
@@ -3146,6 +3162,11 @@ func _prewarm_stage2_enemy_sprites() -> void:
 	warmup_visual.position = get_viewport_rect().size * 0.5
 	stage2_enemy_sprite_warmup_layer.add_child(warmup_visual)
 	warmup_visual.call("_update_pose")
+	if warmup_visual.texture == null:
+		push_error("Mission Two clown sprite warm-up did not decode its first walk frame.")
+	print("[MISSION 2 PRELOAD] CLOWN_WARMUP layer_valid=", is_instance_valid(stage2_enemy_sprite_warmup_layer),
+		" visual_valid=", is_instance_valid(warmup_visual),
+		" texture_ready=", warmup_visual.texture != null)
 
 
 func _start_stage2_mission_two_panorama_preload() -> void:
