@@ -2175,6 +2175,9 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	# before the cinematic begins, so this handoff stays frame-immediate.
 	stage2_current_mission = 2 if mission_two else 1
 	stage2_driving_active = true
+	# Match Mission One's left-to-right travel exactly: begin at panorama x=0,
+	# keep the truck on the left side of the screen, and advance the positive
+	# scroll offset so the road moves left beneath Johnny as he drives right.
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
 	stage2_drive_lane_target = 0.0
