@@ -35,6 +35,16 @@ const STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME := 50.75
 const STAGE2_CASH_REGISTER_TIME := 81.75
 const STAGE2_GOLDEN_VARIETY_BELL := preload("res://images/Golden Variety bell.mp3")
 const STAGE2_CASH_REGISTER_SOUND := preload("res://images/Cash Register.mp3")
+const STAGE2_GOLDEN_VARIETY_EXIT_IMAGE := preload("res://images/Golden Variety Cut Scene.jpeg")
+const STAGE2_GOLDEN_VARIETY_DOOR_AUDIO := preload("res://images/car door open and close.mp3")
+const STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO := preload("res://images/Golden Variety Cut Scene.mp3")
+const STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO := preload("res://images/Truck Start.mp3")
+const STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO := preload("res://images/lets roll.mp3")
+const STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO := preload("res://images/pull out screech.mp3")
+const STAGE2_MISSION_TWO_BRIEFING_IMAGE := preload("res://images/mission 2 brief.jpg")
+const STAGE2_MISSION_TWO_MUSIC := preload("res://images/03 - Rob Zombie - Dragula.mp3")
+const STAGE2_MISSION_TWO_LEFT_IMAGE := preload("res://images/Woodlawn 1.jpg")
+const STAGE2_MISSION_TWO_RIGHT_IMAGE := preload("res://images/Woodlawn 2.jpg")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
 const STAGE2_TRUCK_SWERVE_SPRITE_SHEET := preload("res://images/Truck Swirve.png")
@@ -157,6 +167,11 @@ var stage2_drive_up_was_held := false
 var stage2_drive_down_was_held := false
 var stage2_drive_speed := 175.0
 var stage2_blended_panorama: Texture2D
+var stage2_mission_two_panorama: Texture2D
+var stage2_current_mission := 1
+var stage2_mission_two_music_player: AudioStreamPlayer
+var stage2_mission_two_sequence_audio_player: AudioStreamPlayer
+var stage2_golden_variety_exit_layer: CanvasLayer
 var stage2_drive_hud: CanvasLayer
 var stage2_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
@@ -176,6 +191,7 @@ var stage2_driving_music_elapsed := 0.0
 var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
 var stage2_street3_cinematic_finished := false
+var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_ROAD_TOP_RATIO := 0.925
 const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.80
 const STAGE2_TRUCK_UPPER_STOP_INSET := 40.0
@@ -195,6 +211,7 @@ var active_slot_unlocked_newleaf_checkpoint := false
 var active_slot_unlocked_woodlawn_checkpoint := false
 var active_slot_unlocked_woodlawn_park_checkpoint := false
 var active_slot_unlocked_stage2 := false
+var active_slot_unlocked_stage2_mission_two := false
 var active_stage_id := "woodlawn_suburbs"
 var active_slot_area := "Newleaf Crescent"
 var save_slot_layer: CanvasLayer
@@ -1683,6 +1700,7 @@ func _begin_fresh_save_slot(slot_index: int) -> void:
 	active_slot_unlocked_woodlawn_checkpoint = false
 	active_slot_unlocked_woodlawn_park_checkpoint = false
 	active_slot_unlocked_stage2 = false
+	active_slot_unlocked_stage2_mission_two = false
 	active_stage_id = "woodlawn_suburbs"
 	active_slot_area = "Newleaf Crescent"
 	has_slingshot = false
@@ -1699,6 +1717,7 @@ func _begin_fresh_save_slot(slot_index: int) -> void:
 	cfg.set_value(section, "unlocked_woodlawn_checkpoint", false)
 	cfg.set_value(section, "unlocked_woodlawn_park_checkpoint", false)
 	cfg.set_value(section, "unlocked_stage2", false)
+	cfg.set_value(section, "unlocked_stage2_mission_two", false)
 	cfg.set_value(section, "area", active_slot_area)
 	cfg.set_value(section, "has_slingshot", false)
 	cfg.set_value(section, "lives", 3)
@@ -1791,6 +1810,7 @@ func _on_save_slot_selected(slot_index: int, for_new_game: bool) -> void:
 	active_slot_unlocked_woodlawn_checkpoint = bool(cfg.get_value(section, "unlocked_woodlawn_checkpoint", false))
 	active_slot_unlocked_woodlawn_park_checkpoint = bool(cfg.get_value(section, "unlocked_woodlawn_park_checkpoint", false))
 	active_slot_unlocked_stage2 = bool(cfg.get_value(section, "unlocked_stage2", false))
+	active_slot_unlocked_stage2_mission_two = bool(cfg.get_value(section, "unlocked_stage2_mission_two", false))
 	active_slot_area = _corrected_area_spelling(str(cfg.get_value(section, "area", "Newleaf Crescent")))
 	has_slingshot = bool(cfg.get_value(section, "has_slingshot", false))
 	player_lives = clampi(int(cfg.get_value(section, "lives", 3)), 0, 99)
@@ -2032,6 +2052,8 @@ func _show_map_screen() -> void:
 
 	if active_stage_id == "stage_two":
 		_add_stage_two_mission_one_marker()
+		if active_slot_unlocked_stage2_mission_two:
+			_add_stage_two_mission_two_marker()
 
 	# Compact reusable Mission Select header. Keep it shallow so the supplied map
 	# remains visible; future stages only need different title strings.
@@ -2104,8 +2126,41 @@ func _add_stage_two_mission_one_marker() -> void:
 
 
 
-func _start_stage2_driving() -> void:
-	# Enter Stage 2 driving from the normal Mission One cinematic.
+func _add_stage_two_mission_two_marker() -> void:
+	# Mission Two is the Woodlawn Road–Clare checkpoint. Keep the X the same
+	# footprint as Mission One; it appears only after the Mission Two briefing
+	# has actually appeared and its unlock has been saved.
+	var marker := _make_checkpoint_marker(0.69, 0.37, 0.76, 0.51, false)
+	marker.name = "StageTwoMissionTwoMarker"
+	map_layer.add_child(marker)
+	var pulse := create_tween().bind_node(marker).set_loops()
+	pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var hitbox := Button.new()
+	hitbox.name = "StageTwoMissionTwoHitbox"
+	hitbox.anchor_left = 0.67
+	hitbox.anchor_right = 0.78
+	hitbox.anchor_top = 0.34
+	hitbox.anchor_bottom = 0.54
+	hitbox.offset_left = 0
+	hitbox.offset_right = 0
+	hitbox.offset_top = 0
+	hitbox.offset_bottom = 0
+	hitbox.focus_mode = Control.FOCUS_NONE
+	hitbox.text = ""
+	hitbox.modulate = Color(1, 1, 1, 0.0)
+	var clear_style := StyleBoxEmpty.new()
+	hitbox.add_theme_stylebox_override("normal", clear_style)
+	hitbox.add_theme_stylebox_override("hover", clear_style)
+	hitbox.add_theme_stylebox_override("pressed", clear_style)
+	hitbox.add_theme_stylebox_override("focus", clear_style)
+	hitbox.pressed.connect(_play_map_click)
+	hitbox.pressed.connect(_show_stage_two_mission_two_briefing)
+	map_layer.add_child(hitbox)
+
+
+func _start_stage2_driving(mission_two: bool = false) -> void:
+	# Enter Stage 2 driving from the Mission One cinematic or Mission Two briefing.
 	# Clear the previous scene while preserving the active save slot.
 	_clear_gameplay_for_menu()
 	if is_instance_valid(map_layer):
@@ -2118,6 +2173,7 @@ func _start_stage2_driving() -> void:
 	material = null
 	# The Street 1–3 panorama is prepared during the Mission 1 briefing,
 	# before the cinematic begins, so this handoff stays frame-immediate.
+	stage2_current_mission = 2 if mission_two else 1
 	stage2_driving_active = true
 	stage2_drive_scroll = 0.0
 	stage2_drive_lane = 0.0
@@ -2140,8 +2196,11 @@ func _start_stage2_driving() -> void:
 	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = true
 	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = true
 	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = true
-	_start_stage2_driving_music()
-	_play_stage2_one_shot(STAGE2_DRIVING_START_CUE, "Stage2DrivingStartCue")
+	if not mission_two:
+		_start_stage2_driving_music()
+		_play_stage2_one_shot(STAGE2_DRIVING_START_CUE, "Stage2DrivingStartCue")
+	# Mission Two's Dragula player is deliberately left running from the
+	# briefing; do not create, restart, or replace it at this handoff.
 
 	# The complete truck, HUD, menu and clown wave were prebuilt during the cinematic.
 
@@ -2290,6 +2349,17 @@ func _clear_stage2_driving_layers() -> void:
 		stage2_driving_music_player.stop()
 		stage2_driving_music_player.queue_free()
 	stage2_driving_music_player = null
+	if is_instance_valid(stage2_mission_two_music_player):
+		stage2_mission_two_music_player.stop()
+		stage2_mission_two_music_player.queue_free()
+	stage2_mission_two_music_player = null
+	if is_instance_valid(stage2_mission_two_sequence_audio_player):
+		stage2_mission_two_sequence_audio_player.stop()
+		stage2_mission_two_sequence_audio_player.queue_free()
+	stage2_mission_two_sequence_audio_player = null
+	if is_instance_valid(stage2_golden_variety_exit_layer):
+		stage2_golden_variety_exit_layer.queue_free()
+	stage2_golden_variety_exit_layer = null
 	if is_instance_valid(stage2_menu_layer):
 		stage2_menu_layer.queue_free()
 	stage2_menu_layer = null
@@ -2328,6 +2398,9 @@ func _create_stage2_drive_clowns() -> void:
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	var road_scroll_limit := maxf(0.0, panorama_width - viewport.x)
 	var encounter_count := clampi(int(ceil(road_scroll_limit / 105.0)) + 2, 12, 22)
+	if stage2_current_mission == 2:
+		# Mission Two has a denser road encounter stream than Mission One.
+		encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 4, 16, 30)
 	# Keep a dense stream of encounters across the full drive instead of only
 	# three to six isolated enemies. The first group is visible immediately.
 	var first_hit_scroll := 112.0
@@ -2703,8 +2776,23 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_truck_rear_hubcap = null
 	stage2_truck_front_hubcap = null
 	stage2_truck_hubcap_positions.clear()
-	# Street 3 ends at Golden Variety. Fade directly into the supplied cinematic;
-	# the map is shown only after that video has completely finished.
+	if is_instance_valid(stage2_menu_layer):
+		stage2_menu_layer.queue_free()
+	stage2_menu_layer = null
+	if is_instance_valid(stage2_drive_clown_layer):
+		stage2_drive_clown_layer.queue_free()
+	stage2_drive_clown_layer = null
+	if stage2_current_mission == 2:
+		# Mission Two ends at Woodlawn Road and South Pelham. The next checkpoint
+		# remains locked; return to the Stage Two map with Missions One and Two shown.
+		if is_instance_valid(stage2_mission_two_music_player):
+			stage2_mission_two_music_player.stop()
+			stage2_mission_two_music_player.queue_free()
+		stage2_mission_two_music_player = null
+		_show_map_screen()
+		return
+	# Mission One ends at Golden Variety. Preserve its measured final-bell/video
+	# timing, then continue directly into the supplied parking-lot scene.
 	await _play_stage2_street3_cinematic()
 
 
@@ -2777,6 +2865,8 @@ func _play_stage2_street3_cinematic_cue(stream: AudioStream, cue_tag: String) ->
 
 func _on_stage2_street3_cinematic_cue_finished(cue_player: AudioStreamPlayer, cue_tag: String) -> void:
 	print("[STREET3 AUDIO] FINISHED tag=", cue_tag, " valid=", is_instance_valid(cue_player))
+	if cue_player == stage2_street3_final_bell_player:
+		stage2_street3_final_bell_player = null
 	if is_instance_valid(cue_player):
 		cue_player.queue_free()
 
@@ -2807,7 +2897,7 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 			if not final_bell_played and video_time >= final_bell_start_time:
 				final_bell_played = true
 				print("[STREET3 AUDIO] Final bell threshold at ", video_time)
-				_play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL, "scheduled-final-bell")
+				stage2_street3_final_bell_player = _play_stage2_street3_cinematic_cue(STAGE2_GOLDEN_VARIETY_BELL, "scheduled-final-bell")
 				# Preserve the existing end fade: it spans the final bell's full duration.
 				var fade := ColorRect.new()
 				fade.name = "StageTwoStreetThreeVideoEndFade"
@@ -2824,13 +2914,106 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 func _on_stage2_street3_cinematic_finished() -> void:
 	stage2_street3_cinematic_finished = true
 	print("[STREET3 AUDIO] CINEMATIC_FINISHED video_layer_valid=", is_instance_valid(stage2_street3_cinematic_layer))
-	if not is_instance_valid(stage2_street3_cinematic_layer):
-		return
-	# The final bell and end fade were both started before the final video frame.
-	# Return to Mission Select immediately when the cinematic itself finishes.
-	stage2_street3_cinematic_layer.queue_free()
+	if is_instance_valid(stage2_street3_cinematic_layer):
+		stage2_street3_cinematic_layer.queue_free()
 	stage2_street3_cinematic_layer = null
-	_show_map_screen()
+	# The final bell remains an independent player. The parking-lot scene waits
+	# for that exact one-shot to finish before revealing the next supplied image.
+	_run_stage2_golden_variety_exit_sequence()
+
+
+func _play_stage2_sequence_audio_and_wait(stream: AudioStream) -> void:
+	if is_instance_valid(stage2_mission_two_sequence_audio_player):
+		stage2_mission_two_sequence_audio_player.stop()
+		stage2_mission_two_sequence_audio_player.queue_free()
+	stage2_mission_two_sequence_audio_player = null
+	var audio_player := AudioStreamPlayer.new()
+	audio_player.name = "StageTwoGoldenVarietySequenceAudio"
+	audio_player.stream = stream
+	audio_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	stage2_mission_two_sequence_audio_player = audio_player
+	add_child(audio_player)
+	audio_player.play()
+	await audio_player.finished
+	if is_instance_valid(audio_player):
+		audio_player.queue_free()
+	if stage2_mission_two_sequence_audio_player == audio_player:
+		stage2_mission_two_sequence_audio_player = null
+
+
+func _run_stage2_golden_variety_exit_sequence() -> void:
+	if is_instance_valid(stage2_street3_final_bell_player) and stage2_street3_final_bell_player.playing:
+		await stage2_street3_final_bell_player.finished
+	var exit_layer := CanvasLayer.new()
+	exit_layer.name = "StageTwoGoldenVarietyExitScene"
+	exit_layer.layer = 50
+	stage2_golden_variety_exit_layer = exit_layer
+	add_child(exit_layer)
+	var art := TextureRect.new()
+	art.name = "GoldenVarietyCutSceneArtwork"
+	art.texture = STAGE2_GOLDEN_VARIETY_EXIT_IMAGE
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	exit_layer.add_child(art)
+	var fade := ColorRect.new()
+	fade.name = "GoldenVarietyExitFade"
+	fade.color = Color.BLACK
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	exit_layer.add_child(fade)
+	var reveal := create_tween()
+	reveal.tween_property(fade, "color:a", 0.0, 0.55)
+	await reveal.finished
+	# Keep this image on screen while each supplied sound plays in the exact
+	# requested order; the one-shot players never overlap or restart.
+	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DOOR_AUDIO)
+	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO)
+	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO)
+	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO)
+	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO)
+	var cover := create_tween()
+	cover.tween_property(fade, "color:a", 1.0, 0.38)
+	await cover.finished
+	if is_instance_valid(exit_layer):
+		exit_layer.queue_free()
+	if stage2_golden_variety_exit_layer == exit_layer:
+		stage2_golden_variety_exit_layer = null
+	_show_stage_two_mission_two_briefing()
+
+
+func _build_stage2_mission_two_panorama() -> void:
+	# Mission Two is a simple left-to-right stitch: Woodlawn 1 is the left
+	# section and Woodlawn 2 is placed immediately to its right. No artwork
+	# treatment, seam blend, crop, or decorative overlay is applied.
+	var left_image := STAGE2_MISSION_TWO_LEFT_IMAGE.get_image()
+	var right_image := STAGE2_MISSION_TWO_RIGHT_IMAGE.get_image()
+	if left_image == null or right_image == null:
+		push_error("Mission Two Woodlawn panorama source image is missing.")
+		return
+	if left_image.is_compressed() and left_image.decompress() != OK:
+		push_error("Could not decompress Woodlawn 1.jpg.")
+		return
+	if right_image.is_compressed() and right_image.decompress() != OK:
+		push_error("Could not decompress Woodlawn 2.jpg.")
+		return
+	left_image.convert(Image.FORMAT_RGBA8)
+	right_image.convert(Image.FORMAT_RGBA8)
+	var target_height := maxi(left_image.get_height(), right_image.get_height())
+	if target_height <= 0:
+		return
+	if left_image.get_height() != target_height:
+		var left_width := maxi(1, int(round(float(left_image.get_width()) * float(target_height) / float(left_image.get_height()))))
+		left_image.resize(left_width, target_height, Image.INTERPOLATE_LANCZOS)
+	if right_image.get_height() != target_height:
+		var right_width := maxi(1, int(round(float(right_image.get_width()) * float(target_height) / float(right_image.get_height()))))
+		right_image.resize(right_width, target_height, Image.INTERPOLATE_LANCZOS)
+	var panorama := Image.create(left_image.get_width() + right_image.get_width(), target_height, false, Image.FORMAT_RGBA8)
+	panorama.blit_rect(left_image, Rect2i(0, 0, left_image.get_width(), target_height), Vector2i.ZERO)
+	panorama.blit_rect(right_image, Rect2i(0, 0, right_image.get_width(), target_height), Vector2i(left_image.get_width(), 0))
+	stage2_mission_two_panorama = ImageTexture.create_from_image(panorama)
 
 
 func _build_stage2_blended_panorama() -> void:
@@ -3004,9 +3187,10 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 
 
 func _show_stage_two_mission_one_briefing() -> void:
-	# Prebuild the finite driving panorama while the briefing is shown. This
-	# keeps the cinematic audio-finished callback free of expensive image work.
-	if stage2_blended_panorama == null:
+	# Mission One always uses the original Street 1–3 panorama, including when
+	# replayed after Mission Two has been unlocked.
+	stage2_current_mission = 1
+	if stage2_blended_panorama == null or stage2_mission_two_panorama == stage2_blended_panorama:
 		_build_stage2_blended_panorama()
 	if music_player != null:
 		music_player.stop()
@@ -3039,6 +3223,78 @@ func _show_stage_two_mission_one_briefing() -> void:
 		_start_stage_two_opening_cinematic
 	)
 
+
+
+func _start_stage2_mission_two_music() -> void:
+	if is_instance_valid(stage2_driving_music_player):
+		stage2_driving_music_player.stop()
+		stage2_driving_music_player.queue_free()
+	stage2_driving_music_player = null
+	stage2_driving_music_active = false
+	if is_instance_valid(stage2_mission_two_music_player):
+		stage2_mission_two_music_player.stop()
+		stage2_mission_two_music_player.queue_free()
+	stage2_mission_two_music_player = AudioStreamPlayer.new()
+	stage2_mission_two_music_player.name = "StageTwoMissionTwoDragulaMusic"
+	stage2_mission_two_music_player.stream = STAGE2_MISSION_TWO_MUSIC
+	stage2_mission_two_music_player.volume_db = 0.0
+	stage2_mission_two_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(stage2_mission_two_music_player)
+	stage2_mission_two_music_player.play()
+
+
+func _show_stage_two_mission_two_briefing() -> void:
+	stage2_current_mission = 2
+	if music_player != null:
+		music_player.stop()
+	if is_instance_valid(map_layer):
+		map_layer.queue_free()
+		map_layer = null
+	if is_instance_valid(splash_layer):
+		splash_layer.queue_free()
+		splash_layer = null
+	if stage2_mission_two_panorama == null:
+		_build_stage2_mission_two_panorama()
+	stage2_blended_panorama = stage2_mission_two_panorama
+	if stage2_blended_panorama == null:
+		push_error("Mission Two panorama could not be created; refusing to start the drive.")
+		return
+	_prepare_stage2_driving_scene()
+	splash_layer = CanvasLayer.new()
+	splash_layer.name = "StageTwoMissionTwoBriefing"
+	splash_layer.layer = 40
+	add_child(splash_layer)
+	var art := TextureRect.new()
+	art.name = "StageTwoMissionTwoBriefingArtwork"
+	art.texture = STAGE2_MISSION_TWO_BRIEFING_IMAGE
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	splash_layer.add_child(art)
+	var fade := ColorRect.new()
+	fade.name = "StageTwoMissionTwoBriefingFade"
+	fade.color = Color.BLACK
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	splash_layer.add_child(fade)
+	# The checkpoint becomes available at the instant this supplied briefing
+	# image appears. Save it now, before the timed fade into gameplay.
+	active_slot_unlocked_stage2_mission_two = true
+	_save_slot_progress()
+	_start_stage2_mission_two_music()
+	var reveal := create_tween()
+	reveal.tween_property(fade, "color:a", 0.0, 0.55)
+	await reveal.finished
+	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	var cover := create_tween()
+	cover.tween_property(fade, "color:a", 1.0, 0.45)
+	await cover.finished
+	if is_instance_valid(splash_layer):
+		splash_layer.queue_free()
+	splash_layer = null
+	_start_stage2_driving(true)
 
 
 func _create_mission_select_header(stage_title: String, location_title: String, screen_title: String) -> Control:
@@ -7842,6 +8098,7 @@ func _save_slot_progress() -> bool:
 	cfg.set_value(section, "unlocked_woodlawn_checkpoint", active_slot_unlocked_woodlawn_checkpoint)
 	cfg.set_value(section, "unlocked_woodlawn_park_checkpoint", active_slot_unlocked_woodlawn_park_checkpoint)
 	cfg.set_value(section, "unlocked_stage2", active_slot_unlocked_stage2)
+	cfg.set_value(section, "unlocked_stage2_mission_two", active_slot_unlocked_stage2_mission_two)
 	cfg.set_value(section, "area", active_slot_area)
 	cfg.set_value(section, "has_slingshot", has_slingshot)
 	cfg.set_value(section, "lives", clampi(player_lives, 0, 99))
