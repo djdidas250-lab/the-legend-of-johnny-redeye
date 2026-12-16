@@ -3042,7 +3042,10 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			var catch_position := truck_front_x + car_half_width - 5.0
 			stage2_police_screen_x = move_toward(stage2_police_screen_x, catch_position, 190.0 * delta)
 			if absf(stage2_police_screen_x - catch_position) <= 1.0:
-				stage2_police_state = "vulnerable_first" if stage2_police_state == "fall_back_first" else "vulnerable_second"
+				if stage2_police_state == "fall_back_first":
+					stage2_police_state = "vulnerable_first"
+				else:
+					stage2_police_state = "vulnerable_second"
 				stage2_police_damage_enabled = true
 		"vulnerable_first", "vulnerable_second":
 			stage2_police_screen_x = truck_front_x + car_half_width - 5.0
