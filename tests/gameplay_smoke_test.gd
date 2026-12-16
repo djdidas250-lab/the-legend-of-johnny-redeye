@@ -391,7 +391,7 @@ func _ready() -> void:
 	if not _check(rear_cap_image.get_pixel(13, 13) == truck_source_image.get_pixel(84, 276) and front_cap_image.get_pixel(13, 13) == truck_source_image.get_pixel(263, 276) and rear_cap_image.get_pixel(0, 0).a <= 0.01 and front_cap_image.get_pixel(0, 0).a <= 0.01, "Both rotating hubcaps must use the exact original source-art pixels, centred on the measured rear and front wheel hubs."): return
 	var first_drive_texture := truck_animation.sprite_frames.get_frame_texture("drive", 0)
 	var first_drive_image := first_drive_texture.get_image()
-	var first_drive_size := first_drive_texture.get_size()
+	var first_drive_size := Vector2(first_drive_texture.get_size())
 	var rear_frame_centre := rear_drive_positions[0] + first_drive_size * 0.5
 	var front_frame_centre := front_drive_positions[0] + first_drive_size * 0.5
 	if not _check(first_drive_image.get_pixel(roundi(rear_frame_centre.x), roundi(rear_frame_centre.y)).a <= 0.01 and first_drive_image.get_pixel(roundi(front_frame_centre.x), roundi(front_frame_centre.y)).a <= 0.01, "The static hubcap pixels must be removed from the truck body before the original hubcaps rotate independently."): return
@@ -464,7 +464,7 @@ func _ready() -> void:
 	var clown_layer_for_depth := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var police_layer_for_depth := game.get("stage2_police_layer") as CanvasLayer
 	if not _check(truck_layer_for_depth != null and clown_layer_for_depth != null and truck_layer_for_depth.layer > clown_layer_for_depth.layer and (police_layer_for_depth == null or truck_layer_for_depth.layer > police_layer_for_depth.layer), "Truck foreground ordering must remain above clown and police layers throughout the expanded vertical travel."): return
-	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(clown_ground_y - truck_wheel_y) <= 22.0") and davy_script_text.contains("var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset"), "Clown collisions and police positioning must continue to use the truck's true wheel-contact depth, not its sprite centre."): return
+	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(clown_ground_y - truck_wheel_y) <= 22.0") and davy_script_text.contains("var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset"), "Clown collisions and police positioning must continue to use the truck's true wheel-contact depth, not its sprite centre."): return
 	# A short screen tap must dispatch steering on touch-down; releasing the
 	# finger immediately must not cancel the lane change.
 	var stage_two_direction_buttons: Dictionary = game.get("direction_touch_buttons")
