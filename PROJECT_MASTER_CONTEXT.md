@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-12-16 (America/Toronto). The current user-tested, confirmed stable moving-forward baseline on `development/stage2-driving` is Android Build **#1398**, source commit `334cf240f5918d4fd3a483b963d4e4d268fb09c9`. The user tested the APK and confirmed the truck-exit transition issue is solved. Read the final Build 1398 addendum for implementation, verification, and APK details. Earlier protected recovery checkpoints remain historical rollback points.
+> **Last handoff update:** 2026-12-16 (America/Toronto). The last user-device-tested, confirmed stable baseline on `development/stage2-driving` remains Android Build **#1398**, source commit `334cf240f5918d4fd3a483b963d4e4d268fb09c9`; the user confirmed the truck-exit transition fix on that APK. The latest CI-verified APK candidate is Build **#1443**, source commit `c23161302dfc007acfa44fb4aec94eed66b2696d`, published to the `android-latest` release. Build #1443 has passed all automated checks but still requires the user's device-side test of the police encounter and the existing Mission Two replay/exit flows. Read the final Build #1443 addendum before continuing. Earlier protected recovery checkpoints remain historical rollback points.
 
 ## 1. Project identity and repository
 
