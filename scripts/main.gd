@@ -171,6 +171,7 @@ var stage2_mission_two_panorama: Texture2D
 var stage2_current_mission := 1
 var stage2_mission_two_music_player: AudioStreamPlayer
 var stage2_mission_two_sequence_audio_player: AudioStreamPlayer
+var stage2_mission_two_briefing_transition_started := false
 var stage2_golden_variety_exit_layer: CanvasLayer
 var stage2_drive_hud: CanvasLayer
 var stage2_menu_layer: CanvasLayer
@@ -2916,6 +2917,38 @@ func _play_stage2_street3_cinematic_cue(stream: AudioStream, cue_tag: String) ->
 	return cue_player
 
 
+func _play_stage2_truck_start_with_lets_roll() -> void:
+	# Truck Start begins alone. Two seconds later Let's Roll overlays it;
+	# both play together until Let's Roll ends, then Truck Start is stopped.
+	var truck_player := AudioStreamPlayer.new()
+	truck_player.name = "StageTwoGoldenVarietyTruckStartAudio"
+	truck_player.stream = STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO
+	truck_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	stage2_mission_two_sequence_audio_player = truck_player
+	add_child(truck_player)
+	truck_player.play()
+
+	await get_tree().create_timer(2.0).timeout
+	if not is_instance_valid(truck_player):
+		return
+
+	var roll_player := AudioStreamPlayer.new()
+	roll_player.name = "StageTwoGoldenVarietyLetsRollAudio"
+	roll_player.stream = STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO
+	roll_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(roll_player)
+	roll_player.play()
+	await roll_player.finished
+
+	if is_instance_valid(truck_player):
+		truck_player.stop()
+		truck_player.queue_free()
+	if is_instance_valid(roll_player):
+		roll_player.queue_free()
+	if stage2_mission_two_sequence_audio_player == truck_player:
+		stage2_mission_two_sequence_audio_player = null
+
+
 func _on_stage2_street3_cinematic_cue_finished(cue_player: AudioStreamPlayer, cue_tag: String) -> void:
 	print("[STREET3 AUDIO] FINISHED tag=", cue_tag, " valid=", is_instance_valid(cue_player))
 	if cue_player == stage2_street3_final_bell_player:
@@ -3024,8 +3057,7 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	# requested order; the one-shot players never overlap or restart.
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DOOR_AUDIO)
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO)
-	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO)
-	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO)
+	await _play_stage2_truck_start_with_lets_roll()
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO)
 	var cover := create_tween()
 	cover.tween_property(fade, "color:a", 1.0, 0.38)
@@ -3298,6 +3330,7 @@ func _start_stage2_mission_two_music() -> void:
 
 func _show_stage_two_mission_two_briefing() -> void:
 	stage2_current_mission = 2
+	stage2_mission_two_briefing_transition_started = false
 	if music_player != null:
 		music_player.stop()
 	if is_instance_valid(map_layer):
@@ -3332,6 +3365,15 @@ func _show_stage_two_mission_two_briefing() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(fade)
+	# Reuse the exact Stage One briefing panel, typography, crimson frame and
+	# functional continue button over the supplied Mission Two artwork.
+	_create_transition_briefing_panel(
+		splash_layer,
+		"STAGE 2  —  MISSION 2",
+		"Continue down Woodlawn Road and make your way to South Pelham. Al is still waiting for you at Toke Cannabis.",
+		"CLICK HERE TO CONTINUE",
+		_complete_stage2_mission_two_briefing
+	)
 	# The checkpoint becomes available at the instant this supplied briefing
 	# image appears. Save it now, before the timed fade into gameplay.
 	active_slot_unlocked_stage2_mission_two = true
@@ -3341,9 +3383,13 @@ func _show_stage_two_mission_two_briefing() -> void:
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
 	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
-	var cover := create_tween()
-	cover.tween_property(fade, "color:a", 1.0, 0.45)
-	await cover.finished
+	_complete_stage2_mission_two_briefing()
+
+
+func _complete_stage2_mission_two_briefing() -> void:
+	if stage2_mission_two_briefing_transition_started:
+		return
+	stage2_mission_two_briefing_transition_started = true
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 	splash_layer = null
