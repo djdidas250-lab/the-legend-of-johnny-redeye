@@ -388,13 +388,23 @@ func _ready() -> void:
 	var truck_source_image := (load("res://images/Truck animations.png") as Texture2D).get_image()
 	var rear_cap_image := rear_hubcap.texture.get_image()
 	var front_cap_image := front_hubcap.texture.get_image()
-	if not _check(rear_cap_image.get_pixel(13, 13) == truck_source_image.get_pixel(84, 276) and front_cap_image.get_pixel(13, 13) == truck_source_image.get_pixel(263, 276) and rear_cap_image.get_pixel(0, 0).a <= 0.01 and front_cap_image.get_pixel(0, 0).a <= 0.01, "Both rotating hubcaps must use the exact original source-art pixels, centred on the measured rear and front wheel hubs."): return
+	if not _check(rear_cap_image.get_size() == Vector2i(28, 28) and front_cap_image.get_size() == Vector2i(28, 28) and rear_cap_image.get_pixel(13, 13) == truck_source_image.get_pixel(83, 275) and rear_cap_image.get_pixel(14, 13) == truck_source_image.get_pixel(84, 275) and rear_cap_image.get_pixel(13, 14) == truck_source_image.get_pixel(83, 276) and rear_cap_image.get_pixel(14, 14) == truck_source_image.get_pixel(84, 276) and front_cap_image.get_pixel(13, 13) == truck_source_image.get_pixel(262, 275) and front_cap_image.get_pixel(14, 13) == truck_source_image.get_pixel(263, 275) and front_cap_image.get_pixel(13, 14) == truck_source_image.get_pixel(262, 276) and front_cap_image.get_pixel(14, 14) == truck_source_image.get_pixel(263, 276) and rear_cap_image.get_pixel(0, 0).a <= 0.01 and front_cap_image.get_pixel(0, 0).a <= 0.01, "Both rotating hubcaps must use the exact original source-art pixels around the geometric centre of each wheel."): return
 	var first_drive_texture := truck_animation.sprite_frames.get_frame_texture("drive", 0)
 	var first_drive_image := first_drive_texture.get_image()
 	var first_drive_size := Vector2(first_drive_texture.get_size())
 	var rear_frame_centre := rear_drive_positions[0] + first_drive_size * 0.5
 	var front_frame_centre := front_drive_positions[0] + first_drive_size * 0.5
-	if not _check(first_drive_image.get_pixel(roundi(rear_frame_centre.x), roundi(rear_frame_centre.y)).a <= 0.01 and first_drive_image.get_pixel(roundi(front_frame_centre.x), roundi(front_frame_centre.y)).a <= 0.01, "The static hubcap pixels must be removed from the truck body before the original hubcaps rotate independently."): return
+	var rear_body_left_x := floori(rear_frame_centre.x) - 1
+	var rear_body_right_x := floori(rear_frame_centre.x)
+	var rear_body_top_y := floori(rear_frame_centre.y) - 1
+	var rear_body_bottom_y := floori(rear_frame_centre.y)
+	var front_body_left_x := floori(front_frame_centre.x) - 1
+	var front_body_right_x := floori(front_frame_centre.x)
+	var front_body_top_y := floori(front_frame_centre.y) - 1
+	var front_body_bottom_y := floori(front_frame_centre.y)
+	var rear_body_centre_clear := first_drive_image.get_pixel(rear_body_left_x, rear_body_top_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_right_x, rear_body_top_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_left_x, rear_body_bottom_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_right_x, rear_body_bottom_y).a <= 0.01
+	var front_body_centre_clear := first_drive_image.get_pixel(front_body_left_x, front_body_top_y).a <= 0.01 and first_drive_image.get_pixel(front_body_right_x, front_body_top_y).a <= 0.01 and first_drive_image.get_pixel(front_body_left_x, front_body_bottom_y).a <= 0.01 and first_drive_image.get_pixel(front_body_right_x, front_body_bottom_y).a <= 0.01
+	if not _check(rear_body_centre_clear and front_body_centre_clear, "The static hubcap pixels must be removed from the truck body around each exact wheel pivot before the original hubcaps rotate independently."): return
 	truck_animation.play("drive")
 	game.call("_update_stage2_truck_hubcap_positions")
 	if not _check(rear_hubcap.visible and front_hubcap.visible, "Both hubcaps must be visible during forward driving."): return
