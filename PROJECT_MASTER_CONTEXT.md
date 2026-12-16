@@ -1820,3 +1820,50 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Scope/preservation:** The relevant implementation is in `scripts/main.gd`; the corresponding regression assertions are in `tests/gameplay_smoke_test.gd`. The user tested the resulting Android APK and confirmed the timing is exactly right. Preserve this timing, cue-to-transition alignment, final bell, ending fade, and removal of all temporary diagnostic playback/UI. Do not alter unrelated game systems, assets, audio, animation, controls, progression, maps, or cutscenes unless explicitly requested.
 - **Starting-point and rollback rule:** All future development on `development/stage2-driving` must start from Build #1335 / commit `84ace9bdfa22c2314dd3229e0d75e9ccf78c8073` or a verified descendant. If a later change causes a regression, restore this exact commit or `preserved/build-1335-2026-12-16` before attempting another fix. Do not roll back to Build #1316, #1312, #1310, #1307, or any older checkpoint unless the user explicitly directs otherwise.
 - **Project status:** Build #1335 is now the authoritative user-tested moving-forward and rollback baseline. This master-file update is documentation-only and does not change game code, assets, tests, workflow configuration, or the Build #1335 APK.
+
+
+---
+
+## 2026-12-16 — Stage 2 Mission 2 implementation (Build 1352 candidate)
+
+**Protected baseline remains Build 1335.** The branch `preserved/build-1335-2026-12-16` is unchanged and remains the recovery baseline. Build 1352 is the new automated-green candidate for device testing; do not replace the preserved baseline until the user tests and approves it.
+
+### Implemented flow after Stage 2 Mission 1
+
+- The existing Street 3 video and all measured bell/cash-register cue positions remain unchanged.
+- The final bell player is tracked independently. The Street 3 end fade remains in place until that final bell has finished.
+- After the final bell, fade into `Golden Variety Cut Scene.jpeg`.
+- Keep that supplied image on screen while the following audio files play sequentially, with no overlap:
+  1. `car door open and close.mp3`
+  2. `Golden Variety Cut Scene.mp3`
+  3. `Truck Start.mp3`
+  4. `lets roll.mp3`
+  5. `pull out screech.mp3`
+- Fade into the supplied `mission 2 brief.jpg`; no replacement artwork or recreated text panel is used.
+
+### Mission 2 briefing, music, and progression
+
+- The Mission 2 briefing uses the same shared timing as the existing timed Stage 1 brief: 0.55-second reveal, 3.0-second hold, and 0.45-second fade-out.
+- `03 - Rob Zombie - Dragula.mp3` starts as the Mission 2 briefing image begins to appear.
+- The same AudioStreamPlayer continues through the briefing-to-gameplay transition. It is not stopped, recreated, or restarted when gameplay begins. It is stopped at the end of the Mission 2 driving segment.
+- The second Stage 2 checkpoint unlock is saved at briefing appearance, not at mission completion. The map keeps X1 visible and adds X2 at Woodlawn Road and Clare, using the same marker size. X3 and X4 remain hidden.
+- The X2 marker is positioned at the Woodlawn Road–Clare intersection and can be selected to replay Mission 2.
+
+### Mission 2 driving segment
+
+- `Woodlawn 1.jpg` is stitched first on the left; `Woodlawn 2.jpg` is stitched immediately to its right.
+- Both source images are 2816 × 352, producing a direct 5632 × 352 panorama without resizing, seam blending, or artwork retouching.
+- The existing Stage 2 truck-driving mechanics are reused. The route begins at the panorama's left edge and advances left-to-right, matching Mission 1's direction and truck placement.
+- Mission 2 uses a denser road-enemy stream (16–30 enemies versus Mission 1's 12–22).
+- The segment ends at the right edge of the Woodlawn panorama, at the Woodlawn Road and South Pelham checkpoint. It returns to the Stage 2 map; Johnny has not yet met Al at Toke Cannabis. No Mission 3 gameplay or X3/X4 unlock was added.
+
+### Verification
+
+- GitHub Actions Build **1352** completed successfully on 2026-12-16.
+- Godot resource import and script validation passed.
+- Game startup and the full gameplay smoke test passed, including Mission 2 asset checks, audio order, briefing timing, panorama direction, checkpoint save/unlock, and marker visibility.
+- Android APK export, package/launcher verification, artifact upload, and GitHub Release publication all passed.
+- Build commit: `4e4dd51fd4ffa5c8d9265acefa95356ef53120d7`.
+- Release tag: `android-latest`.
+- Installable APK asset: `TheLegendOfJohnnyRedeye.apk`.
+- This candidate has passed automated checks but has not yet been tested on the user's Android device.
