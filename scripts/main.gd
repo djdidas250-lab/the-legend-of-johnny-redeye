@@ -2974,9 +2974,12 @@ func _create_stage2_police_encounter() -> void:
 
 func _stage2_police_choose_opposite_lane() -> float:
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
-	if stage2_drive_lane > 1.0:
+	# If the truck is mid-swerve when the second pursuit begins, use the
+	# committed destination lane rather than its transient interpolated y.
+	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	if truck_committed_lane > 1.0:
 		return bounds.x
-	if stage2_drive_lane < -1.0:
+	if truck_committed_lane < -1.0:
 		return bounds.y
 	return bounds.x
 
