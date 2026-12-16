@@ -3525,6 +3525,18 @@ func _start_stage2_mission_two_music() -> void:
 func _show_stage_two_mission_two_briefing() -> void:
 	stage2_current_mission = 2
 	stage2_mission_two_briefing_transition_started = false
+	# Direct Mission Select replays do not have a cinematic preload phase.
+	# Prepare the same lightweight assets before revealing their briefing.
+	if not stage2_mission_two_lightweight_ready:
+		stage2_street3_cinematic_finished = false
+		stage2_mission_two_preload_started = false
+		stage2_mission_two_preload_failed = false
+		_start_stage2_mission_two_preload()
+		while not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
+			await get_tree().process_frame
+	if not stage2_mission_two_lightweight_ready:
+		push_error("Mission Two lightweight resources could not be prepared for briefing.")
+		return
 	if music_player != null:
 		music_player.stop()
 	if is_instance_valid(map_layer):
