@@ -523,6 +523,15 @@ func _ready() -> void:
 	var preloaded_mission_two_hud := game.get("stage2_drive_hud") as CanvasLayer
 	var preloaded_mission_two_truck := game.get("stage2_truck_layer") as CanvasLayer
 	var preloaded_mission_two_menu := game.get("stage2_menu_layer") as CanvasLayer
+	print("[MISSION 2 SMOKE] lightweight_ready=", game.get("stage2_mission_two_lightweight_ready"),
+		" preload_started=", game.get("stage2_mission_two_preload_started"),
+		" mission=", game.get("stage2_current_mission"),
+		" panorama_null=", game.get("stage2_mission_two_panorama") == null,
+		" hud_valid_hidden=", preloaded_mission_two_hud != null and not preloaded_mission_two_hud.visible,
+		" truck_valid_hidden=", preloaded_mission_two_truck != null and not preloaded_mission_two_truck.visible,
+		" menu_valid_hidden=", preloaded_mission_two_menu != null and not preloaded_mission_two_menu.visible,
+		" clown_layer_null=", game.get("stage2_drive_clown_layer") == null,
+		" warmup_layer_valid=", is_instance_valid(game.get("stage2_enemy_sprite_warmup_layer")))
 	if not _check(bool(game.get("stage2_mission_two_lightweight_ready")) and bool(game.get("stage2_mission_two_preload_started")) and int(game.get("stage2_current_mission")) == 2 and game.get("stage2_mission_two_panorama") == null and preloaded_mission_two_hud != null and preloaded_mission_two_truck != null and preloaded_mission_two_menu != null and not preloaded_mission_two_hud.visible and not preloaded_mission_two_truck.visible and not preloaded_mission_two_menu.visible and game.get("stage2_drive_clown_layer") == null and game.get("stage2_enemy_sprite_warmup_layer") != null, "The cinematic phase must finish the lightweight truck/controls/menu and warm the clown sprite while leaving the large panorama and full enemy wave for the briefing."): return
 	game.call("_start_stage2_mission_two_panorama_preload")
 	var mission_two_preload_frames := 0
