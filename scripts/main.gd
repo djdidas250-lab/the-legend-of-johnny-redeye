@@ -3006,9 +3006,9 @@ func _update_stage2_police_frame_effects() -> void:
 	if is_instance_valid(stage2_police_light_glow):
 		stage2_police_light_glow.visible = driving_animation
 		if driving_animation:
-			var frame_index := clampi(stage2_police_sprite.frame, 0, STAGE2_POLICE_LIGHT_POSITIONS.size() - 1)
-			stage2_police_light_glow.position = STAGE2_POLICE_LIGHT_POSITIONS[frame_index] - Vector2(112.0, 70.0)
-			var light_color: Color = STAGE2_POLICE_LIGHT_COLORS[frame_index]
+			var light_frame_index := clampi(stage2_police_sprite.frame, 0, STAGE2_POLICE_LIGHT_POSITIONS.size() - 1)
+			stage2_police_light_glow.position = STAGE2_POLICE_LIGHT_POSITIONS[light_frame_index] - Vector2(112.0, 70.0)
+			var light_color: Color = STAGE2_POLICE_LIGHT_COLORS[light_frame_index]
 			stage2_police_light_glow.modulate = Color(light_color.r, light_color.g, light_color.b, 0.78)
 
 
