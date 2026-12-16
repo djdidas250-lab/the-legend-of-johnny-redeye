@@ -3070,6 +3070,13 @@ func _play_stage2_sequence_audio_and_wait(stream: AudioStream) -> void:
 
 
 func _run_stage2_golden_variety_exit_sequence() -> void:
+	# Prepare Mission Two's panorama while the final bell / Golden Variety
+	# transition audio is still playing, not during the visible briefing handoff.
+	var panorama_build_started_usec := Time.get_ticks_usec()
+	if stage2_mission_two_panorama == null:
+		print("[MISSION 2 PANORAMA] PREPARE_BEGIN")
+		_build_stage2_mission_two_panorama()
+		print("[MISSION 2 PANORAMA] PREPARE_END elapsed_ms=", (Time.get_ticks_usec() - panorama_build_started_usec) / 1000.0, " valid=", stage2_mission_two_panorama != null)
 	if is_instance_valid(stage2_street3_final_bell_player) and stage2_street3_final_bell_player.playing:
 		await stage2_street3_final_bell_player.finished
 	if is_instance_valid(stage2_street3_cinematic_layer):
@@ -3115,16 +3122,14 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 
 
 func _build_stage2_mission_two_panorama() -> void:
-	# Stitch the six supplied Woodlawn captures in the authored left-to-right
-	# order. Woodlawn 2 is the replacement upload from main; the previous
-	# two-image panorama is not retained or appended.
+	# Stitch the five approved Woodlawn captures left-to-right. Woodlawn 6
+	# is intentionally excluded to keep the panorama within texture limits.
 	var source_textures: Array[Texture2D] = [
 		STAGE2_MISSION_TWO_LEFT_IMAGE,
 		STAGE2_MISSION_TWO_RIGHT_IMAGE,
 		STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE,
 		STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE,
-		STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE,
-		STAGE2_MISSION_TWO_WOODLAWN_6_IMAGE
+		STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE
 	]
 	var source_images: Array[Image] = []
 	var target_height := 0
