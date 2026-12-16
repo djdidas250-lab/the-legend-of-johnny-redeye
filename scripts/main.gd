@@ -2914,11 +2914,8 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 func _on_stage2_street3_cinematic_finished() -> void:
 	stage2_street3_cinematic_finished = true
 	print("[STREET3 AUDIO] CINEMATIC_FINISHED video_layer_valid=", is_instance_valid(stage2_street3_cinematic_layer))
-	if is_instance_valid(stage2_street3_cinematic_layer):
-		stage2_street3_cinematic_layer.queue_free()
-	stage2_street3_cinematic_layer = null
-	# The final bell remains an independent player. The parking-lot scene waits
-	# for that exact one-shot to finish before revealing the next supplied image.
+	# Keep the final black video fade in place until the final bell has actually
+	# finished; removing the video layer earlier could expose the title backdrop.
 	_run_stage2_golden_variety_exit_sequence()
 
 
@@ -2944,6 +2941,9 @@ func _play_stage2_sequence_audio_and_wait(stream: AudioStream) -> void:
 func _run_stage2_golden_variety_exit_sequence() -> void:
 	if is_instance_valid(stage2_street3_final_bell_player) and stage2_street3_final_bell_player.playing:
 		await stage2_street3_final_bell_player.finished
+	if is_instance_valid(stage2_street3_cinematic_layer):
+		stage2_street3_cinematic_layer.queue_free()
+	stage2_street3_cinematic_layer = null
 	var exit_layer := CanvasLayer.new()
 	exit_layer.name = "StageTwoGoldenVarietyExitScene"
 	exit_layer.layer = 50
