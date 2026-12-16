@@ -2009,3 +2009,19 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Protected behaviour: no changes to door-close timing, dialogue timing, truck-start/headlight activation cue, engine-start audio tail, pull-out screech synchronization, or screech-to-briefing transition. No original artwork or gameplay behaviour changed.
 - Regression test: updated visual-effects source assertions to require the reference-derived wheel/sign/neon coordinates and visible smoke, pulsing-light and letter-flicker implementations.
 - Build/device status: visual-effects source commit 66dfa4c78508e390b6f4550612ff66a40ae0c3fa is pushed to development/stage2-driving. Its Android workflow is being initiated/verified; do not distribute until the exact source is green and its APK is confirmed. User device verification remains pending.
+
+
+---
+
+## 2026-12-16 — Golden Variety visual effects correction (APK candidate)
+
+- User explicitly rejected the Golden Variety sign glow/letter flicker. Removed all sign-face glow, sign rectangle overlays and per-letter dimming/flicker. Do not reintroduce.
+- Inspected current 1536x645 still and uploaded 88-second gameplay recording (2640x1080, 32.27 fps). The cutscene uses the same wide truck artwork. Reference coordinates use source-art space and existing aspect-cover transform.
+- Updated wheel overlay centres to the actual metal hubcap centres: rear (634,500), front (1121,531). The overlay uses independent elliptical radii (rear 25x40, front 37x51) and six rotating spokes to follow the vertically elongated perspective rather than circular overlays.
+- Headlight lens centres aligned to visible lamp centres: main lamp (1275,386), outer narrow lamp (1428,375). Increased multi-layer lens bloom, pulse strength and localized pavement spill.
+- OPEN neon remains centred at (267,328); substantially increased purple halo, core and border intensity with a visible pulse.
+- Tire smoke increased to 30 rear and 18 front fixed-count puffs, larger/brighter, drifting from tire contact areas. Still one CanvasItem drawing implementation with no particle nodes, new textures, Viewports or render targets.
+- Retained subtle warm interior window illumination. Golden Variety sign itself has no added illumination.
+- Protected audio/visual timing unchanged: door-close transition, dialogue, truck-start audio tail, headlight activation cue, pull-out screech and screech-to-briefing handoff.
+- Important implementation detail: all ellipse geometry is generated directly in source coordinates so it remains under the aspect-cover transform; helper routines do not override/reset the parent draw transform.
+- Candidate requires its exact GitHub Actions run to complete green and its APK artifact/package to be verified before installation. Device-side appearance verification remains pending.
