@@ -3153,7 +3153,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 		stage2_police_sprite_frames_cache.clear()
 
 
-func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, cell_top: int, wheel_center: Vector2, radius: float = 13.0) -> Texture2D:
+func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, cell_top: int, wheel_center: Vector2, radius: float = 15.5) -> Texture2D:
 	# Use the exact silver hubcap pixels from the supplied truck artwork. Each
 	# Sprite2D is centred on its own wheel and rotates around that geometric
 	# centre; no replacement wheel graphic is drawn.
@@ -3178,7 +3178,7 @@ func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, c
 	return ImageTexture.create_from_image(patch)
 
 
-func _clear_stage2_truck_hubcap_area(frame_image: Image, wheel_center: Vector2, radius: float = 13.0) -> void:
+func _clear_stage2_truck_hubcap_area(frame_image: Image, wheel_center: Vector2, radius: float = 15.5) -> void:
 	# Remove the static copy of the hubcap from each truck frame so the extracted
 	# original-art patch can rotate cleanly without a doubled or ghosted centre.
 	var radius_squared := radius * radius
@@ -3221,7 +3221,7 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	var rear_x := [84.0, 84.0, 84.0, 84.0]
 	var front_x := [263.0, 263.0, 263.0, 263.0]
 	var wheel_y := [276.0, 276.0, 276.0, 276.0]
-	var hubcap_radius := 13.0
+	var hubcap_radius := 15.5
 	var first_frame_size := Vector2.ZERO
 	for row in range(2):
 		for column in range(4):
