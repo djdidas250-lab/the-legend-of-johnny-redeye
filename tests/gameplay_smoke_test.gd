@@ -392,8 +392,8 @@ func _ready() -> void:
 	var first_drive_texture := truck_animation.sprite_frames.get_frame_texture("drive", 0)
 	var first_drive_image := first_drive_texture.get_image()
 	var first_drive_size := Vector2(first_drive_texture.get_size())
-	var rear_frame_centre := rear_drive_positions[0] + first_drive_size * 0.5
-	var front_frame_centre := front_drive_positions[0] + first_drive_size * 0.5
+	var rear_frame_centre: Vector2 = Vector2(rear_drive_positions[0]) + first_drive_size * 0.5
+	var front_frame_centre: Vector2 = Vector2(front_drive_positions[0]) + first_drive_size * 0.5
 	var rear_body_left_x := floori(rear_frame_centre.x) - 1
 	var rear_body_right_x := floori(rear_frame_centre.x)
 	var rear_body_top_y := floori(rear_frame_centre.y) - 1
