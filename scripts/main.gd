@@ -3060,7 +3060,10 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			stage2_police_destroy_elapsed += delta
 			var destruction_duration := 12.0 / 7.5
 			var progress := clampf(stage2_police_destroy_elapsed / destruction_duration, 0.0, 1.0)
-			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, viewport.x - 120.0, progress)
+			# Gentle forward acceleration as the vehicle breaks apart, reaching
+			# the authored final explosion close to the right edge of the viewport.
+			var accelerating_progress := (progress + 0.1 * progress * progress) / 1.1
+			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, viewport.x - 120.0, accelerating_progress)
 		"wreck":
 			# During the normal drive the road scroll carries the wreck. At the
 			# road end, hold it in place until the truck's rear edge has passed it;
