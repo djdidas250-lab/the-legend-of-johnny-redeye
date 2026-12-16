@@ -61,6 +61,7 @@ const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
 	preload("res://images/universfield-wet-squelch-impact-352302.mp3")
 ]
 const STAGE2_DRIVING_MUSIC_DURATION := 82.0
+const STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS := 7.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
@@ -3086,10 +3087,28 @@ func _start_stage2_mission_two_preload() -> void:
 	stage2_mission_two_preload_failed = false
 	stage2_current_mission = 2
 	var preload_started_usec := Time.get_ticks_usec()
-	print("[MISSION 2 PRELOAD] BEGIN at Street 3 video start")
-	# Let the video present its first frame before CPU-side image/sprite work.
+	print("[MISSION 2 PRELOAD] SCHEDULED; waiting ", STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS, " seconds after Street 3 video start")
+	# Give the first driving sequence a clean exit and let the cinematic establish
+	# itself before any panorama decoding, image stitching, or scene construction.
+	await get_tree().create_timer(STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS).timeout
+	if not is_inside_tree() or stage2_street3_cinematic_finished:
+		stage2_mission_two_preload_failed = true
+		return
+	print("[MISSION 2 PRELOAD] DELAY_COMPLETE video_time_started_seconds=", STAGE2_MISSION_TWO_PRELOAD_DELAY_SECONDS)
+	# Build the large panorama as its own phase. Yield a rendered frame before
+	# creating the truck, HUD, menu, and enemy wave so the two heavy operations
+	# cannot land in the same frame.
+	if stage2_mission_two_panorama == null:
+		print("[MISSION 2 PRELOAD] PANORAMA_BUILD_BEGIN")
+		_build_stage2_mission_two_panorama()
+	if stage2_mission_two_panorama == null:
+		stage2_mission_two_preload_failed = true
+		push_error("Mission Two panorama could not be created during delayed preload.")
+		return
+	stage2_blended_panorama = stage2_mission_two_panorama
+	print("[MISSION 2 PRELOAD] PANORAMA_READY; yielding before gameplay scene construction")
 	await get_tree().process_frame
-	if not is_inside_tree():
+	if not is_inside_tree() or stage2_street3_cinematic_finished:
 		stage2_mission_two_preload_failed = true
 		return
 	var prepared := _ensure_stage2_mission_two_driving_scene()
