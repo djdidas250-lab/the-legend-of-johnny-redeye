@@ -6108,8 +6108,8 @@ func _physics_process(delta: float) -> void:
 						if bool(encounter.get("hit", false)):
 							clown_death_still_playing = true
 							break
-					var police_wreck_still_visible := stage2_police_state == "wreck" and is_instance_valid(stage2_police_root)
-					if not clown_death_still_playing and not police_wreck_still_visible:
+					var police_destruction_or_wreck_still_visible := stage2_police_state in ["destroying", "wreck"] and is_instance_valid(stage2_police_root)
+					if not clown_death_still_playing and not police_destruction_or_wreck_still_visible:
 						queue_redraw()
 						_finish_stage2_driving_sequence()
 						return
