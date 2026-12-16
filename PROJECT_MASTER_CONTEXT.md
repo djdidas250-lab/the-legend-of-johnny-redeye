@@ -2118,3 +2118,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Correction committed:** updated only the corresponding regression assertion in `tests/gameplay_smoke_test.gd` to require the assigned-lane comparison, the road-edge-clamped clown ground position, and the police wheel-contact ground anchor. Commit: `ec10688a4b7d71052aae6d48282dd3701d0c18a2` (message: “Update Stage 2 road-edge lane regression assertion”).
 - **Protected gameplay code:** no game runtime code, truck art/hubcaps, steering bounds, clown animation, collision window, police encounter, panorama, soundtrack, cinematic handoff or Stage 1 behaviour was changed in this correction. The existing road-boundary lane-comparison fix from Build #1451 is retained.
 - **Build status:** the new workflow run triggered by the regression-test-only correction must finish green before any APK is offered or installed. If another assertion fails, diagnose that exact failure before changing runtime code. Do not distribute failed/cancelled builds.
+
+
+---
+
+## 2026-12-16 — User device verification and truck hubcap size regression correction
+
+- **User device verification:** the user tested the latest Stage 2 driving APK and confirmed all requested gameplay checks passed: clown impacts in both upper and lower lanes, truck steering limits, police positioning, first and second police impacts, final explosion, and wreck behaviour.
+- **Reported visual regression:** the user noticed the truck hubcaps looked slightly smaller and appeared to wobble. This was isolated to the truck hubcap extraction refinement, not the Stage 2 clown lane-comparison fix.
+- **Root cause identified:** commit `ea54819c4f264102bc9a13becc5ca6129c1382d1` changed the truck hubcap patch from the previously working 27x27 integer-centred pixel sample to a 28x28 half-pixel sample. With a 13 px extraction radius, the half-pixel offsets placed the outermost sample positions at ±13.5 px, outside the radius; the effective visible patch therefore lost edge pixels and looked smaller. The matching static-body mask was also shifted to half-pixel coordinates.
+- **Narrow correction:** restore the previously working 27x27 integer-centred extraction and matching integer-coordinate body mask. Update the gameplay smoke test to assert the 27x27 patch and exact original source pixels around each wheel centre.
+- **Protected behaviour:** retain the successful road-boundary clown lane comparison, measured per-frame wheel positions, separate centred wheel Sprite2D children, wheel rotation speed, truck movement and steering, police encounter, collision timing, explosion/wreck behaviour, panorama, soundtrack, cinematic handoff, and all Stage One behaviour. No gameplay logic is intentionally changed.
+- **Build status:** the corrected code and regression assertion are being submitted together. Wait for the resulting Android workflow to complete successfully and verify the APK artifact before distributing it.
