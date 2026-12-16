@@ -3053,8 +3053,8 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	# Keep this image on screen while each supplied sound plays in the exact
-	# requested order; the one-shot players never overlap or restart.
+	# Keep this image on screen through the door and dialogue cues, then
+	# overlap Truck Start with Let's Roll before the final pull-out screech.
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DOOR_AUDIO)
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO)
 	await _play_stage2_truck_start_with_lets_roll()
@@ -3364,7 +3364,6 @@ func _show_stage_two_mission_two_briefing() -> void:
 	fade.color = Color.BLACK
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	splash_layer.add_child(fade)
 	# Reuse the exact Stage One briefing panel, typography, crimson frame and
 	# functional continue button over the supplied Mission Two artwork.
 	_create_transition_briefing_panel(
@@ -3374,6 +3373,9 @@ func _show_stage_two_mission_two_briefing() -> void:
 		"CLICK HERE TO CONTINUE",
 		_complete_stage2_mission_two_briefing
 	)
+	# Keep the fade above both the supplied artwork and the briefing panel so
+	# the entire screen reveals and fades as one composition.
+	splash_layer.add_child(fade)
 	# The checkpoint becomes available at the instant this supplied briefing
 	# image appears. Save it now, before the timed fade into gameplay.
 	active_slot_unlocked_stage2_mission_two = true
