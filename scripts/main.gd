@@ -2826,6 +2826,8 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	front_frames.set_animation_loop("spin", true)
 	var light_positions: Array[Vector2] = []
 	var light_colors: Array[Color] = []
+	var rear_positions: Array[Vector2] = []
+	var front_positions: Array[Vector2] = []
 	for i in range(STAGE2_POLICE_FRAME_RECTS.size()):
 		var source_rect: Rect2i = STAGE2_POLICE_FRAME_RECTS[i]
 		var source_crop := car_image.get_region(source_rect)
@@ -2845,6 +2847,8 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		front_frames.add_frame("spin", ImageTexture.create_from_image(front_patch))
 		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
 		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
+		rear_positions.append(rear_local + Vector2(frame_offset))
+		front_positions.append(front_local + Vector2(frame_offset))
 	for source_rect in STAGE2_POLICE_DESTRUCTION_RECTS:
 		var source_crop := destruction_image.get_region(source_rect)
 		var normalized_frame := Image.create(288, 288, false, Image.FORMAT_RGBA8)
@@ -2860,7 +2864,9 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		"rear_wheels": rear_frames,
 		"front_wheels": front_frames,
 		"light_positions": light_positions,
-		"light_colors": light_colors
+		"light_colors": light_colors,
+		"rear_positions": rear_positions,
+		"front_positions": front_positions
 	}
 
 
@@ -2930,7 +2936,6 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_rear_hubcap.name = "PoliceRearOriginalHubcap"
 	stage2_police_rear_hubcap.sprite_frames = stage2_police_sprite_frames_cache["rear_wheels"]
 	stage2_police_rear_hubcap.animation = "spin"
-	stage2_police_rear_hubcap.position = Vector2(-52.0, 33.0)
 	stage2_police_rear_hubcap.z_index = 2
 	stage2_police_rear_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	stage2_police_sprite.add_child(stage2_police_rear_hubcap)
@@ -2938,7 +2943,6 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_front_hubcap.name = "PoliceFrontOriginalHubcap"
 	stage2_police_front_hubcap.sprite_frames = stage2_police_sprite_frames_cache["front_wheels"]
 	stage2_police_front_hubcap.animation = "spin"
-	stage2_police_front_hubcap.position = Vector2(60.0, 33.0)
 	stage2_police_front_hubcap.z_index = 2
 	stage2_police_front_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	stage2_police_sprite.add_child(stage2_police_front_hubcap)
@@ -2981,14 +2985,21 @@ func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
 		return
 	var driving_animation := stage2_police_sprite.animation == "drive"
+	var frame_index := clampi(stage2_police_sprite.frame, 0, 11)
+	var rear_positions: Array = stage2_police_sprite_frames_cache.get("rear_positions", [])
+	var front_positions: Array = stage2_police_sprite_frames_cache.get("front_positions", [])
 	if is_instance_valid(stage2_police_rear_hubcap):
 		stage2_police_rear_hubcap.visible = driving_animation
 		if driving_animation:
-			stage2_police_rear_hubcap.frame = stage2_police_sprite.frame
+			stage2_police_rear_hubcap.frame = frame_index
+			if frame_index < rear_positions.size():
+				stage2_police_rear_hubcap.position = rear_positions[frame_index] - Vector2(112.0, 70.0)
 	if is_instance_valid(stage2_police_front_hubcap):
 		stage2_police_front_hubcap.visible = driving_animation
 		if driving_animation:
-			stage2_police_front_hubcap.frame = stage2_police_sprite.frame
+			stage2_police_front_hubcap.frame = frame_index
+			if frame_index < front_positions.size():
+				stage2_police_front_hubcap.position = front_positions[frame_index] - Vector2(112.0, 70.0)
 	if is_instance_valid(stage2_police_light_glow):
 		stage2_police_light_glow.visible = driving_animation
 		if driving_animation:
