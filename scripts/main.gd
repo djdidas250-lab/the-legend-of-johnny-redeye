@@ -2130,7 +2130,7 @@ func _add_stage_two_mission_two_marker() -> void:
 	# Mission Two is the Woodlawn Road–Clare checkpoint. Keep the X the same
 	# footprint as Mission One; it appears only after the Mission Two briefing
 	# has actually appeared and its unlock has been saved.
-	var marker := _make_checkpoint_marker(0.69, 0.37, 0.76, 0.51, false)
+	var marker := _make_checkpoint_marker(0.455, 0.10, 0.525, 0.24, false)
 	marker.name = "StageTwoMissionTwoMarker"
 	map_layer.add_child(marker)
 	var pulse := create_tween().bind_node(marker).set_loops()
@@ -2138,10 +2138,10 @@ func _add_stage_two_mission_two_marker() -> void:
 	pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var hitbox := Button.new()
 	hitbox.name = "StageTwoMissionTwoHitbox"
-	hitbox.anchor_left = 0.67
-	hitbox.anchor_right = 0.78
-	hitbox.anchor_top = 0.34
-	hitbox.anchor_bottom = 0.54
+	hitbox.anchor_left = 0.42
+	hitbox.anchor_right = 0.56
+	hitbox.anchor_top = 0.07
+	hitbox.anchor_bottom = 0.27
 	hitbox.offset_left = 0
 	hitbox.offset_right = 0
 	hitbox.offset_top = 0
