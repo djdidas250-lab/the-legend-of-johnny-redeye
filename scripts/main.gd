@@ -27,6 +27,9 @@ const STAGE2_STREET_1 := preload("res://images/Street 1.jpg")
 const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
 const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
 const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
+# VideoStreamTheora exposes playback position/finished but no get_length().
+# This is the measured duration of the supplied Street 3 source cinematic.
+const STAGE2_STREET3_CINEMATIC_DURATION := 120.12
 const STAGE2_GOLDEN_VARIETY_BELL := preload("res://images/Golden Variety bell.mp3")
 const STAGE2_CASH_REGISTER_SOUND := preload("res://images/Cash Register.mp3")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
@@ -2770,7 +2773,7 @@ func _play_stage2_street3_cinematic_cue(stream: AudioStream, diagnostic_tag: Str
 	cue_player.finished.connect(_on_stage2_street3_cinematic_cue_finished.bind(cue_player, cue_tag))
 	_probe_stage2_street3_cinematic_cue(cue_player, cue_tag)
 	cue_player.play()
-	print("[STREET3 AUDIO] PLAY_CALLED tag=", cue_tag, " playing=", cue_player.playing)
+	print("[STREET3_CUE_PLAY_CALLED] tag=", cue_tag, " playing=", cue_player.playing, " has_stream_playback=", cue_player.has_stream_playback(), " position=", cue_player.get_playback_position(), " bus=", cue_player.bus, " volume_db=", cue_player.volume_db, " process_mode=", cue_player.process_mode)
 	return cue_player
 
 
@@ -2784,18 +2787,20 @@ func _probe_stage2_street3_cinematic_cue(cue_player: AudioStreamPlayer, cue_tag:
 	await get_tree().create_timer(0.1).timeout
 	if is_instance_valid(cue_player):
 		var playing_at_100ms := cue_player.playing
+		var has_playback_at_100ms := cue_player.has_stream_playback()
 		var position_at_100ms := cue_player.get_playback_position()
-		_record_stage2_street3_diagnostic_event("100ms %s: playing=%s pos=%.2fs" % [cue_tag, str(playing_at_100ms), position_at_100ms])
-		print("[STREET3 AUDIO] PROBE_100MS tag=", cue_tag, " playing=", playing_at_100ms, " position=", position_at_100ms)
+		_record_stage2_street3_diagnostic_event("100ms %s: playing=%s playback=%s pos=%.2fs" % [cue_tag, str(playing_at_100ms), str(has_playback_at_100ms), position_at_100ms])
+		print("[STREET3_CUE_PLAYBACK_ACTIVE] tag=", cue_tag, " playing=", playing_at_100ms, " has_stream_playback=", has_playback_at_100ms, " position=", position_at_100ms)
 	else:
 		_record_stage2_street3_diagnostic_event("100ms %s: player already freed" % cue_tag)
 		print("[STREET3 AUDIO] PROBE_100MS tag=", cue_tag, " player_freed=true")
 	await get_tree().create_timer(0.4).timeout
 	if is_instance_valid(cue_player):
 		var playing_at_500ms := cue_player.playing
+		var has_playback_at_500ms := cue_player.has_stream_playback()
 		var position_at_500ms := cue_player.get_playback_position()
-		_record_stage2_street3_diagnostic_event("500ms %s: playing=%s pos=%.2fs" % [cue_tag, str(playing_at_500ms), position_at_500ms])
-		print("[STREET3 AUDIO] PROBE_500MS tag=", cue_tag, " playing=", playing_at_500ms, " position=", position_at_500ms)
+		_record_stage2_street3_diagnostic_event("500ms %s: playing=%s playback=%s pos=%.2fs" % [cue_tag, str(playing_at_500ms), str(has_playback_at_500ms), position_at_500ms])
+		print("[STREET3_CUE_PLAYBACK_ADVANCING] tag=", cue_tag, " playing=", playing_at_500ms, " has_stream_playback=", has_playback_at_500ms, " position=", position_at_500ms)
 	else:
 		_record_stage2_street3_diagnostic_event("500ms %s: player already freed" % cue_tag)
 		print("[STREET3 AUDIO] PROBE_500MS tag=", cue_tag, " player_freed=true")
@@ -2825,7 +2830,7 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 	var bell_played := false
 	var cash_register_played := false
 	var final_bell_played := false
-	var cinematic_duration := maxf(0.0, video.stream.get_length())
+	var cinematic_duration := STAGE2_STREET3_CINEMATIC_DURATION
 	var final_bell_duration := maxf(0.01, STAGE2_GOLDEN_VARIETY_BELL.get_length())
 	var final_bell_start_time := maxf(0.0, cinematic_duration - final_bell_duration)
 	var diagnostic_start_msec := Time.get_ticks_msec()
@@ -2844,6 +2849,7 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 	diagnostic_panel.offset_right = 470.0
 	diagnostic_panel.offset_bottom = 118.0
 	diagnostic_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	diagnostic_panel.z_index = 100
 	var diagnostic_style := StyleBoxFlat.new()
 	diagnostic_style.bg_color = Color(0.015, 0.015, 0.02, 0.86)
 	diagnostic_style.border_color = Color(0.85, 0.12, 0.16, 0.9)
@@ -2857,15 +2863,16 @@ func _run_stage2_street3_cinematic_sound_cues(video: VideoStreamPlayer) -> void:
 	diagnostic_panel.add_child(stage2_street3_diagnostic_label)
 	if is_instance_valid(stage2_street3_cinematic_layer):
 		stage2_street3_cinematic_layer.add_child(diagnostic_panel)
+	_update_stage2_street3_diagnostic_overlay(video, 0.0)
 
-	print("[STREET3 AUDIO] MONITOR_START video_stream=", video.stream.resource_path, " video_stream_class=", video.stream.get_class(), " reported_length=", cinematic_duration, " bell_length=", final_bell_duration, " master_bus_index=", AudioServer.get_bus_index("Master"))
+	print("[STREET3_MONITOR_STARTED] video_stream=", video.stream.resource_path, " video_stream_class=", video.stream.get_class(), " measured_duration=", cinematic_duration, " duration_source=measured_source_timeline_constant", " bell_length=", final_bell_duration, " master_bus_index=", AudioServer.get_bus_index("Master"), " tree_paused=", get_tree().paused, " monitor_process_mode=", process_mode)
 	while is_instance_valid(video) and not stage2_street3_cinematic_finished:
 		var now_msec := Time.get_ticks_msec()
 		var elapsed := float(now_msec - diagnostic_start_msec) / 1000.0
 		var video_time := video.get_stream_position()
 		if now_msec >= next_clock_log_msec:
 			next_clock_log_msec = now_msec + 1000
-			print("[STREET3 AUDIO] CLOCK elapsed=", snappedf(elapsed, 0.01), " video_position=", snappedf(video_time, 0.01), " video_playing=", video.is_playing(), " stream_length=", video.stream.get_length())
+			print("[STREET3_VIDEO_CLOCK] elapsed=", snappedf(elapsed, 0.01), " video_position=", snappedf(video_time, 0.01), " video_playing=", video.is_playing(), " tree_paused=", get_tree().paused, " video_process_mode=", video.process_mode)
 		if not known_sound_tested and elapsed >= 3.0:
 			known_sound_tested = true
 			_record_stage2_street3_diagnostic_event("3s: testing known-working take damage.mp3")
