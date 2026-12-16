@@ -177,6 +177,9 @@ var stage2_current_mission := 1
 var stage2_mission_two_music_player: AudioStreamPlayer
 var stage2_mission_two_sequence_audio_player: AudioStreamPlayer
 var stage2_mission_two_briefing_transition_started := false
+var stage2_mission_two_preload_started := false
+var stage2_mission_two_preload_ready := false
+var stage2_mission_two_preload_failed := false
 var stage2_golden_variety_exit_layer: CanvasLayer
 var stage2_drive_hud: CanvasLayer
 var stage2_menu_layer: CanvasLayer
@@ -2924,7 +2927,13 @@ func _play_stage2_street3_cinematic() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_street3_cinematic_layer.add_child(fade)
 
+	# Start preparing Mission Two immediately after video playback starts.
+	# The preload coroutine yields one frame first so the cinematic can render.
+	stage2_mission_two_preload_started = false
+	stage2_mission_two_preload_ready = false
+	stage2_mission_two_preload_failed = false
 	video.play()
+	_start_stage2_mission_two_preload()
 	# Sound cues are clocked from the video stream position and use independent
 	# players, so neither cue pauses, replaces, nor alters the cinematic audio.
 	_run_stage2_street3_cinematic_sound_cues(video)
@@ -3069,14 +3078,84 @@ func _play_stage2_sequence_audio_and_wait(stream: AudioStream) -> void:
 		stage2_mission_two_sequence_audio_player = null
 
 
-func _run_stage2_golden_variety_exit_sequence() -> void:
-	# Prepare Mission Two's panorama while the final bell / Golden Variety
-	# transition audio is still playing, not during the visible briefing handoff.
-	var panorama_build_started_usec := Time.get_ticks_usec()
+func _start_stage2_mission_two_preload() -> void:
+	if stage2_mission_two_preload_started:
+		return
+	stage2_mission_two_preload_started = true
+	stage2_mission_two_preload_ready = false
+	stage2_mission_two_preload_failed = false
+	stage2_current_mission = 2
+	var preload_started_usec := Time.get_ticks_usec()
+	print("[MISSION 2 PRELOAD] BEGIN at Street 3 video start")
+	# Let the video present its first frame before CPU-side image/sprite work.
+	await get_tree().process_frame
+	if not is_inside_tree():
+		stage2_mission_two_preload_failed = true
+		return
+	var prepared := _ensure_stage2_mission_two_driving_scene()
+	stage2_mission_two_preload_ready = prepared
+	stage2_mission_two_preload_failed = not prepared
+	print("[MISSION 2 PRELOAD] ", "READY" if prepared else "FAILED", " elapsed_ms=", (Time.get_ticks_usec() - preload_started_usec) / 1000.0, " panorama=", stage2_mission_two_panorama.get_width() if stage2_mission_two_panorama != null else 0, "x", stage2_mission_two_panorama.get_height() if stage2_mission_two_panorama != null else 0, " clowns=", stage2_drive_clowns.size())
+
+
+func _stage2_mission_two_scene_is_prepared() -> bool:
+	return stage2_mission_two_panorama != null and stage2_blended_panorama == stage2_mission_two_panorama and is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(stage2_menu_layer) and stage2_drive_clowns.size() >= 16
+
+
+func _ensure_stage2_mission_two_driving_scene() -> bool:
+	stage2_current_mission = 2
 	if stage2_mission_two_panorama == null:
-		print("[MISSION 2 PANORAMA] PREPARE_BEGIN")
+		print("[MISSION 2 PRELOAD] PANORAMA_BUILD_BEGIN")
 		_build_stage2_mission_two_panorama()
-		print("[MISSION 2 PANORAMA] PREPARE_END elapsed_ms=", (Time.get_ticks_usec() - panorama_build_started_usec) / 1000.0, " valid=", stage2_mission_two_panorama != null)
+	if stage2_mission_two_panorama == null:
+		push_error("Mission Two panorama could not be created.")
+		return false
+	stage2_blended_panorama = stage2_mission_two_panorama
+	if not _stage2_mission_two_scene_is_prepared():
+		# If a partial/stale set of layers exists, clear it before rebuilding.
+		if is_instance_valid(stage2_drive_hud):
+			stage2_drive_hud.queue_free()
+		if is_instance_valid(stage2_truck_layer):
+			stage2_truck_layer.queue_free()
+		if is_instance_valid(stage2_drive_clown_layer):
+			stage2_drive_clown_layer.queue_free()
+		if is_instance_valid(stage2_menu_layer):
+			stage2_menu_layer.queue_free()
+		stage2_drive_hud = null
+		stage2_truck_layer = null
+		stage2_truck_root = null
+		stage2_truck_art = null
+		stage2_truck_rear_hubcap = null
+		stage2_truck_front_hubcap = null
+		stage2_drive_clown_layer = null
+		stage2_menu_layer = null
+		stage2_drive_clowns.clear()
+		_prepare_stage2_driving_scene()
+	if not _stage2_mission_two_scene_is_prepared():
+		push_error("Mission Two driving scene did not finish preparing.")
+		return false
+	# Keep the prebuilt scene completely invisible until the briefing finishes.
+	stage2_drive_hud.visible = false
+	stage2_truck_layer.visible = false
+	stage2_drive_clown_layer.visible = false
+	stage2_menu_layer.visible = false
+	return true
+
+
+func _run_stage2_golden_variety_exit_sequence() -> void:
+	# Mission Two's complete panorama, truck, animations, controls, menu and
+	# clown wave should already be prepared while the Street 3 video is playing.
+	# Finish any remaining preparation now, during the final-bell/exit-audio
+	# portion of the sequence, never after the pull-out screech.
+	if stage2_mission_two_preload_started and not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed:
+		while not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed:
+			await get_tree().process_frame
+	if not stage2_mission_two_preload_ready:
+		stage2_mission_two_preload_ready = _ensure_stage2_mission_two_driving_scene()
+		stage2_mission_two_preload_failed = not stage2_mission_two_preload_ready
+	if not stage2_mission_two_preload_ready:
+		push_error("Mission Two preload failed before the Golden Variety exit sequence.")
+		return
 	if is_instance_valid(stage2_street3_final_bell_player) and stage2_street3_final_bell_player.playing:
 		await stage2_street3_final_bell_player.finished
 	if is_instance_valid(stage2_street3_cinematic_layer):
@@ -3407,13 +3486,13 @@ func _show_stage_two_mission_two_briefing() -> void:
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 		splash_layer = null
-	if stage2_mission_two_panorama == null:
-		_build_stage2_mission_two_panorama()
-	stage2_blended_panorama = stage2_mission_two_panorama
-	if stage2_blended_panorama == null:
-		push_error("Mission Two panorama could not be created; refusing to start the drive.")
+	# The video/exit path arrives here with this scene already prepared.
+	# Direct Mission Select replays use the same helper as a safe fallback.
+	if not _stage2_mission_two_scene_is_prepared():
+		stage2_mission_two_preload_ready = _ensure_stage2_mission_two_driving_scene()
+	if not stage2_mission_two_preload_ready or not _stage2_mission_two_scene_is_prepared():
+		push_error("Mission Two driving scene is not ready; refusing to show an incomplete briefing.")
 		return
-	_prepare_stage2_driving_scene()
 	splash_layer = CanvasLayer.new()
 	splash_layer.name = "StageTwoMissionTwoBriefing"
 	splash_layer.layer = 40
