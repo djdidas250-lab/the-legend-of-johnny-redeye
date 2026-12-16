@@ -2049,3 +2049,21 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Regression coverage: gameplay smoke test asserts teardown invalidation and live-node readiness checks.
 - Protected behaviour: first-entry briefing timing, panorama construction, truck/clown assets, road scroll, audio cues, and the existing screech-to-briefing handoff are unchanged.
 - Build status: this source change requires its own Android workflow run and green result before APK distribution. Device verification of repeated map-X entry and hamburger-menu exit/re-entry remains pending.
+
+
+---
+
+## 2026-12-16 — Mission Two police-car pursuit implementation (APK candidate)
+
+- User-confirmed baseline: Mission Two mission-select replay lifecycle fix is working on the user's device. Preserve that verified behavior.
+- Added the police encounter using the five existing original assets in `images/`: `Pig 1.png`, `Pig 2.png`, `car hit 1.mp3`, `car crash.mp3`, and `car explode.mp3`.
+- Sprite-sheet inspection: the drive sheet is 1344x756 and contains 12 separate alpha-connected vehicle frames; the destruction sheet is 1152x864 and contains 12 separate alpha-connected collision/fire/wreck frames. Runtime extraction uses explicit measured component rectangles rather than an assumed uniform grid.
+- Hubcap calibration: each of the 12 drive frames was examined at full resolution. The original rear/front metal hubcap centres were measured per frame and normalized to (60,103) and (172,103) within a 224x140 car frame. The original hubcap pixels are extracted from each frame, the same disk is alpha-removed from the body frame, and the extracted original artwork is rotated in place. No generated wheel graphic is substituted.
+- Emergency lights: per-frame roof beacon positions and red/blue colour states were measured from the authored artwork. A small additive radial glow is aligned to the actual beacon and pulses over the original alternating red/blue frame artwork.
+- Loading/performance: both sprite sheets are decoded and split into small frame textures during the Mission Two cinematic preload phase. The running encounter only advances prepared AnimatedSprite2D frames; no per-frame image processing or new particle systems are used. The derived frame cache is released when the encounter/wreck is fully cleaned up or the driving scene is exited.
+- Encounter state machine: police car begins behind the truck, selects the opposite lane, accelerates past it, releases the lane lock only after its complete rear edge clears the truck front, then slows into a controlled vulnerable window. The first hit plays `car hit 1.mp3`, disables damage and sends the same car behind the screen. It immediately starts its second approach/overtake and repeats the lane-lock and damage-gate rules.
+- Second hit: `car crash.mp3` begins with the destruction animation. The car advances toward the right side while the 12 authored destruction frames play. `car explode.mp3` is synchronized to destruction frame 7 (the largest authored explosion). The final authored charred-wreck frame is held on the road until it scrolls off-screen, then the encounter nodes and derived textures are released.
+- Collision safety: truck lane changes are rejected only when the requested target lane is currently occupied during the police overtake. The damage gate is separate and remains false through both approach/overtake phases; it becomes true only after the car has passed and entered its fall-back/catch-up phase.
+- Regression coverage: gameplay smoke tests now assert asset availability, extracted hubcap animation, per-frame emergency-light handling, exact collision/audio gating, passing-lane lock, and persistent-wreck cleanup.
+- Protected behavior: Mission Select replay/briefing route, existing truck movement/steering, clown encounters, panorama scroll, soundtrack, atmosphere and screech-to-briefing handoff are not intentionally changed.
+- Build/device status: source implementation is committed to `development/stage2-driving`; Android build and runtime verification are pending. Do not distribute until the exact head's workflow is green and the APK artifact is confirmed. User device testing is still required for encounter pacing, lane-lock feel, collision windows, wheel/light alignment and explosion/wreck timing.
