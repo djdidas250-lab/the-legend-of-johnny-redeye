@@ -2072,3 +2072,4 @@ All atmosphere QA/refinement work must start from the current `development/stage
 
 - Exit sequencing safeguard: the driving sequence cannot tear down the police car while its destruction animation is still running. It waits for both the destruction frames and the complete truck-pass/wreck-scroll cleanup before showing the end briefing.
 - Destruction motion refinement: the car uses a gentle accelerating screen-space movement during the authored destruction sequence, reaching the final large explosion close to the right edge before settling into the charred wreck frame.
+- Passing-lane selection safeguard: when the second pursuit begins during an in-progress truck swerve, the police car chooses the lane opposite the truck's committed destination lane, not the temporary interpolated position. This avoids a same-lane second overtake caused by sampling the truck mid-transition.
