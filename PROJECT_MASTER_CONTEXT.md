@@ -1899,11 +1899,17 @@ All atmosphere QA/refinement work must start from the current `development/stage
 
 ---
 
-## 2026-12-16 — Stage 2 road-clown locomotion correction (Build 1357 candidate)
+## 2026-12-16 — Stage 2 road-clown locomotion correction (Build 1358 — ACCEPTED CURRENT STATE)
 
-- **Protected rollback baseline:** Build #1335 remains unchanged and is still the user's preserved, tested checkpoint. Build #1354 remains the preceding automated-green candidate.
-- **Implementation:** Living Stage 2 road clowns now advance independently toward the truck at **34 px/s**, matching Stage One's pursuit speed in world coordinates. The truck and panorama remain at the existing 175 px/s; no truck speed, scroll rate, enemy spawn count, or route length was changed.
+- **User device test:** The user installed and tested Build #1358 and explicitly approved it. Confirmed in play: living enemies visibly walk forward along the road; the Stage One-style splatter, collapse, and death sequence works correctly.
+- **Automated build:** GitHub Actions Build #1358 completed successfully (green).
+- **Workflow:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/49760620724
+- **Build commit:** `e85408d59d1665fa5d4b0b639b362b30f7d074a4` on `development/stage2-driving`.
+- **APK:** `TheLegendOfJohnnyRedeye.apk`, exported, packaged, signature-verified, and published to the GitHub Release. APK asset updated 2026-12-16.
+- **APK download:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- **Implementation:** Living Stage 2 road clowns advance independently toward the truck at **34 px/s**, matching Stage One's pursuit speed in world coordinates. The truck and panorama remain at the existing 175 px/s; no truck speed, scroll rate, enemy spawn count, or route length was changed.
 - **Locomotion animation:** The 14-pose walk cycle advances from the clown's own 34 px/s displacement using the same 8× gait-distance scale as Stage One, preserving the authored 24 px pose threshold and matching Stage One's cadence. Clowns pause their forward movement during the shared headbutt action and freeze world position when the bumper collision starts.
 - **Preserved behaviour:** Road-lane/depth clamping, truck steering, attack timing/lunge, bumper collision window, impact sounds, complete Stage One death animation and grounded hold, missed-enemy off-screen cleanup, soundtrack, and both Mission 1 and Mission 2 encounter streams remain unchanged.
 - **Regression test:** The gameplay smoke test checks the helper's direction and exact 34 px/s displacement, its use in the live enemy update, and the gait-distance connection while retaining the 175 px/s truck scroll assertion.
-- **Verification:** Build number and final workflow result will be recorded after the Android workflow completes against the final source commit. Do not replace Build #1335 as the preserved baseline until the user installs and approves this candidate.
+- **Current development baseline:** Build #1358 is now the user's accepted current state. All future development on `development/stage2-driving` must start from this commit/state and preserve its tested enemy locomotion and death behaviour.
+- **Historical rollback checkpoint:** Build #1335 remains preserved as the earlier known-good rollback point; it is no longer the current development baseline.
