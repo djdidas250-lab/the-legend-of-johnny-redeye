@@ -1942,3 +1942,18 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Test commit:** `6272d29a50291be4d9d7f7e3110fa17558e6cf3e`.
 - **Build status:** The initial workflow triggered by the code-only commit was cancelled when the subsequent test commit arrived while the workflow concurrency group was configured to cancel in-progress runs. The test commit did not yet have a completed workflow result at the time of this note. Do not distribute an APK until a new run for the combined source has completed successfully and the release APK is verified.
 - **Device verification:** Pending. The seven-second delay and the absence of the truck-exit hitch still require confirmation on the user's Android device.
+
+
+---
+
+## 2026-12-16 — Stage 2 first-driving-segment truck exit correction (Build 1398 — CONFIRMED STABLE)
+
+- **User device test:** The user tested the corrected APK and confirmed that the truck-exit issue is solved. This build is now the confirmed stable moving-forward baseline for `development/stage2-driving`.
+- **Automated build:** GitHub Actions Build **#1398** completed successfully (green). Resource import, Godot script validation, game startup smoke test, full core gameplay smoke test, Android APK export, package/launcher verification, artifact upload, and GitHub Release publication all passed.
+- **Workflow:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/actions/runs/49832580158
+- **Build commit:** `334cf240f5918d4fd3a483b963d4e4d268fb09c9` on `development/stage2-driving`.
+- **APK:** `TheLegendOfJohnnyRedeye.apk`, exported and verified, then published to the rolling `android-latest` GitHub Release.
+- **APK download:** https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/TheLegendOfJohnnyRedeye.apk
+- **Failure corrected:** The prior truck-exit helper called unsupported `AnimatedSprite2D.get_rect()` and used inferred variables that Godot could not type, causing the gameplay smoke test to fail before APK export. The helper now obtains the active animation frame texture through `SpriteFrames.get_frame_texture(animation, frame)`, reads its dimensions with explicit `Vector2` typing, and calculates the centred frame's scaled left edge with an explicit `float`. The transition therefore waits until the full truck artwork has cleared the right edge, rather than relying on the previous fixed visible-tail cutoff.
+- **Scope:** Only `scripts/main.gd` was changed for this correction. Truck speed, steering, panorama endpoint, enemy behaviour, collision/death animation, soundtrack, cinematic timing, and unrelated gameplay remain unchanged.
+- **Stable baseline rule:** Build **1398** / commit `334cf240f5918d4fd3a483b963d4e4d268fb09c9` supersedes the prior candidate as the current confirmed stable development baseline. All future work on `development/stage2-driving` must start from this commit or a verified descendant and preserve the corrected full-truck-offscreen transition. Retain earlier protected rollback checkpoints as historical recovery points.
