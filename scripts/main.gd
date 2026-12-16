@@ -3128,7 +3128,7 @@ func _prewarm_stage2_enemy_sprites() -> void:
 		return
 	stage2_enemy_sprite_warmup_layer = CanvasLayer.new()
 	stage2_enemy_sprite_warmup_layer.name = "Stage2EnemySpriteWarmup"
-	stage2_enemy_sprite_warmup_layer.layer = 49
+	stage2_enemy_sprite_warmup_layer.layer = 39
 	add_child(stage2_enemy_sprite_warmup_layer)
 	var warmup_visual := CHARACTER_VISUAL.new() as Sprite2D
 	warmup_visual.name = "Stage2ClownSpriteWarmup"
