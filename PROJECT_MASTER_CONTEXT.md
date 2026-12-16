@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-12-15 (America/Toronto). Read the final addendum at the end of this file first: the current user-tested save state is Android Build #1307, commit `1464d962f2082ebbcfbaed9d7e34f9463c20cb41`, with immutable recovery branch `preserved/build-1307-2026-12-15`. Build #1301 remains documented as the previous designated checkpoint; Build #1307 now supersedes it as the current moving-forward and rollback baseline.
+> **Last handoff update:** 2026-12-16 (America/Toronto). Read the final addendum at the end of this file first: the current user-tested, preserved moving-forward baseline is Android Build #1335, source commit `84ace9bdfa22c2314dd3229e0d75e9ccf78c8073`, with immutable recovery branch `preserved/build-1335-2026-12-16`. Build #1335 supersedes every earlier checkpoint as the current development starting point and rollback baseline.
 
 ## 1. Project identity and repository
 
@@ -1802,3 +1802,21 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Starting-point and rollback rule:** All future work must start from Build #1316 / commit `03a671c69ca843391e39aa906222a4fa5fa2097c` or a verified descendant. If a later change breaks the game, restore this exact commit or `preserved/build-1316-2026-12-15` before attempting another fix. This supersedes Build #1312 as the designated rollback point.
 - **Preservation rule:** Preserve the accepted-hit-only playback behaviour, the dedicated sound player, the original source asset on `main`, and all previously approved game behaviour. Continue making only the smallest change explicitly requested.
 - This entry documents the checkpoint; the documentation update itself does not alter game code, assets, tests, workflow configuration, or the Build #1316 APK.
+
+
+## 2026-12-16 — USER-TESTED PRESERVED MOVING-FORWARD BASELINE: Android Build #1335
+
+- **User confirmation:** The user installed and personally tested Android Build **#1335** and explicitly confirmed that the Stage 2 Street 3 cinematic audio timing works perfectly: the cues occur exactly at the intended visual transitions. This is the newly designated preserved build and the starting point for all future development.
+- **Authoritative development branch:** `development/stage2-driving`.
+- **Exact tested source commit:** `84ace9bdfa22c2314dd3229e0d75e9ccf78c8073` (short SHA `84ace9b`). This is the source commit used by Build #1335; the subsequent project-master documentation commit does not change the APK source.
+- **GitHub Actions:** Android Build **#1335**, run ID `49738782455`, completed successfully. The workflow run head SHA matches the tested source commit.
+- **Immutable recovery branch:** `preserved/build-1335-2026-12-16`, created at the exact Build #1335 source commit. Restore from this branch or the exact commit if a future change causes a regression.
+- **Verified user-tested audio correction:** Removed the temporary diagnostic playback sequence and visible diagnostic overlay from the Stage 2 Street 3 cinematic. The temporary early test sounds are not part of this preserved build.
+- **First bell:** Triggered from the cinematic video's source position at **50.75 seconds**, aligned with the transition from the Golden Variety exterior/still image to the interior view of Johnny at the counter.
+- **Cash-register cue:** Triggered from the cinematic video's source position at **81.75 seconds**, aligned with the transition from the first interior perspective to the second interior perspective showing Johnny on the left speaking with the other gentleman.
+- **Final bell and ending fade:** The existing final-bell timing and end-of-video fade calculation were deliberately preserved unchanged.
+- **Robustness:** The two mid-cinematic cues are driven by the video's playback position, after playback has actually started, so they remain synchronized to the visual source even if video startup is delayed.
+- **Regression coverage:** Updated `tests/gameplay_smoke_test.gd` to assert the two cue positions, preserve the final-bell/fade behaviour and delayed-start handling, and ensure the diagnostic test sequence/panel are absent.
+- **Scope/preservation:** The relevant implementation is in `scripts/main.gd`; the corresponding regression assertions are in `tests/gameplay_smoke_test.gd`. The user tested the resulting Android APK and confirmed the timing is exactly right. Preserve this timing, cue-to-transition alignment, final bell, ending fade, and removal of all temporary diagnostic playback/UI. Do not alter unrelated game systems, assets, audio, animation, controls, progression, maps, or cutscenes unless explicitly requested.
+- **Starting-point and rollback rule:** All future development on `development/stage2-driving` must start from Build #1335 / commit `84ace9bdfa22c2314dd3229e0d75e9ccf78c8073` or a verified descendant. If a later change causes a regression, restore this exact commit or `preserved/build-1335-2026-12-16` before attempting another fix. Do not roll back to Build #1316, #1312, #1310, #1307, or any older checkpoint unless the user explicitly directs otherwise.
+- **Project status:** Build #1335 is now the authoritative user-tested moving-forward and rollback baseline. This master-file update is documentation-only and does not change game code, assets, tests, workflow configuration, or the Build #1335 APK.
