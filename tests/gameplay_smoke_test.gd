@@ -378,13 +378,23 @@ func _ready() -> void:
 	for frame_index in range(4):
 		swerve_duration += truck_animation.sprite_frames.get_frame_duration("swerve_up", frame_index) / swerve_speed
 	if not _check(is_equal_approx(swerve_duration, 0.52) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 1) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 0) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 2) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 3), "The four swerve frames must take exactly the eased lane-shift duration, with the two middle steering poses held longer."): return
-	if not _check(rear_hubcap != null and front_hubcap != null and rear_hubcap.get_parent() == truck_animation and front_hubcap.get_parent() == truck_animation and rear_hubcap.centered and front_hubcap.centered and rear_hubcap.z_index > truck_animation.z_index and front_hubcap.z_index > truck_animation.z_index and rear_hubcap.texture != null and front_hubcap.texture != null, "Both hubcaps must be centered Sprite2D children of the truck sprite and render above the tire artwork."): return
+	if not _check(rear_hubcap != null and front_hubcap != null and rear_hubcap.get_parent() == truck_animation and front_hubcap.get_parent() == truck_animation and rear_hubcap.centered and front_hubcap.centered and rear_hubcap.z_index > truck_animation.z_index and front_hubcap.z_index > truck_animation.z_index and rear_hubcap.texture != null and front_hubcap.texture != null, "Each wheel must have its own centred Sprite2D rotation pivot above the truck body."): return
 	var hubcap_positions: Dictionary = game.get("stage2_truck_hubcap_positions")
 	if not _check(hubcap_positions.has("drive") and not hubcap_positions.has("swerve_up") and not hubcap_positions.has("swerve_down"), "Hubcap position data must exist only for the straight-ahead drive animation."): return
 	var drive_positions: Dictionary = hubcap_positions["drive"]
 	var rear_drive_positions: Array = drive_positions["rear"]
 	var front_drive_positions: Array = drive_positions["front"]
 	if not _check(rear_drive_positions.size() == truck_animation.sprite_frames.get_frame_count("drive") and front_drive_positions.size() == rear_drive_positions.size(), "Forward driving must retain one local hubcap position per drive frame."): return
+	var truck_source_image := (load("res://images/Truck animations.png") as Texture2D).get_image()
+	var rear_cap_image := rear_hubcap.texture.get_image()
+	var front_cap_image := front_hubcap.texture.get_image()
+	if not _check(rear_cap_image.get_pixel(13, 13) == truck_source_image.get_pixel(84, 276) and front_cap_image.get_pixel(13, 13) == truck_source_image.get_pixel(263, 276) and rear_cap_image.get_pixel(0, 0).a <= 0.01 and front_cap_image.get_pixel(0, 0).a <= 0.01, "Both rotating hubcaps must use the exact original source-art pixels, centred on the measured rear and front wheel hubs."): return
+	var first_drive_texture := truck_animation.sprite_frames.get_frame_texture("drive", 0)
+	var first_drive_image := first_drive_texture.get_image()
+	var first_drive_size := first_drive_texture.get_size()
+	var rear_frame_centre := rear_drive_positions[0] + first_drive_size * 0.5
+	var front_frame_centre := front_drive_positions[0] + first_drive_size * 0.5
+	if not _check(first_drive_image.get_pixel(roundi(rear_frame_centre.x), roundi(rear_frame_centre.y)).a <= 0.01 and first_drive_image.get_pixel(roundi(front_frame_centre.x), roundi(front_frame_centre.y)).a <= 0.01, "The static hubcap pixels must be removed from the truck body before the original hubcaps rotate independently."): return
 	truck_animation.play("drive")
 	game.call("_update_stage2_truck_hubcap_positions")
 	if not _check(rear_hubcap.visible and front_hubcap.visible, "Both hubcaps must be visible during forward driving."): return
@@ -431,9 +441,30 @@ func _ready() -> void:
 	truck_animation.play("drive")
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
-	var road_half_depth := (0.995 - 0.925) * viewport_height * 0.5
-	var expected_lane_shift := minf(10.0, maxf(0.0, road_half_depth - 6.0))
-	if not _check(is_equal_approx(absf(truck_lane_bounds.x), expected_lane_shift) and is_equal_approx(truck_lane_bounds.y, expected_lane_shift), "Stage 2 truck lane travel must stay small, symmetric and safely inside the narrow asphalt strip."): return
+	var road_top_y := 0.925 * viewport_height
+	var road_bottom_y := 0.995 * viewport_height
+	var road_center_y := (road_top_y + road_bottom_y) * 0.5
+	var expected_upper_offset := road_top_y + 6.0 - road_center_y
+	var expected_lower_offset := road_bottom_y - 6.0 - road_center_y
+	if not _check(is_equal_approx(truck_lane_bounds.x, expected_upper_offset) and is_equal_approx(truck_lane_bounds.y, expected_lower_offset) and truck_lane_bounds.x < -10.0 and truck_lane_bounds.y > 10.0, "Truck steering must use the full geometry-derived asphalt depth while keeping six pixels of tire-contact clearance at both edges."): return
+	var truck_base_y := float(game.get("stage2_drive_base_y"))
+	if not _check(is_equal_approx(float(game.get("stage2_drive_lane")), 0.0) and is_equal_approx(truck_base_y + 139.0, road_center_y), "The expanded steering range must preserve the original centred starting position."): return
+	if not _check(is_equal_approx(truck_base_y + 139.0 + truck_lane_bounds.x, road_top_y + 6.0) and is_equal_approx(truck_base_y + 139.0 + truck_lane_bounds.y, road_bottom_y - 6.0), "The upper and lower steering stops must keep the truck's wheel-contact line just inside the real road edges."): return
+	var saved_test_lane := float(game.get("stage2_drive_lane"))
+	var saved_test_shift_active := bool(game.get("stage2_drive_lane_shift_active"))
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_drive_lane", truck_lane_bounds.x)
+	var upper_lane_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	game.set("stage2_drive_lane", truck_lane_bounds.y)
+	var lower_lane_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	game.set("stage2_drive_lane", saved_test_lane)
+	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
+	if not _check(is_equal_approx(upper_lane_police_target, truck_lane_bounds.y) and is_equal_approx(lower_lane_police_target, truck_lane_bounds.x), "The police pursuit must select the opposite expanded lane at either truck steering extreme."): return
+	var truck_layer_for_depth := game.get("stage2_truck_layer") as CanvasLayer
+	var clown_layer_for_depth := game.get("stage2_drive_clown_layer") as CanvasLayer
+	var police_layer_for_depth := game.get("stage2_police_layer") as CanvasLayer
+	if not _check(truck_layer_for_depth != null and clown_layer_for_depth != null and truck_layer_for_depth.layer > clown_layer_for_depth.layer and (police_layer_for_depth == null or truck_layer_for_depth.layer > police_layer_for_depth.layer), "Truck foreground ordering must remain above clown and police layers throughout the expanded vertical travel."): return
+	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(clown_ground_y - truck_wheel_y) <= 22.0") and davy_script_text.contains("var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset"), "Clown collisions and police positioning must continue to use the truck's true wheel-contact depth, not its sprite centre."): return
 	# A short screen tap must dispatch steering on touch-down; releasing the
 	# finger immediately must not cancel the lane change.
 	var stage_two_direction_buttons: Dictionary = game.get("direction_touch_buttons")
