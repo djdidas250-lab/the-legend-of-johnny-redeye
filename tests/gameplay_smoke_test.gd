@@ -515,9 +515,26 @@ func _ready() -> void:
 	var street_three_cinematic := game.get("stage2_street3_cinematic_layer") as CanvasLayer
 	var street_three_video := street_three_cinematic.find_child("StageTwoStreetThreeVideo", true, false) as VideoStreamPlayer if street_three_cinematic != null else null
 	if not _check(not bool(game.get("stage2_driving_active")) and street_three_cinematic != null and street_three_cinematic.name == "StageTwoStreetThreeCinematic" and street_three_video != null and street_three_video.stream != null and street_three_video.stream.resource_path == "res://videos/stage2_street3_cinematic.ogv" and game.get("map_layer") == null, "Reaching Golden Variety at the end of Street 3 must play the uploaded cinematic before returning to Mission Select."): return
+	var mission_two_preload_frames := 0
+	while not bool(game.get("stage2_mission_two_preload_ready")) and mission_two_preload_frames < 600:
+		await get_tree().process_frame
+		mission_two_preload_frames += 1
+	var preloaded_mission_two_hud := game.get("stage2_drive_hud") as CanvasLayer
+	var preloaded_mission_two_truck := game.get("stage2_truck_layer") as CanvasLayer
+	var preloaded_mission_two_clowns := game.get("stage2_drive_clown_layer") as CanvasLayer
+	var preloaded_mission_two_menu := game.get("stage2_menu_layer") as CanvasLayer
+	var preloaded_mission_two_clown_data: Array = game.get("stage2_drive_clowns")
+	if not _check(bool(game.get("stage2_mission_two_preload_ready")) and bool(game.get("stage2_mission_two_preload_started")) and int(game.get("stage2_current_mission")) == 2 and game.get("stage2_mission_two_panorama") != null and preloaded_mission_two_hud != null and preloaded_mission_two_truck != null and preloaded_mission_two_clowns != null and preloaded_mission_two_menu != null and not preloaded_mission_two_hud.visible and not preloaded_mission_two_truck.visible and not preloaded_mission_two_clowns.visible and not preloaded_mission_two_menu.visible and preloaded_mission_two_clown_data.size() >= 16 and preloaded_mission_two_clown_data.size() <= 30, "The complete Mission Two panorama, truck, controls, menu and 16–30 clown wave must be prepared during the Street 3 video and remain hidden until gameplay begins."): return
 	var mission_two_sequence_start := davy_script_text.find("func _run_stage2_golden_variety_exit_sequence()")
 	var mission_two_sequence_end := davy_script_text.find("func _build_stage2_mission_two_panorama()", mission_two_sequence_start)
 	var mission_two_sequence_block := davy_script_text.substr(mission_two_sequence_start, mission_two_sequence_end - mission_two_sequence_start)
+	var mission_two_preload_start := davy_script_text.find("func _start_stage2_mission_two_preload()")
+	var mission_two_preload_end := davy_script_text.find("func _stage2_mission_two_scene_is_prepared()", mission_two_preload_start)
+	var mission_two_preload_block := davy_script_text.substr(mission_two_preload_start, mission_two_preload_end - mission_two_preload_start)
+	var street_three_video_start := davy_script_text.find("func _play_stage2_street3_cinematic()")
+	var street_three_video_end := davy_script_text.find("func _play_stage2_street3_cinematic_cue(", street_three_video_start)
+	var street_three_video_block := davy_script_text.substr(street_three_video_start, street_three_video_end - street_three_video_start)
+	if not _check(street_three_video_block.find("video.play()") >= 0 and street_three_video_block.find("video.play()") < street_three_video_block.find("_start_stage2_mission_two_preload()") and mission_two_preload_block.contains("await get_tree().process_frame") and mission_two_preload_block.contains("_ensure_stage2_mission_two_driving_scene()") and mission_two_preload_block.contains("stage2_mission_two_preload_ready = prepared") and mission_two_sequence_block.contains("stage2_mission_two_preload_ready") and not mission_two_sequence_block.contains("_build_stage2_mission_two_panorama()") and not mission_two_sequence_block.contains("_prepare_stage2_driving_scene()") and mission_two_briefing_block.contains("_stage2_mission_two_scene_is_prepared()") and not mission_two_briefing_block.contains("_prepare_stage2_driving_scene()"), "Mission Two's full scene must begin preloading after Street 3 video playback starts, finish before the Golden Variety exit audio, and avoid synchronous scene construction during the screech-to-briefing handoff."): return
 	var mission_two_door_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_DOOR_AUDIO")
 	var mission_two_dialogue_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO")
 	var mission_two_overlap_index := mission_two_sequence_block.find("_play_stage2_truck_start_with_lets_roll()")
