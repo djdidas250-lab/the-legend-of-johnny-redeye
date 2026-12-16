@@ -2130,3 +2130,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Narrow correction:** restore the previously working 27x27 integer-centred extraction and matching integer-coordinate body mask. Update the gameplay smoke test to assert the 27x27 patch and exact original source pixels around each wheel centre.
 - **Protected behaviour:** retain the successful road-boundary clown lane comparison, measured per-frame wheel positions, separate centred wheel Sprite2D children, wheel rotation speed, truck movement and steering, police encounter, collision timing, explosion/wreck behaviour, panorama, soundtrack, cinematic handoff, and all Stage One behaviour. No gameplay logic is intentionally changed.
 - **Build status:** the corrected code and regression assertion are being submitted together. Wait for the resulting Android workflow to complete successfully and verify the APK artifact before distributing it.
+
+
+---
+
+## 2026-12-16 — Full truck hubcap coverage correction
+
+- **User-reported visual defect:** after testing Build #1453, the user confirmed the rotating hubcap centre still did not cover the complete visible hubcap section. The earlier 27x27 restoration corrected half-pixel sampling/alignment but retained the undersized 13 px extraction and clearing radius.
+- **Root cause:** both _extract_stage2_truck_hubcap_texture() and _clear_stage2_truck_hubcap_area() were limited to a 13 px radius. The overlay therefore left part of the original hubcap rim outside its rotating patch.
+- **Correction:** increase the shared extraction and matching static-body clearing radius to 15.5 px. This produces a 33x33 centred patch with a 31-pixel full-opacity diameter, retaining the original truck artwork and exact wheel pivot. Both rotating overlays and both corresponding cleared areas use the same radius, avoiding a stationary rim/ghost edge.
+- **Regression coverage:** update the gameplay smoke test to require 33x33 textures, exact source pixels at the original wheel centre, and preserved outer-rim source pixels at a 15 px offset, with transparency immediately outside the extraction boundary.
+- **Protected behaviour:** no truck frame source art, wheel pivot coordinates, wheel position arrays, rotation rate, driving movement, steering, three-lane status, clown collision, police positioning/collision, impact audio, explosion/wreck logic, cinematic/audio handoff, or Stage One gameplay is changed. This is strictly a hubcap coverage adjustment plus matching test and project checkpoint documentation.
+- **Build gate:** the Android APK must be generated only after the full gameplay smoke test and Android export both pass. Do not distribute an APK from a failed, pending, or cancelled workflow.
