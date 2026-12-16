@@ -245,6 +245,8 @@ var stage2_truck_root: Control
 var stage2_truck_art: AnimatedSprite2D
 var stage2_truck_rear_hubcap: Sprite2D
 var stage2_truck_front_hubcap: Sprite2D
+var stage2_truck_rear_hubcap_texture: Texture2D
+var stage2_truck_front_hubcap_texture: Texture2D
 var stage2_truck_hubcap_positions: Dictionary = {}
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
@@ -284,9 +286,8 @@ var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
 const STAGE2_LATE_CLOWN_SPAWN_LEAD := 430.0
 const STAGE2_ROAD_TOP_RATIO := 0.925
-const STAGE2_TRUCK_UPPER_ROAD_RATIO := 0.80
-const STAGE2_TRUCK_UPPER_STOP_INSET := 40.0
-const STAGE2_TRUCK_LANE_SHIFT_PIXELS := 10.0
+# Steering spans the measured asphalt depth while keeping tire contact inside
+# the road-edge margin. The starting lane remains centred.
 const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.52
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
@@ -2391,17 +2392,16 @@ func _prepare_stage2_driving_truck() -> void:
 		stage2_truck_art = truck_art
 		stage2_truck_root.add_child(truck_art)
 		truck_art.play("drive")
-		var hubcap_texture := _make_stage2_hubcap_texture()
 		stage2_truck_rear_hubcap = Sprite2D.new()
 		stage2_truck_rear_hubcap.name = "RearHubcap"
-		stage2_truck_rear_hubcap.texture = hubcap_texture
+		stage2_truck_rear_hubcap.texture = stage2_truck_rear_hubcap_texture
 		stage2_truck_rear_hubcap.centered = true
 		stage2_truck_rear_hubcap.z_index = truck_art.z_index + 1
 		stage2_truck_rear_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		truck_art.add_child(stage2_truck_rear_hubcap)
 		stage2_truck_front_hubcap = Sprite2D.new()
 		stage2_truck_front_hubcap.name = "FrontHubcap"
-		stage2_truck_front_hubcap.texture = hubcap_texture
+		stage2_truck_front_hubcap.texture = stage2_truck_front_hubcap_texture
 		stage2_truck_front_hubcap.centered = true
 		stage2_truck_front_hubcap.z_index = truck_art.z_index + 1
 		stage2_truck_front_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -2508,6 +2508,8 @@ func _clear_stage2_driving_layers() -> void:
 	stage2_truck_art = null
 	stage2_truck_rear_hubcap = null
 	stage2_truck_front_hubcap = null
+	stage2_truck_rear_hubcap_texture = null
+	stage2_truck_front_hubcap_texture = null
 	stage2_drive_clowns.clear()
 	# A teardown invalidates the prebuilt scene even when the panorama texture
 	# remains cached. The next Mission Two X press must rebuild all live nodes.
@@ -3148,29 +3150,43 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 		stage2_police_sprite_frames_cache.clear()
 
 
-func _make_stage2_hubcap_texture() -> Texture2D:
-	var image := Image.create(36, 36, false, Image.FORMAT_RGBA8)
-	image.fill(Color.TRANSPARENT)
-	var center := Vector2(17.5, 17.5)
-	for y in range(36):
-		for x in range(36):
-			var offset := Vector2(float(x), float(y)) - center
-			var radius := offset.length()
-			var pixel := Color.TRANSPARENT
-			if absf(radius - 12.0) <= 0.85:
-				pixel = Color(0.16, 0.18, 0.20, 0.95)
-			elif radius <= 2.8:
-				pixel = Color(0.78, 0.80, 0.82, 1.0) if radius > 1.0 else Color(0.30, 0.32, 0.35, 1.0)
-			elif radius >= 3.2 and radius <= 10.7:
-				var angle := atan2(offset.y, offset.x)
-				for spoke in range(8):
-					var spoke_angle := float(spoke) * TAU / 8.0
-					if absf(wrapf(angle - spoke_angle, -PI, PI)) <= 0.065:
-						pixel = Color(0.22, 0.24, 0.27, 0.96)
-						break
-			if pixel.a > 0.0:
-				image.set_pixel(x, y, pixel)
-	return ImageTexture.create_from_image(image)
+func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, cell_top: int, wheel_center: Vector2, radius: float = 13.0) -> Texture2D:
+	# Use the exact silver hubcap pixels from the supplied truck artwork. Each
+	# Sprite2D is centred on its own wheel and rotates around that geometric
+	# centre; no replacement wheel graphic is drawn.
+	var patch_center := int(ceil(radius))
+	var patch_size := patch_center * 2 + 1
+	var patch := Image.create(patch_size, patch_size, false, Image.FORMAT_RGBA8)
+	patch.fill(Color.TRANSPARENT)
+	var source_center := Vector2i(roundi(wheel_center.x), roundi(wheel_center.y))
+	for y in range(patch_size):
+		for x in range(patch_size):
+			var offset := Vector2(float(x - patch_center), float(y - patch_center))
+			var distance := offset.length()
+			if distance > radius:
+				continue
+			var source_x := cell_left + source_center.x + x - patch_center
+			var source_y := cell_top + source_center.y + y - patch_center
+			if source_x < 0 or source_y < 0 or source_x >= source_image.get_width() or source_y >= source_image.get_height():
+				continue
+			var pixel := source_image.get_pixel(source_x, source_y)
+			pixel.a *= clampf(radius + 0.5 - distance, 0.0, 1.0)
+			patch.set_pixel(x, y, pixel)
+	return ImageTexture.create_from_image(patch)
+
+
+func _clear_stage2_truck_hubcap_area(frame_image: Image, wheel_center: Vector2, radius: float = 13.0) -> void:
+	# Remove the static copy of the hubcap from each truck frame so the extracted
+	# original-art patch can rotate cleanly without a doubled or ghosted centre.
+	var radius_squared := radius * radius
+	var min_x := maxi(0, floori(wheel_center.x - radius))
+	var max_x := mini(frame_image.get_width() - 1, ceili(wheel_center.x + radius))
+	var min_y := maxi(0, floori(wheel_center.y - radius))
+	var max_y := mini(frame_image.get_height() - 1, ceili(wheel_center.y + radius))
+	for y in range(min_y, max_y + 1):
+		for x in range(min_x, max_x + 1):
+			if Vector2(float(x), float(y)).distance_squared_to(wheel_center) <= radius_squared:
+				frame_image.set_pixel(x, y, Color.TRANSPARENT)
 
 
 func _make_stage2_truck_frames() -> SpriteFrames:
@@ -3191,6 +3207,8 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	var cell_height := int(truck_image.get_height() / 2)
 	stage2_truck_hubcap_positions.clear()
 	stage2_truck_swerve_scales.clear()
+	stage2_truck_rear_hubcap_texture = null
+	stage2_truck_front_hubcap_texture = null
 	var frames := SpriteFrames.new()
 	frames.add_animation("drive")
 	frames.set_animation_speed("drive", 8.0)
@@ -3200,6 +3218,7 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	var rear_x := [84.0, 84.0, 84.0, 84.0]
 	var front_x := [263.0, 263.0, 263.0, 263.0]
 	var wheel_y := [276.0, 276.0, 276.0, 276.0]
+	var hubcap_radius := 13.0
 	var first_frame_size := Vector2.ZERO
 	for row in range(2):
 		for column in range(4):
@@ -3222,16 +3241,26 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 			var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
 			if row == 0 and column == 0:
 				first_frame_size = frame_size
-			var frame := AtlasTexture.new()
-			frame.atlas = source_texture
-			frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
-			frames.add_frame("drive", frame)
 			var source_y: float = wheel_y[column] if row == 0 else 239.0
+			var rear_source_center := Vector2(rear_x[column], source_y)
+			var front_source_center := Vector2(front_x[column], source_y)
 			var crop_origin := Vector2(float(min_x), float(min_y))
-			rear_positions.append(Vector2(rear_x[column], source_y) - crop_origin - frame_size * 0.5)
-			front_positions.append(Vector2(front_x[column], source_y) - crop_origin - frame_size * 0.5)
+			var rear_frame_center := rear_source_center - crop_origin
+			var front_frame_center := front_source_center - crop_origin
+			var frame_image := truck_image.get_region(Rect2i(cell_left + min_x, cell_top + min_y, int(frame_size.x), int(frame_size.y)))
+			_clear_stage2_truck_hubcap_area(frame_image, rear_frame_center, hubcap_radius)
+			_clear_stage2_truck_hubcap_area(frame_image, front_frame_center, hubcap_radius)
+			if row == 0 and column == 0:
+				stage2_truck_rear_hubcap_texture = _extract_stage2_truck_hubcap_texture(truck_image, cell_left, cell_top, rear_source_center, hubcap_radius)
+				stage2_truck_front_hubcap_texture = _extract_stage2_truck_hubcap_texture(truck_image, cell_left, cell_top, front_source_center, hubcap_radius)
+			frames.add_frame("drive", ImageTexture.create_from_image(frame_image))
+			rear_positions.append(rear_frame_center - frame_size * 0.5)
+			front_positions.append(front_frame_center - frame_size * 0.5)
 	if frames.get_frame_count("drive") != 8:
 		push_error("Truck animation sheet did not produce all eight frames.")
+		return null
+	if stage2_truck_rear_hubcap_texture == null or stage2_truck_front_hubcap_texture == null:
+		push_error("The original truck hubcap artwork could not be extracted from the supplied sprite sheet.")
 		return null
 	stage2_truck_hubcap_positions["drive"] = {"rear": rear_positions, "front": front_positions}
 	stage2_truck_drive_scale = minf(278.0 / first_frame_size.x, 139.0 / first_frame_size.y)
@@ -6059,11 +6088,15 @@ func _start_stage2_driving_music() -> void:
 
 
 func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
-	var road_half_depth := (STAGE2_ROAD_BOTTOM_RATIO - STAGE2_ROAD_TOP_RATIO) * viewport_height * 0.5
-	# The road is only a narrow asphalt strip. Keep both lane stops close to
-	# its centre so the truck's wheel contact line never drifts into the grass.
-	var safe_shift := minf(STAGE2_TRUCK_LANE_SHIFT_PIXELS, maxf(0.0, road_half_depth - STAGE2_ROAD_EDGE_MARGIN))
-	return Vector2(-safe_shift, safe_shift)
+	# The wheel-contact line begins at the exact midpoint of the asphalt strip.
+	# Allow the full measured road depth in both directions, retaining the same
+	# six-pixel inset at the curb and bottom edge so the tires remain visible.
+	var road_top_y := viewport_height * STAGE2_ROAD_TOP_RATIO
+	var road_bottom_y := viewport_height * STAGE2_ROAD_BOTTOM_RATIO
+	var road_center_y := (road_top_y + road_bottom_y) * 0.5
+	var upper_wheel_stop_y := road_top_y + STAGE2_ROAD_EDGE_MARGIN
+	var lower_wheel_stop_y := road_bottom_y - STAGE2_ROAD_EDGE_MARGIN
+	return Vector2(upper_wheel_stop_y - road_center_y, lower_wheel_stop_y - road_center_y)
 
 
 func _request_stage2_truck_lane_shift(action: String) -> void:
