@@ -338,7 +338,7 @@ func _ready() -> void:
 	var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var stage_two_clowns: Array = game.get("stage2_drive_clowns")
 	var stage_two_start_cue := game.find_child("Stage2DrivingStartCue", true, false) as AudioStreamPlayer
-	var stage_two_driving_func_index := davy_script_text.find("func _start_stage2_driving() -> void:")
+	var stage_two_driving_func_index := davy_script_text.find("func _start_stage2_driving(mission_two: bool = false) -> void:")
 	var stage_two_prebuild_func_index := davy_script_text.find("func _prepare_stage2_driving_scene() -> void:")
 	var stage_two_prebuild_call_index := davy_script_text.find("_prepare_stage2_driving_scene()", davy_script_text.find("func _start_stage_two_opening_cinematic() -> void:"))
 	var stage_two_yippee_start_index := davy_script_text.find("_play_stage2_one_shot(STAGE2_DRIVING_START_CUE", stage_two_driving_func_index)
@@ -474,20 +474,49 @@ func _ready() -> void:
 	var street3_finished_start := street3_cue_end
 	var street3_finished_end := davy_script_text.find("\nfunc ", street3_finished_start + 8)
 	var street3_finished_block := davy_script_text.substr(street3_finished_start, street3_finished_end - street3_finished_start)
-	if not _check(davy_script_text.contains("STAGE2_STREET3_CINEMATIC_DURATION") and davy_script_text.contains("STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME := 50.75") and davy_script_text.contains("STAGE2_CASH_REGISTER_TIME := 81.75") and street3_cue_block.contains("video_time >= STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME") and street3_cue_block.contains("video_time >= STAGE2_CASH_REGISTER_TIME") and street3_cue_block.contains("STAGE2_GOLDEN_VARIETY_BELL.get_length()") and street3_cue_block.contains("cinematic_duration - final_bell_duration") and street3_cue_block.contains("video_time >= final_bell_start_time") and street3_cue_block.contains("StageTwoStreetThreeVideoEndFade") and street3_cue_block.contains("while is_instance_valid(video) and not stage2_street3_cinematic_finished") and street3_cue_block.contains("if video.is_playing()") and not street3_cue_block.contains("diagnostic") and not street3_cue_block.contains("PLAYER_DAMAGE_SOUND") and not davy_script_text.contains("StageTwoStreetThreeAudioDiagnosticPanel") and street3_finished_block.contains("stage2_street3_cinematic_finished = true") and street3_finished_block.contains("_show_map_screen()") and not street3_finished_block.contains("await tween.finished"), "Street 3 bells and cash-register sound must trigger only at their measured visual transitions, with no test playback, while preserving the final bell/end fade and delayed-start handling."): return
+	if not _check(davy_script_text.contains("STAGE2_STREET3_CINEMATIC_DURATION") and davy_script_text.contains("STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME := 50.75") and davy_script_text.contains("STAGE2_CASH_REGISTER_TIME := 81.75") and street3_cue_block.contains("video_time >= STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME") and street3_cue_block.contains("video_time >= STAGE2_CASH_REGISTER_TIME") and street3_cue_block.contains("STAGE2_GOLDEN_VARIETY_BELL.get_length()") and street3_cue_block.contains("cinematic_duration - final_bell_duration") and street3_cue_block.contains("video_time >= final_bell_start_time") and street3_cue_block.contains("StageTwoStreetThreeVideoEndFade") and street3_cue_block.contains("while is_instance_valid(video) and not stage2_street3_cinematic_finished") and street3_cue_block.contains("if video.is_playing()") and not street3_cue_block.contains("diagnostic") and not street3_cue_block.contains("PLAYER_DAMAGE_SOUND") and not davy_script_text.contains("StageTwoStreetThreeAudioDiagnosticPanel") and street3_finished_block.contains("stage2_street3_cinematic_finished = true") and street3_finished_block.contains("_run_stage2_golden_variety_exit_sequence()") and not street3_finished_block.contains("_show_map_screen()") and not street3_finished_block.contains("await tween.finished"), "Street 3 bells and cash-register sound must retain their measured timing and hand off to the Golden Variety exit sequence instead of returning to the map."): return
 	game.call("_finish_stage2_driving_sequence")
 	await get_tree().create_timer(1.2).timeout
 	var street_three_cinematic := game.get("stage2_street3_cinematic_layer") as CanvasLayer
 	var street_three_video := street_three_cinematic.find_child("StageTwoStreetThreeVideo", true, false) as VideoStreamPlayer if street_three_cinematic != null else null
 	if not _check(not bool(game.get("stage2_driving_active")) and street_three_cinematic != null and street_three_cinematic.name == "StageTwoStreetThreeCinematic" and street_three_video != null and street_three_video.stream != null and street_three_video.stream.resource_path == "res://videos/stage2_street3_cinematic.ogv" and game.get("map_layer") == null, "Reaching Golden Variety at the end of Street 3 must play the uploaded cinematic before returning to Mission Select."): return
-	game.call("_on_stage2_street3_cinematic_finished")
-	await get_tree().create_timer(1.2).timeout
+	var mission_two_sequence_start := davy_script_text.find("func _run_stage2_golden_variety_exit_sequence()")
+	var mission_two_sequence_end := davy_script_text.find("func _build_stage2_mission_two_panorama()", mission_two_sequence_start)
+	var mission_two_sequence_block := davy_script_text.substr(mission_two_sequence_start, mission_two_sequence_end - mission_two_sequence_start)
+	var mission_two_door_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_DOOR_AUDIO")
+	var mission_two_dialogue_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO")
+	var mission_two_truck_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO")
+	var mission_two_roll_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO")
+	var mission_two_screech_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO")
+	if not _check(mission_two_door_index >= 0 and mission_two_door_index < mission_two_dialogue_index and mission_two_dialogue_index < mission_two_truck_index and mission_two_truck_index < mission_two_roll_index and mission_two_roll_index < mission_two_screech_index, "Golden Variety exit audio must play in the exact requested sequential order."): return
+	if not _check(ResourceLoader.exists("res://images/Golden Variety Cut Scene.jpeg") and ResourceLoader.exists("res://images/car door open and close.mp3") and ResourceLoader.exists("res://images/Golden Variety Cut Scene.mp3") and ResourceLoader.exists("res://images/Truck Start.mp3") and ResourceLoader.exists("res://images/lets roll.mp3") and ResourceLoader.exists("res://images/pull out screech.mp3") and ResourceLoader.exists("res://images/mission 2 brief.jpg") and ResourceLoader.exists("res://images/03 - Rob Zombie - Dragula.mp3") and ResourceLoader.exists("res://images/Woodlawn 1.jpg") and ResourceLoader.exists("res://images/Woodlawn 2.jpg"), "All supplied Mission Two images, music and transition audio must be packaged."): return
+	if not _check(davy_script_text.contains("func _build_stage2_mission_two_panorama()") and davy_script_text.contains("panorama.blit_rect(left_image") and davy_script_text.contains("panorama.blit_rect(right_image") and davy_script_text.contains("stage2_drive_scroll = 0.0") and davy_script_text.contains("stage2_drive_scroll += stage2_drive_speed * delta") and davy_script_text.contains("draw_texture_rect(stage2_blended_panorama, Rect2(-stage2_drive_scroll"), "Mission Two must stitch Woodlawn 1 on the left and Woodlawn 2 on the right, then use the existing left-to-right driving scroll."): return
+	if not _check(davy_script_text.contains("BRIEFING_DISPLAY_SECONDS := 3.0") and davy_script_text.contains('cover.tween_property(fade, "color:a", 1.0, 0.45)') and davy_script_text.contains('reveal.tween_property(fade, "color:a", 0.0, 0.55)') and davy_script_text.contains("STAGE2_MISSION_TWO_MUSIC") and davy_script_text.contains("stage2_mission_two_music_player.play()") and davy_script_text.contains("_start_stage2_driving(true)"), "Mission Two must reuse the established 0.55s reveal, 3.0s hold and 0.45s fade, then continue into gameplay with Dragula already playing."): return
+	if not _check(davy_script_text.contains('cfg.set_value(section, "unlocked_stage2_mission_two", active_slot_unlocked_stage2_mission_two)') and davy_script_text.contains('cfg.get_value(section, "unlocked_stage2_mission_two", false)') and davy_script_text.contains("active_slot_unlocked_stage2_mission_two = true"), "Mission Two checkpoint unlock must be saved at briefing appearance and restored with the save slot."): return
+	# Verify the second checkpoint is hidden before the briefing unlock and
+	# appears beside Mission One afterward; Missions Three and Four stay absent.
+	stage_three_cinematic.queue_free()
+	game.set("stage2_street3_cinematic_layer", null)
+	game.set("stage2_street3_cinematic_finished", true)
+	game.set("active_slot_unlocked_stage2_mission_two", false)
+	game.call("_show_map_screen")
+	await get_tree().process_frame
 	var stage_two_return_map := game.get("map_layer") as CanvasLayer
-	if not _check(game.get("stage2_street3_cinematic_layer") == null and stage_two_return_map != null and stage_two_return_map.find_child("StageTwoMapArtwork", true, false) != null and stage_two_return_map.find_child("StageTwoMissionOneMarker", true, false) != null and stage_two_return_map.find_child("StageTwoMissionTwoMarker", true, false) == null, "After the Street 3 cinematic ends, return to Mission Select with only the first X unlocked."): return
+	if not _check(stage_two_return_map != null and stage_two_return_map.find_child("StageTwoMissionOneMarker", true, false) != null and stage_two_return_map.find_child("StageTwoMissionTwoMarker", true, false) == null and stage_two_return_map.find_child("StageTwoMissionThreeMarker", true, false) == null and stage_two_return_map.find_child("StageTwoMissionFourMarker", true, false) == null, "Before Mission Two briefing appears, only the first Stage Two X must be visible."): return
+	stage_two_return_map.queue_free()
+	game.set("map_layer", null)
+	game.set("active_slot_unlocked_stage2_mission_two", true)
+	game.call("_show_map_screen")
+	await get_tree().process_frame
+	stage_two_return_map = game.get("map_layer") as CanvasLayer
+	var stage_two_mission_two_marker := stage_two_return_map.find_child("StageTwoMissionTwoMarker", true, false) as TextureRect if stage_two_return_map != null else null
+	var stage_two_mission_two_hitbox := stage_two_return_map.find_child("StageTwoMissionTwoHitbox", true, false) as Button if stage_two_return_map != null else null
+	if not _check(stage_two_return_map != null and stage_two_return_map.find_child("StageTwoMissionOneMarker", true, false) != null and stage_two_mission_two_marker != null and stage_two_mission_two_hitbox != null and stage_two_mission_two_hitbox.is_connected("pressed", game._show_stage_two_mission_two_briefing) and stage_two_return_map.find_child("StageTwoMissionThreeMarker", true, false) == null and stage_two_return_map.find_child("StageTwoMissionFourMarker", true, false) == null, "Once the Mission Two briefing appears, the second X must unlock while the first remains visible and future X markers stay hidden."): return
 	stage_two_return_map.queue_free()
 	game.set("map_layer", null)
 	game.set("active_stage_id", "woodlawn_suburbs")
 	game.set("active_slot_unlocked_stage2", false)
+	game.set("active_slot_unlocked_stage2_mission_two", false)
 	game.call("_show_stage_select_screen")
 	await get_tree().process_frame
 	stage_select = game.get("stage_select_layer")
