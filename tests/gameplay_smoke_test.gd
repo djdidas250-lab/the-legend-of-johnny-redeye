@@ -528,13 +528,6 @@ func _ready() -> void:
 	var mission_two_sequence_start := davy_script_text.find("func _run_stage2_golden_variety_exit_sequence()")
 	var mission_two_sequence_end := davy_script_text.find("func _build_stage2_mission_two_panorama()", mission_two_sequence_start)
 	var mission_two_sequence_block := davy_script_text.substr(mission_two_sequence_start, mission_two_sequence_end - mission_two_sequence_start)
-	var mission_two_preload_start := davy_script_text.find("func _start_stage2_mission_two_preload()")
-	var mission_two_preload_end := davy_script_text.find("func _stage2_mission_two_scene_is_prepared()", mission_two_preload_start)
-	var mission_two_preload_block := davy_script_text.substr(mission_two_preload_start, mission_two_preload_end - mission_two_preload_start)
-	var street_three_video_start := davy_script_text.find("func _play_stage2_street3_cinematic()")
-	var street_three_video_end := davy_script_text.find("func _play_stage2_street3_cinematic_cue(", street_three_video_start)
-	var street_three_video_block := davy_script_text.substr(street_three_video_start, street_three_video_end - street_three_video_start)
-	if not _check(street_three_video_block.find("video.play()") >= 0 and street_three_video_block.find("video.play()") < street_three_video_block.find("_start_stage2_mission_two_preload()") and mission_two_preload_block.contains("await get_tree().process_frame") and mission_two_preload_block.contains("_ensure_stage2_mission_two_driving_scene()") and mission_two_preload_block.contains("stage2_mission_two_preload_ready = prepared") and mission_two_sequence_block.contains("stage2_mission_two_preload_ready") and not mission_two_sequence_block.contains("_build_stage2_mission_two_panorama()") and not mission_two_sequence_block.contains("_prepare_stage2_driving_scene()") and mission_two_briefing_block.contains("_stage2_mission_two_scene_is_prepared()") and not mission_two_briefing_block.contains("_prepare_stage2_driving_scene()"), "Mission Two's full scene must begin preloading after Street 3 video playback starts, finish before the Golden Variety exit audio, and avoid synchronous scene construction during the screech-to-briefing handoff."): return
 	var mission_two_door_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_DOOR_AUDIO")
 	var mission_two_dialogue_index := mission_two_sequence_block.find("STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO")
 	var mission_two_overlap_index := mission_two_sequence_block.find("_play_stage2_truck_start_with_lets_roll()")
@@ -553,6 +546,13 @@ func _ready() -> void:
 	var mission_two_briefing_start := davy_script_text.find("func _show_stage_two_mission_two_briefing()")
 	var mission_two_briefing_end := davy_script_text.find("func _complete_stage2_mission_two_briefing()", mission_two_briefing_start)
 	var mission_two_briefing_block := davy_script_text.substr(mission_two_briefing_start, mission_two_briefing_end - mission_two_briefing_start)
+	var mission_two_preload_start := davy_script_text.find("func _start_stage2_mission_two_preload()")
+	var mission_two_preload_end := davy_script_text.find("func _stage2_mission_two_scene_is_prepared()", mission_two_preload_start)
+	var mission_two_preload_block := davy_script_text.substr(mission_two_preload_start, mission_two_preload_end - mission_two_preload_start)
+	var street_three_video_start := davy_script_text.find("func _play_stage2_street3_cinematic()")
+	var street_three_video_end := davy_script_text.find("func _play_stage2_street3_cinematic_cue(", street_three_video_start)
+	var street_three_video_block := davy_script_text.substr(street_three_video_start, street_three_video_end - street_three_video_start)
+	if not _check(street_three_video_block.find("video.play()") >= 0 and street_three_video_block.find("video.play()") < street_three_video_block.find("_start_stage2_mission_two_preload()") and mission_two_preload_block.contains("await get_tree().process_frame") and mission_two_preload_block.contains("_ensure_stage2_mission_two_driving_scene()") and mission_two_preload_block.contains("stage2_mission_two_preload_ready = prepared") and mission_two_sequence_block.contains("stage2_mission_two_preload_ready") and not mission_two_sequence_block.contains("_build_stage2_mission_two_panorama()") and not mission_two_sequence_block.contains("_prepare_stage2_driving_scene()") and mission_two_briefing_block.contains("_stage2_mission_two_scene_is_prepared()") and not mission_two_briefing_block.contains("_prepare_stage2_driving_scene()"), "Mission Two's full scene must begin preloading after Street 3 video playback starts, finish before the Golden Variety exit audio, and avoid synchronous scene construction during the screech-to-briefing handoff."): return
 	var mission_two_completion_end := davy_script_text.find("\nfunc ", mission_two_briefing_end + 8)
 	var mission_two_completion_block := davy_script_text.substr(mission_two_briefing_end, mission_two_completion_end - mission_two_briefing_end)
 	# Music playback is configured by the shared helper, outside the briefing
