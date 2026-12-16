@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the durable source of truth for continuing development in a new ChatGPT conversation. Read this document first, then inspect the current repository and GitHub Actions before changing code. Do not rely on conversational recollection where repository state can be verified.
 >
-> **Last handoff update:** 2026-12-16 (America/Toronto). Read the final addendum at the end of this file first: the current user-tested, preserved moving-forward baseline is Android Build #1335, source commit `84ace9bdfa22c2314dd3229e0d75e9ccf78c8073`, with immutable recovery branch `preserved/build-1335-2026-12-16`. Build #1335 supersedes every earlier checkpoint as the current development starting point and rollback baseline.
+> **Last handoff update:** 2026-12-16 (America/Toronto). The current user-tested, confirmed stable moving-forward baseline on `development/stage2-driving` is Android Build **#1398**, source commit `334cf240f5918d4fd3a483b963d4e4d268fb09c9`. The user tested the APK and confirmed the truck-exit transition issue is solved. Read the final Build 1398 addendum for implementation, verification, and APK details. Earlier protected recovery checkpoints remain historical rollback points.
 
 ## 1. Project identity and repository
 
@@ -1911,7 +1911,7 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Locomotion animation:** The 14-pose walk cycle advances from the clown's own 34 px/s displacement using the same 8× gait-distance scale as Stage One, preserving the authored 24 px pose threshold and matching Stage One's cadence. Clowns pause their forward movement during the shared headbutt action and freeze world position when the bumper collision starts.
 - **Preserved behaviour:** Road-lane/depth clamping, truck steering, attack timing/lunge, bumper collision window, impact sounds, complete Stage One death animation and grounded hold, missed-enemy off-screen cleanup, soundtrack, and both Mission 1 and Mission 2 encounter streams remain unchanged.
 - **Regression test:** The gameplay smoke test checks the helper's direction and exact 34 px/s displacement, its use in the live enemy update, and the gait-distance connection while retaining the 175 px/s truck scroll assertion.
-- **Current development baseline:** Build #1358 is now the user's accepted current state. All future development on `development/stage2-driving` must start from this commit/state and preserve its tested enemy locomotion and death behaviour.
+- **Historical development baseline:** Build #1358 was the user's accepted state at that point in the project. It has since been superseded by the confirmed stable Build #1398 documented in the final addendum. Future work must start from Build #1398 or a verified descendant.
 - **Historical rollback checkpoint:** Build #1335 remains preserved as the earlier known-good rollback point; it is no longer the current development baseline.
 
 
