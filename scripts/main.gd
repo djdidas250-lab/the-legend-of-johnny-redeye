@@ -348,6 +348,11 @@ var stage2_police_screen_x := 0.0
 var stage2_police_previous_screen_x := 0.0
 var stage2_police_lane_offset := 0.0
 var stage2_police_lane_lock_active := false
+var stage2_police_lane_shift_active := false
+var stage2_police_lane_shift_start := 0.0
+var stage2_police_lane_shift_target := 0.0
+var stage2_police_lane_shift_elapsed := 0.0
+const STAGE2_POLICE_LANE_SHIFT_SECONDS := 0.34
 var stage2_police_damage_enabled := false
 var stage2_police_first_hit := false
 var stage2_police_second_hit := false
@@ -2941,7 +2946,11 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_previous_screen_x = stage2_police_screen_x
 	stage2_police_first_hit = false
 	stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
-	stage2_police_lane_lock_active = true
+	stage2_police_lane_lock_active = false
+	stage2_police_lane_shift_active = false
+	stage2_police_lane_shift_start = stage2_police_lane_offset
+	stage2_police_lane_shift_target = stage2_police_lane_offset
+	stage2_police_lane_shift_elapsed = 0.0
 	stage2_police_damage_enabled = false
 	stage2_police_second_hit = false
 	stage2_police_destroy_elapsed = 0.0
@@ -2984,6 +2993,51 @@ func _stage2_police_choose_opposite_lane() -> float:
 	return bounds.x + lane_step * float(police_lane_index)
 
 
+func _stage2_enforce_police_lane_separation(delta: float) -> bool:
+	# The truck owns lane choice. During a lane change, both the lane being left
+	# and the committed destination are treated as occupied until the shift ends.
+	# The police yields laterally and its forward pursuit is paused until clear.
+	if stage2_police_state not in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"]:
+		return false
+	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+	var lane_step := (bounds.y - bounds.x) * 0.5
+	if lane_step <= 0.1:
+		return false
+	var truck_lane_indices: Array[int] = []
+	var current_truck_index := clampi(roundi((stage2_drive_lane - bounds.x) / lane_step), 0, 2)
+	truck_lane_indices.append(current_truck_index)
+	if stage2_drive_lane_shift_active:
+		var target_truck_index := clampi(roundi((stage2_drive_lane_target - bounds.x) / lane_step), 0, 2)
+		if not truck_lane_indices.has(target_truck_index):
+			truck_lane_indices.append(target_truck_index)
+	var police_lane_index := clampi(roundi((stage2_police_lane_offset - bounds.x) / lane_step), 0, 2)
+	var police_lane_forbidden := truck_lane_indices.has(police_lane_index)
+	if police_lane_forbidden:
+		var safe_lane_index := -1
+		for candidate in range(3):
+			if not truck_lane_indices.has(candidate):
+				if safe_lane_index < 0 or absi(candidate - police_lane_index) < absi(safe_lane_index - police_lane_index):
+					safe_lane_index = candidate
+		if safe_lane_index < 0:
+			return true
+		var safe_lane := bounds.x + lane_step * float(safe_lane_index)
+		if not stage2_police_lane_shift_active or not is_equal_approx(stage2_police_lane_shift_target, safe_lane):
+			stage2_police_lane_shift_active = true
+			stage2_police_lane_shift_start = stage2_police_lane_offset
+			stage2_police_lane_shift_target = safe_lane
+			stage2_police_lane_shift_elapsed = 0.0
+	if not stage2_police_lane_shift_active:
+		return false
+	stage2_police_lane_shift_elapsed = minf(stage2_police_lane_shift_elapsed + maxf(delta, 0.0), STAGE2_POLICE_LANE_SHIFT_SECONDS)
+	var progress := clampf(stage2_police_lane_shift_elapsed / STAGE2_POLICE_LANE_SHIFT_SECONDS, 0.0, 1.0)
+	var eased_progress := progress * progress * (3.0 - 2.0 * progress)
+	stage2_police_lane_offset = lerpf(stage2_police_lane_shift_start, stage2_police_lane_shift_target, eased_progress)
+	if progress >= 1.0:
+		stage2_police_lane_offset = stage2_police_lane_shift_target
+		stage2_police_lane_shift_active = false
+	return true
+
+
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
 		return
@@ -3021,42 +3075,42 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	var truck_front_x := stage2_truck_root.position.x + 304.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.54
 	var truck_rear_x := stage2_truck_root.position.x + 26.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.20
 	var car_half_width := 112.0 * stage2_police_scale
+	var police_repositioning := _stage2_enforce_police_lane_separation(delta)
 	match stage2_police_state:
 		"overtake_first", "overtake_second":
-			# Police forward motion is world-relative; subtract the truck's actual road travel.
-			# RAM now lets the truck gain ground instead of advancing both objects together.
-			stage2_police_screen_x += 420.0 * delta - stage2_drive_scroll_delta
-			if stage2_police_screen_x - car_half_width > truck_front_x:
-				stage2_police_lane_lock_active = false
-			if stage2_police_screen_x >= truck_front_x + car_half_width * 1.15:
-				stage2_police_state = "fall_back_first" if stage2_police_state == "overtake_first" else "fall_back_second"
+			# Forward pursuit pauses completely while the police yields to the truck's lane.
+			if not police_repositioning:
+				stage2_police_screen_x += 420.0 * delta - stage2_drive_scroll_delta
+				if stage2_police_screen_x >= truck_front_x + car_half_width * 1.15:
+					stage2_police_state = "fall_back_first" if stage2_police_state == "overtake_first" else "fall_back_second"
 		"fall_back_first", "fall_back_second":
 			# Once the police clears the truck's nose it eases off in world space.
 			# Subtracting measured road travel lets the truck close the gap, including
-			# during a RAM acceleration burst.
-			var catch_position := truck_front_x + 26.0
-			stage2_police_screen_x += 190.0 * delta - stage2_drive_scroll_delta
-			if stage2_police_screen_x <= catch_position:
-				stage2_police_screen_x = catch_position
-				if stage2_police_state == "fall_back_first":
-					stage2_police_state = "vulnerable_first"
-				else:
-					stage2_police_state = "vulnerable_second"
-				stage2_police_vulnerable_elapsed = 0.0
-				stage2_police_damage_enabled = true
+			# during a RAM acceleration burst. Repositioning takes priority over X travel.
+			if not police_repositioning:
+				var catch_position := truck_front_x + 26.0
+				stage2_police_screen_x += 190.0 * delta - stage2_drive_scroll_delta
+				if stage2_police_screen_x <= catch_position:
+					stage2_police_screen_x = catch_position
+					if stage2_police_state == "fall_back_first":
+						stage2_police_state = "vulnerable_first"
+					else:
+						stage2_police_state = "vulnerable_second"
+					stage2_police_vulnerable_elapsed = 0.0
+					stage2_police_damage_enabled = true
 		"vulnerable_first", "vulnerable_second":
 			# The police holds its world position while pacing in the adjacent lane.
-			# Road travel moves it backward on screen relative to the truck, making
-			# the bumper-to-door sideswipe physically reachable.
-			# Damage remains limited to a matching outbound RAM.
-			stage2_police_screen_x -= stage2_drive_scroll_delta
-			stage2_police_vulnerable_elapsed += delta
-			if stage2_police_vulnerable_elapsed >= 3.2:
-				stage2_police_screen_x = -145.0
-				stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
-				stage2_police_lane_lock_active = true
-				stage2_police_damage_enabled = false
-				stage2_police_state = "overtake_second" if stage2_police_first_hit else "overtake_first"
+			# A lane correction pauses both road-relative X movement and the window timer.
+			if not police_repositioning:
+				stage2_police_screen_x -= stage2_drive_scroll_delta
+				stage2_police_vulnerable_elapsed += delta
+				if stage2_police_vulnerable_elapsed >= 3.2:
+					stage2_police_screen_x = -145.0
+					stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
+					stage2_police_lane_lock_active = false
+					stage2_police_lane_shift_active = false
+					stage2_police_damage_enabled = false
+					stage2_police_state = "overtake_second" if stage2_police_first_hit else "overtake_first"
 		"falling_behind_first":
 			stage2_police_screen_x -= 420.0 * delta
 			if stage2_police_screen_x + car_half_width < -8.0:
@@ -3089,7 +3143,7 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	# authored drive or destruction animation.
 	stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + delta, 0.22)
 	# Evaluate a true two-dimensional swept body overlap throughout outbound RAM.
-	if stage2_ram_phase == "outbound":
+	if stage2_ram_phase == "outbound" and not police_repositioning:
 		_resolve_stage2_police_ram_hit()
 	stage2_police_previous_truck_lane = stage2_drive_lane
 	_update_stage2_police_root_position()
@@ -6245,10 +6299,8 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < 0 or requested_lane_index > 2:
 		return
 	var requested_lane := lane_bounds.x + lane_step * float(requested_lane_index)
-	# Ordinary steering cannot enter the lane occupied by the passing police car.
-	# RAM is deliberately exempt: it must be able to swerve into that lane to hit.
-	if stage2_police_lane_lock_active and absf(requested_lane - stage2_police_lane_offset) <= 2.0:
-		return
+	# The truck is never lane-locked by the police. The police yields and
+	# repositions itself on the next pursuit update if the truck enters its lane.
 	if requested_lane_index < current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
