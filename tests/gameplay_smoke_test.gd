@@ -491,7 +491,7 @@ func _ready() -> void:
 	game.set("stage2_drive_lane", second_pass_lane)
 	game.set("stage2_ram_start_lane", truck_start_lane_for_ram)
 	game.set("stage2_ram_target_lane", second_pass_lane)
-	game.set("stage2_ram_boost_direction", "ram_up" if matching_police_lane < truck_start_lane_for_ram else "ram_down")
+	game.set("stage2_ram_boost_direction", "ram_up" if second_pass_lane < truck_start_lane_for_ram else "ram_down")
 	game.call("_resolve_stage2_police_ram_hit")
 	if not _check(bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "destroying" and String((game.get("stage2_police_sprite") as AnimatedSprite2D).animation) == "destroy" and String(game.get("stage2_ram_phase")) == "return", "The second sideswipe must trigger the existing police crash/destruction animation once while the truck returns cleanly."): return
 	game.set("stage2_ram_phase", "")
