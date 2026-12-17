@@ -459,6 +459,9 @@ func _ready() -> void:
 	# the next pursuit update makes the police yield again rather than blocking input.
 	game.call("_request_stage2_truck_lane_shift", "move_up")
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), yielded_police_lane), "The truck must be free to steer into the police lane; the police, not the player, must yield."): return
+	var police_x_before_truck_lane_entry := float(game.get("stage2_police_screen_x"))
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_screen_x")), police_x_before_truck_lane_entry), "When the truck actually enters the police lane, the police must immediately move to the third lane and pause its approach again."): return
 	game.set("stage2_drive_lane", saved_test_lane)
 	game.set("stage2_drive_lane_target", saved_test_lane)
 	game.set("stage2_drive_lane_shift_active", false)
