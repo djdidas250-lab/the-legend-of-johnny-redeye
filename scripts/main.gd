@@ -6314,8 +6314,13 @@ func _physics_process(delta: float) -> void:
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
 				var road_end_scroll := maxf(0.0, panorama_width - viewport.x)
 				if stage2_drive_scroll >= road_end_scroll:
-					stage2_drive_scroll = road_end_scroll
-					stage2_drive_exit_started = true
+					# Do not freeze a directional RAM halfway through its outbound
+					# swerve or return just because the panorama reached its edge.
+					if stage2_ram_phase.is_empty() and not stage2_drive_lane_shift_active:
+						stage2_drive_scroll = road_end_scroll
+						stage2_drive_exit_started = true
+					else:
+						stage2_drive_scroll = minf(stage2_drive_scroll, maxf(0.0, road_end_scroll - 1.0))
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
 		_spawn_stage2_late_drive_clowns()
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
