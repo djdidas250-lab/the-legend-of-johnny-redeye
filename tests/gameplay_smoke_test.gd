@@ -423,7 +423,8 @@ func _ready() -> void:
 	game.set("stage2_drive_lane", saved_test_lane)
 	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
 	game.set("stage2_police_first_hit", saved_first_hit_for_lane_test)
-	if not _check(is_equal_approx(upper_first_police_target, 0.0) and is_equal_approx(upper_second_police_target, truck_lane_bounds.y) and is_equal_approx(middle_first_police_target, truck_lane_bounds.x) and is_equal_approx(middle_second_police_target, truck_lane_bounds.y) and is_equal_approx(lower_first_police_target, 0.0) and is_equal_approx(lower_second_police_target, truck_lane_bounds.x), "Every police approach must select one of the two lanes other than the truck's lane, alternating to the remaining safe lane on its second pass."): return
+	var middle_lane_offset := (truck_lane_bounds.x + truck_lane_bounds.y) * 0.5
+	if not _check(is_equal_approx(upper_first_police_target, middle_lane_offset) and is_equal_approx(upper_second_police_target, truck_lane_bounds.y) and is_equal_approx(middle_first_police_target, truck_lane_bounds.x) and is_equal_approx(middle_second_police_target, truck_lane_bounds.y) and is_equal_approx(lower_first_police_target, truck_lane_bounds.x) and is_equal_approx(lower_second_police_target, middle_lane_offset), "Every police approach must select one of the two lanes other than the truck's lane, alternating to the remaining safe lane on its second pass."): return
 	# Exercise the complete wreck-pass and one-time encounter cleanup.
 	# The destroyed police car must be the only police car in this encounter.
 	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
