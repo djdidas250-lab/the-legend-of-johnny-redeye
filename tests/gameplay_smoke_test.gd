@@ -435,8 +435,9 @@ func _ready() -> void:
 	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), 470.0) and String(game.get("stage2_police_state")) == "vulnerable_first", "Vulnerable police positioning must retain independent world position instead of snapping to the truck bumper."): return
 	# Validate actual 2D body overlap, including the no-hit follow case and
 	# a vertically separated car whose horizontal footprint crosses the truck.
+	var saved_truck_lane_for_police_test := float(game.get("stage2_drive_lane"))
 	var matching_police_lane := float(game.call("_stage2_police_choose_opposite_lane"))
-	var truck_start_lane_for_ram := float(game.get("stage2_drive_lane"))
+	var truck_start_lane_for_ram := saved_truck_lane_for_police_test
 	game.set("stage2_ram_start_lane", truck_start_lane_for_ram)
 	game.set("stage2_ram_target_lane", matching_police_lane)
 	game.set("stage2_ram_phase", "outbound")
@@ -486,6 +487,13 @@ func _ready() -> void:
 	if not _check(bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "destroying" and String((game.get("stage2_police_sprite") as AnimatedSprite2D).animation) == "destroy" and String(game.get("stage2_ram_phase")) == "return", "The second sideswipe must trigger the existing police crash/destruction animation once while the truck returns cleanly."): return
 	game.set("stage2_ram_phase", "")
 	game.set("stage2_ram_attack_hit_registered", false)
+	game.set("stage2_ram_boost_active", false)
+	game.set("stage2_ram_boost_direction", "")
+	game.set("stage2_ram_contact_cooldown", 0.0)
+	game.set("stage2_drive_lane", saved_truck_lane_for_police_test)
+	game.set("stage2_drive_lane_target", saved_truck_lane_for_police_test)
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_police_previous_truck_lane", saved_truck_lane_for_police_test)
 	game.set("stage2_drive_scroll_delta", 0.0)
 	game.set("stage2_police_lane_offset", police_lane_for_relative_test)
 	game.set("stage2_police_screen_x", -145.0)
