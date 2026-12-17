@@ -2196,3 +2196,6 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Protected behaviour:** retained working three-lane steering and one-lane-per-tap transitions, opposite-lane police selection, police lane lock, truck movement and swerve animation, clown attack/death behaviour, road panorama, music, and cinematic handoff. No Stage One logic or supplied source artwork was replaced.
 - **Regression coverage:** updated truck smoke tests to require zero truck hubcap overlay nodes and confirm the in-frame wheel-rotation implementation and consistent eight-frame animation. Added a police-respawn assertion for wreck persistence, pass detection, and the 2.5-second repeat delay.
 - **Build gate:** validate Godot parsing, all gameplay smoke tests, Android export, and APK package/signature checks. Do not distribute an APK unless the complete workflow succeeds and the resulting artifact is verified.
+
+
+- **Additional runtime regression test:** the gameplay smoke test now creates a police encounter, advances a wreck through ordinary road scrolling until the truck has passed it, confirms the wreck is cleared, verifies no replacement spawns before the 2.5-second timer expires, and verifies a fresh car enters from the existing behind-the-truck spawn position after the delay.

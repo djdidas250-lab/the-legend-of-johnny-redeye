@@ -405,6 +405,34 @@ func _ready() -> void:
 	game.set("stage2_drive_lane", saved_test_lane)
 	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
 	if not _check(is_equal_approx(upper_lane_police_target, truck_lane_bounds.y) and is_equal_approx(lower_lane_police_target, truck_lane_bounds.x), "The police pursuit must select the opposite expanded lane at either truck steering extreme."): return
+	# Exercise the complete wreck-pass and recurring-spawn timer without waiting
+	# for the full combat animation: a completed wreck must clear, then the next
+	# car must enter from behind only after 2.5 seconds have elapsed.
+	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
+	var saved_scroll_delta_for_police_test := float(game.get("stage2_drive_scroll_delta"))
+	game.set("stage2_current_mission", 2)
+	game.call("_create_stage2_police_encounter")
+	var first_police_root := game.get("stage2_police_root") as Node2D
+	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "The first police car must enter from behind the truck using the existing pursuit sequence."): return
+	var test_wreck_x := driving_truck.position.x + 26.0 + 144.0 * 0.82 + 10.0
+	game.set("stage2_police_state", "wreck")
+	game.set("stage2_police_screen_x", test_wreck_x)
+	game.set("stage2_drive_scroll_delta", 20.0)
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(bool(game.get("stage2_police_wreck_passed_by_truck")) and float(game.get("stage2_police_respawn_elapsed")) > 0.0, "The ordinary scrolling road must detect the truck passing the charred wreck and start the repeat timer."): return
+	game.set("stage2_drive_scroll_delta", 1000.0)
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null, "The wreck must clear from the scene before another police car can spawn."): return
+	game.set("stage2_drive_scroll_delta", 0.0)
+	for timer_step in range(22):
+		game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(String(game.get("stage2_police_state")) == "complete" and float(game.get("stage2_police_respawn_elapsed")) < 2.5, "A new police car must not spawn before the full 2.5-second post-pass delay."): return
+	game.call("_update_stage2_police_encounter", 0.11)
+	var respawned_police_root := game.get("stage2_police_root") as Node2D
+	if not _check(respawned_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "After the 2.5-second delay, another police car must spawn behind the truck and restart the same pursuit sequence."): return
+	game.call("_clear_stage2_police_encounter", true)
+	game.set("stage2_current_mission", saved_mission_for_police_test)
+	game.set("stage2_drive_scroll_delta", saved_scroll_delta_for_police_test)
 	var truck_layer_for_depth := game.get("stage2_truck_layer") as CanvasLayer
 	var clown_layer_for_depth := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var police_layer_for_depth := game.get("stage2_police_layer") as CanvasLayer
