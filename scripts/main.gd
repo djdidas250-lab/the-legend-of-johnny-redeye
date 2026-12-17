@@ -2905,6 +2905,10 @@ func _create_stage2_police_encounter() -> void:
 	_clear_stage2_police_encounter()
 	if stage2_current_mission != 2 or not is_instance_valid(stage2_truck_root):
 		return
+	# Never choose a pursuit lane from a stale lane variable while the truck is
+	# physically between lanes. A respawn waits for the current swerve to finish.
+	if stage2_drive_lane_shift_active:
+		return
 	if stage2_police_sprite_frames_cache.is_empty():
 		_prepare_stage2_police_sprite_assets()
 	if stage2_police_sprite_frames_cache.is_empty():
@@ -2961,12 +2965,14 @@ func _create_stage2_police_encounter() -> void:
 
 func _stage2_police_choose_opposite_lane() -> float:
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
-	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
 	var lane_step := (bounds.y - bounds.x) * 0.5
-	var truck_lane_index := clampi(roundi((truck_committed_lane - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
-	# A police approach must never share the truck's committed lane. Use one
-	# alternate lane on the first pass and the other alternate on the second:
-	# upper -> middle/bottom, middle -> upper/bottom, bottom -> middle/upper.
+	# The truck root's rendered Y is the source of truth. Do not infer the lane
+	# from stage2_drive_lane/target: those values can be between animation
+	# updates or stale when an encounter is created by the respawn timer.
+	var truck_actual_lane_offset := stage2_truck_root.position.y - stage2_drive_base_y if is_instance_valid(stage2_truck_root) else stage2_drive_lane
+	var truck_lane_index := clampi(roundi((truck_actual_lane_offset - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
+	# A police approach must never share the truck's physical lane. Use one
+	# alternate lane on the first pass and the other alternate on the second.
 	var police_lane_index := 1
 	match truck_lane_index:
 		0:
@@ -2975,6 +2981,10 @@ func _stage2_police_choose_opposite_lane() -> float:
 			police_lane_index = 2 if stage2_police_first_hit else 0
 		2:
 			police_lane_index = 1 if stage2_police_first_hit else 0
+	# Defensive final check: the chosen lane index is always one of the two
+	# lanes other than the truck's measured current lane.
+	if police_lane_index == truck_lane_index:
+		police_lane_index = (truck_lane_index + 1) % 3
 	return bounds.x + lane_step * float(police_lane_index)
 
 
