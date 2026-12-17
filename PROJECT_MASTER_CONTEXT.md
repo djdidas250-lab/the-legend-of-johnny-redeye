@@ -2223,3 +2223,13 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - The shared opaque crop across all eight drive frames and the expanded eight-frame dimension regression test were not the failure; both runs stopped at GDScript parsing.
 - Corrective change: renamed the local baked-frame counter throughout `_make_stage2_truck_frames()` from `frame_index` to the unique `baked_drive_frame_number`. It still advances once per frame and drives the same 45-degree-per-frame wheel rotation. No wheel geometry, frame crop, truck motion, steering, or police-car spawn logic was changed.
 - Fix commit: `7f7f839dee3531e828ed28963ab022f649b6c761`. Awaiting the fresh workflow's script-validation, gameplay-test, and Android-export results before distributing an APK.
+
+
+## 2026-12-16 — Build 1474 failure diagnosis and regression assertion correction
+- **Failed workflow:** Build #1474, run ID `49959890179`, source commit `7f7f839dee3531e828ed28963ab022f649b6c761`.
+- **Pipeline results:** asset extraction/inventory, sprite preparation, Godot resource import, script validation, and startup smoke test all passed. The core gameplay smoke test failed; Android APK export, package verification, artifact upload, and release publication were correctly skipped.
+- **Exact failure:** `Truck wheel artwork must rotate within each original truck frame, with no separate hubcap overlays or transparent cut-outs.`
+- **Root cause:** the runtime correction for Builds #1471/#1472 renamed the truck-frame counter from `frame_index` to `baked_drive_frame_number` to resolve a GDScript duplicate-local-variable parser error. The smoke test still searched for the old expression `frame_rotation := TAU * float(frame_index) / 8.0`, so it rejected the corrected implementation despite script validation succeeding.
+- **Correction:** update only that source-regression assertion to require `frame_rotation := TAU * float(baked_drive_frame_number) / 8.0`. Keep the existing check for both wheel rotations, absence of separate hubcap overlays, and absence of transparent cut-outs.
+- **Protected runtime:** no game runtime code, frame crop, wheel rotation, truck movement, steering, police encounters, clown behaviour, assets, or Stage One behaviour is changed.
+- **Verification:** rerun the full gameplay smoke test, then require Android export, APK package/signature verification, artifact upload, and release publication to complete successfully before providing an APK.
