@@ -382,8 +382,14 @@ func _ready() -> void:
 	if not _check(rear_hubcap == null and front_hubcap == null and truck_animation.get_child_count() == 0, "The truck must not create separate hubcap overlay nodes; the rotating artwork must be part of the truck frames."): return
 	if not _check(davy_script_text.contains("func _rotate_stage2_truck_wheel_in_frame(") and davy_script_text.contains("var source_image := frame_image.duplicate()") and davy_script_text.contains("destination_offset.rotated(-angle)") and davy_script_text.contains("var hubcap_radius := 22.5"), "Each wheel's complete original-art area must be rotated in-place within its own truck frame, preserving the original opaque body instead of cutting a hole."): return
 	var first_drive_image := truck_animation.sprite_frames.get_frame_texture("drive", 0).get_image()
-	var next_drive_image := truck_animation.sprite_frames.get_frame_texture("drive", 1).get_image()
-	if not _check(first_drive_image != null and next_drive_image != null and first_drive_image.get_size() == next_drive_image.get_size(), "The baked wheel animation must retain consistent truck-frame dimensions across the full drive loop."): return
+	var drive_frames_have_consistent_size := first_drive_image != null
+	if first_drive_image != null:
+		for drive_frame_index in range(1, truck_animation.sprite_frames.get_frame_count("drive")):
+			var drive_frame_image := truck_animation.sprite_frames.get_frame_texture("drive", drive_frame_index).get_image()
+			if drive_frame_image == null or drive_frame_image.get_size() != first_drive_image.get_size():
+				drive_frames_have_consistent_size = false
+				break
+	if not _check(drive_frames_have_consistent_size, "All eight baked wheel frames must retain identical truck-frame dimensions across the full drive loop."): return
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
 	var road_top_y := 0.86 * viewport_height
