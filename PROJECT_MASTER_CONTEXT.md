@@ -2216,3 +2216,10 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Correction: removed the obsolete declaration and empty first-pass loop only. Kept the union-bounds scan, identical crop rectangle for all eight frames, wheel-centre adjustment, in-frame wheel rotation, and the strengthened eight-frame dimension regression test.
 - Fix commit: `e8a7ed02636a97e545edd76ca7068e566c2caa2d`.
 - Build #1473 is the verification run for this exact fix. Require script validation, startup smoke test, full gameplay smoke test, Android export, and APK package/signature checks to pass before distributing an APK.
+
+
+## Build 1471–1472 diagnosis and parser correction (2026-12-17)
+- Both Android workflow runs failed in the `Validate project scripts` step before Android export. Godot reported: `Parse Error: There is already a variable named "frame_index" declared in this scope` in the truck drive-frame generation block of `scripts/main.gd`.
+- The shared opaque crop across all eight drive frames and the expanded eight-frame dimension regression test were not the failure; both runs stopped at GDScript parsing.
+- Corrective change: renamed the local baked-frame counter throughout `_make_stage2_truck_frames()` from `frame_index` to the unique `baked_drive_frame_number`. It still advances once per frame and drives the same 45-degree-per-frame wheel rotation. No wheel geometry, frame crop, truck motion, steering, or police-car spawn logic was changed.
+- Fix commit: `7f7f839dee3531e828ed28963ab022f649b6c761`. Awaiting the fresh workflow's script-validation, gameplay-test, and Android-export results before distributing an APK.
