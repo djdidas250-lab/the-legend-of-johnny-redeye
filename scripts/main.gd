@@ -2984,10 +2984,10 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_light_glow.material = police_light_glow_material
 	stage2_police_sprite.add_child(stage2_police_light_glow)
 	stage2_police_screen_x = -145.0
+	stage2_police_first_hit = false
 	stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
 	stage2_police_lane_lock_active = true
 	stage2_police_damage_enabled = false
-	stage2_police_first_hit = false
 	stage2_police_second_hit = false
 	stage2_police_destroy_elapsed = 0.0
 	stage2_police_explosion_sound_played = false
