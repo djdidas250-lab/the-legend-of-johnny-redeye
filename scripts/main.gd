@@ -3022,13 +3022,6 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	var truck_front_x := stage2_truck_root.position.x + 304.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.54
 	var truck_rear_x := stage2_truck_root.position.x + 26.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.20
 	var car_half_width := 112.0 * stage2_police_scale
-	# Runtime backstop: if any movement path places the truck's committed
-	# lane into the police's reserved lane, move the police to the other safe
-	# lane before it advances another frame.
-	var committed_truck_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
-	if stage2_police_lane_lock_active and absf(committed_truck_lane - stage2_police_lane_offset) <= 2.0:
-		stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
-		_update_stage2_police_root_position()
 	match stage2_police_state:
 		"overtake_first", "overtake_second":
 			# Police forward motion is world-relative; subtract the truck's actual road travel.
