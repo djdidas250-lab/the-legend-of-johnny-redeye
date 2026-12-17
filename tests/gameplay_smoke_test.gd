@@ -438,6 +438,36 @@ func _ready() -> void:
 	var first_police_root := game.get("stage2_police_root") as Node2D
 	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "The first police car must enter from behind the truck using the existing pursuit sequence."): return
 
+	# Force the live police into the truck's current lane. The pursuit must pause
+	# immediately, move the police to the remaining safe lane, then resume only
+	# after the lateral correction has completed.
+	game.set("stage2_drive_lane", 0.0)
+	game.set("stage2_drive_lane_target", 0.0)
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_police_lane_offset", 0.0)
+	game.set("stage2_police_lane_shift_active", false)
+	game.set("stage2_police_screen_x", -145.0)
+	game.set("stage2_drive_scroll_delta", 0.0)
+	var police_x_before_lane_yield := float(game.get("stage2_police_screen_x"))
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_screen_x")), police_x_before_lane_yield), "When the police occupies the truck's lane, it must begin yielding immediately and pause its forward approach."): return
+	for police_lane_yield_step in range(4):
+		game.call("_update_stage2_police_encounter", 0.1)
+	var yielded_police_lane := float(game.get("stage2_police_lane_offset"))
+	if not _check(not bool(game.get("stage2_police_lane_shift_active")) and absf(yielded_police_lane) > 3.5, "The police must finish its smooth lateral correction in a lane different from the truck before resuming pursuit."): return
+	# Steering into the police's currently occupied lane is explicitly allowed;
+	# the next pursuit update makes the police yield again rather than blocking input.
+	game.call("_request_stage2_truck_lane_shift", "move_up")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), yielded_police_lane), "The truck must be free to steer into the police lane; the police, not the player, must yield."): return
+	game.set("stage2_drive_lane", saved_test_lane)
+	game.set("stage2_drive_lane_target", saved_test_lane)
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
+	game.set("stage2_police_lane_shift_active", false)
+	game.set("stage2_police_lane_shift_elapsed", 0.0)
+	game.set("stage2_police_screen_x", -145.0)
+	game.set("stage2_drive_scroll_delta", 20.0)
+
 	# Simulate the complete first approach from behind. The police advances in
 	# world space while the truck's road travel is subtracted from its screen X.
 	game.set("stage2_police_screen_x", -145.0)
