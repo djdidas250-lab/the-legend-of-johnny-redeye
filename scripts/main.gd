@@ -2964,11 +2964,18 @@ func _stage2_police_choose_opposite_lane() -> float:
 	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
 	var lane_step := (bounds.y - bounds.x) * 0.5
 	var truck_lane_index := clampi(roundi((truck_committed_lane - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
-	# The middle lane is adjacent to either edge. From the middle, use upper
-	# for hit one and lower for hit two so both directional RAMs are required.
-	if truck_lane_index == 1:
-		return bounds.y if stage2_police_first_hit else bounds.x
-	return bounds.x + lane_step
+	# A police approach must never share the truck's committed lane. Use one
+	# alternate lane on the first pass and the other alternate on the second:
+	# upper -> middle/bottom, middle -> upper/bottom, bottom -> middle/upper.
+	var police_lane_index := 1
+	match truck_lane_index:
+		0:
+			police_lane_index = 2 if stage2_police_first_hit else 1
+		1:
+			police_lane_index = 2 if stage2_police_first_hit else 0
+		2:
+			police_lane_index = 1 if stage2_police_first_hit else 0
+	return bounds.x + lane_step * float(police_lane_index)
 
 
 func _update_stage2_police_frame_effects() -> void:
