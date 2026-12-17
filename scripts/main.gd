@@ -2811,8 +2811,6 @@ func _on_stage2_drive_clown_death_animation_finished(clown_visual: Sprite2D) -> 
 
 func _clear_stage2_drive_clowns() -> void:
 	stage2_drive_clowns.clear()
-	stage2_drive_late_spawn_targets.clear()
-	stage2_drive_late_spawn_index = 0
 	if is_instance_valid(stage2_drive_clown_layer):
 		stage2_drive_clown_layer.queue_free()
 	stage2_drive_clown_layer = null

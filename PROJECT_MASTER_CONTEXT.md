@@ -2361,3 +2361,9 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Preserved: directional RAM controls and animation, outbound-only swept 2D police collision, two-hit damage/destruction, police drive sheet and flashing lights, wreck pass/exit handling, clown movement/attack/death/collision, panorama scroll, preload handoff, audio and Stage One gameplay.
 - Regression tests: verify off-screen wreck clearance, the complete 2.5-second delay, a fresh police node with hit flags reset, no respawn after road exit, and all clown nodes already present with world positions spanning the final stretch before gameplay.
 - Build gate: Godot parse, startup smoke, complete gameplay smoke, Android export, APK package/signature checks and artifact upload must all pass before the APK is sent for device testing.
+
+## 2026-12-17 — Follow-up build parse correction
+
+- The first build after restoring recurring police and preloading the full clown wave stopped at Godot script validation because `_clear_stage2_drive_clowns()` still contained two reset assignments for the removed live-spawn target/index arrays. Those declarations and the live-spawn system were intentionally removed; the orphaned reset lines were not.
+- Removed only those two obsolete assignments. Confirmed there are no remaining late-spawn state/function references in `scripts/main.gd` or the gameplay smoke test. Police `respawn_wait` lifecycle and the Mission Two preloaded clown count (20–34, retaining the former four late encounters) remain unchanged.
+- Next build must pass Godot script validation, gameplay smoke tests, Android APK export and artifact verification before device testing.
