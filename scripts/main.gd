@@ -3004,7 +3004,8 @@ func _stage2_enforce_police_lane_separation(delta: float) -> bool:
 	if lane_step <= 0.1:
 		return false
 	var truck_lane_indices: Array[int] = []
-	var current_truck_index := clampi(roundi((stage2_drive_lane - bounds.x) / lane_step), 0, 2)
+	var occupied_truck_lane := stage2_drive_lane_shift_start if stage2_drive_lane_shift_active else stage2_drive_lane
+	var current_truck_index := clampi(roundi((occupied_truck_lane - bounds.x) / lane_step), 0, 2)
 	truck_lane_indices.append(current_truck_index)
 	if stage2_drive_lane_shift_active:
 		var target_truck_index := clampi(roundi((stage2_drive_lane_target - bounds.x) / lane_step), 0, 2)
