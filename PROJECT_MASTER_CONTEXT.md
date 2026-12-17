@@ -2207,3 +2207,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - Correction: compute one union opaque-content crop across all eight cells and apply that identical crop rectangle to every drive frame. Wheel centers are adjusted by the shared crop origin. No separate hubcap overlay nodes or transparent wheel cut-outs are introduced; wheel rotation remains baked into the original truck artwork.
 - Regression test now compares dimensions for all eight drive frames, not only the first two.
 - Commits: `f80df25e3bf521f105751abe8cdb75ea16ce9ae2` (shared crop) and `75f8318acbcf8732a8484e55fdffd756a5de118b` (full-loop test).
+
+
+## 2026-12-17 — Build 1471/1472 duplicate-variable parse failure and correction
+- Builds 1471 and 1472 both stopped during Godot script validation before startup/gameplay tests or Android export.
+- Exact parser error: `scripts/main.gd:3220` — “There is already a variable named `frame_index` declared in this scope.”
+- Root cause: while replacing per-frame crop logic with a shared eight-frame crop, an obsolete first-pass loop and its `frame_index` declaration remained above the new shared-bounds scan. The actual baking loop also declared `frame_index`, which GDScript rejects because both declarations share the function scope.
+- Correction: removed the obsolete declaration and empty first-pass loop only. Kept the union-bounds scan, identical crop rectangle for all eight frames, wheel-centre adjustment, in-frame wheel rotation, and the strengthened eight-frame dimension regression test.
+- Fix commit: `e8a7ed02636a97e545edd76ca7068e566c2caa2d`.
+- Build #1473 is the verification run for this exact fix. Require script validation, startup smoke test, full gameplay smoke test, Android export, and APK package/signature checks to pass before distributing an APK.
