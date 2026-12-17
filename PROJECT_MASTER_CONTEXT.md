@@ -2158,3 +2158,11 @@ All atmosphere QA/refinement work must start from the current `development/stage
 
 
 - **Follow-up hubcap edge refinement:** source review showed the previous circular extraction applied an additional artificial half-pixel alpha fade at the patch edge. That fade could expose a bright stationary fringe even when the static body mask matched the crop radius. The final correction widens the source-art crop/mask to a 22.5 px radius (47x47 patch) and preserves the source artwork's original alpha unchanged inside the crop; the regression test now checks the 22 px outer source pixel and transparent outermost edge. This replaces the intermediate 19.5 px / 41x41 crop.
+
+
+## 2026-12-16 — CI parse failure correction
+
+- **Failure diagnosis:** Android build #1460 (and the preceding #1456 attempt) failed at the mandatory Godot script-validation step before gameplay smoke tests or Android export. The exact parser diagnostic was: `Identifier "stage2_truck_lane_shift_start" not declared in the current scope` at `scripts/main.gd:6128`.
+- **Root cause:** the new three-lane transition branch assigned the starting lane to a misspelled/nonexistent state identifier. The existing state member is `stage2_drive_lane_shift_start`, already used by the lane-shift interpolation/completion code.
+- **Correction:** replace the single incorrect assignment with the existing declared `stage2_drive_lane_shift_start`. No new state field is introduced; lane interpolation continues to use the same established start/target/elapsed/active state machine.
+- **Verification requirement:** confirm the undeclared identifier has zero occurrences, inspect all start/target state references for consistency, then require Godot parse validation, gameplay smoke tests, Android export, and APK artifact checks to pass before distribution.
