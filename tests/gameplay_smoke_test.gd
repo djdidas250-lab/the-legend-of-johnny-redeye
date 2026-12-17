@@ -466,9 +466,11 @@ func _ready() -> void:
 	game.set("stage2_ram_start_lane", truck_start_lane_for_ram)
 	game.set("stage2_ram_target_lane", matching_police_lane)
 	game.set("stage2_police_lane_offset", matching_police_lane + 260.0)
+	if not _check(not bool(game.call("_stage2_police_ram_bodies_overlap")), "The body rectangles must reject a horizontal crossing when the truck and police occupy vertically separated lanes."): return
 	game.call("_resolve_stage2_police_ram_hit")
 	if not _check(not bool(game.get("stage2_police_first_hit")), "Horizontal overlap without vertical body overlap must not damage the police car."): return
 	game.set("stage2_police_lane_offset", matching_police_lane)
+	if not _check(bool(game.call("_stage2_police_ram_bodies_overlap")), "The swept truck and police body rectangles must overlap during a genuine sideswipe."): return
 	game.set("stage2_ram_boost_direction", "ram_up" if matching_police_lane < truck_start_lane_for_ram else "ram_down")
 	game.set("stage2_drive_lane_shift_active", true)
 	game.set("stage2_police_state", "vulnerable_first")
