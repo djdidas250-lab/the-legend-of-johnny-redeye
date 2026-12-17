@@ -358,8 +358,6 @@ var stage2_police_wreck_passed_by_truck := false
 var stage2_police_respawn_elapsed := -1.0
 var stage2_police_light_elapsed := 0.0
 var stage2_police_scale := 1.05
-var stage2_drive_late_spawn_targets: Array[float] = []
-var stage2_drive_late_spawn_index := 0
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
 var stage2_driving_music_player: AudioStreamPlayer
@@ -370,7 +368,6 @@ var stage2_street3_cinematic_finished := false
 var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_POLICE_RESPAWN_DELAY := 2.5
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
-const STAGE2_LATE_CLOWN_SPAWN_LEAD := 430.0
 const STAGE2_ROAD_TOP_RATIO := 0.86
 # Steering spans the measured asphalt depth while keeping tire contact inside
 # the road-edge margin. The starting lane remains centred.
@@ -2619,21 +2616,10 @@ func _create_stage2_drive_clowns() -> void:
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	var road_scroll_limit := maxf(0.0, panorama_width - viewport.x)
 	var encounter_count := clampi(int(ceil(road_scroll_limit / 105.0)) + 2, 12, 22)
-	stage2_drive_late_spawn_targets.clear()
-	stage2_drive_late_spawn_index = 0
 	if stage2_current_mission == 2:
-		# Mission Two has a denser road encounter stream than Mission One.
-		# The pre-positioned clowns move toward the truck as the panorama scrolls,
-		# so their actual collision points occur before their nominal world offsets.
-		# Schedule four additional encounters by their intended collision distance;
-		# they are spawned just ahead of the truck late in the drive, still on-road.
-		encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 4, 16, 30)
-		var late_collision_fractions: Array[float] = [0.87, 0.91, 0.95, 0.98]
-		var closing_speed := stage2_drive_speed + STAGE2_CLOWN_FORWARD_SPEED
-		var scroll_before_collision := STAGE2_LATE_CLOWN_SPAWN_LEAD * stage2_drive_speed / closing_speed
-		for fraction in late_collision_fractions:
-			var intended_collision_scroll := road_scroll_limit * fraction
-			stage2_drive_late_spawn_targets.append(maxf(0.0, intended_collision_scroll - scroll_before_collision))
+		# The previous four late-road encounters are now included in this
+		# preloaded full-road wave, preserving the total encounter density.
+		encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 8, 20, 34)
 	# Keep a dense stream of encounters across the full drive instead of only
 	# three to six isolated enemies. The first group is visible immediately.
 	var first_hit_scroll := 112.0
@@ -2680,55 +2666,6 @@ func _create_stage2_drive_clowns() -> void:
 			"lane_offset": lane_offsets[i % lane_offsets.size()],
 			"lane_phase": float(i) * 0.83,
 			"current_lane_offset": lane_offsets[i % lane_offsets.size()],
-			"hit": false,
-			"elapsed": 0.0
-		})
-
-
-func _spawn_stage2_late_drive_clowns() -> void:
-	# The original Mission Two wave is placed before driving begins. Because
-	# clowns walk toward the truck while the panorama scrolls, the final part of
-	# that fixed wave is encountered too early. These four late encounters are
-	# spawned at the right edge of the remaining road and timed by their actual
-	# truck/enemy closing speed so their impacts span the final stretch.
-	if stage2_current_mission != 2 or stage2_drive_exit_started:
-		return
-	if not is_instance_valid(stage2_drive_clown_layer) or not is_instance_valid(stage2_truck_root) or stage2_blended_panorama == null:
-		return
-	var viewport := get_viewport_rect().size
-	var truck_front_x := stage2_truck_root.position.x + 304.0
-	var spawn_screen_x := truck_front_x + STAGE2_LATE_CLOWN_SPAWN_LEAD
-	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
-	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
-	var drive_lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
-	var lane_offsets := [drive_lane_bounds.x, drive_lane_bounds.y, 0.0]
-	while stage2_drive_late_spawn_index < stage2_drive_late_spawn_targets.size() and stage2_drive_scroll >= stage2_drive_late_spawn_targets[stage2_drive_late_spawn_index]:
-		var spawn_index := stage2_drive_late_spawn_index
-		stage2_drive_late_spawn_index += 1
-		var world_x := stage2_drive_scroll + spawn_screen_x
-		var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
-		if world_x >= panorama_width - 8.0:
-			continue
-		var lane_offset: float = lane_offsets[spawn_index % lane_offsets.size()]
-		var clown_visual := CHARACTER_VISUAL.new() as Sprite2D
-		clown_visual.name = "Stage2DrivingClown_Late_%02d" % (spawn_index + 1)
-		clown_visual.set("is_rival", true)
-		clown_visual.z_index = 1
-		stage2_drive_clown_layer.add_child(clown_visual)
-		clown_visual.set("facing", -1.0)
-		clown_visual.set("rival_display_scale", 0.5)
-		clown_visual.set("walking", true)
-		clown_visual.call("_update_pose")
-		var ground_y: float = clampf(stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset, road_top_y + 2.0, road_bottom_y - 2.0)
-		var anchor_y := ground_y - float(clown_visual.call("get_ground_contact_offset"))
-		clown_visual.base_position = Vector2(spawn_screen_x, anchor_y)
-		clown_visual.position = clown_visual.base_position
-		stage2_drive_clowns.append({
-			"visual": clown_visual,
-			"world_x": world_x,
-			"lane_offset": lane_offset,
-			"lane_phase": float(spawn_index + 30) * 0.83,
-			"current_lane_offset": lane_offset,
 			"hit": false,
 			"elapsed": 0.0
 		})
@@ -3047,6 +2984,17 @@ func _update_stage2_police_root_position() -> void:
 func _update_stage2_police_encounter(delta: float) -> void:
 	if not stage2_driving_active or stage2_current_mission != 2:
 		return
+	# No police nodes exist during the timed gap after a wreck clears the screen.
+	# Restart only after the full delay, unless the road exit has begun.
+	if stage2_police_state == "respawn_wait":
+		if stage2_drive_exit_started:
+			stage2_police_state = "complete"
+			stage2_police_respawn_elapsed = -1.0
+			return
+		stage2_police_respawn_elapsed += maxf(delta, 0.0)
+		if stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY:
+			_create_stage2_police_encounter()
+		return
 	if stage2_police_state == "complete":
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
@@ -3114,15 +3062,17 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			var truck_rear_edge := stage2_truck_root.position.x + 26.0 if is_instance_valid(stage2_truck_root) else -INF
 			if not stage2_police_wreck_passed_by_truck and truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82:
 				stage2_police_wreck_passed_by_truck = true
-				stage2_police_respawn_elapsed = 0.0
-			if stage2_police_wreck_passed_by_truck:
-				stage2_police_respawn_elapsed += delta
-				if stage2_drive_scroll_delta <= 0.0 and stage2_drive_exit_started:
-					stage2_police_screen_x -= 530.0 * delta
+				stage2_police_respawn_elapsed = -1.0
+			if stage2_police_wreck_passed_by_truck and stage2_drive_scroll_delta <= 0.0 and stage2_drive_exit_started:
+				stage2_police_screen_x -= 530.0 * delta
 			if stage2_police_screen_x + 144.0 * 0.82 < -8.0:
 				_clear_stage2_police_encounter(false)
-				stage2_police_state = "complete"
-				stage2_police_respawn_elapsed = -1.0
+				if stage2_drive_exit_started:
+					stage2_police_state = "complete"
+					stage2_police_respawn_elapsed = -1.0
+				else:
+					stage2_police_state = "respawn_wait"
+					stage2_police_respawn_elapsed = 0.0
 	# Animate the brief sideways/upward contact recoil without replacing the
 	# authored drive or destruction animation.
 	stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + delta, 0.22)
@@ -6405,7 +6355,6 @@ func _physics_process(delta: float) -> void:
 					else:
 						stage2_drive_scroll = minf(stage2_drive_scroll, maxf(0.0, road_end_scroll - 1.0))
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
-		_spawn_stage2_late_drive_clowns()
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
 		queue_redraw()

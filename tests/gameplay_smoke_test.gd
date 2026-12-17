@@ -41,7 +41,7 @@ func _ready() -> void:
 	if not _check(police_lane_block.contains("stage2_police_lane_lock_active") and police_lane_block.contains("requested_lane - stage2_police_lane_offset"), "Truck lane switching must be blocked from entering the police car's occupied passing lane until the full vehicle clears the truck."): return
 	if not _check(davy_script_text.contains("accelerating_progress := (progress + 0.1 * progress * progress) / 1.1") and davy_script_text.contains("STAGE2_POLICE_FINAL_EXPLOSION_SOUND"), "The police car must accelerate forward during its destruction and play the final explosion sound at the authored large-explosion frame."): return
 	if not _check(davy_script_text.contains("func _on_stage2_police_animation_finished()") and davy_script_text.contains('stage2_police_state = "wreck"') and davy_script_text.contains("stage2_police_screen_x + 144.0 * 0.82 < -8.0") and davy_script_text.contains("_clear_stage2_police_encounter(false)"), "The charred police wreck must persist on the road and release its encounter nodes only after it leaves the screen, while retaining cached frames for the next car."): return
-	if not _check(davy_script_text.contains('if stage2_police_state == "complete":') and not davy_script_text.contains("stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY") and davy_script_text.contains("stage2_police_respawn_elapsed = -1.0"), "The completed two-hit police encounter must never spawn a third police car."): return
+	if not _check(davy_script_text.contains('if stage2_police_state == "respawn_wait":') and davy_script_text.contains("stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY") and davy_script_text.contains('stage2_police_state = "complete"'), "Police wrecks must trigger a 2.5-second respawn wait, while road exit suppresses new encounters."): return
 	if not _check(davy_script_text.contains("stage2_police_wreck_passed_by_truck") and davy_script_text.contains("truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82"), "The truck must completely pass the stationary charred wreck before it is scrolled away."): return
 	if not _check(davy_script_text.contains('stage2_police_state in ["destroying", "wreck"]') and davy_script_text.contains("police_destruction_or_wreck_still_visible"), "The truck exit must not tear down the police encounter while its destruction animation or charred wreck is still active."): return
 	if not _check(davy_script_text.contains("func _setup_stage2_driving_atmosphere()") and davy_script_text.contains('var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else "WOODLAWN PARK"') and davy_script_text.contains("create_background_grade_material(0.40)") and davy_script_text.contains('horror_atmosphere.call("configure", panorama_width, atmosphere_street)') and davy_script_text.contains('horror_atmosphere.call("follow_camera", Vector2(stage2_drive_scroll, 0.0))'), "Both Stage Two panoramic driving sections must reuse Stage One's night grade, street/fire lights, amber fire glows, rolling fog, embers and Woodlawn leaves while scrolling with the panorama."): return
@@ -547,14 +547,16 @@ func _ready() -> void:
 	game.set("stage2_police_screen_x", test_wreck_x)
 	game.set("stage2_drive_scroll_delta", 20.0)
 	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(bool(game.get("stage2_police_wreck_passed_by_truck")) and float(game.get("stage2_police_respawn_elapsed")) > 0.0, "The ordinary scrolling road must detect the truck passing the charred wreck."): return
+	if not _check(bool(game.get("stage2_police_wreck_passed_by_truck")) and float(game.get("stage2_police_respawn_elapsed")) < 0.0, "The truck must pass the wreck before the respawn delay begins."): return
 	game.set("stage2_drive_scroll_delta", 1000.0)
 	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null and float(game.get("stage2_police_respawn_elapsed")) < 0.0, "The wreck must clear after the truck passes, mark the two-hit encounter complete and disable further police spawns."): return
+	if not _check(String(game.get("stage2_police_state")) == "respawn_wait" and game.get("stage2_police_root") == null and is_equal_approx(float(game.get("stage2_police_respawn_elapsed")), 0.0), "The 2.5-second delay must begin only after the wreck has fully cleared off-screen."): return
 	game.set("stage2_drive_scroll_delta", 0.0)
-	for no_third_car_step in range(35):
+	for respawn_wait_step in range(24):
 		game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null, "No third police car may spawn after the two-hit destruction sequence."): return
+	if not _check(String(game.get("stage2_police_state")) == "respawn_wait" and game.get("stage2_police_root") == null, "No replacement police car may appear before the full 2.5-second delay."): return
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(String(game.get("stage2_police_state")) == "overtake_first" and is_instance_valid(game.get("stage2_police_root")) and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "A fresh police car must spawn behind the truck with both hit stages reset."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	game.set("stage2_drive_scroll_delta", saved_scroll_delta_for_police_test)
@@ -778,11 +780,9 @@ func _ready() -> void:
 		mission_two_preload_frames += 1
 	var preloaded_mission_two_clowns := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var preloaded_mission_two_clown_data: Array = game.get("stage2_drive_clowns")
-	var late_spawn_targets: Array = game.get("stage2_drive_late_spawn_targets")
-	var late_spawn_function_start := davy_script_text.find("func _spawn_stage2_late_drive_clowns()")
-	var late_spawn_function_end := davy_script_text.find("func _stage2_clown_forward_world_x(", late_spawn_function_start)
-	var late_spawn_function_block := davy_script_text.substr(late_spawn_function_start, late_spawn_function_end - late_spawn_function_start)
-	if not _check(late_spawn_targets.size() == 4 and late_spawn_targets[0] < late_spawn_targets[1] and late_spawn_targets[1] < late_spawn_targets[2] and late_spawn_targets[2] < late_spawn_targets[3] and late_spawn_function_block.contains("STAGE2_LATE_CLOWN_SPAWN_LEAD") and late_spawn_function_block.contains("stage2_drive_clowns.append(") and davy_script_text.contains("_spawn_stage2_late_drive_clowns()\n\t\t_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)"), "Mission Two must schedule four additional road encounters by their true collision positions and spawn them progressively through the final stretch."): return
+	if not _check(not davy_script_text.contains("_spawn_stage2_late_drive_clowns") and not davy_script_text.contains("Stage2DrivingClown_Late_") and preloaded_mission_two_clown_data.size() >= 20 and preloaded_mission_two_clown_data.size() <= 34, "All Mission Two clowns, including final-stretch enemies, must be created during preload at the previous total encounter density."): return
+	if not _check(preloaded_mission_two_clown_data.size() == preloaded_mission_two_clowns.get_child_count(), "Every preloaded clown data entry must already have a corresponding enemy node before driving begins."): return
+	if not _check(float(preloaded_mission_two_clown_data[preloaded_mission_two_clown_data.size() - 1].get("world_x")) > float(preloaded_mission_two_clown_data[0].get("world_x")), "Preloaded clown world positions must span the panorama through the final stretch."): return
 	if not _check(bool(game.get("stage2_mission_two_preload_ready")) and game.get("stage2_mission_two_panorama") != null and preloaded_mission_two_clowns != null and preloaded_mission_two_clown_data.size() >= 16 and preloaded_mission_two_clown_data.size() <= 34 and not preloaded_mission_two_hud.visible and not preloaded_mission_two_truck.visible and not preloaded_mission_two_clowns.visible and not preloaded_mission_two_menu.visible, "The briefing phase must finish the five-image panorama and 16–34 clown wave while keeping the complete driving scene hidden until the timed handoff."): return
 	var mission_two_sequence_start := davy_script_text.find("func _run_stage2_golden_variety_exit_sequence()")
 	var mission_two_sequence_end := davy_script_text.find("func _build_stage2_mission_two_panorama()", mission_two_sequence_start)
