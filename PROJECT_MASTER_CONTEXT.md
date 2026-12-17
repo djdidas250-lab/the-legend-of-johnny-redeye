@@ -2166,3 +2166,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Root cause:** the new three-lane transition branch assigned the starting lane to a misspelled/nonexistent state identifier. The existing state member is `stage2_drive_lane_shift_start`, already used by the lane-shift interpolation/completion code.
 - **Correction:** replace the single incorrect assignment with the existing declared `stage2_drive_lane_shift_start`. No new state field is introduced; lane interpolation continues to use the same established start/target/elapsed/active state machine.
 - **Verification requirement:** confirm the undeclared identifier has zero occurrences, inspect all start/target state references for consistency, then require Godot parse validation, gameplay smoke tests, Android export, and APK artifact checks to pass before distribution.
+
+
+## 2026-12-16 — Gameplay smoke test expected-lane correction after build #1461
+
+- **Latest failure:** GitHub Actions run #1461 (run ID 49941647756, commit 10547dd58207cfa2e9789e5246a66cea0465bd04) passed script loading and asset imports but failed the gameplay smoke test at: `A single UP touchscreen tap from the middle lane must immediately target the upper lane.`
+- **Root cause:** the three-lane runtime correctly calculates lane centres as `lane_bounds.x` (upper), `0.0` (middle), and `lane_bounds.y` (lower). The test incorrectly expected the upper lane to be `lane_bounds.x * 0.5`, which is halfway between the upper and middle lanes and is not one of the three lane stops. This was a test expectation error, not evidence that the steering handler failed.
+- **Correction:** update the UP-from-middle assertion to compare the target directly with `truck_lane_bounds.x`. Keep the runtime three-lane calculation unchanged. The subsequent DOWN and repeated DOWN/UP assertions already check upper→middle→lower and lower→middle→upper transitions against the exact lane centres.
+- **Scope protection:** no hubcap extraction, radius, alpha, wheel pivot, road bounds, steering interpolation, encounter placement, collision handling, or Stage One code changed in this correction.
+- **Verification gate:** run the full gameplay smoke test again, then Android export and APK artifact validation. Do not distribute an APK unless the new workflow is green.
