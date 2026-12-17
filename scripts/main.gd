@@ -2886,6 +2886,21 @@ func _make_stage2_police_light_glow_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+func _update_stage2_police_respawn(delta: float) -> void:
+	# Keep respawn scheduling outside the live pursuit/damage state machine.
+	# The original police encounter reaches "complete" only after the wreck
+	# has fully cleared the screen; start the 2.5-second delay from that point.
+	if not stage2_driving_active or stage2_current_mission != 2:
+		return
+	if stage2_police_state != "complete" or is_instance_valid(stage2_police_root):
+		return
+	if stage2_drive_exit_started:
+		stage2_police_respawn_elapsed = -1.0
+		return
+	stage2_police_respawn_elapsed = maxf(stage2_police_respawn_elapsed, 0.0) + maxf(delta, 0.0)
+	if stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY:
+		_create_stage2_police_encounter()
+
 func _create_stage2_police_encounter() -> void:
 	_clear_stage2_police_encounter()
 	if stage2_current_mission != 2 or not is_instance_valid(stage2_truck_root):
@@ -2982,17 +2997,6 @@ func _update_stage2_police_root_position() -> void:
 func _update_stage2_police_encounter(delta: float) -> void:
 	if not stage2_driving_active or stage2_current_mission != 2:
 		return
-	# No police nodes exist during the timed gap after a wreck clears the screen.
-	# Restart only after the full delay, unless the road exit has begun.
-	if stage2_police_state == "respawn_wait":
-		if stage2_drive_exit_started:
-			stage2_police_state = "complete"
-			stage2_police_respawn_elapsed = -1.0
-			return
-		stage2_police_respawn_elapsed += maxf(delta, 0.0)
-		if stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY:
-			_create_stage2_police_encounter()
-		return
 	if stage2_police_state == "complete":
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
@@ -3060,17 +3064,14 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			var truck_rear_edge := stage2_truck_root.position.x + 26.0 if is_instance_valid(stage2_truck_root) else -INF
 			if not stage2_police_wreck_passed_by_truck and truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82:
 				stage2_police_wreck_passed_by_truck = true
-				stage2_police_respawn_elapsed = -1.0
-			if stage2_police_wreck_passed_by_truck and stage2_drive_scroll_delta <= 0.0 and stage2_drive_exit_started:
-				stage2_police_screen_x -= 530.0 * delta
+			if stage2_police_wreck_passed_by_truck:
+				stage2_police_respawn_elapsed += delta
+				if stage2_drive_scroll_delta <= 0.0 and stage2_drive_exit_started:
+					stage2_police_screen_x -= 530.0 * delta
 			if stage2_police_screen_x + 144.0 * 0.82 < -8.0:
 				_clear_stage2_police_encounter(false)
-				if stage2_drive_exit_started:
-					stage2_police_state = "complete"
-					stage2_police_respawn_elapsed = -1.0
-				else:
-					stage2_police_state = "respawn_wait"
-					stage2_police_respawn_elapsed = 0.0
+				stage2_police_state = "complete"
+				stage2_police_respawn_elapsed = -1.0
 	# Animate the brief sideways/upward contact recoil without replacing the
 	# authored drive or destruction animation.
 	stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + delta, 0.22)
@@ -6355,6 +6356,7 @@ func _physics_process(delta: float) -> void:
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
+		_update_stage2_police_respawn(delta)
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
