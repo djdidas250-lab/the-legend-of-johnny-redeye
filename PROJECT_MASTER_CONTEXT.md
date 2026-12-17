@@ -2142,3 +2142,16 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Regression coverage:** update the gameplay smoke test to require 33x33 textures, exact source pixels at the original wheel centre, and preserved outer-rim source pixels at a 15 px offset, with transparency immediately outside the extraction boundary.
 - **Protected behaviour:** no truck frame source art, wheel pivot coordinates, wheel position arrays, rotation rate, driving movement, steering, three-lane status, clown collision, police positioning/collision, impact audio, explosion/wreck logic, cinematic/audio handoff, or Stage One gameplay is changed. This is strictly a hubcap coverage adjustment plus matching test and project checkpoint documentation.
 - **Build gate:** the Android APK must be generated only after the full gameplay smoke test and Android export both pass. Do not distribute an APK from a failed, pending, or cancelled workflow.
+
+
+---
+
+## 2026-12-16 — Stage 2 three-lane steering and full hubcap rim correction
+
+- **User device feedback:** the prior 33x33 hubcap patch still left a visible white fringe around the rotating centre. The previous steering also remained functionally two-stop: each tap jumped from the centre directly to a road edge, rather than allowing adjacent-lane movement.
+- **Hubcap correction:** increase the original-art extraction and matching static-body clearing radius from 15.5 px to 19.5 px. This yields a 41x41 patch, with the outer source-art rim preserved through a 19 px offset and transparency beyond the extraction boundary. Both rotating overlays and the original truck frame mask use the same radius and original wheel pivots. No replacement art is introduced.
+- **Three-lane correction:** expand the measured usable road-depth range by moving its upper boundary from 92.5% to 86% of viewport height while retaining the lower road edge and six-pixel tire-contact clearance. Define three equally spaced stops across that range: upper, middle, and lower. Each UP/DOWN tap moves exactly one adjacent lane; the middle remains the starting lane. Repeated taps now traverse upper↔middle↔lower rather than jumping from one extreme to the other.
+- **Encounter alignment:** distribute driving clowns among those same three road-depth lane centres, and compare assigned lane offsets with a tolerance scaled to lane spacing so adjacent lanes remain distinct. Police lane selection continues to choose the far lane opposite the truck's committed lane.
+- **Regression tests:** require 41x41 original-art hubcap patches and full outer-rim pixels; verify the road range and sequential UP/DOWN transitions through all three lanes; update collision-source assertions to require lane-spacing-aware matching.
+- **Protected behaviour:** preserve truck sprite sheet, source art, pivots, spin speed, truck horizontal movement, swerve animation/audio, panorama scrolling, encounter timing, police hit/explosion/wreck sequence, cinematic handoff, and all Stage One behaviour.
+- **Build gate:** do not distribute an APK until the complete gameplay smoke test, Android export, and artifact verification all pass.
