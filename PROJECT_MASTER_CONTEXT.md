@@ -2199,3 +2199,11 @@ All atmosphere QA/refinement work must start from the current `development/stage
 
 
 - **Additional runtime regression test:** the gameplay smoke test now creates a police encounter, advances a wreck through ordinary road scrolling until the truck has passed it, confirms the wreck is cleared, verifies no replacement spawns before the 2.5-second timer expires, and verifies a fresh car enters from the existing behind-the-truck spawn position after the delay.
+
+
+## 2026-12-16 — Build 1470 failure diagnosis and truck-frame correction
+- Build 1470 passed resource import, script validation, and startup smoke test. It failed only in the core gameplay smoke test at the baked truck wheel-frame dimension assertion; Android export was correctly skipped.
+- Root cause: `_make_stage2_truck_frames()` independently cropped each of the eight drive cells to that cell's opaque-pixel bounds. The original artwork's opaque bounds vary slightly by frame, producing different texture dimensions and visual frame-to-frame scale/position wobble.
+- Correction: compute one union opaque-content crop across all eight cells and apply that identical crop rectangle to every drive frame. Wheel centers are adjusted by the shared crop origin. No separate hubcap overlay nodes or transparent wheel cut-outs are introduced; wheel rotation remains baked into the original truck artwork.
+- Regression test now compares dimensions for all eight drive frames, not only the first two.
+- Commits: `f80df25e3bf521f105751abe8cdb75ea16ce9ae2` (shared crop) and `75f8318acbcf8732a8484e55fdffd756a5de118b` (full-loop test).
