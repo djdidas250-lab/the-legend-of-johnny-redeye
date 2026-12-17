@@ -3187,13 +3187,7 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	var front_x := [263.0, 263.0, 263.0, 263.0]
 	var wheel_y := [276.0, 276.0, 276.0, 276.0]
 	var hubcap_radius := 22.5
-	var first_frame_size := Vector2.ZERO
-	var frame_index := 0
-	for row in range(2):
-		for column in range(4):
-			var cell_left := column * cell_width
-			var cell_top := row * cell_height
-			# Find one shared opaque-content crop across all eight source cells.
+	# Find one shared opaque-content crop across all eight source cells.
 	# Cropping each cell independently changes texture dimensions and makes the
 	# truck visibly jump/wobble as the animation advances.
 	var min_x := cell_width
