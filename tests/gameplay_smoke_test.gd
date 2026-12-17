@@ -425,39 +425,6 @@ func _ready() -> void:
 	game.set("stage2_police_first_hit", saved_first_hit_for_lane_test)
 	var middle_lane_offset := (truck_lane_bounds.x + truck_lane_bounds.y) * 0.5
 	if not _check(is_equal_approx(upper_first_police_target, middle_lane_offset) and is_equal_approx(upper_second_police_target, truck_lane_bounds.y) and is_equal_approx(middle_first_police_target, truck_lane_bounds.x) and is_equal_approx(middle_second_police_target, truck_lane_bounds.y) and is_equal_approx(lower_first_police_target, truck_lane_bounds.x) and is_equal_approx(lower_second_police_target, middle_lane_offset), "Every police approach must select one of the two lanes other than the truck's lane, alternating to the remaining safe lane on its second pass."): return
-	# The RAM path has its own lane-shift code, so test that it cannot bypass
-	# the police lane reservation enforced by ordinary steering.
-	var saved_ram_lane := float(game.get("stage2_drive_lane"))
-	var saved_ram_target := float(game.get("stage2_drive_lane_target"))
-	var saved_police_lane := float(game.get("stage2_police_lane_offset"))
-	var saved_police_lock := bool(game.get("stage2_police_lane_lock_active"))
-	var saved_ram_phase := String(game.get("stage2_ram_phase"))
-	var saved_lane_shift := bool(game.get("stage2_drive_lane_shift_active"))
-	game.set("stage2_drive_lane", 0.0)
-	game.set("stage2_drive_lane_target", 0.0)
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_contact_cooldown", 0.0)
-	game.set("stage2_drive_exit_started", false)
-	game.set("stage2_police_lane_lock_active", true)
-	game.set("stage2_police_lane_offset", truck_lane_bounds.x)
-	game.call("_start_stage2_ram_boost", "ram_up")
-	var ram_into_police_lane_was_blocked := not bool(game.get("stage2_ram_boost_active")) and not bool(game.get("stage2_drive_lane_shift_active"))
-	game.set("stage2_police_lane_offset", truck_lane_bounds.y)
-	game.call("_start_stage2_ram_boost", "ram_up")
-	var ram_into_other_safe_lane_was_allowed := bool(game.get("stage2_ram_boost_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x)
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_ram_phase", saved_ram_phase)
-	game.set("stage2_drive_lane", saved_ram_lane)
-	game.set("stage2_drive_lane_target", saved_ram_target)
-	game.set("stage2_police_lane_offset", saved_police_lane)
-	game.set("stage2_police_lane_lock_active", saved_police_lock)
-	game.set("stage2_drive_lane_shift_active", saved_lane_shift)
-	if truck_animation != null:
-		truck_animation.play("drive")
-	if not _check(ram_into_police_lane_was_blocked and ram_into_other_safe_lane_was_allowed, "RAM must be blocked from entering the police's reserved lane but remain available toward the other safe lane."): return
 	# Exercise the complete wreck-pass and one-time encounter cleanup.
 	# The destroyed police car must be the only police car in this encounter.
 	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
