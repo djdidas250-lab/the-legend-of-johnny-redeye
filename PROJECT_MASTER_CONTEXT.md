@@ -2175,3 +2175,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Correction:** update the UP-from-middle assertion to compare the target directly with `truck_lane_bounds.x`. Keep the runtime three-lane calculation unchanged. The subsequent DOWN and repeated DOWN/UP assertions already check upper→middle→lower and lower→middle→upper transitions against the exact lane centres.
 - **Scope protection:** no hubcap extraction, radius, alpha, wheel pivot, road bounds, steering interpolation, encounter placement, collision handling, or Stage One code changed in this correction.
 - **Verification gate:** run the full gameplay smoke test again, then Android export and APK artifact validation. Do not distribute an APK unless the new workflow is green.
+
+
+---
+
+## 2026-12-16 — Build #1462 failure diagnosis and lane-bound correction
+
+- **Latest failed workflow:** Build #1462, commit `d64fc82c628ff15e9fdcd033c839a9462cdcba43`. Asset extraction, Godot import, script validation, and startup smoke test all passed. The Android export was skipped because the core gameplay regression test failed first.
+- **Exact failing assertion:** “A road clown reaching the truck in its lane must use the same Stage One attack animation and a forward lunge.” Diagnostics showed the truck lane at -58.8 px and the assigned clown lane at -42 px; the clown was clamped by a leftover hard-coded `[-42, 42]` offset range even though the new three-lane road bounds extend farther.
+- **Root cause:** enemy lane offsets still used the old two-edge-era +/-42 px clamp. The player could reach the expanded upper/lower lane centres, but clowns assigned to those same lanes were truncated to +/-42 px. As a result, lane identity comparison correctly considered them different, and the same-lane headbutt never started.
+- **Correction:** derive the enemy offset clamp directly from `_get_stage2_truck_lane_bounds()`, the same geometry used by player steering and encounter placement. Keep sprite-foot screen-edge clamping separate from lane identity. Retain the spacing-scaled lane match tolerance and Stage One attack/lunge behaviour.
+- **Regression coverage:** explicitly assert the attack test assigns the clown a valid offset inside the measured full-depth three-lane bounds, then continue to verify the same-lane attack animation and forward lunge.
+- **Build gate:** only proceed to APK export after the gameplay smoke test passes; then require APK package and signature verification.
