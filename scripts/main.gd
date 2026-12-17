@@ -3100,9 +3100,27 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 		stage2_police_sprite_frames_cache.clear()
 
 
+func _sample_bilinear_rgba(img: Image, fx: float, fy: float) -> Color:
+	var w := img.get_width()
+	var h := img.get_height()
+	if w <= 0 or h <= 0:
+		return Color.TRANSPARENT
+	var cx := clampf(fx, 0.0, float(w - 1))
+	var cy := clampf(fy, 0.0, float(h - 1))
+	var x0 := floori(cx)
+	var y0 := floori(cy)
+	var x1 := mini(x0 + 1, w - 1)
+	var y1 := mini(y0 + 1, h - 1)
+	var tx := cx - float(x0)
+	var ty := cy - float(y0)
+	var top := img.get_pixel(x0, y0).lerp(img.get_pixel(x1, y0), tx)
+	var bottom := img.get_pixel(x0, y1).lerp(img.get_pixel(x1, y1), tx)
+	return top.lerp(bottom, ty)
+
+
 func _rotate_stage2_truck_wheel_in_frame(frame_image: Image, wheel_center: Vector2, angle: float, radius: float) -> void:
-	# Rotate wheel pixels directly in the truck frame. Tire and hubcap stay
-	# together as one opaque image; no overlay or transparent wheel cut-out.
+	# Police hubcap patches use sub-pixel inverse sampling to avoid jagged,
+	# uneven edges as the authored wheel angle advances between frames.
 	var source_image := frame_image.duplicate()
 	var radius_squared := radius * radius
 	var min_x := maxi(0, floori(wheel_center.x - radius))
@@ -3117,10 +3135,9 @@ func _rotate_stage2_truck_wheel_in_frame(frame_image: Image, wheel_center: Vecto
 			var source_offset := destination_offset.rotated(-angle)
 			if source_offset.length_squared() > radius_squared:
 				continue
-			var source_x := roundi(wheel_center.x + source_offset.x)
-			var source_y := roundi(wheel_center.y + source_offset.y)
-			if source_x >= 0 and source_y >= 0 and source_x < source_image.get_width() and source_y < source_image.get_height():
-				frame_image.set_pixel(x, y, source_image.get_pixel(source_x, source_y))
+			var sx := wheel_center.x + source_offset.x
+			var sy := wheel_center.y + source_offset.y
+			frame_image.set_pixel(x, y, _sample_bilinear_rgba(source_image, sx, sy))
 
 
 func _make_stage2_truck_frames() -> SpriteFrames:
