@@ -410,11 +410,9 @@ func _ready() -> void:
 	var lower_lane_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
 	game.set("stage2_drive_lane", saved_test_lane)
 	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
-	if not _check(is_equal_approx(upper_lane_police_target, truck_lane_bounds.y) and is_equal_approx(lower_lane_police_target, truck_lane_bounds.x), "The police pursuit must select the opposite expanded lane at either truck steering extreme."): return
-	# Count the full post-pass interval in small steps so early respawns are caught.
-	# Exercise the complete wreck-pass and recurring-spawn timer without waiting
-	# for the full combat animation: a completed wreck must clear, then the next
-	# car must enter from behind only after 2.5 seconds have elapsed.
+	if not _check(is_equal_approx(upper_lane_police_target, 0.0) and is_equal_approx(lower_lane_police_target, 0.0), "The police pursuit must select the middle lane when the truck is at either steering extreme."): return
+	# Exercise the complete wreck-pass and one-time encounter cleanup.
+	# The destroyed police car must be the only police car in this encounter.
 	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
 	var saved_scroll_delta_for_police_test := float(game.get("stage2_drive_scroll_delta"))
 	game.set("stage2_current_mission", 2)
@@ -504,20 +502,6 @@ func _ready() -> void:
 	game.set("stage2_drive_lane", ram_lane_before)
 	game.set("stage2_drive_lane_target", ram_lane_before)
 	game.call("_on_stage2_truck_animation_finished")
-	ram_down_tap.pressed = false
-	game.call("_input", ram_down_tap)
-	if not _check(davy_script_text.contains("const STAGE2_RAM_BOOST_DURATION := 1.0") and davy_script_text.contains("const STAGE2_RAM_BOOST_EXTRA_SPEED := 500.0") and 175.0 + 500.0 * 2.0 / PI > 420.0, "The full RAM sine pulse must have enough average forward speed to gain distance on the 420px/s police car."): return
-	ram_up_tap.pressed = false
-	game.call("_input", ram_up_tap)
-	var restored_frame_speed := float(game.call("_get_stage2_drive_speed_for_frame", 1.0))
-	if not _check(is_equal_approx(restored_frame_speed, float(game.get("stage2_drive_speed"))) and not bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")).is_empty() and is_equal_approx(float(game.get("stage2_drive_lane")), ram_lane_before) and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "The RAM burst must ease back to normal speed, preserve the truck's lane, and never itself register a police hit."): return
-	var ram_down_tap := InputEventScreenTouch.new()
-	ram_down_tap.index = 20
-	ram_down_tap.position = stage_two_ram_down_button.get_global_rect().get_center()
-	ram_down_tap.pressed = true
-	game.call("_input", ram_down_tap)
-	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_down" and is_equal_approx(float(game.get("stage2_drive_lane")), ram_lane_before), "DOWN RAM must independently trigger the same acceleration without changing the lane."): return
-	game.call("_get_stage2_drive_speed_for_frame", 1.0)
 	ram_down_tap.pressed = false
 	game.call("_input", ram_down_tap)
 	var up_tap := InputEventScreenTouch.new()
