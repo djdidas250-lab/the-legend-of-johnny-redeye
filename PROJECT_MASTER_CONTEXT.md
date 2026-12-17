@@ -2367,3 +2367,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - The first build after restoring recurring police and preloading the full clown wave stopped at Godot script validation because `_clear_stage2_drive_clowns()` still contained two reset assignments for the removed live-spawn target/index arrays. Those declarations and the live-spawn system were intentionally removed; the orphaned reset lines were not.
 - Removed only those two obsolete assignments. Confirmed there are no remaining late-spawn state/function references in `scripts/main.gd` or the gameplay smoke test. Police `respawn_wait` lifecycle and the Mission Two preloaded clown count (20–34, retaining the former four late encounters) remain unchanged.
 - Next build must pass Godot script validation, gameplay smoke tests, Android APK export and artifact verification before device testing.
+
+
+## 2026-12-17 — Stage 2 clown wave smoke-test expectation correction
+
+- **Build #1543 diagnosis:** Godot script validation and startup passed. The gameplay smoke test failed on a stale source assertion that still required Mission Two's earlier `+4, 16–30` clown encounter formula and a 12–22 node range. The implemented full-road preload intentionally replaces the four late runtime spawns by increasing the preloaded Mission Two wave to `+8, 20–34`; the runtime code was correct, but the regression test had not been updated to the new expected density.
+- **Correction:** update only the smoke-test expectations to require the current Mission Two `+8, 20–34` formula and 20–34 preloaded clown nodes. No gameplay logic, encounter placement, spawn timing, police behaviour, assets, controls, or balance are changed.
+- **Verification gate:** rerun Godot validation, startup, full gameplay smoke tests, Android export, package/signature verification and artifact upload. APK remains unavailable until all gates pass and the artifact is confirmed.
