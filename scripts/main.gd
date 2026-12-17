@@ -75,6 +75,12 @@ const STAGE2_POLICE_FRAME_RECTS: Array[Rect2i] = [
 	Rect2i(450, 448, 213, 102), Rect2i(675, 436, 212, 114),
 	Rect2i(898, 445, 213, 105), Rect2i(1123, 434, 212, 116)
 ]
+const STAGE2_POLICE_FRAME_OFFSETS: Array[Vector2i] = [
+	Vector2i(3, 9), Vector2i(3, 5), Vector2i(1, 4),
+	Vector2i(2, 22), Vector2i(4, 27), Vector2i(11, 19),
+	Vector2i(11, 12), Vector2i(-1, 10), Vector2i(-4, 23),
+	Vector2i(2, 7), Vector2i(-1, 17), Vector2i(-3, 9)
+]
 const STAGE2_POLICE_LIGHT_POSITIONS: Array[Vector2] = [
 	Vector2(127.2, 36.0), Vector2(119.6, 34.8), Vector2(122.1, 35.7),
 	Vector2(120.3, 38.0), Vector2(123.5, 38.7), Vector2(119.9, 34.8),
@@ -2796,7 +2802,7 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		var source_crop := car_image.get_region(source_rect)
 		var normalized_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
 		normalized_frame.fill(Color.TRANSPARENT)
-		var frame_offset := Vector2i(3, 9)
+		var frame_offset: Vector2i = STAGE2_POLICE_FRAME_OFFSETS[i]
 		normalized_frame.blit_rect(source_crop, Rect2i(Vector2i.ZERO, source_crop.get_size()), frame_offset)
 		frames.add_frame("drive", ImageTexture.create_from_image(normalized_frame))
 		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
