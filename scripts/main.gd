@@ -3068,9 +3068,13 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			if stage2_police_screen_x >= truck_front_x + car_half_width * 1.15:
 				stage2_police_state = "fall_back_first" if stage2_police_state == "overtake_first" else "fall_back_second"
 		"fall_back_first", "fall_back_second":
-			var catch_position := truck_front_x + car_half_width * 2.0
-			stage2_police_screen_x = move_toward(stage2_police_screen_x, catch_position, 190.0 * delta)
-			if absf(stage2_police_screen_x - catch_position) <= 1.0:
+			# Once the police clears the truck's nose it eases off in world space.
+			# Subtracting measured road travel lets the truck close the gap, including
+			# during a RAM acceleration burst.
+			var catch_position := truck_front_x + 26.0
+			stage2_police_screen_x += 190.0 * delta - stage2_drive_scroll_delta
+			if stage2_police_screen_x <= catch_position:
+				stage2_police_screen_x = catch_position
 				if stage2_police_state == "fall_back_first":
 					stage2_police_state = "vulnerable_first"
 				else:
@@ -3078,10 +3082,11 @@ func _update_stage2_police_encounter(delta: float) -> void:
 				stage2_police_vulnerable_elapsed = 0.0
 				stage2_police_damage_enabled = true
 		"vulnerable_first", "vulnerable_second":
-			# Damage is applied only by the outbound phase of a matching RAM.
-			# If the attack window is missed, cycle the same encounter back behind the truck.
-			# Match the truck in screen space once ahead; do not let road scroll
-			# pull the police back into the truck while it is pacing the lane.
+			# The police holds its world position while pacing in the adjacent lane.
+			# Road travel moves it backward on screen relative to the truck, making
+			# the bumper-to-door sideswipe physically reachable.
+			# Damage remains limited to a matching outbound RAM.
+			stage2_police_screen_x -= stage2_drive_scroll_delta
 			stage2_police_vulnerable_elapsed += delta
 			if stage2_police_vulnerable_elapsed >= 3.2:
 				stage2_police_screen_x = -145.0
