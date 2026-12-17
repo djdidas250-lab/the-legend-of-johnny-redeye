@@ -68,30 +68,112 @@ const STAGE2_POLICE_FINAL_EXPLOSION_SOUND := preload("res://images/car explode.m
 # Exact alpha-component crops measured from the two uploaded source sheets.
 # The drive sheet contains 12 independent car frames; no guessed uniform grid is used.
 const STAGE2_POLICE_FRAME_RECTS: Array[Rect2i] = [
-	Rect2i(3, 221, 212, 113), Rect2i(228, 216, 212, 118),
-	Rect2i(452, 215, 211, 120), Rect2i(677, 233, 211, 101),
-	Rect2i(899, 237, 212, 97), Rect2i(1133, 232, 203, 103),
-	Rect2i(12, 441, 203, 109), Rect2i(227, 433, 212, 117),
-	Rect2i(450, 448, 213, 102), Rect2i(675, 436, 212, 114),
-	Rect2i(898, 445, 213, 105), Rect2i(1123, 434, 212, 116)
+	Rect2i(5, 20, 220, 130),
+	Rect2i(235, 20, 220, 130),
+	Rect2i(466, 20, 220, 130),
+	Rect2i(696, 20, 220, 130),
+	Rect2i(927, 20, 220, 130),
+	Rect2i(5, 193, 220, 130),
+	Rect2i(235, 193, 220, 130),
+	Rect2i(466, 193, 220, 130),
+	Rect2i(696, 193, 220, 130),
+	Rect2i(927, 193, 220, 130),
+	Rect2i(5, 366, 220, 130),
+	Rect2i(235, 366, 220, 130),
+	Rect2i(466, 366, 220, 130),
+	Rect2i(696, 366, 220, 130),
+	Rect2i(927, 366, 220, 130),
+	Rect2i(5, 538, 220, 130),
+	Rect2i(235, 538, 220, 130),
+	Rect2i(466, 538, 220, 130),
+	Rect2i(696, 538, 220, 130),
+	Rect2i(927, 538, 220, 130),
+	Rect2i(5, 711, 220, 130),
+	Rect2i(235, 711, 220, 130),
+	Rect2i(466, 711, 220, 130),
+	Rect2i(696, 711, 220, 130),
+	Rect2i(927, 711, 220, 130)
 ]
 const STAGE2_POLICE_FRAME_OFFSETS: Array[Vector2i] = [
-	Vector2i(3, 9), Vector2i(3, 5), Vector2i(1, 4),
-	Vector2i(2, 22), Vector2i(4, 27), Vector2i(11, 19),
-	Vector2i(11, 12), Vector2i(-1, 10), Vector2i(-4, 23),
-	Vector2i(2, 7), Vector2i(-1, 17), Vector2i(-3, 9)
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5),
+	Vector2i(2, 5)
 ]
 const STAGE2_POLICE_LIGHT_POSITIONS: Array[Vector2] = [
-	Vector2(127.2, 36.0), Vector2(119.6, 34.8), Vector2(122.1, 35.7),
-	Vector2(120.3, 38.0), Vector2(123.5, 38.7), Vector2(119.9, 34.8),
-	Vector2(125.8, 32.9), Vector2(118.7, 38.1), Vector2(116.5, 39.3),
-	Vector2(121.5, 33.9), Vector2(124.3, 35.7), Vector2(122.8, 39.7)
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0),
+	Vector2(127.0, 40.0)
 ]
 const STAGE2_POLICE_LIGHT_COLORS: Array[Color] = [
-	Color(1.0, 0.08, 0.06), Color(0.12, 0.42, 1.0), Color(1.0, 0.08, 0.06),
-	Color(0.12, 0.42, 1.0), Color(1.0, 0.08, 0.06), Color(0.12, 0.42, 1.0),
-	Color(1.0, 0.08, 0.06), Color(1.0, 0.08, 0.06), Color(0.12, 0.42, 1.0),
-	Color(0.12, 0.42, 1.0), Color(1.0, 0.08, 0.06), Color(1.0, 0.08, 0.06)
+	Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0),
+	Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06),
+	Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06),
+	Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0),
+	Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06),
+	Color(1.0, 0.08, 0.06),
+	Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0),
+	Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06),
+	Color(0.12, 0.42, 1.0),
+	Color(0.12, 0.42, 1.0),
+	Color(1.0, 0.08, 0.06)
 ]
 const STAGE2_POLICE_DESTRUCTION_RECTS: Array[Rect2i] = [
 	Rect2i(5, 128, 282, 140), Rect2i(293, 106, 264, 162),
@@ -2814,8 +2896,8 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		var destination := Vector2i((288 - source_rect.size.x) / 2, 268 - source_rect.size.y)
 		normalized_frame.blit_rect(source_crop, Rect2i(Vector2i.ZERO, source_crop.get_size()), destination)
 		frames.add_frame("destroy", ImageTexture.create_from_image(normalized_frame))
-	if frames.get_frame_count("drive") != 12 or frames.get_frame_count("destroy") != 12:
-		push_error("Police car sprite extraction did not produce all 24 authored frames.")
+	if frames.get_frame_count("drive") != 25 or frames.get_frame_count("destroy") != 12:
+		push_error("Police car sprite extraction did not produce all 25 drive frames and 12 destruction frames.")
 		return {}
 	return {
 		"frames": frames,
