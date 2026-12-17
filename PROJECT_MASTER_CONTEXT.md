@@ -2384,3 +2384,11 @@ The user approved a staged implementation of the police-car attack redesign. The
 - **Clowns:** retain the already-preloaded full-road clown wave and removal of late active-drive spawning.
 - **Regression coverage:** update the wreck lifecycle test to invoke the isolated respawn scheduler only after the original encounter reaches `complete`; assert no car during the delay and a fresh first-pass car after 2.5 seconds. Existing first/second swept sideswipe checks remain in place.
 - **Verification:** run the complete GitHub Actions pipeline, including Godot validation, startup/gameplay smoke tests, Android export, APK package/signature checks, and artifact upload. Do not distribute until the run is green and the APK artifact is verified.
+
+
+## 2026-12-17 — Police approach must always use a different lane
+
+- **Rule:** A police car may never approach from behind or pass the truck in the truck's committed lane. This applies to initial and replacement police encounters, and to the second approach after the first RAM hit.
+- **Lane selection:** The police selects one of the two alternate lanes based on the truck's committed lane (the target lane when the truck is mid-swerve). First approach selections: upper truck -> middle police; middle truck -> upper police; lower truck -> upper police. If the police survives the first hit and makes its second approach, it selects the other safe lane: upper truck -> lower police; middle truck -> lower police; lower truck -> middle police.
+- **Existing protection:** The police lane lock continues to prevent the truck from steering into the police's occupied passing lane until the police's full rear bumper clears the truck. The existing lane selection helper is used by initial spawn, second pass, and respawn constructor, so the invariant is shared across encounter cycles.
+- **Regression coverage:** Gameplay smoke tests now assert both safe alternatives for all three truck lanes, including the two-pass selection, rather than only checking the middle lane at the upper/lower extremes.
