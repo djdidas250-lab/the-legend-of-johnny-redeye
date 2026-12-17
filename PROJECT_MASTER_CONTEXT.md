@@ -2155,3 +2155,6 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Regression tests:** require 41x41 original-art hubcap patches and full outer-rim pixels; verify the road range and sequential UP/DOWN transitions through all three lanes; update collision-source assertions to require lane-spacing-aware matching.
 - **Protected behaviour:** preserve truck sprite sheet, source art, pivots, spin speed, truck horizontal movement, swerve animation/audio, panorama scrolling, encounter timing, police hit/explosion/wreck sequence, cinematic handoff, and all Stage One behaviour.
 - **Build gate:** do not distribute an APK until the complete gameplay smoke test, Android export, and artifact verification all pass.
+
+
+- **Follow-up hubcap edge refinement:** source review showed the previous circular extraction applied an additional artificial half-pixel alpha fade at the patch edge. That fade could expose a bright stationary fringe even when the static body mask matched the crop radius. The final correction widens the source-art crop/mask to a 22.5 px radius (47x47 patch) and preserves the source artwork's original alpha unchanged inside the crop; the regression test now checks the 22 px outer source pixel and transparent outermost edge. This replaces the intermediate 19.5 px / 41x41 crop.
