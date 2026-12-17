@@ -3193,10 +3193,17 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 		for column in range(4):
 			var cell_left := column * cell_width
 			var cell_top := row * cell_height
-			var min_x := cell_width
-			var min_y := cell_height
-			var max_x := -1
-			var max_y := -1
+			# Find one shared opaque-content crop across all eight source cells.
+	# Cropping each cell independently changes texture dimensions and makes the
+	# truck visibly jump/wobble as the animation advances.
+	var min_x := cell_width
+	var min_y := cell_height
+	var max_x := -1
+	var max_y := -1
+	for row in range(2):
+		for column in range(4):
+			var cell_left := column * cell_width
+			var cell_top := row * cell_height
 			for y in range(cell_height):
 				for x in range(cell_width):
 					if truck_image.get_pixel(cell_left + x, cell_top + y).a > 0.01:
@@ -3204,14 +3211,18 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 						min_y = mini(min_y, y)
 						max_x = maxi(max_x, x)
 						max_y = maxi(max_y, y)
-			if max_x < min_x or max_y < min_y:
-				push_error("Truck animation cell (%d, %d) is empty." % [column, row])
-				return null
-			var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
-			if frame_index == 0:
-				first_frame_size = frame_size
+	if max_x < min_x or max_y < min_y:
+		push_error("Truck animation sheet contains no visible frame content.")
+		return null
+	var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
+	var crop_origin := Vector2(float(min_x), float(min_y))
+	stage2_truck_drive_scale = minf(278.0 / frame_size.x, 139.0 / frame_size.y)
+	var frame_index := 0
+	for row in range(2):
+		for column in range(4):
+			var cell_left := column * cell_width
+			var cell_top := row * cell_height
 			var source_y: float = wheel_y[column] if row == 0 else 239.0
-			var crop_origin := Vector2(float(min_x), float(min_y))
 			var rear_frame_center := Vector2(rear_x[column], source_y) - crop_origin
 			var front_frame_center := Vector2(front_x[column], source_y) - crop_origin
 			var frame_image := truck_image.get_region(Rect2i(cell_left + min_x, cell_top + min_y, int(frame_size.x), int(frame_size.y)))
@@ -3223,7 +3234,6 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	if frames.get_frame_count("drive") != 8:
 		push_error("Truck animation sheet did not produce all eight frames.")
 		return null
-	stage2_truck_drive_scale = minf(278.0 / first_frame_size.x, 139.0 / first_frame_size.y)
 	return frames
 
 
