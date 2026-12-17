@@ -2982,7 +2982,7 @@ func _stage2_police_lane_is_reserved(requested_lane: float) -> bool:
 	# The police owns its lane for the entire approach/re-pass cycle. Every
 	# steering path, including RAM (which has its own lane-shift code), must
 	# respect this reservation until the police has fully cleared the truck.
-	return stage2_police_lane_lock_active and is_instance_valid(stage2_police_root) and absf(requested_lane - stage2_police_lane_offset) <= 2.0
+	return stage2_police_lane_lock_active and absf(requested_lane - stage2_police_lane_offset) <= 2.0
 
 
 func _update_stage2_police_frame_effects() -> void:
