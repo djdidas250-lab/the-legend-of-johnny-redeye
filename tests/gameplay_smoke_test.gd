@@ -425,8 +425,15 @@ func _ready() -> void:
 	game.set("stage2_drive_scroll_delta", 60.0)
 	game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), 82.0), "Police world motion must be offset by truck road travel so RAM acceleration changes the relative gap."): return
-	# Once ahead, the police matches the truck's pace and holds its screen-space gap.
+	# The police eases into a half-car-length bumper gap, then paces steadily.
 	var police_lane_for_relative_test := float(game.get("stage2_police_lane_offset"))
+	var expected_police_pacing_x := driving_truck.position.x + 304.0 + 224.0 * float(game.get("stage2_police_scale"))
+	game.set("stage2_police_state", "fall_back_first")
+	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
+	game.set("stage2_police_screen_x", expected_police_pacing_x - 50.0)
+	game.set("stage2_drive_scroll_delta", 0.0)
+	game.call("_update_stage2_police_encounter", 0.5)
+	if not _check(String(game.get("stage2_police_state")) == "vulnerable_first" and absf(float(game.get("stage2_police_screen_x")) - expected_police_pacing_x) < 1.0, "The police must settle ahead at a half-car-length bumper gap before entering its vulnerable pacing state."): return
 	game.set("stage2_police_state", "vulnerable_first")
 	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
 	game.set("stage2_police_screen_x", 500.0)
