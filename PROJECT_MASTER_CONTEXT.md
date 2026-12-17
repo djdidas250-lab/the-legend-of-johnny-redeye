@@ -2343,3 +2343,13 @@ The user approved a staged implementation of the police-car attack redesign. The
 - **Correction:** explicitly reset the driving test fixture to the real fresh-start middle lane before the UP/DOWN RAM touch assertions. The fixture also clears any leftover lane-shift/RAM phase, boost, cooldown, hit-latch and police-hit flags, restores the truck root's baseline Y position, and returns the truck animation to its normal drive state.
 - **Scope:** test-fixture isolation only. No gameplay controls, lane movement, acceleration, swerve animations, police collision logic, encounter states, assets, audio, or game balance were changed.
 - **Verification:** rerun the full gameplay smoke suite and Android export. Do not distribute an APK until the GitHub Actions run is green and the APK artifact is verified.
+
+
+## 2026-12-17 — Stage 2 police fall-back and vulnerable world-space correction
+
+- **Device-test root cause:** the vulnerable police phase froze the police car in screen space while the truck advanced the road panorama. This prevented the truck from gaining on the police during RAM. The fall-back phase also placed the police centre at the truck front plus two full police half-widths, outside the truck's reachable body footprint.
+- **Correction:** after the police clears the truck nose, it now eases off at 190 px/s in world space while subtracting the measured road-scroll delta. The vulnerable phase likewise holds the police in world space, so road travel moves it backward on screen relative to the truck. The vulnerable contact position is now the truck front plus 26 px, putting the police body within the truck's actual collision footprint while preserving adjacent-lane separation.
+- **Collision behaviour:** retain the outbound-only directional RAM gate, swept 2D body rectangles, lane match, per-attack one-hit latch, first-hit fall-behind/re-pass, second-hit authored destruction, wreck lifecycle, and no-third-car completion.
+- **Regression coverage:** test the fall-back world-speed calculation, reachable vulnerable position, vulnerable-phase screen movement under road scroll, and first/second hits through the encounter update using real scroll deltas rather than directly invoking the damage resolver at an artificially repositioned police car.
+- **Preserved:** three-lane controls, directional RAM animations and boost, 25-frame police drive sheet, flashing lights, destruction frames and audio, truck/police wheel artwork, clown encounters, panorama, music, cinematic handoff, and Stage One content.
+- **Build gate:** run Godot parsing, startup smoke, full gameplay smoke, Android APK export, package/signature verification, and artifact upload. Do not distribute until the Actions run is green and the APK artifact is verified.
