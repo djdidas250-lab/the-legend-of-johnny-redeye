@@ -2812,14 +2812,24 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		var front_local := front_global - Vector2(source_rect.position)
 		var baseline_y := (rear_local.y + front_local.y) * 0.5
 		var frame_offset := Vector2i(roundi(60.0 - rear_local.x), roundi(103.0 - baseline_y))
+		# Extract and alpha-clear each original hubcap from the source crop before
+		# building the car frame. This prevents the stationary source hubcap from
+		# showing through beneath the rotating artwork.
+		var rear_patch := _extract_stage2_police_hubcap(source_crop, rear_local)
+		var front_patch := _extract_stage2_police_hubcap(source_crop, front_local)
 		var normalized_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
 		normalized_frame.fill(Color.TRANSPARENT)
 		normalized_frame.blit_rect(source_crop, Rect2i(Vector2i.ZERO, source_crop.get_size()), frame_offset)
 		var rear_frame_center := rear_local + Vector2(float(frame_offset.x), float(frame_offset.y))
 		var front_frame_center := front_local + Vector2(float(frame_offset.x), float(frame_offset.y))
 		var wheel_rotation := TAU * float(i) / float(STAGE2_POLICE_FRAME_RECTS.size())
-		_rotate_stage2_truck_wheel_in_frame(normalized_frame, rear_frame_center, wheel_rotation, 10.2)
-		_rotate_stage2_truck_wheel_in_frame(normalized_frame, front_frame_center, wheel_rotation, 10.2)
+		# Rotate the original-art patches with the exact shared inverse-sampling
+		# routine, then composite them into the same final car image. These are
+		# temporary build-time images, never scene nodes or runtime overlays.
+		_rotate_stage2_truck_wheel_in_frame(rear_patch, Vector2(11.5, 11.5), wheel_rotation, 10.2)
+		_rotate_stage2_truck_wheel_in_frame(front_patch, Vector2(11.5, 11.5), wheel_rotation, 10.2)
+		normalized_frame.blend_rect(rear_patch, Rect2i(Vector2i.ZERO, rear_patch.get_size()), Vector2i(roundi(rear_frame_center.x) - 12, roundi(rear_frame_center.y) - 12))
+		normalized_frame.blend_rect(front_patch, Rect2i(Vector2i.ZERO, front_patch.get_size()), Vector2i(roundi(front_frame_center.x) - 12, roundi(front_frame_center.y) - 12))
 		frames.add_frame("drive", ImageTexture.create_from_image(normalized_frame))
 		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
 		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
@@ -2838,6 +2848,31 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		"light_positions": light_positions,
 		"light_colors": light_colors
 	}
+
+
+
+func _extract_stage2_police_hubcap(source_crop: Image, centre: Vector2) -> Image:
+	# Preserve the supplied hubcap pixels while removing the same feathered disk
+	# from the base car crop. The rotating patch is baked back into the final
+	# frame, so there is only one visible hubcap at any point in the animation.
+	var patch := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	patch.fill(Color.TRANSPARENT)
+	var centre_pixel := Vector2i(roundi(centre.x), roundi(centre.y))
+	for py in range(24):
+		for px in range(24):
+			var source_x := centre_pixel.x + px - 12
+			var source_y := centre_pixel.y + py - 12
+			if source_x < 0 or source_y < 0 or source_x >= source_crop.get_width() or source_y >= source_crop.get_height():
+				continue
+			var distance := Vector2(float(px) - 11.5, float(py) - 11.5).length()
+			var mask_alpha := clampf((10.2 - distance) / 1.15, 0.0, 1.0)
+			var original := source_crop.get_pixel(source_x, source_y)
+			var rotating_pixel := original
+			rotating_pixel.a *= mask_alpha
+			patch.set_pixel(px, py, rotating_pixel)
+			original.a *= 1.0 - mask_alpha
+			source_crop.set_pixel(source_x, source_y, original)
+	return patch
 
 
 func _make_stage2_police_light_glow_texture() -> Texture2D:
