@@ -411,6 +411,28 @@ func _ready() -> void:
 	game.set("stage2_drive_lane", saved_test_lane)
 	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
 	if not _check(is_equal_approx(upper_lane_police_target, 0.0) and is_equal_approx(lower_lane_police_target, 0.0), "The police pursuit must select the middle lane when the truck is at either steering extreme."): return
+	# Exercise the complete wreck-pass and one-time encounter cleanup.
+	# The destroyed police car must be the only police car in this encounter.
+	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
+	var saved_scroll_delta_for_police_test := float(game.get("stage2_drive_scroll_delta"))
+	game.set("stage2_current_mission", 2)
+	game.call("_create_stage2_police_encounter")
+	var first_police_root := game.get("stage2_police_root") as Node2D
+	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "The first police car must enter from behind the truck using the existing pursuit sequence."): return
+
+	# Police pursuit motion must use its own world velocity minus the truck's actual road travel.
+	game.set("stage2_police_screen_x", 100.0)
+	game.set("stage2_drive_scroll_delta", 60.0)
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), 82.0), "Police world motion must be offset by truck road travel so RAM acceleration changes the relative gap."): return
+	# The vulnerable phase must not snap the police back to the bumper every frame.
+	var police_lane_for_relative_test := float(game.get("stage2_police_lane_offset"))
+	game.set("stage2_police_state", "vulnerable_first")
+	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
+	game.set("stage2_police_screen_x", 500.0)
+	game.set("stage2_drive_scroll_delta", 30.0)
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), 470.0) and String(game.get("stage2_police_state")) == "vulnerable_first", "Vulnerable police positioning must retain independent world position instead of snapping to the truck bumper."): return
 	# A high-speed police pass must still register a hit even when the car
 	# crosses the entire truck footprint between two physics frames.
 	var test_truck_front_x := driving_truck.position.x + 304.0
@@ -443,28 +465,6 @@ func _ready() -> void:
 	game.set("stage2_ram_phase", "")
 	game.set("stage2_ram_attack_hit_registered", false)
 	game.set("stage2_drive_scroll_delta", 0.0)
-	# Exercise the complete wreck-pass and one-time encounter cleanup.
-	# The destroyed police car must be the only police car in this encounter.
-	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
-	var saved_scroll_delta_for_police_test := float(game.get("stage2_drive_scroll_delta"))
-	game.set("stage2_current_mission", 2)
-	game.call("_create_stage2_police_encounter")
-	var first_police_root := game.get("stage2_police_root") as Node2D
-	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "The first police car must enter from behind the truck using the existing pursuit sequence."): return
-
-	# Police pursuit motion must use its own world velocity minus the truck's actual road travel.
-	game.set("stage2_police_screen_x", 100.0)
-	game.set("stage2_drive_scroll_delta", 60.0)
-	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), 82.0), "Police world motion must be offset by truck road travel so RAM acceleration changes the relative gap."): return
-	# The vulnerable phase must not snap the police back to the bumper every frame.
-	var police_lane_for_relative_test := float(game.get("stage2_police_lane_offset"))
-	game.set("stage2_police_state", "vulnerable_first")
-	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
-	game.set("stage2_police_screen_x", 500.0)
-	game.set("stage2_drive_scroll_delta", 30.0)
-	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), 470.0) and String(game.get("stage2_police_state")) == "vulnerable_first", "Vulnerable police positioning must retain independent world position instead of snapping to the truck bumper."): return
 	game.set("stage2_police_lane_offset", police_lane_for_relative_test)
 	game.set("stage2_police_screen_x", -145.0)
 	game.set("stage2_police_state", "overtake_first")
