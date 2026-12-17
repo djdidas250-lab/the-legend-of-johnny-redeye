@@ -435,7 +435,7 @@ func _ready() -> void:
 	game.set("stage2_drive_scroll_delta", 20.0)
 	game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(String(game.get("stage2_police_state")) == "fall_back_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x + 49.0), "Police fall-back must subtract actual road travel while easing off in world space."): return
-	game.set("stage2_drive_scroll_delta", 0.0)
+	game.set("stage2_drive_scroll_delta", 150.0)
 	game.call("_update_stage2_police_encounter", 0.5)
 	if not _check(String(game.get("stage2_police_state")) == "vulnerable_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x), "The police must enter its vulnerable phase at a reachable sideswipe position beside the truck, not a detached gap."): return
 	game.set("stage2_police_screen_x", 500.0)
