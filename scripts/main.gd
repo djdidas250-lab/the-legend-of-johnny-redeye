@@ -2811,7 +2811,7 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		var rear_local := rear_global - Vector2(source_rect.position)
 		var front_local := front_global - Vector2(source_rect.position)
 		var baseline_y := (rear_local.y + front_local.y) * 0.5
-		var frame_offset := Vector2i(roundi(60.0 - rear_local.x), roundi(103.0 - baseline_y))
+		var frame_offset := Vector2i(roundi(60.5 - rear_local.x), roundi(103.0 - baseline_y))
 		# Extract and alpha-clear each original hubcap from the source crop before
 		# building the car frame. This prevents the stationary source hubcap from
 		# showing through beneath the rotating artwork.
@@ -2866,6 +2866,7 @@ func _extract_stage2_police_hubcap(source_crop: Image, centre: Vector2) -> Image
 				continue
 			var distance := Vector2(float(px) - 11.5, float(py) - 11.5).length()
 			var mask_alpha := clampf((10.2 - distance) / 1.15, 0.0, 1.0)
+			mask_alpha = mask_alpha * mask_alpha * (3.0 - 2.0 * mask_alpha)
 			var original := source_crop.get_pixel(source_x, source_y)
 			var rotating_pixel := original
 			rotating_pixel.a *= mask_alpha
