@@ -3066,16 +3066,10 @@ func _update_stage2_police_encounter(delta: float) -> void:
 		"wreck":
 			if stage2_drive_scroll_delta > 0.0:
 				stage2_police_screen_x -= stage2_drive_scroll_delta
-			elif stage2_drive_exit_started and not stage2_police_wreck_passed_by_truck and is_instance_valid(stage2_truck_root):
-				var truck_rear_edge := stage2_truck_root.position.x + 26.0
-				if truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82:
-					stage2_police_wreck_passed_by_truck = true
-					stage2_police_respawn_elapsed = 0.0
-			if not stage2_police_wreck_passed_by_truck and is_instance_valid(stage2_truck_root):
-				var truck_rear_edge := stage2_truck_root.position.x + 26.0
-				if truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82:
-					stage2_police_wreck_passed_by_truck = true
-					stage2_police_respawn_elapsed = 0.0
+			var truck_rear_edge := stage2_truck_root.position.x + 26.0 if is_instance_valid(stage2_truck_root) else -INF
+			if not stage2_police_wreck_passed_by_truck and truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82:
+				stage2_police_wreck_passed_by_truck = true
+				stage2_police_respawn_elapsed = 0.0
 			if stage2_police_wreck_passed_by_truck:
 				stage2_police_respawn_elapsed += delta
 				if stage2_drive_scroll_delta <= 0.0 and stage2_drive_exit_started:
