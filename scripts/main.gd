@@ -5250,8 +5250,6 @@ func _setup_horror_atmosphere() -> void:
 	add_child(horror_atmosphere)
 
 func _process(delta: float) -> void:
-	# Hubcap rotation is part of the forward-driving sequence only.
-	if is_instance_valid(stage2_truck_art) and String(stage2_truck_art.animation) == "drive":
 	if stage2_driving_active and is_instance_valid(stage2_police_root):
 		if is_instance_valid(stage2_police_rear_hubcap) and stage2_police_rear_hubcap.visible:
 			stage2_police_rear_hubcap.rotation += delta * 13.5
