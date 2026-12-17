@@ -75,18 +75,6 @@ const STAGE2_POLICE_FRAME_RECTS: Array[Rect2i] = [
 	Rect2i(450, 448, 213, 102), Rect2i(675, 436, 212, 114),
 	Rect2i(898, 445, 213, 105), Rect2i(1123, 434, 212, 116)
 ]
-const STAGE2_POLICE_REAR_HUBCAP_CENTRES: Array[Vector2] = [
-	Vector2(60.5, 314.5), Vector2(285.5, 312.5), Vector2(511.5, 315.5),
-	Vector2(735.5, 312.5), Vector2(955.5, 311.5), Vector2(1182.5, 315.5),
-	Vector2(61.5, 532.5), Vector2(287.5, 525.5), Vector2(513.5, 528.5),
-	Vector2(733.5, 533.5), Vector2(958.5, 529.5), Vector2(1185.5, 528.5)
-]
-const STAGE2_POLICE_FRONT_HUBCAP_CENTRES: Array[Vector2] = [
-	Vector2(175.5, 316.5), Vector2(399.5, 316.5), Vector2(625.5, 312.5),
-	Vector2(847.5, 315.5), Vector2(1071.5, 315.5), Vector2(1295.5, 316.5),
-	Vector2(175.5, 532.5), Vector2(397.5, 527.5), Vector2(624.5, 527.5),
-	Vector2(847.5, 531.5), Vector2(1070.5, 532.5), Vector2(1297.5, 527.5)
-]
 const STAGE2_POLICE_LIGHT_POSITIONS: Array[Vector2] = [
 	Vector2(127.2, 36.0), Vector2(119.6, 34.8), Vector2(122.1, 35.7),
 	Vector2(120.3, 38.0), Vector2(123.5, 38.7), Vector2(119.9, 34.8),
@@ -2780,7 +2768,7 @@ func _prepare_stage2_police_sprite_assets() -> void:
 	if stage2_police_sprite_frames_cache.is_empty():
 		push_error("Police car animation assets could not be prepared; Mission Two will continue without the encounter.")
 	else:
-		print("[MISSION 2 PRELOAD] POLICE_CAR_FRAMES_READY drive=12 destruction=12 wheel_pivots=24")
+		print("[MISSION 2 PRELOAD] POLICE_CAR_FRAMES_READY drive=12 destruction=12")
 
 
 func _make_stage2_police_sprite_frames() -> Dictionary:
@@ -2806,30 +2794,10 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	for i in range(STAGE2_POLICE_FRAME_RECTS.size()):
 		var source_rect: Rect2i = STAGE2_POLICE_FRAME_RECTS[i]
 		var source_crop := car_image.get_region(source_rect)
-		var rear_global: Vector2 = STAGE2_POLICE_REAR_HUBCAP_CENTRES[i]
-		var front_global: Vector2 = STAGE2_POLICE_FRONT_HUBCAP_CENTRES[i]
-		var rear_local := rear_global - Vector2(source_rect.position)
-		var front_local := front_global - Vector2(source_rect.position)
-		var baseline_y := (rear_local.y + front_local.y) * 0.5
-		var frame_offset := Vector2i(roundi(60.5 - rear_local.x), roundi(103.0 - baseline_y))
-		# Extract and alpha-clear each original hubcap from the source crop before
-		# building the car frame. This prevents the stationary source hubcap from
-		# showing through beneath the rotating artwork.
-		var rear_patch := _extract_stage2_police_hubcap(source_crop, rear_local)
-		var front_patch := _extract_stage2_police_hubcap(source_crop, front_local)
 		var normalized_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
 		normalized_frame.fill(Color.TRANSPARENT)
+		var frame_offset := Vector2i(3, 9)
 		normalized_frame.blit_rect(source_crop, Rect2i(Vector2i.ZERO, source_crop.get_size()), frame_offset)
-		var rear_frame_center := rear_local + Vector2(float(frame_offset.x), float(frame_offset.y))
-		var front_frame_center := front_local + Vector2(float(frame_offset.x), float(frame_offset.y))
-		var wheel_rotation := TAU * float(i) / float(STAGE2_POLICE_FRAME_RECTS.size())
-		# Rotate the original-art patches with the exact shared inverse-sampling
-		# routine, then composite them into the same final car image. These are
-		# temporary build-time images, never scene nodes or runtime overlays.
-		_rotate_stage2_truck_wheel_in_frame(rear_patch, Vector2(11.5, 11.5), wheel_rotation, 10.2)
-		_rotate_stage2_truck_wheel_in_frame(front_patch, Vector2(11.5, 11.5), wheel_rotation, 10.2)
-		normalized_frame.blend_rect(rear_patch, Rect2i(Vector2i.ZERO, rear_patch.get_size()), Vector2i(roundi(rear_frame_center.x) - 12, roundi(rear_frame_center.y) - 12))
-		normalized_frame.blend_rect(front_patch, Rect2i(Vector2i.ZERO, front_patch.get_size()), Vector2i(roundi(front_frame_center.x) - 12, roundi(front_frame_center.y) - 12))
 		frames.add_frame("drive", ImageTexture.create_from_image(normalized_frame))
 		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
 		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
@@ -2848,32 +2816,6 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		"light_positions": light_positions,
 		"light_colors": light_colors
 	}
-
-
-
-func _extract_stage2_police_hubcap(source_crop: Image, centre: Vector2) -> Image:
-	# Preserve the supplied hubcap pixels while removing the same feathered disk
-	# from the base car crop. The rotating patch is baked back into the final
-	# frame, so there is only one visible hubcap at any point in the animation.
-	var patch := Image.create(24, 24, false, Image.FORMAT_RGBA8)
-	patch.fill(Color.TRANSPARENT)
-	var centre_pixel := Vector2i(roundi(centre.x), roundi(centre.y))
-	for py in range(24):
-		for px in range(24):
-			var source_x := centre_pixel.x + px - 12
-			var source_y := centre_pixel.y + py - 12
-			if source_x < 0 or source_y < 0 or source_x >= source_crop.get_width() or source_y >= source_crop.get_height():
-				continue
-			var distance := Vector2(float(px) - 11.5, float(py) - 11.5).length()
-			var mask_alpha := clampf((10.2 - distance) / 1.15, 0.0, 1.0)
-			mask_alpha = mask_alpha * mask_alpha * (3.0 - 2.0 * mask_alpha)
-			var original := source_crop.get_pixel(source_x, source_y)
-			var rotating_pixel := original
-			rotating_pixel.a *= mask_alpha
-			patch.set_pixel(px, py, rotating_pixel)
-			original.a *= 1.0 - mask_alpha
-			source_crop.set_pixel(source_x, source_y, original)
-	return patch
 
 
 func _make_stage2_police_light_glow_texture() -> Texture2D:
@@ -3120,8 +3062,8 @@ func _sample_bilinear_rgba(img: Image, fx: float, fy: float) -> Color:
 
 
 func _rotate_stage2_truck_wheel_in_frame(frame_image: Image, wheel_center: Vector2, angle: float, radius: float) -> void:
-	# Police hubcap patches use sub-pixel inverse sampling to avoid jagged,
-	# uneven edges as the authored wheel angle advances between frames.
+	# The truck's authored wheel artwork is rotated in-place within its own frame.
+	# This shared sampler is used by the truck animation only.
 	var source_image := frame_image.duplicate()
 	var radius_squared := radius * radius
 	var min_x := maxi(0, floori(wheel_center.x - radius))
