@@ -468,6 +468,15 @@ func _ready() -> void:
 	game.set("stage2_police_damage_enabled", true)
 	game.call("_resolve_stage2_police_ram_hit")
 	if not _check(bool(game.get("stage2_police_first_hit")) and String(game.get("stage2_police_state")) == "falling_behind_first" and String(game.get("stage2_ram_phase")) == "return" and bool(game.get("stage2_ram_attack_hit_registered")) and float(game.get("stage2_drive_lane_target")) == truck_start_lane_for_ram, "A genuine sideswipe must apply one hit, immediately reverse the swerve and return the truck to its starting lane."): return
+	# Complete the first knockback: the police must disappear fully behind the
+	# viewport before choosing a lane that differs from the truck's returned lane.
+	game.set("stage2_drive_lane", truck_start_lane_for_ram)
+	game.set("stage2_police_previous_truck_lane", truck_start_lane_for_ram)
+	game.set("stage2_police_screen_x", -300.0)
+	game.set("stage2_drive_scroll_delta", 0.0)
+	game.call("_update_stage2_police_encounter", 0.1)
+	var second_pass_lane := float(game.get("stage2_police_lane_offset"))
+	if not _check(String(game.get("stage2_police_state")) == "overtake_second" and absf(second_pass_lane - truck_start_lane_for_ram) > 3.5, "After the first hit, the police must fully leave the screen and re-enter in a lane different from the truck's returned lane."): return
 	# The second vulnerable pass must use the same 2D detector and enter the
 	# original authored destruction animation exactly once.
 	game.set("stage2_ram_contact_cooldown", 0.0)
@@ -475,13 +484,13 @@ func _ready() -> void:
 	game.set("stage2_ram_attack_hit_registered", false)
 	game.set("stage2_police_state", "vulnerable_second")
 	game.set("stage2_police_damage_enabled", true)
-	game.set("stage2_police_lane_offset", matching_police_lane)
+	game.set("stage2_police_lane_offset", second_pass_lane)
 	game.set("stage2_police_screen_x", driving_truck.position.x + 350.0)
 	game.set("stage2_police_previous_screen_x", driving_truck.position.x + 350.0)
-	game.set("stage2_police_previous_truck_lane", matching_police_lane)
-	game.set("stage2_drive_lane", matching_police_lane)
+	game.set("stage2_police_previous_truck_lane", truck_start_lane_for_ram)
+	game.set("stage2_drive_lane", truck_start_lane_for_ram)
 	game.set("stage2_ram_start_lane", truck_start_lane_for_ram)
-	game.set("stage2_ram_target_lane", matching_police_lane)
+	game.set("stage2_ram_target_lane", second_pass_lane)
 	game.set("stage2_ram_boost_direction", "ram_up" if matching_police_lane < truck_start_lane_for_ram else "ram_down")
 	game.call("_resolve_stage2_police_ram_hit")
 	if not _check(bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "destroying" and String((game.get("stage2_police_sprite") as AnimatedSprite2D).animation) == "destroy" and String(game.get("stage2_ram_phase")) == "return", "The second sideswipe must trigger the existing police crash/destruction animation once while the truck returns cleanly."): return
