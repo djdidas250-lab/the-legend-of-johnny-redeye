@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: android-apk-build
+  group: android-apk-build-stage2-ram
   # Never interrupt an active APK export (including long FFmpeg cinematic conversions).
   # New commits wait for the active build; the newest pending run is retained by GitHub.
   cancel-in-progress: false
@@ -23,6 +23,7 @@ jobs:
   android:
     name: Export Android APK
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - name: Check out game
         uses: actions/checkout@v4
@@ -403,7 +404,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p videos build
-          curl --fail --location --retry 3 --retry-all-errors \
+          curl --fail --location --connect-timeout 30 --max-time 600 --retry 3 --retry-all-errors \
             "https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/stage2_street3_cinematic.mp4" \
             --output build/stage2_street3_cinematic_source.mp4
           test -s build/stage2_street3_cinematic_source.mp4
@@ -495,13 +496,13 @@ jobs:
       - name: Publish installable APK as a GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-latest
-          name: The Legend of Johnny Redeye - Latest Android test build #${{ github.run_number }}
+          tag_name: android-stage2-ram
+          name: The Legend of Johnny Redeye - Stage 2 RAM test build #${{ github.run_number }}
           overwrite_files: true
           prerelease: true
           generate_release_notes: false
           body: |
-            Automated Android test build.
+            Automated Stage 2 RAM and two-hit police encounter Android test build.
             Commit: ${{ github.sha }}
             APK was exported, package-checked, and signature-verified by the workflow.
           files: |
