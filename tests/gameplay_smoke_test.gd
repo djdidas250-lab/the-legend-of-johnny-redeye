@@ -552,6 +552,27 @@ func _ready() -> void:
 	var stage_two_ram_style := stage_two_ram_up_button.get_theme_stylebox("normal") as StyleBoxFlat
 	var stage_two_control_viewport: Vector2 = game.get_viewport_rect().size
 	if not _check(is_equal_approx(stage_two_up_button.size.x, 58.0) and is_equal_approx(stage_two_down_button.size.x, 58.0) and stage_two_up_button.size.y >= 58.0 and stage_two_down_button.size.y >= 58.0 and stage_two_up_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 186.0)) < 0.1 and stage_two_down_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 66.0)) < 0.1 and stage_two_up_style != null and is_equal_approx(float(stage_two_up_style.corner_radius_top_left), 34.0) and stage_two_up_style.bg_color == Color(0.12, 0.18, 0.23, 0.78) and stage_two_ram_up_button.text == "▲ RAM" and stage_two_ram_down_button.text == "▼ RAM" and stage_two_ram_up_button.size == Vector2(76, 58) and stage_two_ram_down_button.size == Vector2(76, 58) and is_equal_approx(stage_two_ram_up_button.anchor_left, 1.0) and is_equal_approx(stage_two_ram_down_button.anchor_left, 1.0) and stage_two_ram_style != null and stage_two_ram_style.bg_color == stage_two_up_style.bg_color and stage_two_ram_style.border_color == stage_two_up_style.border_color and stage_two_ram_style.corner_radius_top_left == stage_two_up_style.corner_radius_top_left, "Stage 2 must reuse Stage One's rounded slate controls: UP/DOWN on the left and separate directional RAM buttons on the right."): return
+	# The police lifecycle tests above deliberately move the truck through several lanes.
+	# Re-establish the real fresh-driving start state before checking the touch controls,
+	# so this assertion tests the RAM input rather than whichever lane a prior test left behind.
+	var ram_test_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
+	game.set("stage2_drive_lane", 0.0)
+	game.set("stage2_drive_lane_target", 0.0)
+	game.set("stage2_drive_lane_shift_start", 0.0)
+	game.set("stage2_drive_lane_shift_elapsed", 0.0)
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_ram_phase", "")
+	game.set("stage2_ram_boost_active", false)
+	game.set("stage2_ram_boost_elapsed", 0.0)
+	game.set("stage2_ram_boost_direction", "")
+	game.set("stage2_ram_contact_cooldown", 0.0)
+	game.set("stage2_ram_attack_hit_registered", false)
+	game.set("stage2_police_first_hit", false)
+	game.set("stage2_police_second_hit", false)
+	if is_instance_valid(game.get("stage2_truck_root")):
+		(game.get("stage2_truck_root") as Control).position.y = float(game.get("stage2_drive_base_y"))
+	if is_instance_valid(game.get("stage2_truck_art")):
+		game.call("_on_stage2_truck_animation_finished")
 	var ram_lane_before := float(game.get("stage2_drive_lane"))
 	var ram_up_tap := InputEventScreenTouch.new()
 	ram_up_tap.index = 19
