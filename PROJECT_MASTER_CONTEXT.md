@@ -2245,3 +2245,12 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Regression coverage:** gameplay smoke checks now require police wheel rotation to be baked into all twelve original frames, forbid police overlay identifiers and extraction functions, verify the truck's 37-pixel row-anchor normalization, and require identical up/down swerve scales.
 - **Protected behaviour:** do not alter three-lane steering input, one-lane-per-tap movement, police encounter timing/state machine, clown encounters, road scroll, music, Stage Two transition, or Stage One content as part of these visual corrections.
 - **Build gate:** wait for full Godot parsing, startup and gameplay smoke tests, Android APK export, package/signature verification, and artifact upload. Distribute only the verified green-build APK.
+
+
+## 2026-12-16 — Post-Build 1475 wheel regression correction
+- Build #1475 was successful as a CI job, but the installed APK was device-tested and reported two visual regressions: the truck appeared to change size during steering and the police hubcaps were misaligned.
+- The current source branch restores the approved in-frame wheel architecture: truck wheel pixels are baked into the eight original drive frames; police hubcap pixels are rotated directly inside all twelve original police-car drive frames. No police or truck hubcap overlay sprites, extraction masks, cut-outs, or independent wheel animation clocks are permitted.
+- The truck drive-frame row alignment uses a 37-source-pixel correction for the lower row and a compensated sprite position, preserving a common wheel-contact baseline without changing lane input or lane movement.
+- Additional correction: steering frames now use the exact `stage2_truck_drive_scale` rather than a separately crop-derived scale. This prevents the truck from changing apparent size when entering either steering animation. The gameplay regression test now requires both steering directions to match each other and the normal-drive scale.
+- Protected: no changes to three-lane input/logic, police encounter state machine, enemy spawn/destruction behaviour, road scrolling, audio, briefing transition, or Stage One content.
+- Required verification for the next APK: Godot script validation, startup smoke test, gameplay smoke test (including no-overlay police wheel checks, eight-frame truck baseline, and steering-vs-drive scale equality), Android export, package/signature validation, and artifact upload. Build #1475 is not the candidate APK for this correction.
