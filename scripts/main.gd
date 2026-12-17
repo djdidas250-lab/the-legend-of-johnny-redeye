@@ -3015,7 +3015,14 @@ func _stage2_enforce_police_lane_separation(delta: float) -> bool:
 	var police_target_lane_index := clampi(roundi((stage2_police_lane_shift_target - bounds.x) / lane_step), 0, 2) if stage2_police_lane_shift_active else police_lane_index
 	var police_lane_forbidden := truck_lane_indices.has(police_lane_index)
 	var police_target_lane_forbidden := stage2_police_lane_shift_active and truck_lane_indices.has(police_target_lane_index)
-	if police_lane_forbidden or police_target_lane_forbidden:
+	if police_target_lane_forbidden and not police_lane_forbidden:
+		# The police is already safe; cancel a lateral move into the truck's lane.
+		stage2_police_lane_shift_active = false
+		stage2_police_lane_shift_start = stage2_police_lane_offset
+		stage2_police_lane_shift_target = stage2_police_lane_offset
+		stage2_police_lane_shift_elapsed = 0.0
+		return true
+	if police_lane_forbidden:
 		var safe_lane_index := -1
 		for candidate in range(3):
 			if not truck_lane_indices.has(candidate):
