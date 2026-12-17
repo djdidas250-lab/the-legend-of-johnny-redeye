@@ -12,9 +12,9 @@ on:
 
 concurrency:
   group: android-apk-build
-  # Never interrupt an active APK export (including long FFmpeg cinematic conversions).
-  # New commits wait for the active build; the newest pending run is retained by GitHub.
-  cancel-in-progress: false
+  # Cancel a superseded pre-export build so the latest committed source gets validated.
+  # The active run being replaced is still in cinematic preprocessing, before APK export.
+  cancel-in-progress: true
 
 permissions:
   contents: write

@@ -405,6 +405,7 @@ func _ready() -> void:
 	game.set("stage2_drive_lane", saved_test_lane)
 	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
 	if not _check(is_equal_approx(upper_lane_police_target, truck_lane_bounds.y) and is_equal_approx(lower_lane_police_target, truck_lane_bounds.x), "The police pursuit must select the opposite expanded lane at either truck steering extreme."): return
+	# Count the full post-pass interval in small steps so early respawns are caught.
 	# Exercise the complete wreck-pass and recurring-spawn timer without waiting
 	# for the full combat animation: a completed wreck must clear, then the next
 	# car must enter from behind only after 2.5 seconds have elapsed.
