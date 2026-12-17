@@ -2994,6 +2994,13 @@ func _stage2_police_choose_opposite_lane() -> float:
 
 
 func _stage2_enforce_police_lane_separation(delta: float) -> bool:
+	# A vulnerable police car is deliberately exposed to the player's directional
+	# RAM. During the outbound half of that committed attack, allow the truck to
+	# enter the police lane so the swept-body collision can register the sideswipe.
+	# This is the contact window, not a police approach; normal lane yielding
+	# resumes as soon as the RAM is resolved or cancelled.
+	if stage2_ram_phase == "outbound" and stage2_police_state in ["vulnerable_first", "vulnerable_second"]:
+		return false
 	# The truck owns lane choice. During a lane change, both the lane being left
 	# and the committed destination are treated as occupied until the shift ends.
 	# The police yields laterally and its forward pursuit is paused until clear.
