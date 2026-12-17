@@ -342,6 +342,7 @@ var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 var stage2_police_state := ""
 var stage2_police_screen_x := 0.0
+var stage2_police_previous_screen_x := 0.0
 var stage2_police_lane_offset := 0.0
 var stage2_police_lane_lock_active := false
 var stage2_police_damage_enabled := false
@@ -2984,6 +2985,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_light_glow.material = police_light_glow_material
 	stage2_police_sprite.add_child(stage2_police_light_glow)
 	stage2_police_screen_x = -145.0
+	stage2_police_previous_screen_x = stage2_police_screen_x
 	stage2_police_first_hit = false
 	stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
 	stage2_police_lane_lock_active = true
@@ -3041,6 +3043,9 @@ func _update_stage2_police_encounter(delta: float) -> void:
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
 		return
+	# Retain the prior frame's screen position so a fast pass cannot tunnel
+	# through the truck's impact footprint between physics ticks.
+	stage2_police_previous_screen_x = stage2_police_screen_x
 	var viewport := get_viewport_rect().size
 	var truck_front_x := stage2_truck_root.position.x + 304.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.54
 	var truck_rear_x := stage2_truck_root.position.x + 26.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.20
@@ -3104,6 +3109,11 @@ func _update_stage2_police_encounter(delta: float) -> void:
 				_clear_stage2_police_encounter(false)
 				stage2_police_state = "complete"
 				stage2_police_respawn_elapsed = -1.0
+	# Evaluate contact on every physics tick during the outbound RAM, not only
+	# after the swerve animation finishes. The resolver also sweeps between the
+	# previous and current police positions to catch high-speed frame crossings.
+	if stage2_ram_phase == "outbound":
+		_resolve_stage2_police_ram_hit()
 	_update_stage2_police_root_position()
 
 
@@ -3115,7 +3125,9 @@ func _resolve_stage2_police_ram_hit() -> void:
 	var car_half_width := 112.0 * stage2_police_scale
 	var truck_front_x := stage2_truck_root.position.x + 304.0
 	var truck_rear_x := stage2_truck_root.position.x + 26.0
-	var horizontal_overlap := stage2_police_screen_x - car_half_width <= truck_front_x + 34.0 and stage2_police_screen_x + car_half_width >= truck_rear_x - 58.0
+	var police_sweep_left := minf(stage2_police_previous_screen_x, stage2_police_screen_x) - car_half_width
+	var police_sweep_right := maxf(stage2_police_previous_screen_x, stage2_police_screen_x) + car_half_width
+	var horizontal_overlap := police_sweep_left <= truck_front_x + 34.0 and police_sweep_right >= truck_rear_x - 58.0
 	var target_lane_matches := absf(stage2_ram_target_lane - stage2_police_lane_offset) <= 3.5
 	if not horizontal_overlap or not target_lane_matches:
 		return
@@ -3175,6 +3187,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_sprite = null
 	stage2_police_light_glow = null
 	stage2_police_state = ""
+	stage2_police_previous_screen_x = stage2_police_screen_x
 	stage2_police_lane_lock_active = false
 	stage2_police_damage_enabled = false
 	stage2_police_wreck_passed_by_truck = false
@@ -6287,7 +6300,6 @@ func _physics_process(delta: float) -> void:
 					var ram_animation_finished := not is_instance_valid(stage2_truck_art) or not stage2_truck_art.is_playing()
 					if turn_progress >= 1.0 and (stage2_ram_phase.is_empty() or ram_animation_finished):
 						if stage2_ram_phase == "outbound":
-							_resolve_stage2_police_ram_hit()
 							stage2_ram_phase = "return"
 							stage2_drive_lane_shift_start = stage2_drive_lane
 							stage2_drive_lane_target = stage2_ram_start_lane
