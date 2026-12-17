@@ -2263,3 +2263,11 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Regression coverage:** gameplay smoke tests now require both police pivots to call the shared truck helper at 22.5 px and require the police-only helper to be absent. Existing checks continue to cover all twelve drive frames, police lights, destruction, collisions, sounds, wreck handling, and recurring pursuit.
 - **Protected behaviour:** no truck code, steering, lane selection, police encounter state machine, spawn/respawn timing, clown behaviour, panorama, audio, cinematic transition, or Stage One content was changed.
 - **Build gate:** Android APK is eligible for distribution only after script validation, startup smoke test, full gameplay smoke test, Android export, package/signature verification, and artifact upload all pass.
+
+
+## 2026-12-17 — Tighten police in-frame wheel rotation radius after device test
+- **Device-test finding:** the user confirmed that the police wheel rotation region at 22.5 px was too large and included adjacent car-body pixels, making bodywork visibly rotate with the tires.
+- **Correction:** keep the exact shared _rotate_stage2_truck_wheel_in_frame() inverse-sampling implementation, original per-frame police wheel pivots, twelve-frame angular progression, and 9 FPS timing. Reduce only the police calls' radius from 22.5 px to 10.2 px, matching the previously measured police wheel-region radius so the rotating circle is confined to the tire/hubcap area. Truck calls and the shared helper remain unchanged.
+- **Regression test:** require both police wheel calls to use radius 10.2 px, while retaining all existing checks for twelve integrated police frames, no overlays/cut-outs, lights, destruction, collisions, sounds, wreck handling, and recurring pursuit.
+- **Protected:** no changes to truck wheel radius or animation, police pivots/frame rectangles, wheel rotation speed, police timing/state machine, lane steering, spawn/respawn, clown behaviour, panorama, audio, cinematic transition, or Stage One content.
+- **Verification gate:** run source validation, startup smoke test, complete gameplay smoke test, Android export, APK package/signature checks, and artifact/release verification. The user must device-test the new APK to confirm the smaller region visually contains only the tire/hubcap.
