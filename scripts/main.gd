@@ -2706,16 +2706,18 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		# Preserve each enemy's assigned road depth. No idle sine-wave bobbing:
 		# lane positions stay distinct and the truck's own steering remains the
 		# only player-controlled lane movement.
-		var requested_lane_offset := clampf(float(encounter["lane_offset"]), -42.0, 42.0)
+		# Use the same measured three-lane bounds for enemy assignment and
+		# player steering. The former +/-42px clamp truncated the expanded upper
+		# and lower lanes, so clowns in those lanes could never match the truck.
+		var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+		var requested_lane_offset := clampf(float(encounter["lane_offset"]), lane_bounds.x, lane_bounds.y)
 		var clown_ground_y := clampf(wheel_y + requested_lane_offset, road_top_y + clown_foot_margin, road_bottom_y - clown_foot_margin)
 		var current_lane_offset := clown_ground_y - wheel_y
 		encounter["current_lane_offset"] = current_lane_offset
 		var clown_foot_offset := float(clown_visual.call("get_ground_contact_offset"))
 		var clown_anchor_y := clown_ground_y - clown_foot_offset
-		# Compare assigned road-depth lanes, not independently clamped screen Y values.
-		# The road-edge clamp is visual safety for each sprite; it must not make two
-		# actors assigned to the same lane appear to occupy different lanes.
-		var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+		# Compare the unclipped assigned lane centres, not independently clamped
+		# sprite screen positions, so edge safety cannot change lane identity.
 		var lane_match_tolerance := maxf(4.0, (lane_bounds.y - lane_bounds.x) * 0.10)
 		var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance
 
