@@ -194,7 +194,7 @@ const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
 const STAGE2_DRIVING_MUSIC_DURATION := 82.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
 const STAGE2_RAM_BOOST_DURATION := 0.72
-const STAGE2_RAM_BOOST_EXTRA_SPEED := 240.0
+const STAGE2_RAM_BOOST_EXTRA_SPEED := 360.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
 const MAP_MUSIC := preload("res://images/28. Holy Sanctuary.wav")
@@ -3042,7 +3042,9 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	var car_half_width := 112.0 * stage2_police_scale
 	match stage2_police_state:
 		"overtake_first", "overtake_second":
-			stage2_police_screen_x += 420.0 * delta
+			# Police forward motion is world-relative; subtract the truck's actual road travel.
+			# RAM now lets the truck gain ground instead of advancing both objects together.
+			stage2_police_screen_x += 420.0 * delta - stage2_drive_scroll_delta
 			if stage2_police_screen_x - car_half_width > truck_front_x:
 				stage2_police_lane_lock_active = false
 			if stage2_police_screen_x >= truck_front_x + 320.0:
@@ -3057,7 +3059,9 @@ func _update_stage2_police_encounter(delta: float) -> void:
 					stage2_police_state = "vulnerable_second"
 				stage2_police_damage_enabled = true
 		"vulnerable_first", "vulnerable_second":
-			stage2_police_screen_x = truck_front_x + car_half_width - 5.0
+			# Once alongside the truck, retain the police car's world position.
+			# Truck road travel moves it backward on screen and creates real bumper overlap.
+			stage2_police_screen_x -= stage2_drive_scroll_delta
 			var same_lane := absf(stage2_drive_lane - stage2_police_lane_offset) <= 3.5
 			var horizontal_overlap := stage2_police_screen_x - car_half_width <= truck_front_x + 34.0 and stage2_police_screen_x + car_half_width >= truck_rear_x - 58.0
 			if stage2_police_damage_enabled and same_lane and horizontal_overlap:
