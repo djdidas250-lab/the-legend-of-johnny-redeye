@@ -193,6 +193,8 @@ const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
 ]
 const STAGE2_DRIVING_MUSIC_DURATION := 82.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
+const STAGE2_RAM_BOOST_DURATION := 0.72
+const STAGE2_RAM_BOOST_EXTRA_SPEED := 240.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
 const MAP_MUSIC := preload("res://images/28. Holy Sanctuary.wav")
@@ -302,6 +304,10 @@ var stage2_drive_lane_shift_active := false
 var stage2_drive_up_was_held := false
 var stage2_drive_down_was_held := false
 var stage2_drive_speed := 175.0
+var stage2_ram_boost_active := false
+var stage2_ram_boost_elapsed := 0.0
+var stage2_ram_boost_direction := ""
+var stage2_ram_touch_buttons: Dictionary = {}
 var stage2_blended_panorama: Texture2D
 var stage2_mission_two_panorama: Texture2D
 var stage2_current_mission := 1
@@ -632,6 +638,11 @@ func _input(event: InputEvent) -> void:
 			# the touch-down immediately so a quick tap cannot be missed between
 			# physics frames.
 			if stage2_driving_active:
+				for action in ["ram_up", "ram_down"]:
+					var ram_button := stage2_ram_touch_buttons.get(action) as Button
+					if is_instance_valid(ram_button) and ram_button.visible and ram_button.get_global_rect().has_point(touch.position):
+						_start_stage2_ram_boost(str(action))
+						return
 				for action in ["move_up", "move_down"]:
 					var drive_button := direction_touch_buttons.get(action) as Button
 					if is_instance_valid(drive_button) and drive_button.visible and drive_button.get_global_rect().has_point(touch.position):
@@ -2356,6 +2367,9 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	stage2_drive_up_was_held = false
 	stage2_drive_down_was_held = false
 	stage2_drive_speed = 175.0
+	stage2_ram_boost_active = false
+	stage2_ram_boost_elapsed = 0.0
+	stage2_ram_boost_direction = ""
 	stage2_drive_exit_started = false
 	game_started = true
 	player = null
@@ -2414,8 +2428,10 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: b
 		stage2_drive_hud.layer = 20
 		add_child(stage2_drive_hud)
 		_create_stage2_driving_menu()
-		_add_stage2_drive_touch_button("▲", Vector2(78, -130), "move_up")
-		_add_stage2_drive_touch_button("▼", Vector2(78, -60), "move_down")
+		_add_stage2_drive_touch_button("▲", Vector2(78, -186), "move_up", Vector2(58, 58), 22)
+		_add_stage2_drive_touch_button("▼", Vector2(78, -66), "move_down", Vector2(58, 58), 22)
+		_add_stage2_drive_touch_button("▲ RAM", Vector2(-166, -150), "ram_up", Vector2(76, 58), 13)
+		_add_stage2_drive_touch_button("▼ RAM", Vector2(-166, -76), "ram_down", Vector2(76, 58), 13)
 	if prepare_truck and not is_instance_valid(stage2_truck_root):
 		_prepare_stage2_driving_truck()
 	if prepare_clowns and stage2_blended_panorama != null and is_instance_valid(stage2_truck_root) and not is_instance_valid(stage2_drive_clown_layer):
@@ -2548,6 +2564,12 @@ func _clear_stage2_driving_layers() -> void:
 	if is_instance_valid(stage2_drive_hud):
 		stage2_drive_hud.queue_free()
 	stage2_drive_hud = null
+	stage2_ram_touch_buttons.clear()
+	stage2_ram_boost_active = false
+	stage2_ram_boost_elapsed = 0.0
+	stage2_ram_boost_direction = ""
+	direction_touch_buttons.erase("move_up")
+	direction_touch_buttons.erase("move_down")
 	if is_instance_valid(stage2_truck_layer):
 		stage2_truck_layer.queue_free()
 	stage2_truck_layer = null
@@ -3335,25 +3357,83 @@ func _complete_stage2_truck_lane_shift() -> void:
 	_on_stage2_truck_animation_finished()
 
 
-func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String) -> void:
+func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String, dimensions: Vector2 = Vector2(58, 58), font_size: int = 22) -> void:
+	# Reuse Stage One's rounded slate button, pale border, warm pressed state,
+	# font colours and shadow. Only the Stage 2 button positions/actions differ.
 	var button := Button.new()
 	button.text = caption
-	button.size = Vector2(58, 58)
+	button.size = dimensions
 	button.position = at
-	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if action.begins_with("ram_") else Control.PRESET_BOTTOM_LEFT)
 	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
 	button.keep_pressed_outside = true
-	button.add_theme_font_size_override("font_size", 24)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.06, 0.08, 0.78)
-	style.border_color = Color("#d52b43")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
-	button.add_theme_stylebox_override("normal", style)
-	button.add_theme_stylebox_override("pressed", style)
-	button.button_down.connect(_on_stage2_drive_button_down.bind(action))
+	button.add_theme_font_size_override("font_size", font_size)
+	button.add_theme_color_override("font_color", Color("#fff8e9"))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color("#f5d28a"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.12, 0.18, 0.23, 0.78)
+	normal.border_color = Color(0.78, 0.82, 0.84, 0.72)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(34)
+	normal.shadow_color = Color(0, 0, 0, 0.3)
+	normal.shadow_size = 4
+	normal.content_margin_left = 4
+	normal.content_margin_right = 4
+	button.add_theme_stylebox_override("normal", normal)
+	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.2, 0.29, 0.35, 0.88)
+	button.add_theme_stylebox_override("hover", hover)
+	var pressed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.42, 0.29, 0.16, 0.94)
+	pressed.border_color = Color("#f0c879")
+	button.add_theme_stylebox_override("pressed", pressed)
+	if action.begins_with("ram_"):
+		button.button_down.connect(_on_stage2_ram_button_down.bind(action))
+		stage2_ram_touch_buttons[action] = button
+	else:
+		button.button_down.connect(_on_stage2_drive_button_down.bind(action))
+		direction_touch_buttons[action] = button
 	stage2_drive_hud.add_child(button)
-	direction_touch_buttons[action] = button
+
+
+func _on_stage2_ram_button_down(action: String) -> void:
+	_start_stage2_ram_boost(action)
+
+
+func _start_stage2_ram_boost(action: String) -> void:
+	# This first milestone only adds the directional controls and acceleration.
+	# Police damage and side-swipe collision handling remain unchanged for now.
+	if not stage2_driving_active or stage2_drive_exit_started or stage2_ram_boost_active or not is_instance_valid(stage2_truck_root):
+		return
+	if action != "ram_up" and action != "ram_down":
+		return
+	stage2_ram_boost_active = true
+	stage2_ram_boost_elapsed = 0.0
+	stage2_ram_boost_direction = action
+
+
+func _get_stage2_drive_speed_for_frame(delta: float) -> float:
+	if not stage2_ram_boost_active:
+		if is_instance_valid(stage2_truck_art) and stage2_truck_art.animation == "drive":
+			stage2_truck_art.speed_scale = 1.0
+		return stage2_drive_speed
+	stage2_ram_boost_elapsed = minf(stage2_ram_boost_elapsed + maxf(delta, 0.0), STAGE2_RAM_BOOST_DURATION)
+	var progress := clampf(stage2_ram_boost_elapsed / STAGE2_RAM_BOOST_DURATION, 0.0, 1.0)
+	# A sine envelope eases the burst in and out instead of snapping the road
+	# speed or the baked-wheel drive animation to a new rate.
+	var boost_envelope := sin(progress * PI)
+	if is_instance_valid(stage2_truck_art) and stage2_truck_art.animation == "drive":
+		stage2_truck_art.speed_scale = 1.0 + 0.4 * boost_envelope
+	var frame_speed := stage2_drive_speed + STAGE2_RAM_BOOST_EXTRA_SPEED * boost_envelope
+	if stage2_ram_boost_elapsed >= STAGE2_RAM_BOOST_DURATION:
+		stage2_ram_boost_active = false
+		stage2_ram_boost_elapsed = 0.0
+		stage2_ram_boost_direction = ""
+		if is_instance_valid(stage2_truck_art) and stage2_truck_art.animation == "drive":
+			stage2_truck_art.speed_scale = 1.0
+	return frame_speed
 
 func _finish_stage2_driving_sequence() -> void:
 	if not stage2_driving_active:
@@ -3361,6 +3441,9 @@ func _finish_stage2_driving_sequence() -> void:
 	_clear_stage2_drive_clowns()
 	_clear_stage2_police_encounter(true)
 	stage2_driving_active = false
+	stage2_ram_boost_active = false
+	stage2_ram_boost_elapsed = 0.0
+	stage2_ram_boost_direction = ""
 	game_started = false
 	_clear_touch_directions()
 	direction_touch_buttons.clear()
@@ -6152,7 +6235,8 @@ func _physics_process(delta: float) -> void:
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				# Baked wheel pixels remain aligned within the truck sprite during movement.
 				var previous_drive_scroll := stage2_drive_scroll
-				stage2_drive_scroll += stage2_drive_speed * delta
+				var frame_drive_speed := _get_stage2_drive_speed_for_frame(delta)
+				stage2_drive_scroll += frame_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0
 				var road_end_scroll := maxf(0.0, panorama_width - viewport.x)
 				if stage2_drive_scroll >= road_end_scroll:
