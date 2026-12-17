@@ -2321,3 +2321,15 @@ The user approved a staged implementation of the police-car attack redesign. The
 - **Removed:** the old single collision check at the end of the outbound animation. It is no longer the only opportunity to register a hit.
 - **Regression coverage:** gameplay smoke test now simulates a police car sweeping completely across the truck between physics frames and verifies both the first-hit knockback state and second-hit destruction state. Existing controls, swerve animation, road scrolling, police animation/lights, clown behaviour, wreck lifecycle, Stage 2 handoff and Stage One content remain protected.
 - **Verification gate:** Godot parse/script validation, startup smoke, full gameplay smoke (including both swept-hit cases), Android APK export, package/signature validation and successful artifact/release publication are required before the APK is sent for device testing.
+
+
+## 31. Stage Two police sideswipe collision and two-hit encounter (2026-12-17)
+
+- User approved a focused implementation pass to correct the Stage Two police-car collision boundaries and complete the two-hit encounter.
+- The RAM resolver now uses active truck and police animation-frame texture dimensions to construct inset body rectangles, then tests swept 2D overlap across both horizontal police movement and the truck's previous/current lane positions. Transparent visual margins are excluded with conservative body insets.
+- A hit requires an outbound RAM that changes lanes, targets the police lane, and produces actual body overlap. Same-lane following and horizontal-only crossings without vertical overlap are explicitly rejected.
+- On first contact, the RAM boost is cancelled and the existing directional swerve animation immediately reverses toward the starting lane. A short visual recoil is applied to the police root without replacing its drive animation. A 0.68-second contact cooldown and per-swerve latch prevent duplicate hits and re-pass contact.
+- The first police hit continues to use the existing fall-behind/off-screen/re-pass state machine. The police follows at a positive half-car-length gap when pacing ahead; after it fully exits behind, the existing opposite-lane selection logic is used for the second pass.
+- The second valid sideswipe starts the existing non-looping destruction animation and explosion audio. The final charred wreck remains until the truck passes it; no third police spawn is introduced.
+- Existing wheel animation, truck swerve sheets, police drive/destruction sheets, flashing emergency lights, audio, wreck cleanup, and Stage Two controls are preserved.
+- Expanded gameplay smoke coverage checks same-lane no-hit, vertical non-overlap no-hit, immediate return after first contact, and the second-hit destruction handoff. Full Godot/Android workflow verification is pending for this commit; do not treat the build as green until the latest Actions run succeeds.
