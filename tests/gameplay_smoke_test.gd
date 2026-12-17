@@ -404,7 +404,9 @@ func _ready() -> void:
 	var front_body_bottom_y := floori(front_frame_centre.y)
 	var rear_body_centre_clear := first_drive_image.get_pixel(rear_body_left_x, rear_body_top_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_right_x, rear_body_top_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_left_x, rear_body_bottom_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_right_x, rear_body_bottom_y).a <= 0.01
 	var front_body_centre_clear := first_drive_image.get_pixel(front_body_left_x, front_body_top_y).a <= 0.01 and first_drive_image.get_pixel(front_body_right_x, front_body_top_y).a <= 0.01 and first_drive_image.get_pixel(front_body_left_x, front_body_bottom_y).a <= 0.01 and first_drive_image.get_pixel(front_body_right_x, front_body_bottom_y).a <= 0.01
-	if not _check(rear_body_centre_clear and front_body_centre_clear, "The static hubcap pixels must be removed from the truck body around each exact wheel pivot before the original hubcaps rotate independently."): return
+	var rear_body_outer_rim_clear := first_drive_image.get_pixel(roundi(rear_frame_centre.x + 19.0), roundi(rear_frame_centre.y)).a <= 0.01
+	var front_body_outer_rim_clear := first_drive_image.get_pixel(roundi(front_frame_centre.x + 19.0), roundi(front_frame_centre.y)).a <= 0.01
+	if not _check(rear_body_centre_clear and front_body_centre_clear and rear_body_outer_rim_clear and front_body_outer_rim_clear, "The complete static hubcap area, including the outer silver rim, must be cleared from the truck body before the original artwork rotates independently."): return
 	truck_animation.play("drive")
 	game.call("_update_stage2_truck_hubcap_positions")
 	if not _check(rear_hubcap.visible and front_hubcap.visible, "Both hubcaps must be visible during forward driving."): return
@@ -502,13 +504,19 @@ func _ready() -> void:
 	game.call("_complete_stage2_truck_lane_shift")
 	# A second DOWN tap must reach the lower lane; UP then returns one lane
 	# at a time, proving the three positions are independently addressable.
+	down_tap.pressed = true
 	game.call("_input", down_tap)
+	down_tap.pressed = false
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.y), "A second DOWN tap must move from the middle lane to the lower lane."): return
 	game.call("_complete_stage2_truck_lane_shift")
+	up_tap.pressed = true
 	game.call("_input", up_tap)
+	up_tap.pressed = false
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0), "UP from the lower lane must return to the middle lane."): return
 	game.call("_complete_stage2_truck_lane_shift")
+	up_tap.pressed = true
 	game.call("_input", up_tap)
+	up_tap.pressed = false
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x), "UP from the middle lane must return to the upper lane."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_drive_clowns", 0.016)
