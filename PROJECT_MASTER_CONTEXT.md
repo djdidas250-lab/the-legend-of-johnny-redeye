@@ -2400,3 +2400,14 @@ The user approved a staged implementation of the police-car attack redesign. The
 - **Correction:** update only the lane regression assertion to calculate the middle offset as the average of the geometry-derived upper and lower bounds, and expect the upper lane bound for the lower-truck first approach. The six assertions still verify that both approaches always select a lane different from the truck and that the second approach uses the other safe lane.
 - **Preserved:** no gameplay logic, police movement, lane lock, RAM collision/damage, respawn, clown wave, assets, controls, or timing changed.
 - **Verification gate:** run the complete gameplay smoke test and Android export/package/artifact steps. Do not distribute until a green run and verified APK artifact are available.
+
+
+## 2026-12-17 — Continuous Stage 2 police lane separation
+
+- Removed the player-side police lane lock: ordinary UP/DOWN steering remains available in all three lanes, including a lane currently occupied by the police car.
+- Added a continuous police-side lane-separation check during both overtakes, both fall-back phases, and both vulnerable pacing windows. If the truck occupies the police lane, the police eases laterally toward the remaining safe lane.
+- The police pauses forward/world-relative movement while repositioning; its vulnerable-window timer and RAM collision evaluation also pause during that correction. Pursuit resumes only after the lane correction completes.
+- During a truck lane transition, both the lane being left and the committed destination lane are treated as occupied for the entire swerve. The police uses the third lane, preventing it from moving into the truck's source lane halfway through the transition.
+- Added gameplay smoke coverage for immediate same-lane yielding, paused police forward movement, completion of the lateral correction, unrestricted truck steering into the police lane, and a second police yield after the truck enters that lane.
+- The existing two-hit RAM damage sequence, police animation/lights, destruction and wreck lifecycle, respawn, clown wave, truck controls, assets, audio, panorama, and Stage One content are otherwise preserved.
+- Verification status: implementation and regression-test commits are on `development/stage2-driving`. The full Android workflow and APK verification for the final combined commit are still required. Do not distribute the earlier intermediate build as this fix.
