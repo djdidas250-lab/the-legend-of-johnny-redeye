@@ -285,7 +285,7 @@ var stage2_street3_cinematic_finished := false
 var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
 const STAGE2_LATE_CLOWN_SPAWN_LEAD := 430.0
-const STAGE2_ROAD_TOP_RATIO := 0.925
+const STAGE2_ROAD_TOP_RATIO := 0.86
 # Steering spans the measured asphalt depth while keeping tire contact inside
 # the road-edge margin. The starting lane remains centred.
 const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.52
@@ -2563,7 +2563,8 @@ func _create_stage2_drive_clowns() -> void:
 	var clown_foot_margin := 2.0
 	# Spread initial foot positions across the full usable road depth instead
 	# of keeping every clown clustered around the truck's centre line.
-	var lane_offsets := [-34.0, 34.0, -22.0, 22.0, -10.0, 10.0, 0.0, 28.0, -28.0, 16.0, -16.0, 4.0]
+	var drive_lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
+	var lane_offsets := [drive_lane_bounds.x, drive_lane_bounds.y, 0.0, drive_lane_bounds.x, 0.0, drive_lane_bounds.y]
 
 	for i in range(encounter_count):
 		var progress := float(i) / float(maxi(encounter_count - 1, 1))
@@ -2616,7 +2617,8 @@ func _spawn_stage2_late_drive_clowns() -> void:
 	var spawn_screen_x := truck_front_x + STAGE2_LATE_CLOWN_SPAWN_LEAD
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
-	var lane_offsets := [-34.0, 34.0, -22.0, 22.0]
+	var drive_lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
+	var lane_offsets := [drive_lane_bounds.x, drive_lane_bounds.y, 0.0]
 	while stage2_drive_late_spawn_index < stage2_drive_late_spawn_targets.size() and stage2_drive_scroll >= stage2_drive_late_spawn_targets[stage2_drive_late_spawn_index]:
 		var spawn_index := stage2_drive_late_spawn_index
 		stage2_drive_late_spawn_index += 1
@@ -2713,7 +2715,9 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		# Compare assigned road-depth lanes, not independently clamped screen Y values.
 		# The road-edge clamp is visual safety for each sprite; it must not make two
 		# actors assigned to the same lane appear to occupy different lanes.
-		var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= 22.0
+		var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+		var lane_match_tolerance := maxf(4.0, (lane_bounds.y - lane_bounds.x) * 0.10)
+		var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance
 
 		# Enemies use the same Stage One headbutt attack when they reach the
 		# truck's front on the same lane. The short visual lunge is toward the
@@ -2984,11 +2988,10 @@ func _stage2_police_choose_opposite_lane() -> float:
 	# If the truck is mid-swerve when the second pursuit begins, use the
 	# committed destination lane rather than its transient interpolated y.
 	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
-	if truck_committed_lane > 1.0:
-		return bounds.x
-	if truck_committed_lane < -1.0:
-		return bounds.y
-	return bounds.x
+	var lane_step := (bounds.y - bounds.x) * 0.5
+	var truck_lane_index := clampi(roundi((truck_committed_lane - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
+	# Choose the far lane opposite the truck's current committed lane.
+	return bounds.y if truck_lane_index == 0 else bounds.x
 
 
 func _update_stage2_police_frame_effects() -> void:
@@ -3153,7 +3156,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 		stage2_police_sprite_frames_cache.clear()
 
 
-func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, cell_top: int, wheel_center: Vector2, radius: float = 15.5) -> Texture2D:
+func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, cell_top: int, wheel_center: Vector2, radius: float = 19.5) -> Texture2D:
 	# Use the exact silver hubcap pixels from the supplied truck artwork. Each
 	# Sprite2D is centred on its own wheel and rotates around that geometric
 	# centre; no replacement wheel graphic is drawn.
@@ -3178,7 +3181,7 @@ func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, c
 	return ImageTexture.create_from_image(patch)
 
 
-func _clear_stage2_truck_hubcap_area(frame_image: Image, wheel_center: Vector2, radius: float = 15.5) -> void:
+func _clear_stage2_truck_hubcap_area(frame_image: Image, wheel_center: Vector2, radius: float = 19.5) -> void:
 	# Remove the static copy of the hubcap from each truck frame so the extracted
 	# original-art patch can rotate cleanly without a doubled or ghosted centre.
 	var radius_squared := radius * radius
@@ -3221,7 +3224,7 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	var rear_x := [84.0, 84.0, 84.0, 84.0]
 	var front_x := [263.0, 263.0, 263.0, 263.0]
 	var wheel_y := [276.0, 276.0, 276.0, 276.0]
-	var hubcap_radius := 15.5
+	var hubcap_radius := 19.5
 	var first_frame_size := Vector2.ZERO
 	for row in range(2):
 		for column in range(4):
@@ -6106,18 +6109,29 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if not stage2_driving_active or stage2_drive_exit_started or stage2_drive_lane_shift_active or not is_instance_valid(stage2_truck_root):
 		return
 	var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
-	var requested_lane := lane_bounds.x if action == "move_up" else lane_bounds.y
+	# Three equally spaced driving lanes span the measured asphalt depth:
+	# upper, middle (the starting lane), and lower. Each tap moves exactly one
+	# lane, so the player can travel up/down through the middle instead of
+	# jumping directly from one road edge to the other.
+	var lane_step := (lane_bounds.y - lane_bounds.x) * 0.5
+	if lane_step <= 0.1:
+		return
+	var current_lane_index := clampi(roundi((stage2_drive_lane - lane_bounds.x) / lane_step), 0, 2)
+	var requested_lane_index := current_lane_index - 1 if action == "move_up" else current_lane_index + 1
+	if requested_lane_index < 0 or requested_lane_index > 2:
+		return
+	var requested_lane := lane_bounds.x + lane_step * float(requested_lane_index)
 	# The police car owns its passing lane until its entire rear bumper clears
 	# the truck's front bumper. This is independent of the damage permission.
 	if stage2_police_lane_lock_active and absf(requested_lane - stage2_police_lane_offset) <= 2.0:
 		return
-	if action == "move_up" and stage2_drive_lane > lane_bounds.x + 1.0:
-		stage2_drive_lane_shift_start = stage2_drive_lane
-		stage2_drive_lane_target = lane_bounds.x
+	if requested_lane_index < current_lane_index:
+		stage2_truck_lane_shift_start = stage2_drive_lane
+		stage2_drive_lane_target = requested_lane
 		_set_stage2_truck_steering_animation(1.0, 0.0)
-	elif action == "move_down" and stage2_drive_lane < lane_bounds.y - 1.0:
+	elif requested_lane_index > current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
-		stage2_drive_lane_target = lane_bounds.y
+		stage2_drive_lane_target = requested_lane
 		_set_stage2_truck_steering_animation(0.0, 1.0)
 	else:
 		return
