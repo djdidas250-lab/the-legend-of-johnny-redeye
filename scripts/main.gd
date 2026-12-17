@@ -251,8 +251,6 @@ var stage2_police_sprite_frames_cache: Dictionary = {}
 var stage2_police_layer: CanvasLayer
 var stage2_police_root: Node2D
 var stage2_police_sprite: AnimatedSprite2D
-var stage2_police_rear_hubcap: AnimatedSprite2D
-var stage2_police_front_hubcap: AnimatedSprite2D
 var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 var stage2_police_state := ""
@@ -2382,7 +2380,7 @@ func _prepare_stage2_driving_truck() -> void:
 		truck_art.sprite_frames = truck_frames
 		truck_art.animation = "drive"
 		truck_art.centered = true
-		truck_art.position = Vector2(165.0, 69.5)
+		truck_art.position = Vector2(165.0, 69.5 + 18.5 * stage2_truck_drive_scale)
 		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		truck_art.animation_finished.connect(_on_stage2_truck_animation_finished)
 		truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
@@ -2803,18 +2801,8 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	frames.add_animation("destroy")
 	frames.set_animation_speed("destroy", 7.5)
 	frames.set_animation_loop("destroy", false)
-	var rear_frames := SpriteFrames.new()
-	rear_frames.add_animation("spin")
-	rear_frames.set_animation_speed("spin", 9.0)
-	rear_frames.set_animation_loop("spin", true)
-	var front_frames := SpriteFrames.new()
-	front_frames.add_animation("spin")
-	front_frames.set_animation_speed("spin", 9.0)
-	front_frames.set_animation_loop("spin", true)
 	var light_positions: Array[Vector2] = []
 	var light_colors: Array[Color] = []
-	var rear_positions: Array[Vector2] = []
-	var front_positions: Array[Vector2] = []
 	for i in range(STAGE2_POLICE_FRAME_RECTS.size()):
 		var source_rect: Rect2i = STAGE2_POLICE_FRAME_RECTS[i]
 		var source_crop := car_image.get_region(source_rect)
@@ -2824,18 +2812,17 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		var front_local := front_global - Vector2(source_rect.position)
 		var baseline_y := (rear_local.y + front_local.y) * 0.5
 		var frame_offset := Vector2i(roundi(60.0 - rear_local.x), roundi(103.0 - baseline_y))
-		var rear_patch := _extract_stage2_police_hubcap(source_crop, rear_local)
-		var front_patch := _extract_stage2_police_hubcap(source_crop, front_local)
 		var normalized_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
 		normalized_frame.fill(Color.TRANSPARENT)
 		normalized_frame.blit_rect(source_crop, Rect2i(Vector2i.ZERO, source_crop.get_size()), frame_offset)
+		var rear_frame_center := rear_local + Vector2(float(frame_offset.x), float(frame_offset.y))
+		var front_frame_center := front_local + Vector2(float(frame_offset.x), float(frame_offset.y))
+		var wheel_rotation := TAU * float(i) / float(STAGE2_POLICE_FRAME_RECTS.size())
+		_rotate_stage2_police_hubcap_in_frame(normalized_frame, rear_frame_center, wheel_rotation, 10.2)
+		_rotate_stage2_police_hubcap_in_frame(normalized_frame, front_frame_center, wheel_rotation, 10.2)
 		frames.add_frame("drive", ImageTexture.create_from_image(normalized_frame))
-		rear_frames.add_frame("spin", ImageTexture.create_from_image(rear_patch))
-		front_frames.add_frame("spin", ImageTexture.create_from_image(front_patch))
 		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
 		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
-		rear_positions.append(rear_local + Vector2(float(frame_offset.x), float(frame_offset.y)))
-		front_positions.append(front_local + Vector2(float(frame_offset.x), float(frame_offset.y)))
 	for source_rect in STAGE2_POLICE_DESTRUCTION_RECTS:
 		var source_crop := destruction_image.get_region(source_rect)
 		var normalized_frame := Image.create(288, 288, false, Image.FORMAT_RGBA8)
@@ -2848,37 +2835,33 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		return {}
 	return {
 		"frames": frames,
-		"rear_wheels": rear_frames,
-		"front_wheels": front_frames,
 		"light_positions": light_positions,
-		"light_colors": light_colors,
-		"rear_positions": rear_positions,
-		"front_positions": front_positions
+		"light_colors": light_colors
 	}
 
 
-func _extract_stage2_police_hubcap(source_crop: Image, centre: Vector2) -> Image:
-	# Extract the actual silver hubcap pixels from the supplied car frame, then
-	# alpha-remove that same disk from the body image. This is not a generated
-	# wheel overlay: the rotating patch is the original artwork, pixel-for-pixel.
-	var patch := Image.create(24, 24, false, Image.FORMAT_RGBA8)
-	patch.fill(Color.TRANSPARENT)
-	var centre_pixel := Vector2i(roundi(centre.x), roundi(centre.y))
-	for py in range(24):
-		for px in range(24):
-			var source_x := centre_pixel.x + px - 12
-			var source_y := centre_pixel.y + py - 12
-			if source_x < 0 or source_y < 0 or source_x >= source_crop.get_width() or source_y >= source_crop.get_height():
+func _rotate_stage2_police_hubcap_in_frame(frame_image: Image, wheel_center: Vector2, angle: float, radius: float) -> void:
+	# Bake the original hubcap pixels into the police-car frame itself. The
+	# surrounding wheel/body pixels remain opaque; no extracted patch, cut-out,
+	# child sprite, or independently timed overlay is used.
+	var source_image := frame_image.duplicate()
+	var radius_squared := radius * radius
+	var min_x := maxi(0, floori(wheel_center.x - radius))
+	var max_x := mini(frame_image.get_width() - 1, ceili(wheel_center.x + radius))
+	var min_y := maxi(0, floori(wheel_center.y - radius))
+	var max_y := mini(frame_image.get_height() - 1, ceili(wheel_center.y + radius))
+	for y in range(min_y, max_y + 1):
+		for x in range(min_x, max_x + 1):
+			var destination_offset := Vector2(float(x), float(y)) - wheel_center
+			if destination_offset.length_squared() > radius_squared:
 				continue
-			var distance := Vector2(float(px) - 11.5, float(py) - 11.5).length()
-			var mask_alpha := clampf((10.2 - distance) / 1.15, 0.0, 1.0)
-			var original := source_crop.get_pixel(source_x, source_y)
-			var rotating_pixel := original
-			rotating_pixel.a *= mask_alpha
-			patch.set_pixel(px, py, rotating_pixel)
-			original.a *= 1.0 - mask_alpha
-			source_crop.set_pixel(source_x, source_y, original)
-	return patch
+			var source_offset := destination_offset.rotated(-angle)
+			if source_offset.length_squared() > radius_squared:
+				continue
+			var source_x := roundi(wheel_center.x + source_offset.x)
+			var source_y := roundi(wheel_center.y + source_offset.y)
+			if source_x >= 0 and source_y >= 0 and source_x < source_image.get_width() and source_y < source_image.get_height():
+				frame_image.set_pixel(x, y, source_image.get_pixel(source_x, source_y))
 
 
 func _make_stage2_police_light_glow_texture() -> Texture2D:
@@ -2919,20 +2902,6 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_sprite.frame_changed.connect(_on_stage2_police_frame_changed)
 	stage2_police_sprite.animation_finished.connect(_on_stage2_police_animation_finished)
 	stage2_police_root.add_child(stage2_police_sprite)
-	stage2_police_rear_hubcap = AnimatedSprite2D.new()
-	stage2_police_rear_hubcap.name = "PoliceRearOriginalHubcap"
-	stage2_police_rear_hubcap.sprite_frames = stage2_police_sprite_frames_cache["rear_wheels"]
-	stage2_police_rear_hubcap.animation = "spin"
-	stage2_police_rear_hubcap.z_index = 2
-	stage2_police_rear_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	stage2_police_sprite.add_child(stage2_police_rear_hubcap)
-	stage2_police_front_hubcap = AnimatedSprite2D.new()
-	stage2_police_front_hubcap.name = "PoliceFrontOriginalHubcap"
-	stage2_police_front_hubcap.sprite_frames = stage2_police_sprite_frames_cache["front_wheels"]
-	stage2_police_front_hubcap.animation = "spin"
-	stage2_police_front_hubcap.z_index = 2
-	stage2_police_front_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	stage2_police_sprite.add_child(stage2_police_front_hubcap)
 	stage2_police_light_glow = Sprite2D.new()
 	stage2_police_light_glow.name = "PoliceEmergencyBeaconGlow"
 	stage2_police_light_glow.texture = _make_stage2_police_light_glow_texture()
@@ -2955,8 +2924,6 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_respawn_elapsed = -1.0
 	stage2_police_light_elapsed = 0.0
 	stage2_police_state = "overtake_first"
-	stage2_police_rear_hubcap.stop()
-	stage2_police_front_hubcap.stop()
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
 	_update_stage2_police_root_position()
@@ -2977,21 +2944,6 @@ func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
 		return
 	var driving_animation := stage2_police_sprite.animation == "drive"
-	var frame_index := clampi(stage2_police_sprite.frame, 0, 11)
-	var rear_positions: Array = stage2_police_sprite_frames_cache.get("rear_positions", [])
-	var front_positions: Array = stage2_police_sprite_frames_cache.get("front_positions", [])
-	if is_instance_valid(stage2_police_rear_hubcap):
-		stage2_police_rear_hubcap.visible = driving_animation
-		if driving_animation:
-			stage2_police_rear_hubcap.frame = frame_index
-			if frame_index < rear_positions.size():
-				stage2_police_rear_hubcap.position = rear_positions[frame_index] - Vector2(112.0, 70.0)
-	if is_instance_valid(stage2_police_front_hubcap):
-		stage2_police_front_hubcap.visible = driving_animation
-		if driving_animation:
-			stage2_police_front_hubcap.frame = frame_index
-			if frame_index < front_positions.size():
-				stage2_police_front_hubcap.position = front_positions[frame_index] - Vector2(112.0, 70.0)
 	if is_instance_valid(stage2_police_light_glow):
 		stage2_police_light_glow.visible = driving_animation
 		if driving_animation:
@@ -3127,8 +3079,6 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_layer = null
 	stage2_police_root = null
 	stage2_police_sprite = null
-	stage2_police_rear_hubcap = null
-	stage2_police_front_hubcap = null
 	stage2_police_light_glow = null
 	stage2_police_state = ""
 	stage2_police_lane_lock_active = false
@@ -3219,7 +3169,15 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 			var source_y: float = wheel_y[column] if row == 0 else 239.0
 			var rear_frame_center := Vector2(rear_x[column], source_y) - crop_origin
 			var front_frame_center := Vector2(front_x[column], source_y) - crop_origin
-			var frame_image := truck_image.get_region(Rect2i(cell_left + min_x, cell_top + min_y, int(frame_size.x), int(frame_size.y)))
+			var source_frame := truck_image.get_region(Rect2i(cell_left + min_x, cell_top + min_y, int(frame_size.x), int(frame_size.y)))
+			# The source sheet places the lower row 37 px higher inside its cells.
+			# Re-anchor those frames to the same wheel-contact baseline as row zero.
+			var frame_alignment_y := 37 if row == 1 else 0
+			var frame_image := Image.create(int(frame_size.x), int(frame_size.y) + 37, false, Image.FORMAT_RGBA8)
+			frame_image.fill(Color.TRANSPARENT)
+			frame_image.blit_rect(source_frame, Rect2i(Vector2i.ZERO, source_frame.get_size()), Vector2i(0, frame_alignment_y))
+			rear_frame_center.y += float(frame_alignment_y)
+			front_frame_center.y += float(frame_alignment_y)
 			var frame_rotation := TAU * float(baked_drive_frame_number) / 8.0
 			_rotate_stage2_truck_wheel_in_frame(frame_image, rear_frame_center, frame_rotation, hubcap_radius)
 			_rotate_stage2_truck_wheel_in_frame(frame_image, front_frame_center, frame_rotation, hubcap_radius)
@@ -3251,10 +3209,28 @@ func _add_stage2_truck_swerve_animations(frames: SpriteFrames) -> void:
 func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, row: int, animation_name: String) -> void:
 	var cell_width := int(source_image.get_width() / 4)
 	var cell_height := int(source_image.get_height() / 2)
-	# Steering frames deliberately have no hubcap overlays. The supplied
-	# swerve artwork is shown cleanly without wheel-position animation.
-	var max_width := 0.0
-	var max_height := 0.0
+	# Both steering directions use one shared crop and one shared display scale.
+	# Independent row/frame crops made the truck visibly resize between swerves.
+	var min_x := cell_width
+	var min_y := cell_height
+	var max_x := -1
+	var max_y := -1
+	for scan_row in range(2):
+		for column in range(4):
+			var cell_left := column * cell_width
+			var cell_top := scan_row * cell_height
+			for y in range(cell_height):
+				for x in range(cell_width):
+					if source_image.get_pixel(cell_left + x, cell_top + y).a > 0.01:
+						min_x = mini(min_x, x)
+						min_y = mini(min_y, y)
+						max_x = maxi(max_x, x)
+						max_y = maxi(max_y, y)
+	if max_x < min_x or max_y < min_y:
+		push_error("Truck swerve sheet contains an empty row or no visible artwork.")
+		return
+	var shared_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
+	var shared_scale := minf(278.0 / shared_size.x, 139.0 / shared_size.y)
 	frames.add_animation(animation_name)
 	frames.set_animation_speed(animation_name, STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL / STAGE2_TRUCK_LANE_SHIFT_SECONDS)
 	frames.set_animation_loop(animation_name, false)
@@ -3262,28 +3238,11 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	for column in range(4):
 		var cell_left := column * cell_width
 		var cell_top := row * cell_height
-		var min_x := cell_width
-		var min_y := cell_height
-		var max_x := -1
-		var max_y := -1
-		for y in range(cell_height):
-			for x in range(cell_width):
-				if source_image.get_pixel(cell_left + x, cell_top + y).a > 0.01:
-					min_x = mini(min_x, x)
-					min_y = mini(min_y, y)
-					max_x = maxi(max_x, x)
-					max_y = maxi(max_y, y)
-		if max_x < min_x or max_y < min_y:
-			push_error("Truck swerve animation cell (%d, %d) is empty." % [column, row])
-			return
-		var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
 		var frame := AtlasTexture.new()
 		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
-		frame.region = Rect2(cell_left + min_x, cell_top + min_y, frame_size.x, frame_size.y)
+		frame.region = Rect2(cell_left + min_x, cell_top + min_y, shared_size.x, shared_size.y)
 		frames.add_frame(animation_name, frame, float(weights[column]))
-		max_width = maxf(max_width, frame_size.x)
-		max_height = maxf(max_height, frame_size.y)
-	stage2_truck_swerve_scales[animation_name] = minf(278.0 / max_width, 139.0 / max_height)
+	stage2_truck_swerve_scales[animation_name] = shared_scale
 
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
@@ -5255,10 +5214,6 @@ func _setup_horror_atmosphere() -> void:
 
 func _process(delta: float) -> void:
 	if stage2_driving_active and is_instance_valid(stage2_police_root):
-		if is_instance_valid(stage2_police_rear_hubcap) and stage2_police_rear_hubcap.visible:
-			stage2_police_rear_hubcap.rotation += delta * 13.5
-		if is_instance_valid(stage2_police_front_hubcap) and stage2_police_front_hubcap.visible:
-			stage2_police_front_hubcap.rotation += delta * 13.5
 		if is_instance_valid(stage2_police_light_glow) and stage2_police_light_glow.visible:
 			stage2_police_light_elapsed += delta
 			var flash := 0.38 + 0.58 * absf(sin(stage2_police_light_elapsed * TAU * 2.7))
