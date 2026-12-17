@@ -1,5 +1,7 @@
 extends Node
 
+# Final continuous police lane-yield regression suite (truck steering remains unrestricted).
+
 var game_under_test: Node
 
 const LEASIDE_PANORAMA_TEST_TEXTURE := preload("res://images/Leaside Part 2.png")
