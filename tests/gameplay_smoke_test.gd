@@ -1,6 +1,6 @@
 extends Node
 
-# Final continuous police lane-yield regression suite (truck steering remains unrestricted).
+# Final continuous police lane-yield regression suite, including unsafe-destination cancellation.
 
 var game_under_test: Node
 
