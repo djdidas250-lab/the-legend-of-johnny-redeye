@@ -2978,6 +2978,13 @@ func _stage2_police_choose_opposite_lane() -> float:
 	return bounds.x + lane_step * float(police_lane_index)
 
 
+func _stage2_police_lane_is_reserved(requested_lane: float) -> bool:
+	# The police owns its lane for the entire approach/re-pass cycle. Every
+	# steering path, including RAM (which has its own lane-shift code), must
+	# respect this reservation until the police has fully cleared the truck.
+	return stage2_police_lane_lock_active and is_instance_valid(stage2_police_root) and absf(requested_lane - stage2_police_lane_offset) <= 2.0
+
+
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
 		return
@@ -3015,6 +3022,13 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	var truck_front_x := stage2_truck_root.position.x + 304.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.54
 	var truck_rear_x := stage2_truck_root.position.x + 26.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.20
 	var car_half_width := 112.0 * stage2_police_scale
+	# Runtime backstop: if any movement path places the truck's committed
+	# lane into the police's reserved lane, move the police to the other safe
+	# lane before it advances another frame.
+	var committed_truck_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	if stage2_police_lane_lock_active and absf(committed_truck_lane - stage2_police_lane_offset) <= 2.0:
+		stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
+		_update_stage2_police_root_position()
 	match stage2_police_state:
 		"overtake_first", "overtake_second":
 			# Police forward motion is world-relative; subtract the truck's actual road travel.
@@ -3485,6 +3499,9 @@ func _start_stage2_ram_boost(action: String) -> void:
 	var current_lane_index := clampi(roundi((stage2_drive_lane - bounds.x) / lane_step), 0, 2)
 	var target_lane_index := current_lane_index - 1 if action == "ram_up" else current_lane_index + 1
 	if target_lane_index < 0 or target_lane_index > 2:
+		return
+	var requested_ram_lane := bounds.x + lane_step * float(target_lane_index)
+	if _stage2_police_lane_is_reserved(requested_ram_lane):
 		return
 	stage2_ram_start_lane = stage2_drive_lane
 	stage2_ram_target_lane = bounds.x + lane_step * float(target_lane_index)
@@ -6241,7 +6258,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	var requested_lane := lane_bounds.x + lane_step * float(requested_lane_index)
 	# The police car owns its passing lane until its entire rear bumper clears
 	# the truck's front bumper. This is independent of the damage permission.
-	if stage2_police_lane_lock_active and absf(requested_lane - stage2_police_lane_offset) <= 2.0:
+	if _stage2_police_lane_is_reserved(requested_lane):
 		return
 	if requested_lane_index < current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
