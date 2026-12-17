@@ -3065,7 +3065,7 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			stage2_police_screen_x += 420.0 * delta - stage2_drive_scroll_delta
 			if stage2_police_screen_x - car_half_width > truck_front_x:
 				stage2_police_lane_lock_active = false
-			if stage2_police_screen_x >= truck_front_x + 320.0:
+			if stage2_police_screen_x >= truck_front_x + car_half_width * 1.15:
 				stage2_police_state = "fall_back_first" if stage2_police_state == "overtake_first" else "fall_back_second"
 		"fall_back_first", "fall_back_second":
 			var catch_position := truck_front_x + car_half_width * 1.5
@@ -3080,7 +3080,8 @@ func _update_stage2_police_encounter(delta: float) -> void:
 		"vulnerable_first", "vulnerable_second":
 			# Damage is applied only by the outbound phase of a matching RAM.
 			# If the attack window is missed, cycle the same encounter back behind the truck.
-			stage2_police_screen_x -= stage2_drive_scroll_delta
+			# Match the truck in screen space once ahead; do not let road scroll
+			# pull the police back into the truck while it is pacing the lane.
 			stage2_police_vulnerable_elapsed += delta
 			if stage2_police_vulnerable_elapsed >= 3.2:
 				stage2_police_screen_x = -145.0
