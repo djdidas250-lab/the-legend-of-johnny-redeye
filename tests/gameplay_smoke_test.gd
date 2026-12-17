@@ -450,6 +450,34 @@ func _ready() -> void:
 	var stage_two_direction_buttons: Dictionary = game.get("direction_touch_buttons")
 	var stage_two_up_button := stage_two_direction_buttons["move_up"] as Button
 	var stage_two_down_button := stage_two_direction_buttons["move_down"] as Button
+	var stage_two_ram_buttons: Dictionary = game.get("stage2_ram_touch_buttons")
+	var stage_two_ram_up_button := stage_two_ram_buttons["ram_up"] as Button
+	var stage_two_ram_down_button := stage_two_ram_buttons["ram_down"] as Button
+	var stage_two_up_style := stage_two_up_button.get_theme_stylebox("normal") as StyleBoxFlat
+	var stage_two_ram_style := stage_two_ram_up_button.get_theme_stylebox("normal") as StyleBoxFlat
+	if not _check(stage_two_up_button.size == Vector2(58, 58) and stage_two_down_button.size == Vector2(58, 58) and stage_two_up_button.position == Vector2(78, -186) and stage_two_down_button.position == Vector2(78, -66) and stage_two_up_style != null and is_equal_approx(stage_two_up_style.corner_radius_top_left, 34.0) and stage_two_up_style.bg_color == Color(0.12, 0.18, 0.23, 0.78) and stage_two_ram_up_button.text == "▲ RAM" and stage_two_ram_down_button.text == "▼ RAM" and stage_two_ram_up_button.size == Vector2(76, 58) and stage_two_ram_down_button.size == Vector2(76, 58) and stage_two_ram_up_button.anchor_left == 1.0 and stage_two_ram_down_button.anchor_left == 1.0 and stage_two_ram_style != null and stage_two_ram_style.bg_color == stage_two_up_style.bg_color and stage_two_ram_style.border_color == stage_two_up_style.border_color and stage_two_ram_style.corner_radius_top_left == stage_two_up_style.corner_radius_top_left, "Stage 2 must reuse Stage One's rounded slate controls: UP/DOWN on the left and separate directional RAM buttons on the right."): return
+	var ram_lane_before := float(game.get("stage2_drive_lane"))
+	var ram_up_tap := InputEventScreenTouch.new()
+	ram_up_tap.index = 19
+	ram_up_tap.position = stage_two_ram_up_button.get_global_rect().get_center()
+	ram_up_tap.pressed = true
+	game.call("_input", ram_up_tap)
+	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_up" and is_equal_approx(float(game.get("stage2_drive_lane")), ram_lane_before) and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "UP RAM must start an independent acceleration burst without steering the truck or applying police damage."): return
+	var boosted_frame_speed := float(game.call("_get_stage2_drive_speed_for_frame", 0.18))
+	if not _check(boosted_frame_speed > float(game.get("stage2_drive_speed")) and bool(game.get("stage2_ram_boost_active")), "The RAM input must temporarily increase the road-scroll speed with a smooth acceleration envelope."): return
+	ram_up_tap.pressed = false
+	game.call("_input", ram_up_tap)
+	var restored_frame_speed := float(game.call("_get_stage2_drive_speed_for_frame", 1.0))
+	if not _check(is_equal_approx(restored_frame_speed, float(game.get("stage2_drive_speed"))) and not bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")).is_empty() and is_equal_approx(float(game.get("stage2_drive_lane")), ram_lane_before) and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "The RAM burst must ease back to normal speed, preserve the truck's lane, and never itself register a police hit."): return
+	var ram_down_tap := InputEventScreenTouch.new()
+	ram_down_tap.index = 20
+	ram_down_tap.position = stage_two_ram_down_button.get_global_rect().get_center()
+	ram_down_tap.pressed = true
+	game.call("_input", ram_down_tap)
+	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_down" and is_equal_approx(float(game.get("stage2_drive_lane")), ram_lane_before), "DOWN RAM must independently trigger the same acceleration without changing the lane."): return
+	game.call("_get_stage2_drive_speed_for_frame", 1.0)
+	ram_down_tap.pressed = false
+	game.call("_input", ram_down_tap)
 	var up_tap := InputEventScreenTouch.new()
 	up_tap.index = 17
 	up_tap.position = stage_two_up_button.get_global_rect().get_center()
