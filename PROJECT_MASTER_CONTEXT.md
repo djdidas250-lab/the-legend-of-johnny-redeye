@@ -2335,3 +2335,11 @@ The user approved a staged implementation of the police-car attack redesign. The
 - The second valid sideswipe starts the existing non-looping destruction animation and explosion audio. The final charred wreck remains until the truck passes it; no third police spawn is introduced.
 - Existing wheel animation, truck swerve sheets, police drive/destruction sheets, flashing emergency lights, audio, wreck cleanup, and Stage Two controls are preserved.
 - Expanded gameplay smoke coverage checks same-lane no-hit, vertical non-overlap no-hit, immediate return after first contact, and the second-hit destruction handoff. Full Godot/Android workflow verification is pending for this commit; do not treat the build as green until the latest Actions run succeeds.
+
+
+## 2026-12-17 — Stage 2 RAM smoke-test isolation
+
+- **Build #1536 diagnosis:** Godot script validation and startup completed. The workflow failed only in the gameplay smoke test at the UP RAM touchscreen assertion. The preceding police lifecycle regression tests intentionally reposition the truck through multiple lanes; the later touch-control test assumed a fresh middle-lane start without restoring that state. This made the test dependent on the previous test's final lane rather than reliably checking the UP RAM action.
+- **Correction:** explicitly reset the driving test fixture to the real fresh-start middle lane before the UP/DOWN RAM touch assertions. The fixture also clears any leftover lane-shift/RAM phase, boost, cooldown, hit-latch and police-hit flags, restores the truck root's baseline Y position, and returns the truck animation to its normal drive state.
+- **Scope:** test-fixture isolation only. No gameplay controls, lane movement, acceleration, swerve animations, police collision logic, encounter states, assets, audio, or game balance were changed.
+- **Verification:** rerun the full gameplay smoke suite and Android export. Do not distribute an APK until the GitHub Actions run is green and the APK artifact is verified.
