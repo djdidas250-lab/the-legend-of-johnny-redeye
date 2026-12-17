@@ -6125,7 +6125,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if stage2_police_lane_lock_active and absf(requested_lane - stage2_police_lane_offset) <= 2.0:
 		return
 	if requested_lane_index < current_lane_index:
-		stage2_truck_lane_shift_start = stage2_drive_lane
+		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	elif requested_lane_index > current_lane_index:
