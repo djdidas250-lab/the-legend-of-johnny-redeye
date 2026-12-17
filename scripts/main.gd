@@ -193,7 +193,7 @@ const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
 ]
 const STAGE2_DRIVING_MUSIC_DURATION := 82.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
-const STAGE2_RAM_BOOST_DURATION := 1.0
+const STAGE2_RAM_BOOST_DURATION := 1.08
 const STAGE2_RAM_BOOST_EXTRA_SPEED := 500.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
@@ -307,6 +307,11 @@ var stage2_drive_speed := 175.0
 var stage2_ram_boost_active := false
 var stage2_ram_boost_elapsed := 0.0
 var stage2_ram_boost_direction := ""
+var stage2_ram_phase := ""
+var stage2_ram_start_lane := 0.0
+var stage2_ram_target_lane := 0.0
+var stage2_ram_attack_hit_registered := false
+var stage2_police_vulnerable_elapsed := 0.0
 var stage2_ram_touch_buttons: Dictionary = {}
 var stage2_blended_panorama: Texture2D
 var stage2_mission_two_panorama: Texture2D
@@ -2370,6 +2375,8 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	stage2_ram_boost_active = false
 	stage2_ram_boost_elapsed = 0.0
 	stage2_ram_boost_direction = ""
+	stage2_ram_phase = ""
+	stage2_ram_attack_hit_registered = false
 	stage2_drive_exit_started = false
 	game_started = true
 	player = null
@@ -2986,6 +2993,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_explosion_sound_played = false
 	stage2_police_wreck_passed_by_truck = false
 	stage2_police_respawn_elapsed = -1.0
+	stage2_police_vulnerable_elapsed = 0.0
 	stage2_police_light_elapsed = 0.0
 	stage2_police_state = "overtake_first"
 	stage2_police_sprite.play("drive")
@@ -2995,13 +3003,14 @@ func _create_stage2_police_encounter() -> void:
 
 func _stage2_police_choose_opposite_lane() -> float:
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
-	# If the truck is mid-swerve when the second pursuit begins, use the
-	# committed destination lane rather than its transient interpolated y.
 	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
 	var lane_step := (bounds.y - bounds.x) * 0.5
 	var truck_lane_index := clampi(roundi((truck_committed_lane - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
-	# Choose the far lane opposite the truck's current committed lane.
-	return bounds.y if truck_lane_index == 0 else bounds.x
+	# The middle lane is adjacent to either edge. From the middle, use upper
+	# for hit one and lower for hit two so both directional RAMs are required.
+	if truck_lane_index == 1:
+		return bounds.y if stage2_police_first_hit else bounds.x
+	return bounds.x + lane_step
 
 
 func _update_stage2_police_frame_effects() -> void:
@@ -3029,10 +3038,6 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	if not stage2_driving_active or stage2_current_mission != 2:
 		return
 	if stage2_police_state == "complete":
-		if stage2_police_respawn_elapsed >= 0.0:
-			stage2_police_respawn_elapsed += delta
-			if stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY:
-				_create_stage2_police_encounter()
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
 		return
@@ -3057,18 +3062,19 @@ func _update_stage2_police_encounter(delta: float) -> void:
 					stage2_police_state = "vulnerable_first"
 				else:
 					stage2_police_state = "vulnerable_second"
+				stage2_police_vulnerable_elapsed = 0.0
 				stage2_police_damage_enabled = true
 		"vulnerable_first", "vulnerable_second":
-			# Once alongside the truck, retain the police car's world position.
-			# Truck road travel moves it backward on screen and creates real bumper overlap.
+			# Damage is applied only by the outbound phase of a matching RAM.
+			# If the attack window is missed, cycle the same encounter back behind the truck.
 			stage2_police_screen_x -= stage2_drive_scroll_delta
-			var same_lane := absf(stage2_drive_lane - stage2_police_lane_offset) <= 3.5
-			var horizontal_overlap := stage2_police_screen_x - car_half_width <= truck_front_x + 34.0 and stage2_police_screen_x + car_half_width >= truck_rear_x - 58.0
-			if stage2_police_damage_enabled and same_lane and horizontal_overlap:
-				if stage2_police_state == "vulnerable_first" and not stage2_police_first_hit:
-					_stage2_police_first_collision()
-				elif stage2_police_state == "vulnerable_second" and stage2_police_first_hit and not stage2_police_second_hit:
-					_stage2_police_second_collision()
+			stage2_police_vulnerable_elapsed += delta
+			if stage2_police_vulnerable_elapsed >= 3.2:
+				stage2_police_screen_x = -145.0
+				stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
+				stage2_police_lane_lock_active = true
+				stage2_police_damage_enabled = false
+				stage2_police_state = "overtake_second" if stage2_police_first_hit else "overtake_first"
 		"falling_behind_first":
 			stage2_police_screen_x -= 420.0 * delta
 			if stage2_police_screen_x + car_half_width < -8.0:
@@ -3097,7 +3103,27 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			if stage2_police_screen_x + 144.0 * 0.82 < -8.0:
 				_clear_stage2_police_encounter(false)
 				stage2_police_state = "complete"
+				stage2_police_respawn_elapsed = -1.0
 	_update_stage2_police_root_position()
+
+
+func _resolve_stage2_police_ram_hit() -> void:
+	if stage2_ram_attack_hit_registered or stage2_ram_phase != "outbound" or not stage2_police_damage_enabled:
+		return
+	if stage2_police_state != "vulnerable_first" and stage2_police_state != "vulnerable_second":
+		return
+	var car_half_width := 112.0 * stage2_police_scale
+	var truck_front_x := stage2_truck_root.position.x + 304.0
+	var truck_rear_x := stage2_truck_root.position.x + 26.0
+	var horizontal_overlap := stage2_police_screen_x - car_half_width <= truck_front_x + 34.0 and stage2_police_screen_x + car_half_width >= truck_rear_x - 58.0
+	var target_lane_matches := absf(stage2_ram_target_lane - stage2_police_lane_offset) <= 3.5
+	if not horizontal_overlap or not target_lane_matches:
+		return
+	stage2_ram_attack_hit_registered = true
+	if stage2_police_state == "vulnerable_first" and not stage2_police_first_hit:
+		_stage2_police_first_collision()
+	elif stage2_police_state == "vulnerable_second" and stage2_police_first_hit and not stage2_police_second_hit:
+		_stage2_police_second_collision()
 
 
 func _stage2_police_first_collision() -> void:
@@ -3152,6 +3178,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_lane_lock_active = false
 	stage2_police_damage_enabled = false
 	stage2_police_wreck_passed_by_truck = false
+	stage2_police_vulnerable_elapsed = 0.0
 	if release_assets:
 		stage2_police_respawn_elapsed = -1.0
 		stage2_police_sprite_frames_cache.clear()
@@ -3409,15 +3436,33 @@ func _on_stage2_ram_button_down(action: String) -> void:
 
 
 func _start_stage2_ram_boost(action: String) -> void:
-	# This first milestone only adds the directional controls and acceleration.
-	# Police damage and side-swipe collision handling remain unchanged for now.
-	if not stage2_driving_active or stage2_drive_exit_started or stage2_ram_boost_active or not is_instance_valid(stage2_truck_root):
+	if not stage2_driving_active or stage2_drive_exit_started or stage2_ram_boost_active or stage2_drive_lane_shift_active or not is_instance_valid(stage2_truck_root):
 		return
 	if action != "ram_up" and action != "ram_down":
 		return
+	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+	var lane_step := (bounds.y - bounds.x) * 0.5
+	if lane_step <= 0.1:
+		return
+	var current_lane_index := clampi(roundi((stage2_drive_lane - bounds.x) / lane_step), 0, 2)
+	var target_lane_index := current_lane_index - 1 if action == "ram_up" else current_lane_index + 1
+	if target_lane_index < 0 or target_lane_index > 2:
+		return
+	stage2_ram_start_lane = stage2_drive_lane
+	stage2_ram_target_lane = bounds.x + lane_step * float(target_lane_index)
+	stage2_drive_lane_shift_start = stage2_drive_lane
+	stage2_drive_lane_target = stage2_ram_target_lane
+	stage2_drive_lane_shift_elapsed = 0.0
+	stage2_drive_lane_shift_active = true
+	stage2_ram_phase = "outbound"
+	stage2_ram_attack_hit_registered = false
 	stage2_ram_boost_active = true
 	stage2_ram_boost_elapsed = 0.0
 	stage2_ram_boost_direction = action
+	if action == "ram_up":
+		_set_stage2_truck_steering_animation(1.0, 0.0)
+	else:
+		_set_stage2_truck_steering_animation(0.0, 1.0)
 
 
 func _get_stage2_drive_speed_for_frame(delta: float) -> float:
@@ -3433,7 +3478,7 @@ func _get_stage2_drive_speed_for_frame(delta: float) -> float:
 	if is_instance_valid(stage2_truck_art) and stage2_truck_art.animation == "drive":
 		stage2_truck_art.speed_scale = 1.0 + 0.4 * boost_envelope
 	var frame_speed := stage2_drive_speed + STAGE2_RAM_BOOST_EXTRA_SPEED * boost_envelope
-	if stage2_ram_boost_elapsed >= STAGE2_RAM_BOOST_DURATION:
+	if stage2_ram_boost_elapsed >= STAGE2_RAM_BOOST_DURATION and stage2_ram_phase.is_empty():
 		stage2_ram_boost_active = false
 		stage2_ram_boost_elapsed = 0.0
 		stage2_ram_boost_direction = ""
@@ -3450,6 +3495,8 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_ram_boost_active = false
 	stage2_ram_boost_elapsed = 0.0
 	stage2_ram_boost_direction = ""
+	stage2_ram_phase = ""
+	stage2_ram_attack_hit_registered = false
 	stage2_ram_touch_buttons.clear()
 	game_started = false
 	_clear_touch_directions()
@@ -6160,11 +6207,13 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
-		_set_stage2_truck_steering_animation(1.0, 0.0)
+		if is_instance_valid(stage2_truck_art) and stage2_truck_art.animation != "drive":
+			stage2_truck_art.play("drive")
 	elif requested_lane_index > current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
-		_set_stage2_truck_steering_animation(0.0, 1.0)
+		if is_instance_valid(stage2_truck_art) and stage2_truck_art.animation != "drive":
+			stage2_truck_art.play("drive")
 	else:
 		return
 	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
@@ -6235,11 +6284,29 @@ func _physics_process(delta: float) -> void:
 					var turn_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0)
 					var eased_progress := turn_progress * turn_progress * (3.0 - 2.0 * turn_progress)
 					stage2_drive_lane = lerpf(stage2_drive_lane_shift_start, stage2_drive_lane_target, eased_progress)
-					# Wait for both the eased movement and the final swerve frame.
-					# This avoids cutting off the steering pose if render/physics ticks differ.
-					if turn_progress >= 1.0 and (not is_instance_valid(stage2_truck_art) or not stage2_truck_art.is_playing()):
+					var ram_animation_finished := not is_instance_valid(stage2_truck_art) or not stage2_truck_art.is_playing()
+					if turn_progress >= 1.0 and (stage2_ram_phase.is_empty() or ram_animation_finished):
+						if stage2_ram_phase == "outbound":
+							_resolve_stage2_police_ram_hit()
+							stage2_ram_phase = "return"
+							stage2_drive_lane_shift_start = stage2_drive_lane
+							stage2_drive_lane_target = stage2_ram_start_lane
+							stage2_drive_lane_shift_elapsed = 0.0
+							if is_instance_valid(stage2_truck_art):
+								var ram_animation := "swerve_up" if stage2_ram_boost_direction == "ram_up" else "swerve_down"
+								stage2_truck_art.play_backwards(ram_animation)
+								stage2_truck_art.speed_scale = 1.0
+								stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_swerve_scales.get(ram_animation, stage2_truck_drive_scale))
+						else:
+							_complete_stage2_truck_lane_shift()
+							stage2_ram_phase = ""
+							stage2_ram_boost_active = false
+							stage2_ram_boost_elapsed = 0.0
+							stage2_ram_boost_direction = ""
+							stage2_ram_attack_hit_registered = false
+					elif turn_progress >= 1.0 and stage2_ram_phase.is_empty():
 						_complete_stage2_truck_lane_shift()
-				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
+					stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
 				# Baked wheel pixels remain aligned within the truck sprite during movement.
 				var previous_drive_scroll := stage2_drive_scroll
 				var frame_drive_speed := _get_stage2_drive_speed_for_frame(delta)
