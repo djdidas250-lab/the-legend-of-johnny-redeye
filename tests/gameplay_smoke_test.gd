@@ -487,7 +487,7 @@ func _ready() -> void:
 	up_tap.position = stage_two_up_button.get_global_rect().get_center()
 	up_tap.pressed = true
 	game.call("_input", up_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up" and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0 + truck_lane_bounds.x * 0.5), "A single UP touchscreen tap from the middle lane must immediately target the upper lane."): return
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x), "A single UP touchscreen tap from the middle lane must immediately target the upper lane."): return
 	up_tap.pressed = false
 	game.call("_input", up_tap)
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up", "Releasing UP immediately after the tap must not cancel the upward swerve."): return
