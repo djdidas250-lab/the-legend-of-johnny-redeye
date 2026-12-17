@@ -484,6 +484,7 @@ func _ready() -> void:
 	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_up" and is_equal_approx(float(game.get("stage2_drive_lane")), ram_lane_before) and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "UP RAM must start an independent acceleration burst without steering the truck or applying police damage."): return
 	var boosted_frame_speed := float(game.call("_get_stage2_drive_speed_for_frame", 0.18))
 	if not _check(boosted_frame_speed > float(game.get("stage2_drive_speed")) and bool(game.get("stage2_ram_boost_active")), "The RAM input must temporarily increase the road-scroll speed with a smooth acceleration envelope."): return
+	if not _check(davy_script_text.contains("const STAGE2_RAM_BOOST_DURATION := 1.0") and davy_script_text.contains("const STAGE2_RAM_BOOST_EXTRA_SPEED := 500.0") and 175.0 + 500.0 * 2.0 / PI > 420.0, "The full RAM sine pulse must have enough average forward speed to gain distance on the 420px/s police car."): return
 	ram_up_tap.pressed = false
 	game.call("_input", ram_up_tap)
 	var restored_frame_speed := float(game.call("_get_stage2_drive_speed_for_frame", 1.0))
