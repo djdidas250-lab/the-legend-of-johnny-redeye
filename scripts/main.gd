@@ -3211,7 +3211,7 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 	var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
 	var crop_origin := Vector2(float(min_x), float(min_y))
 	stage2_truck_drive_scale = minf(278.0 / frame_size.x, 139.0 / frame_size.y)
-	var frame_index := 0
+	var baked_drive_frame_number := 0
 	for row in range(2):
 		for column in range(4):
 			var cell_left := column * cell_width
@@ -3220,11 +3220,11 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 			var rear_frame_center := Vector2(rear_x[column], source_y) - crop_origin
 			var front_frame_center := Vector2(front_x[column], source_y) - crop_origin
 			var frame_image := truck_image.get_region(Rect2i(cell_left + min_x, cell_top + min_y, int(frame_size.x), int(frame_size.y)))
-			var frame_rotation := TAU * float(frame_index) / 8.0
+			var frame_rotation := TAU * float(baked_drive_frame_number) / 8.0
 			_rotate_stage2_truck_wheel_in_frame(frame_image, rear_frame_center, frame_rotation, hubcap_radius)
 			_rotate_stage2_truck_wheel_in_frame(frame_image, front_frame_center, frame_rotation, hubcap_radius)
 			frames.add_frame("drive", ImageTexture.create_from_image(frame_image))
-			frame_index += 1
+			baked_drive_frame_number += 1
 	if frames.get_frame_count("drive") != 8:
 		push_error("Truck animation sheet did not produce all eight frames.")
 		return null
