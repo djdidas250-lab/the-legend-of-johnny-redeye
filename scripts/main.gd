@@ -2978,13 +2978,6 @@ func _stage2_police_choose_opposite_lane() -> float:
 	return bounds.x + lane_step * float(police_lane_index)
 
 
-func _stage2_police_lane_is_reserved(requested_lane: float) -> bool:
-	# The police owns its lane for the entire approach/re-pass cycle. Every
-	# steering path, including RAM (which has its own lane-shift code), must
-	# respect this reservation until the police has fully cleared the truck.
-	return stage2_police_lane_lock_active and absf(requested_lane - stage2_police_lane_offset) <= 2.0
-
-
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
 		return
@@ -3492,9 +3485,6 @@ func _start_stage2_ram_boost(action: String) -> void:
 	var current_lane_index := clampi(roundi((stage2_drive_lane - bounds.x) / lane_step), 0, 2)
 	var target_lane_index := current_lane_index - 1 if action == "ram_up" else current_lane_index + 1
 	if target_lane_index < 0 or target_lane_index > 2:
-		return
-	var requested_ram_lane := bounds.x + lane_step * float(target_lane_index)
-	if _stage2_police_lane_is_reserved(requested_ram_lane):
 		return
 	stage2_ram_start_lane = stage2_drive_lane
 	stage2_ram_target_lane = bounds.x + lane_step * float(target_lane_index)
@@ -6249,9 +6239,9 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < 0 or requested_lane_index > 2:
 		return
 	var requested_lane := lane_bounds.x + lane_step * float(requested_lane_index)
-	# The police car owns its passing lane until its entire rear bumper clears
-	# the truck's front bumper. This is independent of the damage permission.
-	if _stage2_police_lane_is_reserved(requested_lane):
+	# Ordinary steering cannot enter the lane occupied by the passing police car.
+	# RAM is deliberately exempt: it must be able to swerve into that lane to hit.
+	if stage2_police_lane_lock_active and absf(requested_lane - stage2_police_lane_offset) <= 2.0:
 		return
 	if requested_lane_index < current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
