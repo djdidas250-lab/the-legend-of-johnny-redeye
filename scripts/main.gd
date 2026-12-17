@@ -2818,8 +2818,8 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		var rear_frame_center := rear_local + Vector2(float(frame_offset.x), float(frame_offset.y))
 		var front_frame_center := front_local + Vector2(float(frame_offset.x), float(frame_offset.y))
 		var wheel_rotation := TAU * float(i) / float(STAGE2_POLICE_FRAME_RECTS.size())
-		_rotate_stage2_police_hubcap_in_frame(normalized_frame, rear_frame_center, wheel_rotation, 10.2)
-		_rotate_stage2_police_hubcap_in_frame(normalized_frame, front_frame_center, wheel_rotation, 10.2)
+		_rotate_stage2_truck_wheel_in_frame(normalized_frame, rear_frame_center, wheel_rotation, 22.5)
+		_rotate_stage2_truck_wheel_in_frame(normalized_frame, front_frame_center, wheel_rotation, 22.5)
 		frames.add_frame("drive", ImageTexture.create_from_image(normalized_frame))
 		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
 		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
@@ -2838,30 +2838,6 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		"light_positions": light_positions,
 		"light_colors": light_colors
 	}
-
-
-func _rotate_stage2_police_hubcap_in_frame(frame_image: Image, wheel_center: Vector2, angle: float, radius: float) -> void:
-	# Bake the original hubcap pixels into the police-car frame itself. The
-	# surrounding wheel/body pixels remain opaque; no extracted patch, cut-out,
-	# child sprite, or independently timed overlay is used.
-	var source_image := frame_image.duplicate()
-	var radius_squared := radius * radius
-	var min_x := maxi(0, floori(wheel_center.x - radius))
-	var max_x := mini(frame_image.get_width() - 1, ceili(wheel_center.x + radius))
-	var min_y := maxi(0, floori(wheel_center.y - radius))
-	var max_y := mini(frame_image.get_height() - 1, ceili(wheel_center.y + radius))
-	for y in range(min_y, max_y + 1):
-		for x in range(min_x, max_x + 1):
-			var destination_offset := Vector2(float(x), float(y)) - wheel_center
-			if destination_offset.length_squared() > radius_squared:
-				continue
-			var source_offset := destination_offset.rotated(-angle)
-			if source_offset.length_squared() > radius_squared:
-				continue
-			var source_x := roundi(wheel_center.x + source_offset.x)
-			var source_y := roundi(wheel_center.y + source_offset.y)
-			if source_x >= 0 and source_y >= 0 and source_x < source_image.get_width() and source_y < source_image.get_height():
-				frame_image.set_pixel(x, y, source_image.get_pixel(source_x, source_y))
 
 
 func _make_stage2_police_light_glow_texture() -> Texture2D:
