@@ -513,6 +513,13 @@ func _ready() -> void:
 	game.set("stage2_drive_scroll_delta", 30.0)
 	game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x - 30.0) and String(game.get("stage2_police_state")) == "vulnerable_first", "During the vulnerable pass, road travel must close the screen-space gap to the police."): return
+	# A missed first attempt must not trigger a timed fallback, even after the
+	# former 3.2-second timeout has elapsed. The police stays ahead and visible.
+	game.set("stage2_drive_scroll_delta", 0.0)
+	var first_miss_police_x := float(game.get("stage2_police_screen_x"))
+	for first_miss_wait_step in range(40):
+		game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(String(game.get("stage2_police_state")) == "vulnerable_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), first_miss_police_x) and is_instance_valid(game.get("stage2_police_root")) and not bool(game.get("stage2_police_first_hit")), "A missed first RAM must leave the police ahead and on screen indefinitely, with no fallback or damage."): return
 
 	# Validate 2D contact rules: same-lane following and vertical separation
 	# cannot damage the police, but a directional lane-changing RAM can.
@@ -579,6 +586,12 @@ func _ready() -> void:
 		if String(game.get("stage2_police_state")) == "vulnerable_second":
 			break
 	if not _check(String(game.get("stage2_police_state")) == "vulnerable_second" and is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x), "The second pass must also settle at the reachable sideswipe position."): return
+	# The second missed attempt has exactly the same no-retreat rule.
+	game.set("stage2_drive_scroll_delta", 0.0)
+	var second_miss_police_x := float(game.get("stage2_police_screen_x"))
+	for second_miss_wait_step in range(40):
+		game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(String(game.get("stage2_police_state")) == "vulnerable_second" and is_equal_approx(float(game.get("stage2_police_screen_x")), second_miss_police_x) and is_instance_valid(game.get("stage2_police_root")) and bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "A missed second RAM must leave the police ahead and on screen indefinitely, without retreat or extra damage."): return
 	# The second outbound RAM uses the same real road-relative collision path.
 	game.set("stage2_ram_contact_cooldown", 0.0)
 	game.set("stage2_ram_phase", "outbound")
