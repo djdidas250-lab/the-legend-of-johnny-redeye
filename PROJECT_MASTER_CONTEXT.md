@@ -2279,3 +2279,15 @@ All atmosphere QA/refinement work must start from the current `development/stage
 - **Preserved:** source artwork, per-frame wheel pivots, twelve-frame 30-degree progression, 9 FPS drive animation, police lights, destruction frames, collision/state logic, wreck lifecycle, truck wheel code, steering, panorama, audio, cinematic handoff, and Stage One behaviour.
 - **Regression coverage:** gameplay smoke test now verifies extraction and clearing of original hubcap pixels, shared inverse-sampling rotation of both temporary patches, alpha-compositing into the final police car frame, and absence of runtime hubcap overlay nodes.
 - **Verification gate:** full Godot parse, startup smoke, gameplay smoke, Android export, APK package/signature validation, and artifact upload must all pass before sharing the APK.
+
+
+## Stage 2 RAM controls — first implementation milestone (2026-12-17)
+
+The user approved a staged implementation of the police-car attack redesign. The first milestone is limited to the driving controls and a controlled acceleration response; do not implement police damage or side-swipe collision timing in this milestone.
+
+- Left side: UP and DOWN lane controls must use the same rounded slate button treatment as Stage 1 (same font colours, pale border, large rounded corners, pressed-state gold tint and shadow). Keep only UP and DOWN for Stage 2.
+- Right side: two independent attack controls labelled **▲ RAM** and **▼ RAM**, positioned on the right and styled to match Stage 1's action buttons.
+- RAM controls start a short acceleration pulse. The current implementation uses a smooth sine envelope to increase Stage 2 road-scroll speed for 0.72 seconds, and slightly speeds the truck's authored drive animation to reinforce the rev/thrust cue. Normal speed and animation rate are restored automatically.
+- RAM is currently a positioning/acceleration input only. It must not change the truck's lane or directly register police-car damage. The old police collision system is intentionally left untouched for this first milestone; its replacement with directional side-swipe damage is a later step.
+- Do not modify the 25-frame police drive sheet, red/blue emergency-light animation, truck sprite extraction/wheel code, clown collision behaviour, or Stage 2 progression while completing this milestone.
+- Next milestone after the controls/acceleration APK is tested: implement the police-relative alignment and directional side-swipe sequence, then replace the old inconsistent police damage detection with an impact-window-only hitbox. Preserve the two-hit destruction sequence.
