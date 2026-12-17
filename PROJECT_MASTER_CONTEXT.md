@@ -2411,3 +2411,12 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Added gameplay smoke coverage for immediate same-lane yielding, paused police forward movement, completion of the lateral correction, unrestricted truck steering into the police lane, and a second police yield after the truck enters that lane.
 - The existing two-hit RAM damage sequence, police animation/lights, destruction and wreck lifecycle, respawn, clown wave, truck controls, assets, audio, panorama, and Stage One content are otherwise preserved.
 - Verification status: implementation and regression-test commits are on `development/stage2-driving`. The full Android workflow and APK verification for the final combined commit are still required. Do not distribute the earlier intermediate build as this fix.
+
+
+### Follow-up edge case — police lane correction target becomes occupied
+
+- The continuous lane-separation guard checks both the police car's current lane and its in-progress lateral destination on every update.
+- If the truck enters the police car's intended destination while the police is still in a safe lane, the police cancels that unsafe lateral move and stays in its safe lane.
+- If the police is already in a lane the truck occupies, it selects the remaining safe lane and keeps forward pursuit paused until the correction is complete.
+- Regression coverage explicitly exercises cancellation of an unsafe police lane-change destination.
+- Final combined Android workflow: run #1570 on commit `0a9ea74854851be8c72ed65b2d9f58af399429c9`; pending full gameplay and APK verification.
