@@ -2905,10 +2905,6 @@ func _create_stage2_police_encounter() -> void:
 	_clear_stage2_police_encounter()
 	if stage2_current_mission != 2 or not is_instance_valid(stage2_truck_root):
 		return
-	# Never choose a pursuit lane from a stale lane variable while the truck is
-	# physically between lanes. A respawn waits for the current swerve to finish.
-	if stage2_drive_lane_shift_active:
-		return
 	if stage2_police_sprite_frames_cache.is_empty():
 		_prepare_stage2_police_sprite_assets()
 	if stage2_police_sprite_frames_cache.is_empty():
@@ -2966,11 +2962,11 @@ func _create_stage2_police_encounter() -> void:
 func _stage2_police_choose_opposite_lane() -> float:
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_step := (bounds.y - bounds.x) * 0.5
-	# The truck root's rendered Y is the source of truth. Do not infer the lane
-	# from stage2_drive_lane/target: those values can be between animation
-	# updates or stale when an encounter is created by the respawn timer.
-	var truck_actual_lane_offset := stage2_truck_root.position.y - stage2_drive_base_y if is_instance_valid(stage2_truck_root) else stage2_drive_lane
-	var truck_lane_index := clampi(roundi((truck_actual_lane_offset - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
+	# Use the lane the truck is committed to occupy. During a swerve the
+	# rendered root is between lanes, but the destination is already selected;
+	# police must be assigned away from that destination before approaching.
+	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	var truck_lane_index := clampi(roundi((truck_committed_lane - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
 	# A police approach must never share the truck's physical lane. Use one
 	# alternate lane on the first pass and the other alternate on the second.
 	var police_lane_index := 1
