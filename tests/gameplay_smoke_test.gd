@@ -388,7 +388,7 @@ func _ready() -> void:
 	var truck_source_image := (load("res://images/Truck animations.png") as Texture2D).get_image()
 	var rear_cap_image := rear_hubcap.texture.get_image()
 	var front_cap_image := front_hubcap.texture.get_image()
-	if not _check(rear_cap_image.get_size() == Vector2i(33, 33) and front_cap_image.get_size() == Vector2i(33, 33) and rear_cap_image.get_pixel(16, 16) == truck_source_image.get_pixel(84, 276) and rear_cap_image.get_pixel(15, 16) == truck_source_image.get_pixel(83, 276) and rear_cap_image.get_pixel(17, 16) == truck_source_image.get_pixel(85, 276) and rear_cap_image.get_pixel(16, 15) == truck_source_image.get_pixel(84, 275) and rear_cap_image.get_pixel(16, 17) == truck_source_image.get_pixel(84, 277) and front_cap_image.get_pixel(16, 16) == truck_source_image.get_pixel(263, 276) and front_cap_image.get_pixel(15, 16) == truck_source_image.get_pixel(262, 276) and front_cap_image.get_pixel(17, 16) == truck_source_image.get_pixel(264, 276) and front_cap_image.get_pixel(16, 15) == truck_source_image.get_pixel(263, 275) and front_cap_image.get_pixel(16, 17) == truck_source_image.get_pixel(263, 277) and rear_cap_image.get_pixel(31, 16).a > 0.99 and rear_cap_image.get_pixel(31, 16) == truck_source_image.get_pixel(99, 276) and front_cap_image.get_pixel(31, 16).a > 0.99 and front_cap_image.get_pixel(31, 16) == truck_source_image.get_pixel(278, 276) and rear_cap_image.get_pixel(32, 16).a <= 0.01 and front_cap_image.get_pixel(32, 16).a <= 0.01 and rear_cap_image.get_pixel(0, 0).a <= 0.01 and front_cap_image.get_pixel(0, 0).a <= 0.01, "Both rotating hubcaps must include the complete 31-pixel visible hubcap span, preserve exact original source-art pixels at the centre and outer rim, and remain transparent beyond the extracted edge."): return
+	if not _check(rear_cap_image.get_size() == Vector2i(41, 41) and front_cap_image.get_size() == Vector2i(41, 41) and rear_cap_image.get_pixel(20, 20) == truck_source_image.get_pixel(84, 276) and rear_cap_image.get_pixel(19, 20) == truck_source_image.get_pixel(83, 276) and rear_cap_image.get_pixel(21, 20) == truck_source_image.get_pixel(85, 276) and rear_cap_image.get_pixel(20, 19) == truck_source_image.get_pixel(84, 275) and rear_cap_image.get_pixel(20, 21) == truck_source_image.get_pixel(84, 277) and front_cap_image.get_pixel(20, 20) == truck_source_image.get_pixel(263, 276) and front_cap_image.get_pixel(19, 20) == truck_source_image.get_pixel(262, 276) and front_cap_image.get_pixel(21, 20) == truck_source_image.get_pixel(264, 276) and front_cap_image.get_pixel(20, 19) == truck_source_image.get_pixel(263, 275) and front_cap_image.get_pixel(20, 21) == truck_source_image.get_pixel(263, 277) and rear_cap_image.get_pixel(39, 20).a > 0.99 and rear_cap_image.get_pixel(39, 20) == truck_source_image.get_pixel(103, 276) and front_cap_image.get_pixel(39, 20).a > 0.99 and front_cap_image.get_pixel(39, 20) == truck_source_image.get_pixel(282, 276) and rear_cap_image.get_pixel(40, 20).a <= 0.01 and front_cap_image.get_pixel(40, 20).a <= 0.01 and rear_cap_image.get_pixel(0, 0).a <= 0.01 and front_cap_image.get_pixel(0, 0).a <= 0.01, "Both rotating hubcaps must include the complete 31-pixel visible hubcap span, preserve exact original source-art pixels at the centre and outer rim, and remain transparent beyond the extracted edge."): return
 	var first_drive_texture := truck_animation.sprite_frames.get_frame_texture("drive", 0)
 	var first_drive_image := first_drive_texture.get_image()
 	var first_drive_size := Vector2(first_drive_texture.get_size())
@@ -451,7 +451,7 @@ func _ready() -> void:
 	truck_animation.play("drive")
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
-	var road_top_y := 0.925 * viewport_height
+	var road_top_y := 0.86 * viewport_height
 	var road_bottom_y := 0.995 * viewport_height
 	var road_center_y := (road_top_y + road_bottom_y) * 0.5
 	var expected_upper_offset := road_top_y + 6.0 - road_center_y
@@ -474,7 +474,7 @@ func _ready() -> void:
 	var clown_layer_for_depth := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var police_layer_for_depth := game.get("stage2_police_layer") as CanvasLayer
 	if not _check(truck_layer_for_depth != null and clown_layer_for_depth != null and truck_layer_for_depth.layer > clown_layer_for_depth.layer and (police_layer_for_depth == null or truck_layer_for_depth.layer > police_layer_for_depth.layer), "Truck foreground ordering must remain above clown and police layers throughout the expanded vertical travel."): return
-	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= 22.0") and davy_script_text.contains("var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
+	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
 	# A short screen tap must dispatch steering on touch-down; releasing the
 	# finger immediately must not cancel the lane change.
 	var stage_two_direction_buttons: Dictionary = game.get("direction_touch_buttons")
@@ -485,7 +485,7 @@ func _ready() -> void:
 	up_tap.position = stage_two_up_button.get_global_rect().get_center()
 	up_tap.pressed = true
 	game.call("_input", up_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x), "A single UP touchscreen tap must immediately start the existing upward swerve and target the upper lane."): return
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up" and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0 + truck_lane_bounds.x * 0.5), "A single UP touchscreen tap from the middle lane must immediately target the upper lane."): return
 	up_tap.pressed = false
 	game.call("_input", up_tap)
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up", "Releasing UP immediately after the tap must not cancel the upward swerve."): return
@@ -495,10 +495,21 @@ func _ready() -> void:
 	down_tap.position = stage_two_down_button.get_global_rect().get_center()
 	down_tap.pressed = true
 	game.call("_input", down_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_down" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.y), "A single DOWN touchscreen tap must immediately start the existing downward swerve and target the lower lane."): return
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_down" and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0), "A single DOWN touchscreen tap from the upper lane must return to the middle lane."): return
 	down_tap.pressed = false
 	game.call("_input", down_tap)
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_down", "Releasing DOWN immediately after the tap must not cancel the downward swerve."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	# A second DOWN tap must reach the lower lane; UP then returns one lane
+	# at a time, proving the three positions are independently addressable.
+	game.call("_input", down_tap)
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.y), "A second DOWN tap must move from the middle lane to the lower lane."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_input", up_tap)
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0), "UP from the lower lane must return to the middle lane."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_input", up_tap)
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x), "UP from the middle lane must return to the upper lane."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
