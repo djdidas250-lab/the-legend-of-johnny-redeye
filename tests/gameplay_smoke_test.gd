@@ -33,7 +33,7 @@ func _ready() -> void:
 		if not _check(ResourceLoader.exists("res://images/" + police_asset), "Mission Two police encounter asset missing: " + police_asset): return
 	if not _check(davy_script_text.contains("func _make_stage2_police_sprite_frames()") and davy_script_text.contains("STAGE2_POLICE_FRAME_RECTS") and davy_script_text.contains("STAGE2_POLICE_DESTRUCTION_RECTS") and davy_script_text.contains("STAGE2_POLICE_FRAME_OFFSETS[i]") and davy_script_text.contains("Rect2i(5, 20, 220, 130)") and davy_script_text.contains("frames.get_frame_count(\"drive\") != 25") and davy_script_text.contains('frames.add_animation("drive")') and davy_script_text.contains('frames.add_animation("destroy")') and not davy_script_text.contains("STAGE2_POLICE_REAR_HUBCAP_CENTRES") and not davy_script_text.contains("STAGE2_POLICE_FRONT_HUBCAP_CENTRES") and not davy_script_text.contains("func _extract_stage2_police_hubcap(") and not davy_script_text.contains("_rotate_stage2_truck_wheel_in_frame(rear_patch") and not davy_script_text.contains("_rotate_stage2_truck_wheel_in_frame(front_patch") and not davy_script_text.contains("wheel_rotation := TAU * float(i) / float(STAGE2_POLICE_FRAME_RECTS.size())"), "Police car drive and destruction frames must remain available without any police-specific wheel extraction, rotation, or patch compositing."): return
 	if not _check(davy_script_text.contains("stage2_police_sprite.frame_changed.connect(_on_stage2_police_frame_changed)") and davy_script_text.contains("stage2_police_sprite.frame >= 7") and davy_script_text.contains("STAGE2_POLICE_FINAL_EXPLOSION_SOUND"), "The final explosion audio must trigger on the authored large-explosion animation frame."): return
-	if not _check(davy_script_text.contains("stage2_police_damage_enabled and same_lane and horizontal_overlap") and davy_script_text.contains("stage2_police_state = \"vulnerable_first\"") and davy_script_text.contains("stage2_police_state = \"vulnerable_second\"") and davy_script_text.contains("STAGE2_POLICE_FIRST_HIT_SOUND") and davy_script_text.contains("STAGE2_POLICE_SECOND_HIT_SOUND"), "Police damage must be disabled through both overtakes and enabled only after each pass/fall-back phase, with separate first-hit and second-hit sounds."): return
+	if not _check(davy_script_text.contains("func _resolve_stage2_police_ram_hit()") and davy_script_text.contains("stage2_ram_phase != \"outbound\"") and davy_script_text.contains("target_lane_matches") and davy_script_text.contains("stage2_police_state = \"vulnerable_first\"") and davy_script_text.contains("stage2_police_state = \"vulnerable_second\"") and davy_script_text.contains("STAGE2_POLICE_FIRST_HIT_SOUND") and davy_script_text.contains("STAGE2_POLICE_SECOND_HIT_SOUND"), "Police damage must be disabled through both overtakes and enabled only after each pass/fall-back phase, with separate first-hit and second-hit sounds."): return
 	var police_lane_start := davy_script_text.find("func _request_stage2_truck_lane_shift")
 	var police_lane_end := davy_script_text.find("func _on_stage2_drive_button_down", police_lane_start)
 	var police_lane_block := davy_script_text.substr(police_lane_start, police_lane_end - police_lane_start)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	if not _check(police_lane_block.contains("stage2_police_lane_lock_active") and police_lane_block.contains("requested_lane - stage2_police_lane_offset"), "Truck lane switching must be blocked from entering the police car's occupied passing lane until the full vehicle clears the truck."): return
 	if not _check(davy_script_text.contains("accelerating_progress := (progress + 0.1 * progress * progress) / 1.1") and davy_script_text.contains("STAGE2_POLICE_FINAL_EXPLOSION_SOUND"), "The police car must accelerate forward during its destruction and play the final explosion sound at the authored large-explosion frame."): return
 	if not _check(davy_script_text.contains("func _on_stage2_police_animation_finished()") and davy_script_text.contains('stage2_police_state = "wreck"') and davy_script_text.contains("stage2_police_screen_x + 144.0 * 0.82 < -8.0") and davy_script_text.contains("_clear_stage2_police_encounter(false)"), "The charred police wreck must persist on the road and release its encounter nodes only after it leaves the screen, while retaining cached frames for the next car."): return
-	if not _check(davy_script_text.contains("const STAGE2_POLICE_RESPAWN_DELAY := 2.5") and davy_script_text.contains('if stage2_police_state == "complete":') and davy_script_text.contains("stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY") and davy_script_text.contains("stage2_police_respawn_elapsed = 0.0") and davy_script_text.contains("_create_stage2_police_encounter()"), "Each police wreck must be passed by the truck, followed by a 2.5-second delay and a fresh police car entering from behind."): return
+	if not _check(davy_script_text.contains('if stage2_police_state == "complete":') and not davy_script_text.contains("stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY") and davy_script_text.contains("stage2_police_respawn_elapsed = -1.0"), "The completed two-hit police encounter must never spawn a third police car."): return
 	if not _check(davy_script_text.contains("stage2_police_wreck_passed_by_truck") and davy_script_text.contains("truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82"), "The truck must completely pass the stationary charred wreck before it is scrolled away."): return
 	if not _check(davy_script_text.contains('stage2_police_state in ["destroying", "wreck"]') and davy_script_text.contains("police_destruction_or_wreck_still_visible"), "The truck exit must not tear down the police encounter while its destruction animation or charred wreck is still active."): return
 	if not _check(davy_script_text.contains("func _setup_stage2_driving_atmosphere()") and davy_script_text.contains('var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else "WOODLAWN PARK"') and davy_script_text.contains("create_background_grade_material(0.40)") and davy_script_text.contains('horror_atmosphere.call("configure", panorama_width, atmosphere_street)') and davy_script_text.contains('horror_atmosphere.call("follow_camera", Vector2(stage2_drive_scroll, 0.0))'), "Both Stage Two panoramic driving sections must reuse Stage One's night grade, street/fire lights, amber fire glows, rolling fog, embers and Woodlawn leaves while scrolling with the panorama."): return
@@ -444,18 +444,15 @@ func _ready() -> void:
 	game.set("stage2_police_screen_x", test_wreck_x)
 	game.set("stage2_drive_scroll_delta", 20.0)
 	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(bool(game.get("stage2_police_wreck_passed_by_truck")) and float(game.get("stage2_police_respawn_elapsed")) > 0.0, "The ordinary scrolling road must detect the truck passing the charred wreck and start the repeat timer."): return
+	if not _check(bool(game.get("stage2_police_wreck_passed_by_truck")) and float(game.get("stage2_police_respawn_elapsed")) > 0.0, "The ordinary scrolling road must detect the truck passing the charred wreck."): return
 	game.set("stage2_drive_scroll_delta", 1000.0)
 	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null, "The wreck must clear from the scene before another police car can spawn."): return
+	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null and float(game.get("stage2_police_respawn_elapsed")) < 0.0, "The wreck must clear after the truck passes, mark the two-hit encounter complete and disable further police spawns."): return
 	game.set("stage2_drive_scroll_delta", 0.0)
-	for timer_step in range(22):
+	for no_third_car_step in range(35):
 		game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "complete" and float(game.get("stage2_police_respawn_elapsed")) < 2.5, "A new police car must not spawn before the full 2.5-second post-pass delay."): return
-	game.call("_update_stage2_police_encounter", 0.11)
-	var respawned_police_root := game.get("stage2_police_root") as Node2D
-	if not _check(respawned_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "After the 2.5-second delay, another police car must spawn behind the truck and restart the same pursuit sequence."): return
-	game.call("_clear_stage2_police_encounter", true)
+	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null, "No third police car may spawn after the two-hit destruction sequence."): return
+		game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	game.set("stage2_drive_scroll_delta", saved_scroll_delta_for_police_test)
 	var truck_layer_for_depth := game.get("stage2_truck_layer") as CanvasLayer
@@ -481,9 +478,34 @@ func _ready() -> void:
 	ram_up_tap.position = stage_two_ram_up_button.get_global_rect().get_center()
 	ram_up_tap.pressed = true
 	game.call("_input", ram_up_tap)
-	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_up" and is_equal_approx(float(game.get("stage2_drive_lane")), ram_lane_before) and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "UP RAM must start an independent acceleration burst without steering the truck or applying police damage."): return
+	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_up" and String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x) and String(truck_animation.animation) == "swerve_up" and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "UP RAM must accelerate, play the upward swerve and target the adjacent upper lane without applying an early hit."): return
 	var boosted_frame_speed := float(game.call("_get_stage2_drive_speed_for_frame", 0.18))
-	if not _check(boosted_frame_speed > float(game.get("stage2_drive_speed")) and bool(game.get("stage2_ram_boost_active")), "The RAM input must temporarily increase the road-scroll speed with a smooth acceleration envelope."): return
+	if not _check(boosted_frame_speed > float(game.get("stage2_drive_speed")) and bool(game.get("stage2_ram_boost_active")), "The RAM input must temporarily increase road-scroll speed with a smooth acceleration envelope."): return
+	if not _check(davy_script_text.contains("const STAGE2_RAM_BOOST_DURATION := 1.08") and davy_script_text.contains("const STAGE2_RAM_BOOST_EXTRA_SPEED := 500.0") and davy_script_text.contains("play_backwards(ram_animation)") and davy_script_text.contains("_resolve_stage2_police_ram_hit()"), "RAM must use the existing directional sprite, return to its starting lane and evaluate one collision window at the outbound apex."): return
+	game.set("stage2_ram_phase", "")
+	game.set("stage2_ram_boost_active", false)
+	game.set("stage2_ram_boost_direction", "")
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_drive_lane", ram_lane_before)
+	game.set("stage2_drive_lane_target", ram_lane_before)
+	game.call("_on_stage2_truck_animation_finished")
+	ram_up_tap.pressed = false
+	game.call("_input", ram_up_tap)
+	var ram_down_tap := InputEventScreenTouch.new()
+	ram_down_tap.index = 20
+	ram_down_tap.position = stage_two_ram_down_button.get_global_rect().get_center()
+	ram_down_tap.pressed = true
+	game.call("_input", ram_down_tap)
+	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_down" and String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.y) and String(truck_animation.animation) == "swerve_down", "DOWN RAM must accelerate, play the downward swerve and target the adjacent lower lane."): return
+	game.set("stage2_ram_phase", "")
+	game.set("stage2_ram_boost_active", false)
+	game.set("stage2_ram_boost_direction", "")
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_drive_lane", ram_lane_before)
+	game.set("stage2_drive_lane_target", ram_lane_before)
+	game.call("_on_stage2_truck_animation_finished")
+	ram_down_tap.pressed = false
+	game.call("_input", ram_down_tap)
 	if not _check(davy_script_text.contains("const STAGE2_RAM_BOOST_DURATION := 1.0") and davy_script_text.contains("const STAGE2_RAM_BOOST_EXTRA_SPEED := 500.0") and 175.0 + 500.0 * 2.0 / PI > 420.0, "The full RAM sine pulse must have enough average forward speed to gain distance on the 420px/s police car."): return
 	ram_up_tap.pressed = false
 	game.call("_input", ram_up_tap)
@@ -503,20 +525,20 @@ func _ready() -> void:
 	up_tap.position = stage_two_up_button.get_global_rect().get_center()
 	up_tap.pressed = true
 	game.call("_input", up_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x), "A single UP touchscreen tap from the middle lane must immediately target the upper lane."): return
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "drive" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x), "A single UP touchscreen tap from the middle lane must immediately target the upper lane."): return
 	up_tap.pressed = false
 	game.call("_input", up_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_up", "Releasing UP immediately after the tap must not cancel the upward swerve."): return
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "drive", "Releasing UP immediately after the tap must not cancel the upward lane shift."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	var down_tap := InputEventScreenTouch.new()
 	down_tap.index = 18
 	down_tap.position = stage_two_down_button.get_global_rect().get_center()
 	down_tap.pressed = true
 	game.call("_input", down_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_down" and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0), "A single DOWN touchscreen tap from the upper lane must return to the middle lane."): return
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "drive" and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0), "A single DOWN touchscreen tap from the upper lane must return to the middle lane."): return
 	down_tap.pressed = false
 	game.call("_input", down_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "swerve_down", "Releasing DOWN immediately after the tap must not cancel the downward swerve."): return
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "drive", "Releasing DOWN immediately after the tap must not cancel the downward lane shift."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	# A second DOWN tap must reach the lower lane; UP then returns one lane
 	# at a time, proving the three positions are independently addressable.
