@@ -6133,7 +6133,7 @@ func _physics_process(delta: float) -> void:
 					if turn_progress >= 1.0 and (not is_instance_valid(stage2_truck_art) or not stage2_truck_art.is_playing()):
 						_complete_stage2_truck_lane_shift()
 				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
-				# Hubcaps inherit interpolated truck movement automatically.
+				# Baked wheel pixels remain aligned within the truck sprite during movement.
 				var previous_drive_scroll := stage2_drive_scroll
 				stage2_drive_scroll += stage2_drive_speed * delta
 				var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height()) if stage2_blended_panorama != null else 0.0

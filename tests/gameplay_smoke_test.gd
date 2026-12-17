@@ -414,7 +414,7 @@ func _ready() -> void:
 	game.call("_create_stage2_police_encounter")
 	var first_police_root := game.get("stage2_police_root") as Node2D
 	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "The first police car must enter from behind the truck using the existing pursuit sequence."): return
-	var test_wreck_x := driving_truck.position.x + 26.0 + 144.0 * 0.82 + 10.0
+	var test_wreck_x := driving_truck.position.x + 26.0 - 144.0 * 0.82 + 10.0
 	game.set("stage2_police_state", "wreck")
 	game.set("stage2_police_screen_x", test_wreck_x)
 	game.set("stage2_drive_scroll_delta", 20.0)
