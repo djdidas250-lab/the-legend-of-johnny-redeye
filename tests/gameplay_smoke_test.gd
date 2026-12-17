@@ -407,20 +407,24 @@ func _ready() -> void:
 	game.set("stage2_drive_lane_shift_active", false)
 	game.set("stage2_police_first_hit", false)
 	game.set("stage2_drive_lane", truck_lane_bounds.x)
+	(game.get("stage2_truck_root") as Control).position.y = truck_base_y + truck_lane_bounds.x
 	var upper_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
 	game.set("stage2_police_first_hit", true)
 	var upper_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
 	game.set("stage2_police_first_hit", false)
 	game.set("stage2_drive_lane", 0.0)
+	(game.get("stage2_truck_root") as Control).position.y = truck_base_y
 	var middle_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
 	game.set("stage2_police_first_hit", true)
 	var middle_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
 	game.set("stage2_police_first_hit", false)
 	game.set("stage2_drive_lane", truck_lane_bounds.y)
+	(game.get("stage2_truck_root") as Control).position.y = truck_base_y + truck_lane_bounds.y
 	var lower_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
 	game.set("stage2_police_first_hit", true)
 	var lower_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
 	game.set("stage2_drive_lane", saved_test_lane)
+	(game.get("stage2_truck_root") as Control).position.y = truck_base_y + saved_test_lane
 	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
 	game.set("stage2_police_first_hit", saved_first_hit_for_lane_test)
 	var middle_lane_offset := (truck_lane_bounds.x + truck_lane_bounds.y) * 0.5
