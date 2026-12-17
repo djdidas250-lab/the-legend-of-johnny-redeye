@@ -3068,7 +3068,7 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			if stage2_police_screen_x >= truck_front_x + car_half_width * 1.15:
 				stage2_police_state = "fall_back_first" if stage2_police_state == "overtake_first" else "fall_back_second"
 		"fall_back_first", "fall_back_second":
-			var catch_position := truck_front_x + car_half_width * 1.5
+			var catch_position := truck_front_x + car_half_width * 2.0
 			stage2_police_screen_x = move_toward(stage2_police_screen_x, catch_position, 190.0 * delta)
 			if absf(stage2_police_screen_x - catch_position) <= 1.0:
 				if stage2_police_state == "fall_back_first":
