@@ -452,7 +452,7 @@ func _ready() -> void:
 	for no_third_car_step in range(35):
 		game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null, "No third police car may spawn after the two-hit destruction sequence."): return
-		game.call("_clear_stage2_police_encounter", true)
+	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	game.set("stage2_drive_scroll_delta", saved_scroll_delta_for_police_test)
 	var truck_layer_for_depth := game.get("stage2_truck_layer") as CanvasLayer
