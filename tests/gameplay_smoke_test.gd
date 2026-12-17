@@ -467,7 +467,9 @@ func _ready() -> void:
 	game.set("stage2_police_state", "vulnerable_first")
 	game.set("stage2_police_damage_enabled", true)
 	game.call("_resolve_stage2_police_ram_hit")
-	if not _check(bool(game.get("stage2_police_first_hit")) and String(game.get("stage2_police_state")) == "falling_behind_first" and String(game.get("stage2_ram_phase")) == "return" and bool(game.get("stage2_ram_attack_hit_registered")) and float(game.get("stage2_drive_lane_target")) == truck_start_lane_for_ram, "A genuine sideswipe must apply one hit, immediately reverse the swerve and return the truck to its starting lane."): return
+	if not _check(bool(game.get("stage2_police_first_hit")) and String(game.get("stage2_police_state")) == "falling_behind_first" and String(game.get("stage2_ram_phase")) == "return" and bool(game.get("stage2_ram_attack_hit_registered")) and float(game.get("stage2_drive_lane_target")) == truck_start_lane_for_ram and float(game.get("stage2_ram_contact_cooldown")) > 0.0, "A genuine sideswipe must apply one hit, immediately reverse the swerve, return the truck to its starting lane and start the contact cooldown."): return
+	game.call("_resolve_stage2_police_ram_hit")
+	if not _check(not bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "falling_behind_first", "A single swerve must not register a duplicate hit after contact."): return
 	# Complete the first knockback: the police must disappear fully behind the
 	# viewport before choosing a lane that differs from the truck's returned lane.
 	game.set("stage2_drive_lane", truck_start_lane_for_ram)
