@@ -403,14 +403,27 @@ func _ready() -> void:
 	if not _check(is_equal_approx(truck_base_y + 139.0 + truck_lane_bounds.x, road_top_y + 6.0) and is_equal_approx(truck_base_y + 139.0 + truck_lane_bounds.y, road_bottom_y - 6.0), "The upper and lower steering stops must keep the truck's wheel-contact line just inside the real road edges."): return
 	var saved_test_lane := float(game.get("stage2_drive_lane"))
 	var saved_test_shift_active := bool(game.get("stage2_drive_lane_shift_active"))
+	var saved_first_hit_for_lane_test := bool(game.get("stage2_police_first_hit"))
 	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_police_first_hit", false)
 	game.set("stage2_drive_lane", truck_lane_bounds.x)
-	var upper_lane_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	var upper_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	game.set("stage2_police_first_hit", true)
+	var upper_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	game.set("stage2_police_first_hit", false)
+	game.set("stage2_drive_lane", 0.0)
+	var middle_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	game.set("stage2_police_first_hit", true)
+	var middle_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	game.set("stage2_police_first_hit", false)
 	game.set("stage2_drive_lane", truck_lane_bounds.y)
-	var lower_lane_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	var lower_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
+	game.set("stage2_police_first_hit", true)
+	var lower_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
 	game.set("stage2_drive_lane", saved_test_lane)
 	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
-	if not _check(is_equal_approx(upper_lane_police_target, 0.0) and is_equal_approx(lower_lane_police_target, 0.0), "The police pursuit must select the middle lane when the truck is at either steering extreme."): return
+	game.set("stage2_police_first_hit", saved_first_hit_for_lane_test)
+	if not _check(is_equal_approx(upper_first_police_target, 0.0) and is_equal_approx(upper_second_police_target, truck_lane_bounds.y) and is_equal_approx(middle_first_police_target, truck_lane_bounds.x) and is_equal_approx(middle_second_police_target, truck_lane_bounds.y) and is_equal_approx(lower_first_police_target, 0.0) and is_equal_approx(lower_second_police_target, truck_lane_bounds.x), "Every police approach must select one of the two lanes other than the truck's lane, alternating to the remaining safe lane on its second pass."): return
 	# Exercise the complete wreck-pass and one-time encounter cleanup.
 	# The destroyed police car must be the only police car in this encounter.
 	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
