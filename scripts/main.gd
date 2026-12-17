@@ -3116,18 +3116,13 @@ func _update_stage2_police_encounter(delta: float) -> void:
 					stage2_police_vulnerable_elapsed = 0.0
 					stage2_police_damage_enabled = true
 		"vulnerable_first", "vulnerable_second":
-			# The police holds its world position while pacing in the adjacent lane.
-			# A lane correction pauses both road-relative X movement and the window timer.
+			# A missed RAM never resets or retreats the police car. It remains ahead
+			# and continues pacing in world space until an actual collision event
+			# invokes _stage2_police_first_collision() or _stage2_police_second_collision().
+			# No elapsed-time limit is permitted in either vulnerable phase.
 			if not police_repositioning:
 				stage2_police_screen_x -= stage2_drive_scroll_delta
 				stage2_police_vulnerable_elapsed += delta
-				if stage2_police_vulnerable_elapsed >= 3.2:
-					stage2_police_screen_x = -145.0
-					stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
-					stage2_police_lane_lock_active = false
-					stage2_police_lane_shift_active = false
-					stage2_police_damage_enabled = false
-					stage2_police_state = "overtake_second" if stage2_police_first_hit else "overtake_first"
 		"falling_behind_first":
 			stage2_police_screen_x -= 420.0 * delta
 			if stage2_police_screen_x + car_half_width < -8.0:
