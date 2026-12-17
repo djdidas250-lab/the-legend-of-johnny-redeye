@@ -3185,10 +3185,11 @@ func _resolve_stage2_police_ram_hit() -> void:
 	var truck_rear_x := stage2_truck_root.position.x + 26.0
 	var police_sweep_left := minf(stage2_police_previous_screen_x, stage2_police_screen_x) - car_half_width
 	var police_sweep_right := maxf(stage2_police_previous_screen_x, stage2_police_screen_x) + car_half_width
+	var horizontal_overlap := police_sweep_left <= truck_front_x + 34.0 and police_sweep_right >= truck_rear_x - 58.0
 	var target_lane_matches := absf(stage2_ram_target_lane - stage2_police_lane_offset) <= 3.5
 	var ram_is_a_lane_change := absf(stage2_ram_start_lane - stage2_ram_target_lane) > 3.5
 	var body_overlap := _stage2_police_ram_bodies_overlap()
-	if not target_lane_matches or not ram_is_a_lane_change or not body_overlap:
+	if not horizontal_overlap or not target_lane_matches or not ram_is_a_lane_change or not body_overlap:
 		return
 	stage2_ram_attack_hit_registered = true
 	_begin_stage2_ram_return_after_contact()
