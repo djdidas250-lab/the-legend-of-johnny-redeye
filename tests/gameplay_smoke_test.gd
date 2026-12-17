@@ -536,6 +536,8 @@ func _ready() -> void:
 	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll")) + 50.0
 	first_drive_clown["lane_offset"] = float(game.get("stage2_drive_lane"))
 	first_drive_clown["current_lane_offset"] = float(game.get("stage2_drive_lane"))
+	var test_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
+	if not _check(float(first_drive_clown["lane_offset"]) >= test_lane_bounds.x and float(first_drive_clown["lane_offset"]) <= test_lane_bounds.y, "The attack regression must assign the clown to a valid full-depth three-lane centre."): return
 	first_drive_clown["elapsed"] = 0.0
 	first_drive_clown["attacking"] = false
 	first_drive_clown["attack_elapsed"] = 0.0
