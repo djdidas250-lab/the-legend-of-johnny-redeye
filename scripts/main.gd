@@ -243,11 +243,6 @@ var stage2_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
 var stage2_truck_art: AnimatedSprite2D
-var stage2_truck_rear_hubcap: Sprite2D
-var stage2_truck_front_hubcap: Sprite2D
-var stage2_truck_rear_hubcap_texture: Texture2D
-var stage2_truck_front_hubcap_texture: Texture2D
-var stage2_truck_hubcap_positions: Dictionary = {}
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: CanvasLayer
@@ -271,6 +266,7 @@ var stage2_police_destroy_elapsed := 0.0
 var stage2_police_destroy_start_x := 0.0
 var stage2_police_explosion_sound_played := false
 var stage2_police_wreck_passed_by_truck := false
+var stage2_police_respawn_elapsed := -1.0
 var stage2_police_light_elapsed := 0.0
 var stage2_police_scale := 1.05
 var stage2_drive_late_spawn_targets: Array[float] = []
@@ -283,6 +279,7 @@ var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
 var stage2_street3_cinematic_finished := false
 var stage2_street3_final_bell_player: AudioStreamPlayer
+const STAGE2_POLICE_RESPAWN_DELAY := 2.5
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
 const STAGE2_LATE_CLOWN_SPAWN_LEAD := 430.0
 const STAGE2_ROAD_TOP_RATIO := 0.86
@@ -2392,23 +2389,6 @@ func _prepare_stage2_driving_truck() -> void:
 		stage2_truck_art = truck_art
 		stage2_truck_root.add_child(truck_art)
 		truck_art.play("drive")
-		stage2_truck_rear_hubcap = Sprite2D.new()
-		stage2_truck_rear_hubcap.name = "RearHubcap"
-		stage2_truck_rear_hubcap.texture = stage2_truck_rear_hubcap_texture
-		stage2_truck_rear_hubcap.centered = true
-		stage2_truck_rear_hubcap.z_index = truck_art.z_index + 1
-		stage2_truck_rear_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		truck_art.add_child(stage2_truck_rear_hubcap)
-		stage2_truck_front_hubcap = Sprite2D.new()
-		stage2_truck_front_hubcap.name = "FrontHubcap"
-		stage2_truck_front_hubcap.texture = stage2_truck_front_hubcap_texture
-		stage2_truck_front_hubcap.centered = true
-		stage2_truck_front_hubcap.z_index = truck_art.z_index + 1
-		stage2_truck_front_hubcap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		truck_art.add_child(stage2_truck_front_hubcap)
-		truck_art.frame_changed.connect(_update_stage2_truck_hubcap_positions)
-		truck_art.animation_changed.connect(_update_stage2_truck_hubcap_positions)
-		_update_stage2_truck_hubcap_positions()
 
 
 func _create_stage2_driving_menu() -> void:
@@ -2506,10 +2486,6 @@ func _clear_stage2_driving_layers() -> void:
 	stage2_street3_cinematic_layer = null
 	stage2_truck_root = null
 	stage2_truck_art = null
-	stage2_truck_rear_hubcap = null
-	stage2_truck_front_hubcap = null
-	stage2_truck_rear_hubcap_texture = null
-	stage2_truck_front_hubcap_texture = null
 	stage2_drive_clowns.clear()
 	# A teardown invalidates the prebuilt scene even when the panorama texture
 	# remains cached. The next Mission Two X press must rebuild all live nodes.
@@ -2976,6 +2952,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_destroy_elapsed = 0.0
 	stage2_police_explosion_sound_played = false
 	stage2_police_wreck_passed_by_truck = false
+	stage2_police_respawn_elapsed = -1.0
 	stage2_police_light_elapsed = 0.0
 	stage2_police_state = "overtake_first"
 	stage2_police_rear_hubcap.stop()
@@ -3033,7 +3010,15 @@ func _update_stage2_police_root_position() -> void:
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
-	if not stage2_driving_active or not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
+	if not stage2_driving_active or stage2_current_mission != 2:
+		return
+	if stage2_police_state == "complete":
+		if stage2_police_respawn_elapsed >= 0.0:
+			stage2_police_respawn_elapsed += delta
+			if stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY:
+				_create_stage2_police_encounter()
+		return
+	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
 		return
 	var viewport := get_viewport_rect().size
 	var truck_front_x := stage2_truck_root.position.x + 304.0 if is_instance_valid(stage2_truck_root) else viewport.x * 0.54
@@ -3042,8 +3027,6 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	match stage2_police_state:
 		"overtake_first", "overtake_second":
 			stage2_police_screen_x += 420.0 * delta
-			# Unlock only after the entire rear edge of the police car has cleared
-			# the truck's front edge, not merely when their centres cross.
 			if stage2_police_screen_x - car_half_width > truck_front_x:
 				stage2_police_lane_lock_active = false
 			if stage2_police_screen_x >= truck_front_x + 320.0:
@@ -3078,24 +3061,27 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			stage2_police_destroy_elapsed += delta
 			var destruction_duration := 12.0 / 7.5
 			var progress := clampf(stage2_police_destroy_elapsed / destruction_duration, 0.0, 1.0)
-			# Gentle forward acceleration as the vehicle breaks apart, reaching
-			# the authored final explosion close to the right edge of the viewport.
 			var accelerating_progress := (progress + 0.1 * progress * progress) / 1.1
 			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, viewport.x - 120.0, accelerating_progress)
 		"wreck":
-			# During the normal drive the road scroll carries the wreck. At the
-			# road end, hold it in place until the truck's rear edge has passed it;
-			# only then let the abandoned wreck scroll off-screen.
 			if stage2_drive_scroll_delta > 0.0:
 				stage2_police_screen_x -= stage2_drive_scroll_delta
 			elif stage2_drive_exit_started and not stage2_police_wreck_passed_by_truck and is_instance_valid(stage2_truck_root):
 				var truck_rear_edge := stage2_truck_root.position.x + 26.0
 				if truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82:
 					stage2_police_wreck_passed_by_truck = true
-			elif stage2_drive_exit_started and stage2_police_wreck_passed_by_truck:
-				stage2_police_screen_x -= 530.0 * delta
+					stage2_police_respawn_elapsed = 0.0
+			if not stage2_police_wreck_passed_by_truck and is_instance_valid(stage2_truck_root):
+				var truck_rear_edge := stage2_truck_root.position.x + 26.0
+				if truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82:
+					stage2_police_wreck_passed_by_truck = true
+					stage2_police_respawn_elapsed = 0.0
+			if stage2_police_wreck_passed_by_truck:
+				stage2_police_respawn_elapsed += delta
+				if stage2_drive_scroll_delta <= 0.0 and stage2_drive_exit_started:
+					stage2_police_screen_x -= 530.0 * delta
 			if stage2_police_screen_x + 144.0 * 0.82 < -8.0:
-				_clear_stage2_police_encounter(true)
+				_clear_stage2_police_encounter(false)
 				stage2_police_state = "complete"
 	_update_stage2_police_root_position()
 
@@ -3155,36 +3141,14 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_damage_enabled = false
 	stage2_police_wreck_passed_by_truck = false
 	if release_assets:
+		stage2_police_respawn_elapsed = -1.0
 		stage2_police_sprite_frames_cache.clear()
 
 
-func _extract_stage2_truck_hubcap_texture(source_image: Image, cell_left: int, cell_top: int, wheel_center: Vector2, radius: float = 22.5) -> Texture2D:
-	# Use the exact silver hubcap pixels from the supplied truck artwork. Each
-	# Sprite2D is centred on its own wheel and rotates around that geometric
-	# centre; no replacement wheel graphic is drawn.
-	var patch_center := int(ceil(radius))
-	var patch_size := patch_center * 2 + 1
-	var patch := Image.create(patch_size, patch_size, false, Image.FORMAT_RGBA8)
-	patch.fill(Color.TRANSPARENT)
-	var source_center := Vector2i(roundi(wheel_center.x), roundi(wheel_center.y))
-	for y in range(patch_size):
-		for x in range(patch_size):
-			var offset := Vector2(float(x - patch_center), float(y - patch_center))
-			var distance := offset.length()
-			if distance > radius:
-				continue
-			var source_x := cell_left + source_center.x + x - patch_center
-			var source_y := cell_top + source_center.y + y - patch_center
-			if source_x < 0 or source_y < 0 or source_x >= source_image.get_width() or source_y >= source_image.get_height():
-				continue
-			var pixel := source_image.get_pixel(source_x, source_y)
-			patch.set_pixel(x, y, pixel)
-	return ImageTexture.create_from_image(patch)
-
-
-func _clear_stage2_truck_hubcap_area(frame_image: Image, wheel_center: Vector2, radius: float = 22.5) -> void:
-	# Remove the static copy of the hubcap from each truck frame so the extracted
-	# original-art patch can rotate cleanly without a doubled or ghosted centre.
+func _rotate_stage2_truck_wheel_in_frame(frame_image: Image, wheel_center: Vector2, angle: float, radius: float) -> void:
+	# Rotate wheel pixels directly in the truck frame. Tire and hubcap stay
+	# together as one opaque image; no overlay or transparent wheel cut-out.
+	var source_image := frame_image.duplicate()
 	var radius_squared := radius * radius
 	var min_x := maxi(0, floori(wheel_center.x - radius))
 	var max_x := mini(frame_image.get_width() - 1, ceili(wheel_center.x + radius))
@@ -3192,8 +3156,16 @@ func _clear_stage2_truck_hubcap_area(frame_image: Image, wheel_center: Vector2, 
 	var max_y := mini(frame_image.get_height() - 1, ceili(wheel_center.y + radius))
 	for y in range(min_y, max_y + 1):
 		for x in range(min_x, max_x + 1):
-			if Vector2(float(x), float(y)).distance_squared_to(wheel_center) <= radius_squared:
-				frame_image.set_pixel(x, y, Color.TRANSPARENT)
+			var destination_offset := Vector2(float(x), float(y)) - wheel_center
+			if destination_offset.length_squared() > radius_squared:
+				continue
+			var source_offset := destination_offset.rotated(-angle)
+			if source_offset.length_squared() > radius_squared:
+				continue
+			var source_x := roundi(wheel_center.x + source_offset.x)
+			var source_y := roundi(wheel_center.y + source_offset.y)
+			if source_x >= 0 and source_y >= 0 and source_x < source_image.get_width() and source_y < source_image.get_height():
+				frame_image.set_pixel(x, y, source_image.get_pixel(source_x, source_y))
 
 
 func _make_stage2_truck_frames() -> SpriteFrames:
@@ -3212,21 +3184,17 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 		return null
 	var cell_width := int(truck_image.get_width() / 4)
 	var cell_height := int(truck_image.get_height() / 2)
-	stage2_truck_hubcap_positions.clear()
 	stage2_truck_swerve_scales.clear()
-	stage2_truck_rear_hubcap_texture = null
-	stage2_truck_front_hubcap_texture = null
 	var frames := SpriteFrames.new()
 	frames.add_animation("drive")
 	frames.set_animation_speed("drive", 8.0)
 	frames.set_animation_loop("drive", true)
-	var rear_positions: Array[Vector2] = []
-	var front_positions: Array[Vector2] = []
 	var rear_x := [84.0, 84.0, 84.0, 84.0]
 	var front_x := [263.0, 263.0, 263.0, 263.0]
 	var wheel_y := [276.0, 276.0, 276.0, 276.0]
 	var hubcap_radius := 22.5
 	var first_frame_size := Vector2.ZERO
+	var frame_index := 0
 	for row in range(2):
 		for column in range(4):
 			var cell_left := column * cell_width
@@ -3246,30 +3214,21 @@ func _make_stage2_truck_frames() -> SpriteFrames:
 				push_error("Truck animation cell (%d, %d) is empty." % [column, row])
 				return null
 			var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
-			if row == 0 and column == 0:
+			if frame_index == 0:
 				first_frame_size = frame_size
 			var source_y: float = wheel_y[column] if row == 0 else 239.0
-			var rear_source_center := Vector2(rear_x[column], source_y)
-			var front_source_center := Vector2(front_x[column], source_y)
 			var crop_origin := Vector2(float(min_x), float(min_y))
-			var rear_frame_center := rear_source_center - crop_origin
-			var front_frame_center := front_source_center - crop_origin
+			var rear_frame_center := Vector2(rear_x[column], source_y) - crop_origin
+			var front_frame_center := Vector2(front_x[column], source_y) - crop_origin
 			var frame_image := truck_image.get_region(Rect2i(cell_left + min_x, cell_top + min_y, int(frame_size.x), int(frame_size.y)))
-			_clear_stage2_truck_hubcap_area(frame_image, rear_frame_center, hubcap_radius)
-			_clear_stage2_truck_hubcap_area(frame_image, front_frame_center, hubcap_radius)
-			if row == 0 and column == 0:
-				stage2_truck_rear_hubcap_texture = _extract_stage2_truck_hubcap_texture(truck_image, cell_left, cell_top, rear_source_center, hubcap_radius)
-				stage2_truck_front_hubcap_texture = _extract_stage2_truck_hubcap_texture(truck_image, cell_left, cell_top, front_source_center, hubcap_radius)
+			var frame_rotation := TAU * float(frame_index) / 8.0
+			_rotate_stage2_truck_wheel_in_frame(frame_image, rear_frame_center, frame_rotation, hubcap_radius)
+			_rotate_stage2_truck_wheel_in_frame(frame_image, front_frame_center, frame_rotation, hubcap_radius)
 			frames.add_frame("drive", ImageTexture.create_from_image(frame_image))
-			rear_positions.append(rear_frame_center - frame_size * 0.5)
-			front_positions.append(front_frame_center - frame_size * 0.5)
+			frame_index += 1
 	if frames.get_frame_count("drive") != 8:
 		push_error("Truck animation sheet did not produce all eight frames.")
 		return null
-	if stage2_truck_rear_hubcap_texture == null or stage2_truck_front_hubcap_texture == null:
-		push_error("The original truck hubcap artwork could not be extracted from the supplied sprite sheet.")
-		return null
-	stage2_truck_hubcap_positions["drive"] = {"rear": rear_positions, "front": front_positions}
 	stage2_truck_drive_scale = minf(278.0 / first_frame_size.x, 139.0 / first_frame_size.y)
 	return frames
 
@@ -3329,26 +3288,6 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 	stage2_truck_swerve_scales[animation_name] = minf(278.0 / max_width, 139.0 / max_height)
 
 
-func _update_stage2_truck_hubcap_positions() -> void:
-	if not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_truck_rear_hubcap) or not is_instance_valid(stage2_truck_front_hubcap):
-		return
-	# Hubcaps are only rendered during straight-ahead forward driving. Hide
-	# them for both steering animations instead of trying to track moving wheels.
-	var show_hubcaps := String(stage2_truck_art.animation) == "drive"
-	stage2_truck_rear_hubcap.visible = show_hubcaps
-	stage2_truck_front_hubcap.visible = show_hubcaps
-	if not show_hubcaps or not stage2_truck_hubcap_positions.has("drive"):
-		return
-	var frame_positions: Dictionary = stage2_truck_hubcap_positions["drive"]
-	var rear_positions: Array = frame_positions.get("rear", [])
-	var front_positions: Array = frame_positions.get("front", [])
-	var frame_index := stage2_truck_art.frame
-	if frame_index < 0 or frame_index >= rear_positions.size() or frame_index >= front_positions.size():
-		return
-	stage2_truck_rear_hubcap.position = rear_positions[frame_index]
-	stage2_truck_front_hubcap.position = front_positions[frame_index]
-
-
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
 		return
@@ -3361,7 +3300,6 @@ func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 		return
 	stage2_truck_art.play(desired_animation)
 	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_swerve_scales.get(desired_animation, 1.0))
-	_update_stage2_truck_hubcap_positions()
 
 
 func _on_stage2_truck_animation_finished() -> void:
@@ -3371,7 +3309,6 @@ func _on_stage2_truck_animation_finished() -> void:
 		return
 	stage2_truck_art.play("drive")
 	stage2_truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
-	_update_stage2_truck_hubcap_positions()
 
 
 func _complete_stage2_truck_lane_shift() -> void:
@@ -3418,9 +3355,6 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_truck_layer = null
 	stage2_truck_root = null
 	stage2_truck_art = null
-	stage2_truck_rear_hubcap = null
-	stage2_truck_front_hubcap = null
-	stage2_truck_hubcap_positions.clear()
 	if is_instance_valid(stage2_menu_layer):
 		stage2_menu_layer.queue_free()
 	stage2_menu_layer = null
@@ -5324,10 +5258,6 @@ func _setup_horror_atmosphere() -> void:
 func _process(delta: float) -> void:
 	# Hubcap rotation is part of the forward-driving sequence only.
 	if is_instance_valid(stage2_truck_art) and String(stage2_truck_art.animation) == "drive":
-		if is_instance_valid(stage2_truck_rear_hubcap):
-			stage2_truck_rear_hubcap.rotation += delta * 7.95
-		if is_instance_valid(stage2_truck_front_hubcap):
-			stage2_truck_front_hubcap.rotation += delta * 7.95
 	if stage2_driving_active and is_instance_valid(stage2_police_root):
 		if is_instance_valid(stage2_police_rear_hubcap) and stage2_police_rear_hubcap.visible:
 			stage2_police_rear_hubcap.rotation += delta * 13.5

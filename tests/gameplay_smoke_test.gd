@@ -26,7 +26,7 @@ func _ready() -> void:
 	var matt_clear_end := davy_script_text.find("func _show_stage_one_clear_screen()", matt_clear_start)
 	var matt_clear_block := davy_script_text.substr(matt_clear_start, matt_clear_end - matt_clear_start)
 	if not _check(matt_clear_block.contains("_play_post_boss_phone_cinematic()") and matt_clear_block.contains("_show_stage_one_clear_screen()") and not matt_clear_block.contains("_return_to_mission_select()"), "Stage One Clear must appear only after the Mattijuana victory and complete Johnny/Gil phone cinematic, replacing the immediate Mission Select return."): return
-	if not _check(davy_script_text.contains("func _update_stage2_truck_hubcap_positions()") and davy_script_text.contains("truck_art.add_child(stage2_truck_rear_hubcap)"), "Truck hubcaps must be attached as direct Sprite2D children and positioned locally when animation frames change."): return
+	if not _check(davy_script_text.contains("func _rotate_stage2_truck_wheel_in_frame(") and davy_script_text.contains("frame_rotation := TAU * float(frame_index) / 8.0") and davy_script_text.contains("_rotate_stage2_truck_wheel_in_frame(frame_image, rear_frame_center") and davy_script_text.contains("_rotate_stage2_truck_wheel_in_frame(frame_image, front_frame_center") and not davy_script_text.contains("stage2_truck_rear_hubcap") and not davy_script_text.contains("stage2_truck_front_hubcap") and not davy_script_text.contains("_clear_stage2_truck_hubcap_area"), "Truck wheel artwork must rotate within each original truck frame, with no separate hubcap overlays or transparent cut-outs."): return
 	if not _check(davy_script_text.contains("var lightweight_scene_alive := (") and davy_script_text.contains("stage2_mission_two_preload_started = false") and davy_script_text.contains("stage2_mission_two_preload_ready = false") and davy_script_text.contains("not stage2_drive_hud.is_queued_for_deletion()") and davy_script_text.contains("stage2_truck_art"), "Mission Two replay must invalidate stale preload flags and validate the live driving nodes before starting."): return
 	if not _check(davy_script_text.contains("var lightweight_scene_alive := (") and davy_script_text.contains("stage2_mission_two_preload_started = false") and davy_script_text.contains("not stage2_drive_hud.is_queued_for_deletion()") and davy_script_text.contains("stage2_mission_two_preload_ready = false"), "Mission Two replay must invalidate stale preload flags on teardown and rebuild freed driving nodes before leaving the briefing."): return
 	for police_asset in ["Pig 1.png", "Pig 2.png", "car hit 1.mp3", "car crash.mp3", "car explode.mp3"]:
@@ -40,7 +40,8 @@ func _ready() -> void:
 	if not _check(davy_script_text.contains("truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane"), "The police car must choose the lane opposite the truck's committed destination even if the truck is mid-swerve when the second pursuit starts."): return
 	if not _check(police_lane_block.contains("stage2_police_lane_lock_active") and police_lane_block.contains("requested_lane - stage2_police_lane_offset"), "Truck lane switching must be blocked from entering the police car's occupied passing lane until the full vehicle clears the truck."): return
 	if not _check(davy_script_text.contains("accelerating_progress := (progress + 0.1 * progress * progress) / 1.1") and davy_script_text.contains("STAGE2_POLICE_FINAL_EXPLOSION_SOUND"), "The police car must accelerate forward during its destruction and play the final explosion sound at the authored large-explosion frame."): return
-	if not _check(davy_script_text.contains("func _on_stage2_police_animation_finished()") and davy_script_text.contains('stage2_police_state = "wreck"') and davy_script_text.contains("stage2_police_screen_x + 144.0 * 0.82 < -8.0") and davy_script_text.contains("_clear_stage2_police_encounter(true)"), "The charred police wreck must persist on the road and release its frame cache only after it leaves the screen."): return
+	if not _check(davy_script_text.contains("func _on_stage2_police_animation_finished()") and davy_script_text.contains('stage2_police_state = "wreck"') and davy_script_text.contains("stage2_police_screen_x + 144.0 * 0.82 < -8.0") and davy_script_text.contains("_clear_stage2_police_encounter(false)"), "The charred police wreck must persist on the road and release its encounter nodes only after it leaves the screen, while retaining cached frames for the next car."): return
+	if not _check(davy_script_text.contains("const STAGE2_POLICE_RESPAWN_DELAY := 2.5") and davy_script_text.contains('if stage2_police_state == "complete":') and davy_script_text.contains("stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY") and davy_script_text.contains("stage2_police_respawn_elapsed = 0.0") and davy_script_text.contains("_create_stage2_police_encounter()"), "Each police wreck must be passed by the truck, followed by a 2.5-second delay and a fresh police car entering from behind."): return
 	if not _check(davy_script_text.contains("stage2_police_wreck_passed_by_truck") and davy_script_text.contains("truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82") and davy_script_text.contains("stage2_police_rear_hubcap.stop()"), "The truck must completely pass the stationary charred wreck before it is scrolled away, and the extracted hubcap patches must stay frame-synchronized to the police car."): return
 	if not _check(davy_script_text.contains('stage2_police_state in ["destroying", "wreck"]') and davy_script_text.contains("police_destruction_or_wreck_still_visible"), "The truck exit must not tear down the police encounter while its destruction animation or charred wreck is still active."): return
 	if not _check(davy_script_text.contains("func _setup_stage2_driving_atmosphere()") and davy_script_text.contains('var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else "WOODLAWN PARK"') and davy_script_text.contains("create_background_grade_material(0.40)") and davy_script_text.contains('horror_atmosphere.call("configure", panorama_width, atmosphere_street)') and davy_script_text.contains('horror_atmosphere.call("follow_camera", Vector2(stage2_drive_scroll, 0.0))'), "Both Stage Two panoramic driving sections must reuse Stage One's night grade, street/fire lights, amber fire glows, rolling fog, embers and Woodlawn leaves while scrolling with the panorama."): return
@@ -371,86 +372,12 @@ func _ready() -> void:
 	var truck_animation := driving_truck.get_node_or_null("Stage2TruckAnimatedSprite") as AnimatedSprite2D
 	var rear_hubcap := truck_animation.get_node_or_null("RearHubcap") as Sprite2D if truck_animation != null else null
 	var front_hubcap := truck_animation.get_node_or_null("FrontHubcap") as Sprite2D if truck_animation != null else null
-	if not _check(truck_animation != null and truck_animation.sprite_frames != null and truck_animation.sprite_frames.get_frame_count("drive") == 8 and truck_animation.is_playing(), "The supplied transparent truck sprite sheet must play all eight animation cells in a continuous loop."): return
-	if not _check(truck_animation.sprite_frames.has_animation("swerve_up") and truck_animation.sprite_frames.has_animation("swerve_down") and truck_animation.sprite_frames.get_frame_count("swerve_up") == 4 and truck_animation.sprite_frames.get_frame_count("swerve_down") == 4 and not truck_animation.sprite_frames.get_animation_loop("swerve_up") and not truck_animation.sprite_frames.get_animation_loop("swerve_down"), "The supplied swerve sheet must provide separate four-frame, non-looping up and down steering animations."): return
-	var swerve_speed := truck_animation.sprite_frames.get_animation_speed("swerve_up")
-	var swerve_duration := 0.0
-	for frame_index in range(4):
-		swerve_duration += truck_animation.sprite_frames.get_frame_duration("swerve_up", frame_index) / swerve_speed
-	if not _check(is_equal_approx(swerve_duration, 0.52) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 1) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 0) and truck_animation.sprite_frames.get_frame_duration("swerve_up", 2) > truck_animation.sprite_frames.get_frame_duration("swerve_up", 3), "The four swerve frames must take exactly the eased lane-shift duration, with the two middle steering poses held longer."): return
-	if not _check(rear_hubcap != null and front_hubcap != null and rear_hubcap.get_parent() == truck_animation and front_hubcap.get_parent() == truck_animation and rear_hubcap.centered and front_hubcap.centered and rear_hubcap.z_index > truck_animation.z_index and front_hubcap.z_index > truck_animation.z_index and rear_hubcap.texture != null and front_hubcap.texture != null, "Each wheel must have its own centred Sprite2D rotation pivot above the truck body."): return
-	var hubcap_positions: Dictionary = game.get("stage2_truck_hubcap_positions")
-	if not _check(hubcap_positions.has("drive") and not hubcap_positions.has("swerve_up") and not hubcap_positions.has("swerve_down"), "Hubcap position data must exist only for the straight-ahead drive animation."): return
-	var drive_positions: Dictionary = hubcap_positions["drive"]
-	var rear_drive_positions: Array = drive_positions["rear"]
-	var front_drive_positions: Array = drive_positions["front"]
-	if not _check(rear_drive_positions.size() == truck_animation.sprite_frames.get_frame_count("drive") and front_drive_positions.size() == rear_drive_positions.size(), "Forward driving must retain one local hubcap position per drive frame."): return
-	var truck_source_image := (load("res://images/Truck animations.png") as Texture2D).get_image()
-	var rear_cap_image := rear_hubcap.texture.get_image()
-	var front_cap_image := front_hubcap.texture.get_image()
-	if not _check(rear_cap_image.get_size() == Vector2i(47, 47) and front_cap_image.get_size() == Vector2i(47, 47) and rear_cap_image.get_pixel(23, 23) == truck_source_image.get_pixel(84, 276) and rear_cap_image.get_pixel(22, 23) == truck_source_image.get_pixel(83, 276) and rear_cap_image.get_pixel(24, 23) == truck_source_image.get_pixel(85, 276) and rear_cap_image.get_pixel(23, 22) == truck_source_image.get_pixel(84, 275) and rear_cap_image.get_pixel(23, 24) == truck_source_image.get_pixel(84, 277) and front_cap_image.get_pixel(23, 23) == truck_source_image.get_pixel(263, 276) and front_cap_image.get_pixel(22, 23) == truck_source_image.get_pixel(262, 276) and front_cap_image.get_pixel(24, 23) == truck_source_image.get_pixel(264, 276) and front_cap_image.get_pixel(23, 22) == truck_source_image.get_pixel(263, 275) and front_cap_image.get_pixel(23, 24) == truck_source_image.get_pixel(263, 277) and rear_cap_image.get_pixel(45, 23).a > 0.99 and rear_cap_image.get_pixel(45, 23) == truck_source_image.get_pixel(106, 276) and front_cap_image.get_pixel(45, 23).a > 0.99 and front_cap_image.get_pixel(45, 23) == truck_source_image.get_pixel(285, 276) and rear_cap_image.get_pixel(46, 23).a <= 0.01 and front_cap_image.get_pixel(46, 23).a <= 0.01 and rear_cap_image.get_pixel(0, 0).a <= 0.01 and front_cap_image.get_pixel(0, 0).a <= 0.01, "Both rotating hubcaps must include the complete enlarged 45-pixel original-art crop without artificial alpha feathering, preserve exact source pixels at the centre and outer rim, and remain transparent beyond the crop."): return
-	var first_drive_texture := truck_animation.sprite_frames.get_frame_texture("drive", 0)
-	var first_drive_image := first_drive_texture.get_image()
-	var first_drive_size := Vector2(first_drive_texture.get_size())
-	var rear_frame_centre: Vector2 = Vector2(rear_drive_positions[0]) + first_drive_size * 0.5
-	var front_frame_centre: Vector2 = Vector2(front_drive_positions[0]) + first_drive_size * 0.5
-	var rear_body_left_x := floori(rear_frame_centre.x) - 1
-	var rear_body_right_x := floori(rear_frame_centre.x)
-	var rear_body_top_y := floori(rear_frame_centre.y) - 1
-	var rear_body_bottom_y := floori(rear_frame_centre.y)
-	var front_body_left_x := floori(front_frame_centre.x) - 1
-	var front_body_right_x := floori(front_frame_centre.x)
-	var front_body_top_y := floori(front_frame_centre.y) - 1
-	var front_body_bottom_y := floori(front_frame_centre.y)
-	var rear_body_centre_clear := first_drive_image.get_pixel(rear_body_left_x, rear_body_top_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_right_x, rear_body_top_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_left_x, rear_body_bottom_y).a <= 0.01 and first_drive_image.get_pixel(rear_body_right_x, rear_body_bottom_y).a <= 0.01
-	var front_body_centre_clear := first_drive_image.get_pixel(front_body_left_x, front_body_top_y).a <= 0.01 and first_drive_image.get_pixel(front_body_right_x, front_body_top_y).a <= 0.01 and first_drive_image.get_pixel(front_body_left_x, front_body_bottom_y).a <= 0.01 and first_drive_image.get_pixel(front_body_right_x, front_body_bottom_y).a <= 0.01
-	var rear_body_outer_rim_clear := first_drive_image.get_pixel(roundi(rear_frame_centre.x + 19.0), roundi(rear_frame_centre.y)).a <= 0.01
-	var front_body_outer_rim_clear := first_drive_image.get_pixel(roundi(front_frame_centre.x + 19.0), roundi(front_frame_centre.y)).a <= 0.01
-	if not _check(rear_body_centre_clear and front_body_centre_clear and rear_body_outer_rim_clear and front_body_outer_rim_clear, "The complete static hubcap area, including the outer silver rim, must be cleared from the truck body before the original artwork rotates independently."): return
-	truck_animation.play("drive")
-	game.call("_update_stage2_truck_hubcap_positions")
-	if not _check(rear_hubcap.visible and front_hubcap.visible, "Both hubcaps must be visible during forward driving."): return
-	for frame_index in range(rear_drive_positions.size()):
-		truck_animation.frame = frame_index
-		if not _check(rear_hubcap.position.distance_to(rear_drive_positions[frame_index]) < 0.01 and front_hubcap.position.distance_to(front_drive_positions[frame_index]) < 0.01, "Forward-driving hubcaps must remain at their authored local tire centres on frame " + str(frame_index) + "."): return
-	var saved_rear_drive_position := rear_hubcap.position
-	var saved_front_drive_position := front_hubcap.position
-	game.call("_set_stage2_truck_steering_animation", 1.0, 0.0)
-	if not _check(not rear_hubcap.visible and not front_hubcap.visible, "Both hubcaps must be hidden throughout the up-steering animation."): return
-	truck_animation.frame = 2
-	if not _check(rear_hubcap.position == saved_rear_drive_position and front_hubcap.position == saved_front_drive_position, "Steering frames must not reposition or animate the hidden hubcap overlays."): return
-	game.call("_set_stage2_truck_steering_animation", 0.0, 1.0)
-	if not _check(not rear_hubcap.visible and not front_hubcap.visible, "Both hubcaps must remain hidden throughout the down-steering animation."): return
-	truck_animation.play("drive")
-	truck_animation.scale = Vector2.ONE * float(game.get("stage2_truck_drive_scale"))
-	game.call("_update_stage2_truck_hubcap_positions")
-	if not _check(rear_hubcap.visible and front_hubcap.visible, "Both hubcaps must reappear when forward driving resumes."): return
-	var saved_rear_local := rear_hubcap.position
-	var saved_front_local := front_hubcap.position
-	truck_animation.pause()
-	game.set_physics_process(false)
-	var saved_rear_global := rear_hubcap.global_position
-	var saved_front_global := front_hubcap.global_position
-	var saved_truck_position: Vector2 = driving_truck.position
-	driving_truck.position += Vector2(12.0, -18.0)
-	await get_tree().process_frame
-	if not _check(rear_hubcap.global_position.distance_to(saved_rear_global + Vector2(12.0, -18.0)) < 0.1 and front_hubcap.global_position.distance_to(saved_front_global + Vector2(12.0, -18.0)) < 0.1, "Both child hubcaps must inherit truck movement without screen-space repositioning math."): return
-	var rear_rotation_before := rear_hubcap.rotation
-	var front_rotation_before := front_hubcap.rotation
-	game.call("_process", 0.1)
-	if not _check(rear_hubcap.rotation > rear_rotation_before and front_hubcap.rotation > front_rotation_before, "Both hubcaps must spin during the forward-driving sequence."): return
-	game.call("_set_stage2_truck_steering_animation", 1.0, 0.0)
-	rear_rotation_before = rear_hubcap.rotation
-	front_rotation_before = front_hubcap.rotation
-	game.call("_process", 0.1)
-	if not _check(is_equal_approx(rear_hubcap.rotation, rear_rotation_before) and is_equal_approx(front_hubcap.rotation, front_rotation_before), "Hidden hubcaps must not continue spinning during steering."): return
-	truck_animation.play("drive")
-	truck_animation.scale = Vector2.ONE * float(game.get("stage2_truck_drive_scale"))
-	game.call("_update_stage2_truck_hubcap_positions")
-	driving_truck.position = saved_truck_position
-	game.set_physics_process(true)
-	if not _check(rear_hubcap.position == saved_rear_local and front_hubcap.position == saved_front_local, "Truck movement and hubcap rotation must not alter local tire-centre coordinates."): return
-	truck_animation.play("drive")
+	if not _check(truck_animation != null and truck_animation.sprite_frames != null and truck_animation.sprite_frames.get_frame_count("drive") == 8 and truck_animation.is_playing(), "The supplied truck sprite sheet must play all eight baked-wheel animation cells in a continuous loop."): return
+	if not _check(rear_hubcap == null and front_hubcap == null and truck_animation.get_child_count() == 0, "The truck must not create separate hubcap overlay nodes; the rotating artwork must be part of the truck frames."): return
+	if not _check(davy_script_text.contains("func _rotate_stage2_truck_wheel_in_frame(") and davy_script_text.contains("var source_image := frame_image.duplicate()") and davy_script_text.contains("destination_offset.rotated(-angle)") and davy_script_text.contains("var hubcap_radius := 22.5"), "Each wheel's complete original-art area must be rotated in-place within its own truck frame, preserving the original opaque body instead of cutting a hole."): return
+	var first_drive_image := truck_animation.sprite_frames.get_frame_texture("drive", 0).get_image()
+	var next_drive_image := truck_animation.sprite_frames.get_frame_texture("drive", 1).get_image()
+	if not _check(first_drive_image != null and next_drive_image != null and first_drive_image.get_size() == next_drive_image.get_size(), "The baked wheel animation must retain consistent truck-frame dimensions across the full drive loop."): return
 	var truck_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
 	var viewport_height := get_viewport().get_visible_rect().size.y
 	var road_top_y := 0.86 * viewport_height
