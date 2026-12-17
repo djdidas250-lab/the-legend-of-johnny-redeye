@@ -3338,6 +3338,7 @@ func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
 	if desired_animation.is_empty():
 		return
 	stage2_truck_art.play(desired_animation)
+	stage2_truck_art.speed_scale = 1.0
 	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_swerve_scales.get(desired_animation, 1.0))
 
 
@@ -3347,6 +3348,7 @@ func _on_stage2_truck_animation_finished() -> void:
 	if not is_instance_valid(stage2_truck_art) or String(stage2_truck_art.animation) == "drive":
 		return
 	stage2_truck_art.play("drive")
+	stage2_truck_art.speed_scale = 1.0
 	stage2_truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
 
 
@@ -3363,8 +3365,8 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	var button := Button.new()
 	button.text = caption
 	button.size = dimensions
-	button.position = at
 	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if action.begins_with("ram_") else Control.PRESET_BOTTOM_LEFT)
+	button.position = at
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
 	button.keep_pressed_outside = true
@@ -3444,6 +3446,7 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_ram_boost_active = false
 	stage2_ram_boost_elapsed = 0.0
 	stage2_ram_boost_direction = ""
+	stage2_ram_touch_buttons.clear()
 	game_started = false
 	_clear_touch_directions()
 	direction_touch_buttons.clear()
