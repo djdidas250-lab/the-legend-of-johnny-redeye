@@ -3148,7 +3148,7 @@ func _stage2_police_ram_bodies_overlap() -> bool:
 	var truck_previous_center := Vector2(truck_center_x, truck_center_y + stage2_police_previous_truck_lane)
 	var truck_current_center := Vector2(truck_center_x, truck_center_y + stage2_drive_lane)
 	var truck_previous_rect := _stage2_ram_body_rect(truck_previous_center, truck_frame_size, stage2_truck_art.scale, 0.08, 0.25)
-	var truck_current_rect := _stage2_ram_body_rect(truck_current_center, truck_frame_size, stage2_truck_art.scale, 0.18, 0.25)
+	var truck_current_rect := _stage2_ram_body_rect(truck_current_center, truck_frame_size, stage2_truck_art.scale, 0.08, 0.25)
 	var truck_swept_rect := truck_previous_rect.merge(truck_current_rect)
 	var police_ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset
 	var police_baseline_offset := 33.0 * stage2_police_scale
