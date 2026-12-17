@@ -3230,7 +3230,8 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 		push_error("Truck swerve sheet contains an empty row or no visible artwork.")
 		return
 	var shared_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
-	var shared_scale := minf(278.0 / shared_size.x, 139.0 / shared_size.y)
+	# Steering poses must retain the exact normal-drive display scale.
+	# A separate crop-derived scale made the truck visibly grow/shrink on lane changes.
 	frames.add_animation(animation_name)
 	frames.set_animation_speed(animation_name, STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL / STAGE2_TRUCK_LANE_SHIFT_SECONDS)
 	frames.set_animation_loop(animation_name, false)
@@ -3242,7 +3243,7 @@ func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, 
 		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
 		frame.region = Rect2(cell_left + min_x, cell_top + min_y, shared_size.x, shared_size.y)
 		frames.add_frame(animation_name, frame, float(weights[column]))
-	stage2_truck_swerve_scales[animation_name] = shared_scale
+	stage2_truck_swerve_scales[animation_name] = stage2_truck_drive_scale
 
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
