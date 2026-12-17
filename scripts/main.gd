@@ -3171,7 +3171,7 @@ func _begin_stage2_ram_return_after_contact() -> void:
 	stage2_ram_phase = "return"
 	if is_instance_valid(stage2_truck_art):
 		var ram_animation := "swerve_up" if stage2_ram_boost_direction == "ram_up" else "swerve_down"
-		stage2_truck_art.play_backwards(ram_animation, 1.0, false)
+		stage2_truck_art.play(ram_animation, -1.0, false)
 		stage2_truck_art.speed_scale = 1.0
 		stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_swerve_scales.get(ram_animation, stage2_truck_drive_scale))
 
