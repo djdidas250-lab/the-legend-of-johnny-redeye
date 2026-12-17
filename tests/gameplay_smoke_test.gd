@@ -468,6 +468,18 @@ func _ready() -> void:
 	game.set("stage2_drive_lane_target", saved_test_lane)
 	game.set("stage2_drive_lane_shift_active", false)
 	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
+	# If the truck takes the lane the police is travelling toward while the
+	# police itself is still in a safe lane, the police must retarget the third lane.
+	game.set("stage2_drive_lane", truck_lane_bounds.x)
+	game.set("stage2_drive_lane_target", truck_lane_bounds.x)
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_police_lane_offset", 0.0)
+	game.set("stage2_police_lane_shift_active", true)
+	game.set("stage2_police_lane_shift_start", 0.0)
+	game.set("stage2_police_lane_shift_target", truck_lane_bounds.x)
+	game.set("stage2_police_lane_shift_elapsed", 0.1)
+	game.call("_stage2_enforce_police_lane_separation", 0.0)
+	if not _check(bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_shift_target")), truck_lane_bounds.y), "If the truck claims the police's destination lane mid-correction, the police must retarget the third lane even before it reaches that destination."): return
 	game.set("stage2_police_lane_shift_active", false)
 	game.set("stage2_police_lane_shift_elapsed", 0.0)
 	game.set("stage2_police_screen_x", -145.0)
