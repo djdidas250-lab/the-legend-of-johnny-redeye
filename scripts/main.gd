@@ -5888,7 +5888,6 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 
 
-func _on_stage2_drive_button_down(action: String) -> void:
 	_request_stage2_truck_lane_shift(action)
 
 
