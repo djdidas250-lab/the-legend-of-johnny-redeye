@@ -2852,11 +2852,22 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_light_glow.material = glow_material
 	stage2_police_sprite.add_child(stage2_police_light_glow)
 	stage2_police_screen_x = -145.0
-	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
 	_stage2_enforce_police_lane_invariant()
 
+
+
+func _stage2_random_police_lane_for_player(player_lane: int) -> int:
+	var valid_lanes: Array[int]
+	match clampi(player_lane, 0, 2):
+		0:
+			valid_lanes = [1, 2]
+		1:
+			valid_lanes = [0, 2]
+		_:
+			valid_lanes = [0, 1]
+	return valid_lanes[randi_range(0, valid_lanes.size() - 1)]
 
 
 func _stage2_lane_index_for_offset(lane_offset: float) -> int:
@@ -2891,8 +2902,9 @@ func _stage2_lane_y_positions() -> Array[float]:
 
 
 func _stage2_enforce_police_lane_invariant() -> void:
-	# This is the only police lane/Y writer. It runs once at the end of _process,
-	# after physics, steering, and encounter updates have completed.
+	# Sole owner of logical truck-lane resolution, police-lane separation, and
+	# police-root Y placement. During a shift, occupancy commits to the target
+	# lane immediately; the interpolated offset remains visual-only.
 	var lane_y: Array[float] = _stage2_lane_y_positions()
 	if lane_y.size() != 3:
 		push_error("Stage 2 road geometry must provide exactly three lane Y coordinates.")
@@ -2901,6 +2913,7 @@ func _stage2_enforce_police_lane_invariant() -> void:
 	var logical_lane_offset := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
 	var player_lane := clampi(_stage2_lane_index_for_offset(logical_lane_offset), 0, 2)
 	stage2_truck_lane_index = player_lane
+
 	var previous_police_lane := stage2_police_lane_index
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
 	if stage2_police_lane_index == player_lane:
@@ -3154,7 +3167,6 @@ func _on_stage2_truck_animation_finished() -> void:
 
 func _complete_stage2_truck_lane_shift() -> void:
 	stage2_drive_lane = stage2_drive_lane_target
-	stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	stage2_drive_lane_shift_active = false
 	stage2_drive_lane_shift_elapsed = 0.0
 	_stage2_enforce_police_lane_invariant()
@@ -5919,10 +5931,8 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		return
 	stage2_drive_lane_shift_start = stage2_drive_lane
 	stage2_drive_lane_target = _stage2_lane_offset_for_index(requested_lane_index)
-	stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
-	stage2_truck_lane_index = requested_lane_index
 	_stage2_enforce_police_lane_invariant()
 	# Commit the logical player lane at input time and dodge before rendering.
 	if action == "move_up":
@@ -5957,6 +5967,7 @@ func _physics_process(delta: float) -> void:
 				# The panorama is now fixed at its final edge; let the truck carry
 				# on under its own momentum until almost all of it has left screen.
 				stage2_truck_root.position.x += 530.0 * delta
+				_stage2_enforce_police_lane_invariant()
 				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				# Hubcaps inherit truck movement through the sprite hierarchy.
 				if _is_stage2_truck_fully_offscreen(viewport.x):
@@ -5982,6 +5993,7 @@ func _physics_process(delta: float) -> void:
 					stage2_drive_lane = lerpf(stage2_drive_lane_shift_start, stage2_drive_lane_target, eased_progress)
 					if turn_progress >= 1.0:
 						_complete_stage2_truck_lane_shift()
+				_stage2_enforce_police_lane_invariant()
 				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				# Baked wheel pixels remain aligned within the truck sprite during movement.
 				var previous_drive_scroll := stage2_drive_scroll
@@ -5999,8 +6011,7 @@ func _physics_process(delta: float) -> void:
 						stage2_drive_scroll = minf(stage2_drive_scroll, maxf(0.0, road_end_scroll - 1.0))
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
 		if is_instance_valid(stage2_truck_root):
-			var logical_lane_offset := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
-			stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(logical_lane_offset), 0, 2)
+			_stage2_enforce_police_lane_invariant()
 			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)

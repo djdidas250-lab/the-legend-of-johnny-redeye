@@ -6,8 +6,26 @@ var game_under_test: Node
 
 const LEASIDE_PANORAMA_TEST_TEXTURE := preload("res://images/Leaside Part 2.png")
 const POLICE_Y_BOUND_TOLERANCE := 0.5
+const SMOKE_TEST_MAX_FRAMES := 12000
+const SMOKE_TEST_MAX_SECONDS := 210.0
+
+var smoke_test_frame_count := 0
+var smoke_test_elapsed := 0.0
+var smoke_test_finished := false
+
+func _process(delta: float) -> void:
+	if smoke_test_finished:
+		return
+	smoke_test_frame_count += 1
+	smoke_test_elapsed += delta
+	if smoke_test_frame_count >= SMOKE_TEST_MAX_FRAMES or smoke_test_elapsed >= SMOKE_TEST_MAX_SECONDS:
+		smoke_test_finished = true
+		push_error("Gameplay smoke test exceeded its explicit frame/time limit: frames=%d elapsed=%.2f" % [smoke_test_frame_count, smoke_test_elapsed])
+		_cleanup_game_under_test()
+		get_tree().quit(1)
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	game_under_test = game
 	add_child(game)
@@ -840,7 +858,9 @@ func _ready() -> void:
 	var start_sfx := game.get("sfx_player") as AudioStreamPlayer
 	if not _check(start_sfx != null and start_sfx.stream.resource_path == "res://images/freesound_community-game-start-6104.mp3", "Start Mission must use the title-screen game-start click sound."): return
 	if start_sfx.playing:
-		await start_sfx.finished
+		var start_sfx_wait := maxf(start_sfx.stream.get_length() + 2.0, 2.0)
+		await get_tree().create_timer(start_sfx_wait).timeout
+		if not _check(not start_sfx.playing, "The game-start click must finish within its measured stream duration."): return
 	for _frame in range(10):
 		await get_tree().process_frame
 		var pending_audio := game.get("stage_one_cutscene_audio_player") as AudioStreamPlayer
@@ -857,8 +877,10 @@ func _ready() -> void:
 	var cutscene_panel := cutscene_layer.get_node_or_null("StageOneCutsceneDialoguePanel") as PanelContainer
 	var cutscene_panel_style := cutscene_panel.get_theme_stylebox("panel") as StyleBoxFlat if cutscene_panel != null else null
 	if not _check(cutscene_panel != null and is_equal_approx(cutscene_panel.anchor_top, 0.025) and is_equal_approx(cutscene_panel.anchor_bottom, 0.225) and cutscene_panel_style != null and cutscene_panel_style.bg_color == Color("#07060b") and cutscene_panel_style.border_color == Color("#b10e2d"), "The opening dialogue must use the established top-of-screen boss dialogue panel styling."): return
-	# Wait for the actual MP3 finished signal; no timer or guessed duration may start gameplay.
-	await cutscene_audio.finished
+	# Bound the voice-track wait using the imported stream's measured duration.
+	var cutscene_audio_wait := maxf(cutscene_audio.stream.get_length() + 2.0, 2.0)
+	await get_tree().create_timer(cutscene_audio_wait).timeout
+	if not _check(not cutscene_audio.playing, "The Stage One voice track must finish within its measured stream duration."): return
 	await get_tree().process_frame
 	if not _check(not bool(game.get("stage_one_cutscene_active")) and bool(game.get("game_started")), "Level One must begin only after the opening voice track has actually finished."): return
 	var heart_hud: Control = game.get("health_label")
@@ -1614,6 +1636,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var cancelled_picker_music := game.get("music_player") as AudioStreamPlayer
 	if not _check(game.get("save_slot_layer") == null and game.get("title_layer") != null and cancelled_picker_music != null and cancelled_picker_music.playing and cancelled_picker_music.stream.resource_path == "res://images/02 - Title Theme.wav" and is_equal_approx(cancelled_picker_music.volume_db, -18.0), "Cancelling the save-slot picker must restore the title screen and restart its soundtrack."): return
+	smoke_test_finished = true
 	print("Gameplay quality checks passed: clown death completion, resource cleanup, Stage One Clear, driving, and existing gameplay flows.")
 	# Let this async _ready() return so its many local Texture/Image/Node
 	# references are released before the final ObjectDB/resource leak check.
@@ -1725,6 +1748,7 @@ func _cleanup_game_under_test() -> void:
 
 func _check(condition: bool, message: String) -> bool:
 	if not condition:
+		smoke_test_finished = true
 		push_error(message)
 		_cleanup_game_under_test()
 		# Let the failed assertion unwind its local node/texture references before
