@@ -2893,13 +2893,20 @@ func _stage2_random_police_lane_for_player(player_lane: int) -> int:
 
 
 func _stage2_ensure_police_lane_separation(delta: float) -> void:
-	stage2_police_lane_switch_cooldown = maxf(0.0, stage2_police_lane_switch_cooldown - maxf(delta, 0.0))
-	var player_lane := _stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane)
-	if stage2_police_lane_index < 0 or stage2_police_lane_index > 2 or stage2_police_lane_index == player_lane:
-		# Safety takes priority over the hold timer: never leave the cars in one lane.
+	var player_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane), 0, 2)
+	# Clamp before comparing, so corrupt/stale lane state can never produce a fourth lane.
+	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
+	if stage2_police_lane_index == player_lane:
+		# Dodge immediately; the hold timer is never consulted on an overlap.
+		stage2_police_lane_switch_cooldown = 0.0
 		stage2_police_lane_index = _stage2_random_police_lane_for_player(player_lane)
+		stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
 		stage2_police_lane_switch_cooldown = STAGE2_POLICE_LANE_SWITCH_HOLD_SECONDS
-		stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
+	else:
+		# A hold is meaningful only while the police car is already in a safe lane.
+		stage2_police_lane_switch_cooldown = maxf(0.0, stage2_police_lane_switch_cooldown - maxf(delta, 0.0))
+	stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
+	_update_stage2_police_root_position()
 
 
 func _update_stage2_police_frame_effects() -> void:
@@ -2918,7 +2925,11 @@ func _update_stage2_police_frame_effects() -> void:
 func _update_stage2_police_root_position() -> void:
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
 		return
-	var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset
+	# Always derive visual placement from the canonical three-lane index.
+	# Never trust a stale/interpolated visual offset that could drift below lane 2.
+	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
+	stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
+	var ground_y := _stage2_ground_contact_y(stage2_police_lane_index)
 	stage2_police_root.position = Vector2(stage2_police_screen_x, ground_y - 33.0 * stage2_police_scale)
 
 
@@ -5907,6 +5918,9 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	stage2_truck_lane_index = requested_lane_index
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
+	# The destination lane becomes occupied immediately, not after the swerve tween.
+	# Dodge synchronously so even back-to-back input cannot leave an overlap frame.
+	_stage2_ensure_police_lane_separation(0.0)
 	if action == "move_up":
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	else:
