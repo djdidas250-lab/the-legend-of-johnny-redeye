@@ -2999,51 +2999,57 @@ func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.
 
 
 func _stage2_police_choose_opposite_lane() -> float:
-	var committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
-	stage2_truck_lane_index = _stage2_lane_index_for_offset(committed_lane)
-	var allowed_lanes: Array[int] = []
-	for lane in range(3):
-		if lane != stage2_truck_lane_index:
-			allowed_lanes.append(lane)
-	var selection_index := 1 if stage2_police_first_hit else 0
-	stage2_police_lane_index = allowed_lanes[selection_index]
-	var selected_lane := _stage2_lane_offset_for_index(stage2_police_lane_index)
-	assert(stage2_police_lane_index in [0, 1, 2] and stage2_police_lane_index != stage2_truck_lane_index)
-	print("[POLICE][LANE-SELECT] truck_index=%d police_index=%d" % [stage2_truck_lane_index, stage2_police_lane_index])
-	return selected_lane
+	# The truck's committed destination is authoritative during a lane change.
+	# Police selection is always one of the other two canonical lanes.
+	var truck_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	stage2_truck_lane_index = _stage2_lane_index_for_offset(truck_lane)
+	var candidates: Array[int] = []
+	for lane_index in range(3):
+		if lane_index != stage2_truck_lane_index:
+			candidates.append(lane_index)
+	# Alternate the two legal choices between encounters without ever selecting
+	# the truck's current/committed lane.
+	var choice := 1 if stage2_police_first_hit else 0
+	stage2_police_lane_index = candidates[choice]
+	stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
+	assert(stage2_police_lane_index != stage2_truck_lane_index)
+	return stage2_police_lane_offset
 
 
 func _stage2_enforce_police_lane_separation(_delta: float) -> bool:
+	# Central invariant: during every live encounter the police occupies exactly
+	# one canonical lane, and that lane is never the truck's committed lane.
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return false
-	var committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
-	stage2_truck_lane_index = _stage2_lane_index_for_offset(committed_lane)
-	if stage2_police_lane_index < 0:
+	var truck_lane_offset := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	stage2_truck_lane_index = _stage2_lane_index_for_offset(truck_lane_offset)
+	if stage2_police_lane_index < 0 or stage2_police_lane_index > 2:
 		stage2_police_lane_index = _stage2_lane_index_for_offset(stage2_police_lane_offset)
-	# The only exception is the active RAM strike and its automatic return.
-	if stage2_ram_phase == "outbound" and stage2_ram_boost_active:
-		stage2_police_lane_index = _stage2_lane_index_for_offset(stage2_police_lane_offset)
-		stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
-		stage2_police_lane_lock_active = true
-		return false
-	var repositioned := false
+	var changed := false
 	if stage2_police_lane_index == stage2_truck_lane_index:
-		var safe_index := (stage2_truck_lane_index + (2 if stage2_police_first_hit else 1)) % 3
-		stage2_police_lane_index = safe_index
-		stage2_police_lane_offset = _stage2_lane_offset_for_index(safe_index)
-		repositioned = true
+		var legal_lanes: Array[int] = []
+		for lane_index in range(3):
+			if lane_index != stage2_truck_lane_index:
+				legal_lanes.append(lane_index)
+		# Prefer the closest legal lane to avoid unnecessary cross-road jumps.
+		var current_offset := stage2_police_lane_offset
+		var selected_lane := legal_lanes[0]
+		if absf(_stage2_lane_offset_for_index(legal_lanes[1]) - current_offset) < absf(_stage2_lane_offset_for_index(selected_lane) - current_offset):
+			selected_lane = legal_lanes[1]
+		stage2_police_lane_index = selected_lane
+		stage2_police_lane_offset = _stage2_lane_offset_for_index(selected_lane)
+		changed = true
 	stage2_police_lane_lock_active = true
-	var truck_ground_y := _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane)
-	var police_ground_y := _stage2_ground_contact_y(stage2_police_lane_index, stage2_police_lane_offset)
-	var lane_step := absf(_stage2_lane_offset_for_index(1) - _stage2_lane_offset_for_index(0))
-	if absf(truck_ground_y - police_ground_y) < lane_step * 0.9:
-		var render_safe_index := (stage2_truck_lane_index + (2 if stage2_police_first_hit else 1)) % 3
-		stage2_police_lane_index = render_safe_index
-		stage2_police_lane_offset = _stage2_lane_offset_for_index(render_safe_index)
-		repositioned = true
-	if repositioned:
+	# Do not interpolate a conflict: resolve it in this physics tick so a lane
+	# collision cannot persist for the duration of a police lane-change animation.
+	stage2_police_lane_shift_active = false
+	stage2_police_lane_shift_elapsed = 0.0
+	if stage2_police_lane_index == stage2_truck_lane_index:
+		push_error("Stage 2 police lane-separation invariant violated.")
+		return false
+	if changed:
 		_update_stage2_police_root_position()
-	return repositioned
+	return changed
 
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
@@ -3190,10 +3196,8 @@ func _stage2_police_ram_bodies_overlap() -> bool:
 	var police_right := maxf(stage2_police_previous_screen_x, stage2_police_screen_x) + police_half_width
 	var horizontal_overlap := truck_left <= police_right and truck_right >= police_left
 
-	# Compare actual visible sprite bounds after normalizing both sprites to
-	# their respective wheel-contact anchors. The truck lane is read from its
-	# logical lane value so the collision remains correct during interpolation
-	# and in tests that advance the lane state independently of node rendering.
+	# Compare sprite body bounds for side-contact RAM. Logical lane separation
+	# is enforced independently and is never waived by this collision test.
 	var wheel_contact_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y
 	var truck_ground_y := wheel_contact_y + stage2_drive_lane
 	var police_ground_y := wheel_contact_y + stage2_police_lane_offset
@@ -3246,9 +3250,11 @@ func _resolve_stage2_police_ram_hit() -> void:
 	var horizontal_overlap := police_sweep_left <= truck_front_x + 34.0 and police_sweep_right >= truck_rear_x - 58.0
 	var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_step := (lane_bounds.y - lane_bounds.x) * 0.5
-	var police_lane_matches := absf(stage2_ram_target_lane - stage2_police_lane_offset) <= maxf(3.5, lane_step * 0.25)
+	# RAM is a distinct attack state, not permission to share a lane.
+	# The truck attacks from an adjacent lane; the police remains in a different lane.
+	var police_lane_is_separate := absf(stage2_ram_target_lane - stage2_police_lane_offset) > maxf(3.5, lane_step * 0.25)
 	var truck_reached_ram_lane := absf(stage2_drive_lane - stage2_ram_target_lane) <= maxf(3.5, lane_step * 0.35)
-	var target_lane_matches := police_lane_matches and truck_reached_ram_lane
+	var target_lane_matches := police_lane_is_separate and truck_reached_ram_lane
 	var ram_is_a_lane_change := absf(stage2_ram_start_lane - stage2_ram_target_lane) > 3.5
 	var body_overlap := _stage2_police_ram_bodies_overlap()
 	print("[POLICE][RAM-GATES] A=%s B=%s C=%s D=%s E=%s F=%s start=%.2f current=%.2f target=%.2f police=%.2f lane_step=%.2f" % [str(gate_a), str(gate_b), str(horizontal_overlap), str(target_lane_matches), str(ram_is_a_lane_change), str(body_overlap), stage2_ram_start_lane, stage2_drive_lane, stage2_ram_target_lane, stage2_police_lane_offset, lane_step])
@@ -6362,10 +6368,8 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < 0 or requested_lane_index > 2:
 		return
 	var requested_lane := lane_bounds.x + lane_step * float(requested_lane_index)
-	# Do not let ordinary steering re-enter the locked police lane. The player
-	# reaches that adjacent lane only with the correctly directed RAM action.
-	if stage2_police_lane_lock_active and stage2_police_state in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"] and absf(requested_lane - stage2_police_lane_offset) <= maxf(3.5, lane_step * 0.25):
-		return
+	# The player may steer freely. If the truck commits to the police lane,
+	# the police AI yields immediately in _stage2_enforce_police_lane_separation().
 	if requested_lane_index < current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
