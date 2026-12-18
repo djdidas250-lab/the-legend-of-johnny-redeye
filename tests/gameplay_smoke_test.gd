@@ -1,6 +1,6 @@
 extends Node
 
-# Final locked police approach regression suite with directional RAM and touch-release checks.
+# Stage 2 baseline smoke tests: three-lane steering, swerve animations, and a simple police approach.
 
 var game_under_test: Node
 
@@ -31,31 +31,9 @@ func _ready() -> void:
 	if not _check(davy_script_text.contains("func _rotate_stage2_truck_wheel_in_frame(") and davy_script_text.contains("frame_rotation := TAU * float(baked_drive_frame_number) / 8.0") and davy_script_text.contains("_rotate_stage2_truck_wheel_in_frame(frame_image, rear_frame_center") and davy_script_text.contains("_rotate_stage2_truck_wheel_in_frame(frame_image, front_frame_center") and not davy_script_text.contains("stage2_truck_rear_hubcap") and not davy_script_text.contains("stage2_truck_front_hubcap") and not davy_script_text.contains("_clear_stage2_truck_hubcap_area"), "Truck wheel artwork must rotate within each original truck frame, with no separate hubcap overlays or transparent cut-outs."): return
 	if not _check(davy_script_text.contains("var lightweight_scene_alive := (") and davy_script_text.contains("stage2_mission_two_preload_started = false") and davy_script_text.contains("stage2_mission_two_preload_ready = false") and davy_script_text.contains("not stage2_drive_hud.is_queued_for_deletion()") and davy_script_text.contains("stage2_truck_art"), "Mission Two replay must invalidate stale preload flags and validate the live driving nodes before starting."): return
 	if not _check(davy_script_text.contains("var lightweight_scene_alive := (") and davy_script_text.contains("stage2_mission_two_preload_started = false") and davy_script_text.contains("not stage2_drive_hud.is_queued_for_deletion()") and davy_script_text.contains("stage2_mission_two_preload_ready = false"), "Mission Two replay must invalidate stale preload flags on teardown and rebuild freed driving nodes before leaving the briefing."): return
-	for police_asset in ["Pig 1.png", "Pig 2.png", "car hit 1.mp3", "car crash.mp3", "car explode.mp3"]:
-		if not _check(ResourceLoader.exists("res://images/" + police_asset), "Mission Two police encounter asset missing: " + police_asset): return
-	if not _check(davy_script_text.contains("func _make_stage2_police_sprite_frames()") and davy_script_text.contains("STAGE2_POLICE_FRAME_RECTS") and davy_script_text.contains("STAGE2_POLICE_DESTRUCTION_RECTS") and davy_script_text.contains("STAGE2_POLICE_FRAME_OFFSETS[i]") and davy_script_text.contains("Rect2i(5, 20, 220, 130)") and davy_script_text.contains("frames.get_frame_count(\"drive\") != 25") and davy_script_text.contains('frames.add_animation("drive")') and davy_script_text.contains('frames.add_animation("destroy")') and not davy_script_text.contains("STAGE2_POLICE_REAR_HUBCAP_CENTRES") and not davy_script_text.contains("STAGE2_POLICE_FRONT_HUBCAP_CENTRES") and not davy_script_text.contains("func _extract_stage2_police_hubcap(") and not davy_script_text.contains("_rotate_stage2_truck_wheel_in_frame(rear_patch") and not davy_script_text.contains("_rotate_stage2_truck_wheel_in_frame(front_patch") and not davy_script_text.contains("wheel_rotation := TAU * float(i) / float(STAGE2_POLICE_FRAME_RECTS.size())"), "Police car drive and destruction frames must remain available without any police-specific wheel extraction, rotation, or patch compositing."): return
-	if not _check(davy_script_text.contains("stage2_police_sprite.frame_changed.connect(_on_stage2_police_frame_changed)") and davy_script_text.contains("stage2_police_sprite.frame >= 7") and davy_script_text.contains("STAGE2_POLICE_FINAL_EXPLOSION_SOUND"), "The final explosion audio must trigger on the authored large-explosion animation frame."): return
-	if not _check(davy_script_text.contains("func _resolve_stage2_police_ram_hit()") and davy_script_text.contains('stage2_ram_phase == "outbound"') and davy_script_text.contains("target_lane_matches") and davy_script_text.contains("stage2_police_state = \"vulnerable_first\"") and davy_script_text.contains("stage2_police_state = \"vulnerable_second\"") and davy_script_text.contains("STAGE2_POLICE_FIRST_HIT_SOUND") and davy_script_text.contains("STAGE2_POLICE_SECOND_HIT_SOUND"), "Police damage must be disabled through both overtakes and enabled only after each pass/fall-back phase, with separate first-hit and second-hit sounds."): return
-	var police_lane_start := davy_script_text.find("func _request_stage2_truck_lane_shift")
-	var police_lane_end := davy_script_text.find("func _on_stage2_drive_button_down", police_lane_start)
-	var police_lane_block := davy_script_text.substr(police_lane_start, police_lane_end - police_lane_start)
-	var police_separation_start := davy_script_text.find("func _stage2_enforce_police_lane_separation(")
-	var police_separation_end := davy_script_text.find("func _update_stage2_police_frame_effects", police_separation_start)
-	var police_separation_block := davy_script_text.substr(police_separation_start, police_separation_end - police_separation_start)
-	var police_choose_start := davy_script_text.find("func _stage2_police_choose_opposite_lane()")
-	var police_choose_end := davy_script_text.find("func _stage2_enforce_police_lane_separation(", police_choose_start)
-	var police_choose_block := davy_script_text.substr(police_choose_start, police_choose_end - police_choose_start)
-	var police_update_start := davy_script_text.find("func _update_stage2_police_encounter(delta: float)")
-	var police_update_end := davy_script_text.find("func _stage2_ram_body_rect(", police_update_start)
-	var police_update_block := davy_script_text.substr(police_update_start, police_update_end - police_update_start)
-	var police_ram_start := davy_script_text.find("func _start_stage2_ram_boost(")
-	var police_ram_end := davy_script_text.find("func _get_stage2_drive_speed_for_frame(", police_ram_start)
-	var police_ram_block := davy_script_text.substr(police_ram_start, police_ram_end - police_ram_start)
-	if not _check(davy_script_text.contains("accelerating_progress := (progress + 0.1 * progress * progress) / 1.1") and davy_script_text.contains("STAGE2_POLICE_FINAL_EXPLOSION_SOUND"), "The police car must accelerate forward during its destruction and play the final explosion sound at the authored large-explosion frame."): return
-	if not _check(davy_script_text.contains("func _on_stage2_police_animation_finished()") and davy_script_text.contains('stage2_police_state = "wreck"') and davy_script_text.contains("stage2_police_screen_x + 144.0 * 0.82 < -8.0") and davy_script_text.contains("_clear_stage2_police_encounter(false)"), "The charred police wreck must persist on the road and release its encounter nodes only after it leaves the screen, while retaining cached frames for the next car."): return
-	if not _check(davy_script_text.contains("func _update_stage2_police_respawn(delta: float)") and davy_script_text.contains("stage2_police_state != \"complete\"") and davy_script_text.contains("stage2_police_respawn_elapsed >= STAGE2_POLICE_RESPAWN_DELAY") and davy_script_text.contains("_update_stage2_police_respawn(delta)"), "Police respawn timing must run separately from the original live damage state machine, and stop when road exit begins."): return
-	if not _check(davy_script_text.contains("stage2_police_wreck_passed_by_truck") and davy_script_text.contains("truck_rear_edge > stage2_police_screen_x + 144.0 * 0.82"), "The truck must completely pass the stationary charred wreck before it is scrolled away."): return
-	if not _check(davy_script_text.contains('stage2_police_state in ["destroying", "wreck"]') and davy_script_text.contains("police_destruction_or_wreck_still_visible"), "The truck exit must not tear down the police encounter while its destruction animation or charred wreck is still active."): return
+	for police_asset in ["Pig 1.png"]:
+		if not _check(ResourceLoader.exists("res://images/" + police_asset), "Mission Two police car asset missing: " + police_asset): return
+	if not _check(davy_script_text.contains("func _create_stage2_police_encounter()") and davy_script_text.contains("func _update_stage2_police_encounter(delta: float)") and davy_script_text.contains("move_toward(stage2_police_screen_x, follow_position, 180.0 * maxf(delta, 0.0))") and davy_script_text.contains("func _request_stage2_truck_lane_shift(action: String)") and davy_script_text.contains("_set_stage2_truck_steering_animation(1.0, 0.0)") and davy_script_text.contains("_set_stage2_truck_steering_animation(0.0, 1.0)") and not davy_script_text.contains("lane_lock"), "Stage Two must use basic three-lane steering and a simple police approach from behind."): return
 	if not _check(davy_script_text.contains("func _setup_stage2_driving_atmosphere()") and davy_script_text.contains('var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else "WOODLAWN PARK"') and davy_script_text.contains("create_background_grade_material(0.40)") and davy_script_text.contains('horror_atmosphere.call("configure", panorama_width, atmosphere_street)') and davy_script_text.contains('horror_atmosphere.call("follow_camera", Vector2(stage2_drive_scroll, 0.0))'), "Both Stage Two panoramic driving sections must reuse Stage One's night grade, street/fire lights, amber fire glows, rolling fog, embers and Woodlawn leaves while scrolling with the panorama."): return
 	var neon_effect_script := load("res://scripts/golden_variety_effects.gd") as GDScript
 	if not _check(neon_effect_script != null and neon_effect_script.source_code.contains("elapsed * 11.8") and neon_effect_script.source_code.contains("flicker_cycle := fposmod(elapsed, 2.35)") and neon_effect_script.source_code.contains("0.12 * pulse") and not neon_effect_script.source_code.contains("7.4"), "OPEN neon must be slightly dimmer with more frequent irregular flicker."): return
@@ -415,454 +393,72 @@ func _ready() -> void:
 	if not _check(is_equal_approx(truck_base_y + 139.0 + truck_lane_bounds.x, road_top_y + 6.0) and is_equal_approx(truck_base_y + 139.0 + truck_lane_bounds.y, road_bottom_y - 6.0), "The upper and lower steering stops must keep the truck's wheel-contact line just inside the real road edges."): return
 	var saved_test_lane := float(game.get("stage2_drive_lane"))
 	var saved_test_shift_active := bool(game.get("stage2_drive_lane_shift_active"))
-	var saved_first_hit_for_lane_test := bool(game.get("stage2_police_first_hit"))
+	var lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
+	var middle_lane := (lane_bounds.x + lane_bounds.y) * 0.5
+	game.set("stage2_drive_lane", middle_lane)
+	game.set("stage2_drive_lane_target", middle_lane)
 	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_police_first_hit", false)
-	game.set("stage2_drive_lane", truck_lane_bounds.x)
-	(game.get("stage2_truck_root") as Control).position.y = truck_base_y + truck_lane_bounds.x
-	var upper_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
-	game.set("stage2_police_first_hit", true)
-	var upper_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
-	game.set("stage2_police_first_hit", false)
-	game.set("stage2_drive_lane", 0.0)
-	(game.get("stage2_truck_root") as Control).position.y = truck_base_y
-	var middle_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
-	game.set("stage2_police_first_hit", true)
-	var middle_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
-	game.set("stage2_police_first_hit", false)
-	game.set("stage2_drive_lane", truck_lane_bounds.y)
-	(game.get("stage2_truck_root") as Control).position.y = truck_base_y + truck_lane_bounds.y
-	var lower_first_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
-	game.set("stage2_police_first_hit", true)
-	var lower_second_police_target := float(game.call("_stage2_police_choose_opposite_lane"))
-	game.set("stage2_drive_lane", saved_test_lane)
-	(game.get("stage2_truck_root") as Control).position.y = truck_base_y + saved_test_lane
-	game.set("stage2_drive_lane_shift_active", saved_test_shift_active)
-	game.set("stage2_police_first_hit", saved_first_hit_for_lane_test)
-	var middle_lane_offset := (truck_lane_bounds.x + truck_lane_bounds.y) * 0.5
-	if not _check(is_equal_approx(upper_first_police_target, middle_lane_offset) and is_equal_approx(upper_second_police_target, truck_lane_bounds.y) and is_equal_approx(middle_first_police_target, truck_lane_bounds.x) and is_equal_approx(middle_second_police_target, truck_lane_bounds.y) and is_equal_approx(lower_first_police_target, truck_lane_bounds.x) and is_equal_approx(lower_second_police_target, middle_lane_offset), "Every police approach must select one of the two lanes other than the truck's lane, alternating to the remaining safe lane on its second pass."): return
-	# Exercise the complete wreck-pass and one-time encounter cleanup.
-	# The destroyed police car must be the only police car in this encounter.
-	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
-	var saved_scroll_delta_for_police_test := float(game.get("stage2_drive_scroll_delta"))
-	game.set("stage2_current_mission", 2)
-	game.call("_create_stage2_police_encounter")
-	var first_police_root := game.get("stage2_police_root") as Node2D
-	# Exercise the live invariant across each non-RAM police state, including
-	# the destroyed wreck. The resolver's ground-contact anchors must remain
-	# separated by at least 90% of one road lane step.
-	for separation_state in ["overtake_first", "fall_back_first", "vulnerable_first", "falling_behind_first", "destroying", "wreck"]:
-		game.set("stage2_police_state", separation_state)
-		game.set("stage2_ram_phase", "")
-		game.call("_stage2_enforce_police_lane_separation", 0.016)
-		var truck_ground := float(game.call("_stage2_ground_contact_y", int(game.get("stage2_truck_lane_index")), float(game.get("stage2_drive_lane"))))
-		var police_ground := float(game.call("_stage2_ground_contact_y", int(game.get("stage2_police_lane_index")), float(game.get("stage2_police_lane_offset"))))
-		if not _check(int(game.get("stage2_police_lane_index")) != int(game.get("stage2_truck_lane_index")) and absf(truck_ground - police_ground) > 1.0, "Police and truck ground-contact bands must remain separate in state: " + separation_state): return
-	game.set("stage2_police_state", "overtake_first")
-
-	# Exercise real UP/DOWN transitions through all three canonical lanes.
-	# Police is placed in each requested destination to verify it yields rather
-	# than blocking the player's steering input.
-	var middle_lane_for_police_test := (truck_lane_bounds.x + truck_lane_bounds.y) * 0.5
-	var movement_cases := [
-		{"from": middle_lane_for_police_test, "action": "move_up", "to": truck_lane_bounds.x},
-		{"from": truck_lane_bounds.x, "action": "move_down", "to": middle_lane_for_police_test},
-		{"from": middle_lane_for_police_test, "action": "move_down", "to": truck_lane_bounds.y},
-		{"from": truck_lane_bounds.y, "action": "move_up", "to": middle_lane_for_police_test}
-	]
-	for movement in movement_cases:
-		var from_lane := float(movement["from"])
-		var to_lane := float(movement["to"])
-		var to_index := int(game.call("_stage2_lane_index_for_offset", to_lane))
-		game.set("stage2_drive_lane", from_lane)
-		game.set("stage2_drive_lane_target", from_lane)
-		game.set("stage2_drive_lane_shift_active", false)
-		game.set("stage2_truck_lane_index", int(game.call("_stage2_lane_index_for_offset", from_lane)))
-		game.set("stage2_police_lane_index", to_index)
-		game.set("stage2_police_lane_offset", to_lane)
-		game.call("_request_stage2_truck_lane_shift", str(movement["action"]))
-		if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), to_lane), "Real " + str(movement["action"]) + " input must move one lane, including UP from the bottom lane."): return
-		if not _check(int(game.get("stage2_truck_lane_index")) == to_index and int(game.get("stage2_police_lane_index")) != to_index, "Police must yield from the destination without trapping the player."): return
-		game.call("_complete_stage2_truck_lane_shift")
-		if not _check(is_equal_approx(float(game.get("stage2_drive_lane")), to_lane) and not bool(game.get("stage2_drive_lane_shift_active")), "A lane change must finish at its exact canonical destination."): return
-	# The outer lanes are hard stops, not wraparound lanes.
-	game.set("stage2_drive_lane", truck_lane_bounds.x)
-	game.set("stage2_drive_lane_target", truck_lane_bounds.x)
-	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_truck_lane_index", 1)
 	game.call("_request_stage2_truck_lane_shift", "move_up")
-	if not _check(not bool(game.get("stage2_drive_lane_shift_active")), "UP from the upper lane must remain inside the road."): return
-	game.set("stage2_drive_lane", truck_lane_bounds.y)
-	game.set("stage2_drive_lane_target", truck_lane_bounds.y)
-	game.set("stage2_drive_lane_shift_active", false)
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), lane_bounds.x) and String(truck_animation.animation) == "swerve_up", "UP must move from middle to upper lane with the upward swerve animation."): return
+	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_request_stage2_truck_lane_shift", "move_down")
-	if not _check(not bool(game.get("stage2_drive_lane_shift_active")), "DOWN from the bottom lane must remain inside the road."): return
-	# A physical touch release must clear its finger/action immediately.
-	var drive_up_button := game.get("direction_touch_buttons").get("move_up") as Button
-	var touch_point := drive_up_button.get_global_rect().get_center()
-	var steering_touch := InputEventScreenTouch.new()
-	steering_touch.index = 41
-	steering_touch.pressed = true
-	steering_touch.position = touch_point
-	game.call("_input", steering_touch)
-	if not _check(game.get("touch_direction_by_finger").has(41) and bool(game.get("stage2_drive_lane_shift_active")), "Touching UP must dispatch one real lane change and track the finger."): return
-	var steering_release := InputEventScreenTouch.new()
-	steering_release.index = 41
-	steering_release.pressed = false
-	steering_release.position = touch_point
-	game.call("_input", steering_release)
-	if not _check(not game.get("touch_direction_by_finger").has(41) and float(game.call("_touch_direction_strength", "move_up")) == 0.0 and not bool(game.get("stage2_drive_up_was_held")), "Lifting the finger must clear the directional action and edge-trigger state."): return
-	if bool(game.get("stage2_drive_lane_shift_active")):
-		game.call("_complete_stage2_truck_lane_shift")
-	game.set("stage2_drive_lane", saved_test_lane)
-	game.set("stage2_drive_lane_target", saved_test_lane)
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_truck_lane_index", int(game.call("_stage2_lane_index_for_offset", saved_test_lane)))
-	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
-	game.set("stage2_police_state", "overtake_first")
-	game.set("stage2_police_damage_enabled", false)
-	game.set("stage2_police_vulnerable_elapsed", 0.0)
-	game.set("stage2_police_lane_shift_active", false)
-	game.set("stage2_police_lane_shift_start", float(game.get("stage2_police_lane_offset")))
-	game.set("stage2_police_lane_shift_target", float(game.get("stage2_police_lane_offset")))
-	game.set("stage2_police_lane_shift_elapsed", 0.0)
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_drive_lane_shift_elapsed", 0.0)
-	game.set("stage2_police_screen_x", -145.0)
-	game.set("stage2_drive_scroll_delta", 20.0)
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), middle_lane) and String(truck_animation.animation) == "swerve_down", "DOWN must move from upper to middle lane with the downward swerve animation."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_request_stage2_truck_lane_shift", "move_down")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), lane_bounds.y), "DOWN must move from middle to bottom lane."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_request_stage2_truck_lane_shift", "move_up")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), middle_lane), "UP must allow the truck to exit the bottom lane into the middle lane."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_request_stage2_truck_lane_shift", "move_up")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), lane_bounds.x), "UP must move from middle to upper lane."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_request_stage2_truck_lane_shift", "move_up")
+	if not _check(not bool(game.get("stage2_drive_lane_shift_active")), "UP at the upper boundary must not move out of bounds."): return
+	game.call("_request_stage2_truck_lane_shift", "move_down")
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_request_stage2_truck_lane_shift", "move_down")
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_request_stage2_truck_lane_shift", "move_down")
+	if not _check(not bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane")), lane_bounds.y), "DOWN at the bottom boundary must not move out of bounds."): return
 
-	# A stale outbound phase without an active RAM boost must never bypass
-	# the hard three-lane separation invariant.
-	game.set("stage2_ram_phase", "outbound")
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_police_lane_index", int(game.get("stage2_truck_lane_index")))
-	game.set("stage2_police_lane_offset", float(game.get("stage2_drive_lane")))
-	game.call("_stage2_enforce_police_lane_separation", 0.1)
-	if not _check(int(game.get("stage2_police_lane_index")) != int(game.get("stage2_truck_lane_index")), "An inactive/stale RAM phase must not permit police and truck to share a lane."): return
-	game.set("stage2_ram_phase", "")
+	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
+	game.set("stage2_current_mission", 2)
+	game.set("stage2_drive_lane", middle_lane)
+	game.set("stage2_drive_lane_target", middle_lane)
 	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_drive_lane", saved_test_lane)
-	game.set("stage2_drive_lane_target", saved_test_lane)
-	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
-	game.set("stage2_police_state", "overtake_first")
-	game.set("stage2_police_damage_enabled", false)
-	game.set("stage2_police_vulnerable_elapsed", 0.0)
-	game.set("stage2_police_lane_shift_active", false)
-	game.set("stage2_police_lane_shift_start", float(game.get("stage2_police_lane_offset")))
-	game.set("stage2_police_lane_shift_target", float(game.get("stage2_police_lane_offset")))
-	game.set("stage2_police_lane_shift_elapsed", 0.0)
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_drive_lane_shift_elapsed", 0.0)
-	game.set("stage2_police_screen_x", -145.0)
-	game.set("stage2_drive_scroll_delta", 20.0)
-
-	# Simulate the complete first approach from behind. The police advances in
-	# world space while the truck's road travel is subtracted from its screen X.
-	game.set("stage2_police_screen_x", -145.0)
-	game.set("stage2_drive_scroll_delta", 20.0)
-	for first_overtake_step in range(40):
-		game.call("_update_stage2_police_encounter", 0.1)
-		if String(game.get("stage2_police_state")) == "fall_back_first":
-			break
-	if not _check(String(game.get("stage2_police_state")) == "fall_back_first", "The first police approach must pass the truck and enter its controlled fall-back state."): return
-	# The police slows in world space; the road must carry it toward the truck's
-	# bumper gap. The vulnerable phase begins at a real, reachable contact X.
-	var police_lane_for_relative_test := float(game.get("stage2_police_lane_offset"))
-	var expected_police_pacing_x := driving_truck.position.x + 304.0 + 26.0
-	var police_x_before_fall_back := float(game.get("stage2_police_screen_x"))
-	game.set("stage2_drive_scroll_delta", 20.0)
-	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "fall_back_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), police_x_before_fall_back - 1.0), "Police fall-back must subtract actual road travel while easing off in world space."): return
-	for first_fall_back_step in range(10):
-		game.set("stage2_drive_scroll_delta", 250.0)
-		game.call("_update_stage2_police_encounter", 0.1)
-		if String(game.get("stage2_police_state")) == "vulnerable_first":
-			break
-	if not _check(String(game.get("stage2_police_state")) == "vulnerable_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x), "The first pass must settle beside the truck in a reachable vulnerable position."): return
-	# During and after a missed RAM, positive road scrolling must not drag
-	# the police backwards/off-screen. Hold its visible ahead position.
-	game.set("stage2_drive_scroll_delta", 30.0)
-	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x) and String(game.get("stage2_police_state")) == "vulnerable_first", "Vulnerable police must hold screen X during positive road scroll."): return
-	var first_miss_police_x := float(game.get("stage2_police_screen_x"))
-	for first_miss_wait_step in range(40):
-		game.set("stage2_drive_scroll_delta", 30.0)
-		game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "vulnerable_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), first_miss_police_x) and is_instance_valid(game.get("stage2_police_root")) and not bool(game.get("stage2_police_first_hit")), "A missed first RAM must leave the police ahead and on screen indefinitely, with no fallback or damage."): return
-
-	# Validate 2D contact rules: same-lane following and vertical separation
-	# cannot damage the police, but a directional lane-changing RAM can.
-	var saved_truck_lane_for_police_test := float(game.get("stage2_drive_lane"))
-	var matching_police_lane := float(game.get("stage2_police_lane_offset"))
-	var truck_start_lane_for_ram := saved_truck_lane_for_police_test
-	game.set("stage2_ram_start_lane", matching_police_lane)
-	game.set("stage2_ram_target_lane", matching_police_lane)
-	game.set("stage2_ram_phase", "outbound")
-	game.set("stage2_ram_attack_hit_registered", false)
-	game.set("stage2_ram_contact_cooldown", 0.0)
-	game.set("stage2_drive_lane", matching_police_lane)
-	game.set("stage2_police_previous_truck_lane", matching_police_lane)
-	game.set("stage2_police_state", "vulnerable_first")
-	game.set("stage2_police_damage_enabled", true)
-	game.set("stage2_police_first_hit", false)
-	game.set("stage2_police_second_hit", false)
-	game.call("_resolve_stage2_police_ram_hit")
-	if not _check(not bool(game.get("stage2_police_first_hit")), "Following directly behind the police in the same lane must never register a RAM hit."): return
-	game.set("stage2_ram_start_lane", truck_start_lane_for_ram)
-	game.set("stage2_ram_target_lane", matching_police_lane)
-	game.set("stage2_police_lane_offset", matching_police_lane + 260.0)
-	if not _check(not bool(game.call("_stage2_police_ram_bodies_overlap")), "The body rectangles must reject a horizontal crossing when the truck and police occupy vertically separated lanes."): return
-	game.call("_resolve_stage2_police_ram_hit")
-	if not _check(not bool(game.get("stage2_police_first_hit")), "Horizontal overlap without vertical body overlap must not damage the police car."): return
-	game.set("stage2_police_lane_offset", matching_police_lane)
-	game.set("stage2_police_previous_truck_lane", truck_start_lane_for_ram)
-	game.set("stage2_drive_lane", truck_start_lane_for_ram)
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_police_damage_enabled", true)
-	game.set("stage2_drive_scroll_delta", 20.0)
-	# RAM is an adjacent-lane attack. Force police into the target to verify
-	# the real handler reassigns it before beginning the outbound swerve.
-	var first_ram_truck_lane_index := int(game.call("_stage2_lane_index_for_offset", truck_start_lane_for_ram))
-	var first_ram_target_index := first_ram_truck_lane_index + 1 if first_ram_truck_lane_index < 2 else first_ram_truck_lane_index - 1
-	var first_ram_target_lane := float(game.call("_stage2_lane_offset_for_index", first_ram_target_index))
-	var first_ram_action := "ram_down" if first_ram_target_index > first_ram_truck_lane_index else "ram_up"
-	game.set("stage2_police_lane_index", first_ram_target_index)
-	game.set("stage2_police_lane_offset", first_ram_target_lane)
-	game.call("_start_stage2_ram_boost", first_ram_action)
-	if not _check(String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_ram_start_lane")), truck_start_lane_for_ram) and is_equal_approx(float(game.get("stage2_ram_target_lane")), first_ram_target_lane) and int(game.get("stage2_truck_lane_index")) != int(game.get("stage2_police_lane_index")), "The real RAM handler must use an adjacent lane and keep its target separate from police."): return
-	# Advance the real RAM's lane interpolation to its destination before
-	# resolving the frame's physical contact.
-	game.set("stage2_drive_lane", float(game.get("stage2_ram_target_lane")))
-	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(bool(game.get("stage2_police_first_hit")) and String(game.get("stage2_police_state")) == "falling_behind_first" and String(game.get("stage2_ram_phase")) == "return" and bool(game.get("stage2_ram_attack_hit_registered")) and float(game.get("stage2_drive_lane_target")) == truck_start_lane_for_ram and float(game.get("stage2_ram_contact_cooldown")) > 0.0, "A real first-pass sideswipe must apply one hit, immediately reverse the swerve and return the truck to its starting lane."): return
-	game.call("_resolve_stage2_police_ram_hit")
-	if not _check(not bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "falling_behind_first", "A single swerve must not register a duplicate hit after contact."): return
-
-	# The first successful RAM starts an automatic return swerve. The test
-	# does not run _physics_process(), so finish that real return through the
-	# same completion helper before requesting another steering input. Previously
-	# the next request was silently rejected while the return shift was active,
-	# leaving truck_index=0 at second police re-entry.
-	if bool(game.get("stage2_drive_lane_shift_active")):
-		game.call("_complete_stage2_truck_lane_shift")
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_ram_boost_elapsed", 0.0)
-	game.set("stage2_ram_boost_direction", "")
-	game.set("stage2_ram_attack_hit_registered", false)
-
-	# Use the actual steering handler to move one lane from the truck's current
-	# committed lane into the middle. Complete its interpolation explicitly
-	# because this deterministic smoke test does not advance _physics_process().
-	var second_ram_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", game.get_viewport().get_visible_rect().size.y)
-	var second_ram_middle_lane := (second_ram_lane_bounds.x + second_ram_lane_bounds.y) * 0.5
-	var second_ram_current_lane := float(game.get("stage2_drive_lane"))
-	if absf(second_ram_current_lane - second_ram_middle_lane) > 3.5:
-		var middle_lane_action := "move_down" if second_ram_current_lane < second_ram_middle_lane else "move_up"
-		game.call("_request_stage2_truck_lane_shift", middle_lane_action)
-		if not _check(bool(game.get("stage2_drive_lane_shift_active")), "The real steering handler must accept the move into the middle lane after the first RAM return completes."): return
-		game.call("_complete_stage2_truck_lane_shift")
-	var second_ram_start_lane := float(game.get("stage2_drive_lane"))
-	if not _check(not bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(second_ram_start_lane, second_ram_middle_lane), "The truck must finish and retain the middle lane before the second police lane is selected."): return
-	game.set("stage2_drive_lane_target", second_ram_start_lane)
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_ram_boost_direction", "")
-	game.set("stage2_drive_scroll_delta", 0.0)
-	for first_fall_behind_step in range(40):
-		game.call("_update_stage2_police_encounter", 0.1)
-		if String(game.get("stage2_police_state")) == "overtake_second":
-			break
-	var second_pass_lane := float(game.get("stage2_police_lane_offset"))
-	if not _check(String(game.get("stage2_police_state")) == "overtake_second" and absf(second_pass_lane - second_ram_start_lane) > 3.5 and absf(second_pass_lane - second_ram_start_lane) <= absf(second_ram_lane_bounds.y - second_ram_lane_bounds.x) * 0.5 + 0.1, "After the first hit, the police must re-enter in the other lane adjacent to the truck's current middle lane."): return
-	game.set("stage2_drive_scroll_delta", 20.0)
-	for second_overtake_step in range(40):
-		game.call("_update_stage2_police_encounter", 0.1)
-		if String(game.get("stage2_police_state")) == "fall_back_second":
-			break
-	if not _check(String(game.get("stage2_police_state")) == "fall_back_second", "The second police approach must overtake the truck before its second vulnerable pass."): return
-	game.set("stage2_drive_scroll_delta", 20.0)
-	game.call("_update_stage2_police_encounter", 0.1)
-	for second_fall_back_step in range(10):
-		game.set("stage2_drive_scroll_delta", 250.0)
-		game.call("_update_stage2_police_encounter", 0.1)
-		if String(game.get("stage2_police_state")) == "vulnerable_second":
-			break
-	if not _check(String(game.get("stage2_police_state")) == "vulnerable_second" and is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x), "The second pass must also settle at the reachable sideswipe position."): return
-	# Repeat the missed-RAM regression with sustained positive road scroll.
-	var second_miss_police_x := float(game.get("stage2_police_screen_x"))
-	for second_miss_wait_step in range(40):
-		game.set("stage2_drive_scroll_delta", 30.0)
-		game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "vulnerable_second" and is_equal_approx(float(game.get("stage2_police_screen_x")), second_miss_police_x) and is_instance_valid(game.get("stage2_police_root")) and bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "A missed second RAM must leave the police ahead and on screen indefinitely, without retreat or extra damage."): return
-	# Start the second attack through the actual RAM input handler as well.
-	game.set("stage2_ram_contact_cooldown", 0.0)
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_drive_lane", second_ram_start_lane)
-	game.set("stage2_drive_lane_target", second_ram_start_lane)
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_police_damage_enabled", true)
-	game.set("stage2_police_previous_truck_lane", second_ram_start_lane)
-	game.set("stage2_drive_scroll_delta", 20.0)
-	var second_ram_truck_lane_index := int(game.call("_stage2_lane_index_for_offset", second_ram_start_lane))
-	var second_ram_target_index := second_ram_truck_lane_index + 1 if second_ram_truck_lane_index < 2 else second_ram_truck_lane_index - 1
-	var second_ram_target_lane := float(game.call("_stage2_lane_offset_for_index", second_ram_target_index))
-	var second_ram_action := "ram_down" if second_ram_target_index > second_ram_truck_lane_index else "ram_up"
-	game.set("stage2_police_lane_index", second_ram_target_index)
-	game.set("stage2_police_lane_offset", second_ram_target_lane)
-	game.call("_start_stage2_ram_boost", second_ram_action)
-	if not _check(String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_ram_target_lane")), second_ram_target_lane) and second_ram_target_index != int(game.get("stage2_police_lane_index")), "The second RAM must use the real handler and never target the police lane."): return
-	game.set("stage2_drive_lane", float(game.get("stage2_ram_target_lane")))
-	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "destroying" and String((game.get("stage2_police_sprite") as AnimatedSprite2D).animation) == "destroy" and String(game.get("stage2_ram_phase")) == "return", "The second real sideswipe must trigger the existing police crash/destruction animation while the truck returns cleanly."): return
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_attack_hit_registered", false)
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_ram_boost_direction", "")
-	game.set("stage2_ram_contact_cooldown", 0.0)
-	game.set("stage2_drive_lane", saved_truck_lane_for_police_test)
-	game.set("stage2_drive_lane_target", saved_truck_lane_for_police_test)
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_police_previous_truck_lane", saved_truck_lane_for_police_test)
-	game.set("stage2_drive_scroll_delta", 0.0)
-	game.set("stage2_police_lane_offset", police_lane_for_relative_test)
-	game.set("stage2_police_screen_x", -145.0)
-	game.set("stage2_police_state", "overtake_first")
-	game.set("stage2_drive_scroll_delta", 0.0)
-	var test_wreck_x := driving_truck.position.x + 26.0 - 144.0 * 0.82 + 10.0
-	game.set("stage2_police_state", "wreck")
-	game.set("stage2_police_screen_x", test_wreck_x)
-	game.set("stage2_drive_scroll_delta", 20.0)
-	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(bool(game.get("stage2_police_wreck_passed_by_truck")) and float(game.get("stage2_police_respawn_elapsed")) < 0.0, "The truck must pass the wreck before the respawn delay begins."): return
-	game.set("stage2_drive_scroll_delta", 1000.0)
-	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null and float(game.get("stage2_police_respawn_elapsed")) < 0.0, "The original police encounter must finish and clear its wreck before respawn timing begins."): return
-	game.set("stage2_drive_scroll_delta", 0.0)
-	for respawn_wait_step in range(24):
-		game.call("_update_stage2_police_respawn", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null, "No replacement police car may appear before the full 2.5-second delay."): return
-	game.call("_update_stage2_police_respawn", 0.1)
-	if not _check(String(game.get("stage2_police_state")) == "overtake_first" and is_instance_valid(game.get("stage2_police_root")) and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "A fresh police car must spawn behind the truck with both hit stages reset."): return
-	game.call("_stage2_enforce_police_lane_separation", 0.016)
-	if not _check(int(game.get("stage2_police_lane_index")) != int(game.get("stage2_truck_lane_index")), "A respawned police car must immediately lock into a lane separate from the truck."): return
+	game.call("_create_stage2_police_encounter")
+	var police_root := game.get("stage2_police_root") as Node2D
+	var police_sprite := game.get("stage2_police_sprite") as AnimatedSprite2D
+	if not _check(police_root != null and police_sprite != null and police_sprite.animation == "drive" and float(game.get("stage2_police_screen_x")) < (game.get("stage2_truck_root") as Control).position.x, "The police car must spawn behind the truck using its normal driving animation."): return
+	var police_start_x := float(game.get("stage2_police_screen_x"))
+	game.call("_update_stage2_police_encounter", 0.5)
+	if not _check(float(game.get("stage2_police_screen_x")) > police_start_x and float(game.get("stage2_police_screen_x")) < (game.get("stage2_truck_root") as Control).position.x - 100.0, "The police car must approach from behind and remain behind the truck."): return
+	game.call("_request_stage2_truck_lane_shift", "move_down")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")), "Police presence must not block ordinary lane steering."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	game.call("_update_stage2_police_encounter", 0.016)
+	if not _check(is_equal_approx(float(game.get("stage2_police_lane_offset")), float(game.get("stage2_drive_lane"))), "The police approach must follow the truck's current road lane."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
-	game.set("stage2_drive_scroll_delta", saved_scroll_delta_for_police_test)
-	var truck_layer_for_depth := game.get("stage2_truck_layer") as CanvasLayer
-	var clown_layer_for_depth := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var police_layer_for_depth := game.get("stage2_police_layer") as CanvasLayer
 	if not _check(truck_layer_for_depth != null and clown_layer_for_depth != null and truck_layer_for_depth.layer > clown_layer_for_depth.layer and (police_layer_for_depth == null or truck_layer_for_depth.layer > police_layer_for_depth.layer), "Truck foreground ordering must remain above clown and police layers throughout the expanded vertical travel."): return
-	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var ground_y := _stage2_ground_contact_y(stage2_police_lane_index, stage2_police_lane_offset)") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
-	# A short screen tap must dispatch steering on touch-down; releasing the
-	# finger immediately must not cancel the lane change.
+	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
 	var stage_two_direction_buttons: Dictionary = game.get("direction_touch_buttons")
 	var stage_two_up_button := stage_two_direction_buttons["move_up"] as Button
 	var stage_two_down_button := stage_two_direction_buttons["move_down"] as Button
-	var stage_two_ram_buttons: Dictionary = game.get("stage2_ram_touch_buttons")
-	var stage_two_ram_up_button := stage_two_ram_buttons["ram_up"] as Button
-	var stage_two_ram_down_button := stage_two_ram_buttons["ram_down"] as Button
 	var stage_two_up_style := stage_two_up_button.get_theme_stylebox("normal") as StyleBoxFlat
-	var stage_two_ram_style := stage_two_ram_up_button.get_theme_stylebox("normal") as StyleBoxFlat
 	var stage_two_control_viewport: Vector2 = game.get_viewport_rect().size
-	if not _check(is_equal_approx(stage_two_up_button.size.x, 58.0) and is_equal_approx(stage_two_down_button.size.x, 58.0) and stage_two_up_button.size.y >= 58.0 and stage_two_down_button.size.y >= 58.0 and stage_two_up_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 186.0)) < 0.1 and stage_two_down_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 66.0)) < 0.1 and stage_two_up_style != null and is_equal_approx(float(stage_two_up_style.corner_radius_top_left), 34.0) and stage_two_up_style.bg_color == Color(0.12, 0.18, 0.23, 0.78) and stage_two_ram_up_button.text == "▲ RAM" and stage_two_ram_down_button.text == "▼ RAM" and stage_two_ram_up_button.size == Vector2(76, 58) and stage_two_ram_down_button.size == Vector2(76, 58) and is_equal_approx(stage_two_ram_up_button.anchor_left, 1.0) and is_equal_approx(stage_two_ram_down_button.anchor_left, 1.0) and stage_two_ram_style != null and stage_two_ram_style.bg_color == stage_two_up_style.bg_color and stage_two_ram_style.border_color == stage_two_up_style.border_color and stage_two_ram_style.corner_radius_top_left == stage_two_up_style.corner_radius_top_left, "Stage 2 must reuse Stage One's rounded slate controls: UP/DOWN on the left and separate directional RAM buttons on the right."): return
-	# The police lifecycle tests above deliberately move the truck through several lanes.
-	# Re-establish the real fresh-driving start state before checking the touch controls,
-	# so this assertion tests the RAM input rather than whichever lane a prior test left behind.
-	var ram_test_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
-	game.set("stage2_drive_lane", 0.0)
-	game.set("stage2_drive_lane_target", 0.0)
-	game.set("stage2_drive_lane_shift_start", 0.0)
-	game.set("stage2_drive_lane_shift_elapsed", 0.0)
+	if not _check(stage_two_up_button.size.x == 58.0 and stage_two_down_button.size.x == 58.0 and stage_two_up_button.size.y >= 58.0 and stage_two_down_button.size.y >= 58.0 and stage_two_up_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 186.0)) < 0.1 and stage_two_down_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 66.0)) < 0.1 and stage_two_up_style != null and is_equal_approx(float(stage_two_up_style.corner_radius_top_left), 34.0), "Stage 2 must use the standard rounded UP/DOWN steering buttons."): return
+	game.set("stage2_drive_lane", middle_lane)
+	game.set("stage2_drive_lane_target", middle_lane)
 	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_ram_boost_elapsed", 0.0)
-	game.set("stage2_ram_boost_direction", "")
-	game.set("stage2_ram_contact_cooldown", 0.0)
-	game.set("stage2_ram_attack_hit_registered", false)
-	game.set("stage2_police_first_hit", false)
-	game.set("stage2_police_second_hit", false)
-	game.set("stage2_police_state", "")
-	if is_instance_valid(game.get("stage2_truck_root")):
-		(game.get("stage2_truck_root") as Control).position.y = float(game.get("stage2_drive_base_y"))
-	if is_instance_valid(game.get("stage2_truck_art")):
-		game.call("_on_stage2_truck_animation_finished")
-	var ram_lane_before := float(game.get("stage2_drive_lane"))
-	var ram_up_tap := InputEventScreenTouch.new()
-	ram_up_tap.index = 19
-	ram_up_tap.position = stage_two_ram_up_button.get_global_rect().get_center()
-	ram_up_tap.pressed = true
-	game.call("_input", ram_up_tap)
-	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_up" and String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x) and String(truck_animation.animation) == "swerve_up" and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "UP RAM must accelerate, play the upward swerve and target the adjacent upper lane without applying an early hit."): return
-	var boosted_frame_speed := float(game.call("_get_stage2_drive_speed_for_frame", 0.18))
-	if not _check(boosted_frame_speed > float(game.get("stage2_drive_speed")) and bool(game.get("stage2_ram_boost_active")), "The RAM input must temporarily increase road-scroll speed with a smooth acceleration envelope."): return
-	if not _check(davy_script_text.contains("const STAGE2_RAM_BOOST_DURATION := 1.08") and davy_script_text.contains("const STAGE2_RAM_BOOST_EXTRA_SPEED := 500.0") and davy_script_text.contains("play_backwards(ram_animation)") and davy_script_text.contains("police_sweep_left") and davy_script_text.contains("police_sweep_right") and davy_script_text.contains("_stage2_police_ram_bodies_overlap") and davy_script_text.contains("stage2_ram_contact_cooldown"), "RAM must use the existing directional sprite, return to its starting lane and sweep the police collision footprint throughout the outbound phase."): return
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_ram_boost_direction", "")
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_drive_lane", ram_lane_before)
-	game.set("stage2_drive_lane_target", ram_lane_before)
-	game.call("_on_stage2_truck_animation_finished")
-	stage_two_ram_up_button.set_pressed_no_signal(true)
-	ram_up_tap.pressed = false
-	game.call("_input", ram_up_tap)
-	if not _check(not stage_two_ram_up_button.is_pressed() and not (game.get("stage2_ram_touch_fingers") as Dictionary).has(19), "RAM touch release must clear the pressed highlight and release the tracked finger immediately."): return
-	var ram_down_tap := InputEventScreenTouch.new()
-	ram_down_tap.index = 20
-	ram_down_tap.position = stage_two_ram_down_button.get_global_rect().get_center()
-	ram_down_tap.pressed = true
-	game.call("_input", ram_down_tap)
-	if not _check(bool(game.get("stage2_ram_boost_active")) and String(game.get("stage2_ram_boost_direction")) == "ram_down" and String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.y) and String(truck_animation.animation) == "swerve_down", "DOWN RAM must accelerate, play the downward swerve and target the adjacent lower lane."): return
-	game.set("stage2_ram_phase", "")
-	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_ram_boost_direction", "")
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_drive_lane", ram_lane_before)
-	game.set("stage2_drive_lane_target", ram_lane_before)
-	game.call("_on_stage2_truck_animation_finished")
-	ram_down_tap.pressed = false
-	game.call("_input", ram_down_tap)
-	var up_tap := InputEventScreenTouch.new()
-	up_tap.index = 17
-	up_tap.position = stage_two_up_button.get_global_rect().get_center()
-	up_tap.pressed = true
-	game.call("_input", up_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "drive" and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x), "A single UP touchscreen tap from the middle lane must immediately target the upper lane."): return
-	up_tap.pressed = false
-	game.call("_input", up_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "drive", "Releasing UP immediately after the tap must not cancel the upward lane shift."): return
+	stage_two_up_button.emit_signal("button_down")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), lane_bounds.x) and String(truck_animation.animation) == "swerve_up", "The native UP button press must trigger the upper-lane swerve."): return
 	game.call("_complete_stage2_truck_lane_shift")
-	var down_tap := InputEventScreenTouch.new()
-	down_tap.index = 18
-	down_tap.position = stage_two_down_button.get_global_rect().get_center()
-	down_tap.pressed = true
-	game.call("_input", down_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "drive" and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0), "A single DOWN touchscreen tap from the upper lane must return to the middle lane."): return
-	down_tap.pressed = false
-	game.call("_input", down_tap)
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and String(truck_animation.animation) == "drive", "Releasing DOWN immediately after the tap must not cancel the downward lane shift."): return
-	game.call("_complete_stage2_truck_lane_shift")
-	# A second DOWN tap must reach the lower lane; UP then returns one lane
-	# at a time, proving the three positions are independently addressable.
-	down_tap.pressed = true
-	game.call("_input", down_tap)
-	down_tap.pressed = false
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.y), "A second DOWN tap must move from the middle lane to the lower lane."): return
-	game.call("_complete_stage2_truck_lane_shift")
-	up_tap.pressed = true
-	game.call("_input", up_tap)
-	up_tap.pressed = false
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), 0.0), "UP from the lower lane must return to the middle lane."): return
-	game.call("_complete_stage2_truck_lane_shift")
-	up_tap.pressed = true
-	game.call("_input", up_tap)
-	up_tap.pressed = false
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.x), "UP from the middle lane must return to the upper lane."): return
+	stage_two_down_button.emit_signal("button_down")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), middle_lane) and String(truck_animation.animation) == "swerve_down", "The native DOWN button press must trigger the middle-lane swerve."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
