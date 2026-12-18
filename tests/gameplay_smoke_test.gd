@@ -440,70 +440,45 @@ func _ready() -> void:
 	var first_police_root := game.get("stage2_police_root") as Node2D
 	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "The first police car must enter from behind the truck using the existing pursuit sequence."): return
 
-	# Middle -> bottom: police in bottom yields into the vacated middle lane.
+	# The police selects one alternate lane and keeps it locked for the
+	# complete approach. Ordinary steering must not make it evade or enter its lane.
 	var middle_lane_for_police_test := (truck_lane_bounds.x + truck_lane_bounds.y) * 0.5
 	game.set("stage2_drive_lane", middle_lane_for_police_test)
 	game.set("stage2_drive_lane_target", middle_lane_for_police_test)
 	game.set("stage2_drive_lane_shift_active", false)
 	game.set("stage2_police_state", "overtake_first")
+	game.set("stage2_police_lane_lock_active", true)
 	game.set("stage2_police_lane_offset", truck_lane_bounds.y)
 	game.set("stage2_police_lane_shift_active", false)
-	game.set("stage2_police_screen_x", -145.0)
-	game.set("stage2_drive_scroll_delta", 0.0)
 	game.call("_request_stage2_truck_lane_shift", "move_down")
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), truck_lane_bounds.y), "Regular DOWN must commit the truck from middle to bottom without blocking steering."): return
+	if not _check(not bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), middle_lane_for_police_test), "Regular DOWN must not move the truck back into the locked police lane."): return
 	game.call("_update_stage2_police_encounter", 0.01)
-	if not _check(bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_shift_target")), middle_lane_for_police_test), "When the truck commits to the police's bottom lane, the police must evade into the vacated middle lane."): return
-	for lane_evasion_step in range(8):
-		game.call("_update_stage2_police_encounter", 0.1)
-	game.set("stage2_drive_lane", truck_lane_bounds.y)
-	game.set("stage2_drive_lane_shift_active", false)
-	if not _check(not bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_offset")), middle_lane_for_police_test), "After the lane change, the truck must be bottom and the police must be middle for an UP RAM."): return
-	# Mirrored middle -> top case: police in top yields into middle for DOWN RAM.
+	if not _check(not bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_offset")), truck_lane_bounds.y), "Police must hold its selected bottom lane instead of evading on ordinary steering."): return
+	# Mirrored case: police is locked in the upper lane and normal UP is rejected.
+	game.set("stage2_police_lane_offset", truck_lane_bounds.x)
 	game.set("stage2_drive_lane", middle_lane_for_police_test)
 	game.set("stage2_drive_lane_target", middle_lane_for_police_test)
 	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_police_lane_offset", truck_lane_bounds.x)
-	game.set("stage2_police_lane_shift_active", false)
 	game.call("_request_stage2_truck_lane_shift", "move_up")
 	game.call("_update_stage2_police_encounter", 0.01)
-	if not _check(bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_shift_target")), middle_lane_for_police_test), "When the truck commits to the police's top lane, the police must evade down into the vacated middle lane."): return
-	for mirrored_evasion_step in range(8):
-		game.call("_update_stage2_police_encounter", 0.1)
-	game.set("stage2_drive_lane", truck_lane_bounds.x)
-	game.set("stage2_drive_lane_shift_active", false)
-	if not _check(not bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_offset")), middle_lane_for_police_test), "After the mirrored lane change, the truck must be top and the police must be middle for a DOWN RAM."): return
-	# Outbound RAM must hold the police lane rather than trigger another evasion.
+	if not _check(not bool(game.get("stage2_drive_lane_shift_active")) and not bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_offset")), truck_lane_bounds.x), "Police must hold its selected upper lane and ordinary UP must not enter it."): return
+	# A directional RAM is the only action permitted to enter the locked lane.
 	game.set("stage2_police_state", "vulnerable_first")
 	game.set("stage2_police_lane_offset", middle_lane_for_police_test)
-	game.set("stage2_police_lane_shift_active", false)
+	game.set("stage2_police_lane_lock_active", true)
 	game.set("stage2_ram_phase", "outbound")
+	game.set("stage2_drive_lane", truck_lane_bounds.x)
 	game.set("stage2_drive_lane_shift_active", true)
 	game.set("stage2_drive_lane_shift_start", truck_lane_bounds.x)
 	game.set("stage2_drive_lane_target", middle_lane_for_police_test)
 	game.call("_stage2_enforce_police_lane_separation", 0.1)
-	if not _check(not bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_offset")), middle_lane_for_police_test), "The police must not evade during an active outbound RAM."): return
+	if not _check(not bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_offset")), middle_lane_for_police_test), "Police must keep its lane locked while the matching directional RAM moves into it."): return
 	game.set("stage2_ram_phase", "")
 	game.set("stage2_drive_lane_shift_active", false)
 	game.set("stage2_drive_lane", saved_test_lane)
 	game.set("stage2_drive_lane_target", saved_test_lane)
 	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
-	game.set("stage2_drive_lane", saved_test_lane)
-	game.set("stage2_drive_lane_target", saved_test_lane)
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_police_lane_offset", float(game.call("_stage2_police_choose_opposite_lane")))
-	# If the truck takes the lane the police is travelling toward while the
-	# police itself is still in a safe lane, the police must retarget the third lane.
-	game.set("stage2_drive_lane", truck_lane_bounds.x)
-	game.set("stage2_drive_lane_target", truck_lane_bounds.x)
-	game.set("stage2_drive_lane_shift_active", false)
-	game.set("stage2_police_lane_offset", 0.0)
-	game.set("stage2_police_lane_shift_active", true)
-	game.set("stage2_police_lane_shift_start", 0.0)
-	game.set("stage2_police_lane_shift_target", truck_lane_bounds.x)
-	game.set("stage2_police_lane_shift_elapsed", 0.1)
-	game.call("_stage2_enforce_police_lane_separation", 0.0)
-	if not _check(not bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_offset")), 0.0), "If the truck claims the police's destination lane mid-correction, the police must cancel that move and remain in its already-safe lane."): return
+	game.set("stage2_police_lane_lock_active", true)
 	# Restore a clean encounter fixture after the outbound-RAM lane-hold test.
 	# The next block tests the first overtake, not the vulnerable miss-hold state.
 	game.set("stage2_police_state", "overtake_first")
