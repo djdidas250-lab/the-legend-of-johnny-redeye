@@ -2766,12 +2766,11 @@ func _prepare_stage2_police_sprite_assets() -> void:
 
 func _make_stage2_police_sprite_frames() -> Dictionary:
 	var car_image := STAGE2_POLICE_CAR_SPRITE_SHEET.get_image()
-		if car_image == null:
+	if car_image == null:
 		return {}
 	if car_image.is_compressed() and car_image.decompress() != OK:
 		return {}
-		car_image.convert(Image.FORMAT_RGBA8)
-	destruction_image.convert(Image.FORMAT_RGBA8)
+	car_image.convert(Image.FORMAT_RGBA8)
 	var frames := SpriteFrames.new()
 	frames.add_animation("drive")
 	frames.set_animation_speed("drive", 9.0)
