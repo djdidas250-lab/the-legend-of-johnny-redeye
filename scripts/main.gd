@@ -9,14 +9,14 @@ const DEATH_SOUND := preload("res://images/death.mp3")
 const PLAYER_DAMAGE_SOUND := preload("res://images/take damage.mp3")
 const DEATH_SCREEN_MUSIC := preload("res://images/18. 'Till I Collapse.mp3")
 const TITLE_MUSIC_VOLUME_DB := -18.0
-const INTRO_IMAGES: Array[Texture2D] = [
-	preload("res://images/intro_assets/Intro1.jpg"),
-	preload("res://images/intro_assets/Intro2.jpg"),
-	preload("res://images/intro_assets/Intro3.jpg"),
-	preload("res://images/intro_assets/Intro4.jpg"),
-	preload("res://images/intro_assets/Intro5.jpeg")
+var INTRO_IMAGES: Array[Texture2D] = [
+	load("res://images/intro_assets/Intro1.jpg") as Texture2D,
+	load("res://images/intro_assets/Intro2.jpg") as Texture2D,
+	load("res://images/intro_assets/Intro3.jpg") as Texture2D,
+	load("res://images/intro_assets/Intro4.jpg") as Texture2D,
+	load("res://images/intro_assets/Intro5.jpeg") as Texture2D
 ]
-const INTRO_MUSIC := preload("res://images/intro_assets/01 Intro.mp3")
+var INTRO_MUSIC: AudioStream = load("res://images/intro_assets/01 Intro.mp3") as AudioStream
 const INTRO_TRACK_DURATION := 81.690256
 const INTRO_SLIDE_DURATION := INTRO_TRACK_DURATION / 5.0
 const INTRO_TRANSITION_DURATION := 1.18
@@ -26,7 +26,7 @@ const STAGE_TWO_MAP_IMAGE := preload("res://images/Stage 2 map.jpg")
 const STAGE2_STREET_1 := preload("res://images/Street 1.jpg")
 const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
 const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
-const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
+var STAGE2_STREET3_CINEMATIC: VideoStream = load("res://videos/stage2_street3_cinematic.ogv") as VideoStream
 # VideoStreamTheora exposes playback position/finished but no get_length().
 # This is the measured duration of the supplied Street 3 source cinematic.
 const STAGE2_STREET3_CINEMATIC_DURATION := 120.12
@@ -200,7 +200,7 @@ const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
 const MAP_MUSIC := preload("res://images/28. Holy Sanctuary.wav")
 const STAGE_ONE_MUSIC := preload("res://images/7. Soldier.mp3")
 const STAGE_CLEAR_IMAGE := preload("res://images/Stage Cleared.jpeg")
-const STAGE_CLEAR_THEME := preload("res://images/Stage Clear Theme.ogg")
+var STAGE_CLEAR_THEME: AudioStream = load("res://images/Stage Clear Theme.ogg") as AudioStream
 const STAGE_CLEAR_SKULL := preload("res://images/Skull_crosshair.png")
 const STAGE_CLEAR_BRICK := preload("res://images/Brick_1up.png")
 const STAGE_ONE_MUSIC_VOLUME_DB := -15.0
@@ -215,19 +215,19 @@ const BAGGY_CLOSE_SOUND := preload("res://images/long sniff.mp3")
 const SLINGSHOT_FIRE_SOUND := preload("res://images/freesound_community-ricochet-4-101446.mp3")
 const ITEM_COLLECTED_SOUND := preload("res://images/alexis_gaming_cam-item-collected-1-367087.mp3")
 const STAGE_ONE_IMAGE := preload("res://images/Stage 1 Begin Mission.jpg")
-const STAGE_ONE_CUTSCENE_IMAGE := preload("res://images/stage1_cutscene/cutscene stage 1.jpeg")
-const STAGE_ONE_CUTSCENE_AUDIO := preload("res://images/stage1_cutscene/John game intro.mp3")
+var STAGE_ONE_CUTSCENE_IMAGE: Texture2D = load("res://images/stage1_cutscene/cutscene stage 1.jpeg") as Texture2D
+var STAGE_ONE_CUTSCENE_AUDIO: AudioStream = load("res://images/stage1_cutscene/John game intro.mp3") as AudioStream
 const STAGE_ONE_CUTSCENE_DIALOGUE := "Welland's a sweaty demon orgy and the big top's burning—so clench up, cocksuckers, because I'm turning this whole circus into a fucking bloodbath."
 const STAGE_TWO_OPENING_CUTSCENE_DIALOGUE := "Alright listen up, Johnny, strap your fuckin' tits down tight and grab a handle 'cause this piece-of-shit rig ain't gonna drive itself—and neither am I when I'm this fuckin' blazed! We're barrel-rollin' straight toward Toke Cannabis to link up with Al, and if you think the road's gonna be smooth, you're out of your goddamn mind. Hold onto your balls, hold onto your beer, and lock those man-tits in place before I send us airborne over every pothole in town—this ride's about to get fuckin' bumpy!"
-const POST_BOSS_PHONE_SCENE_JOHNNY := preload("res://images/john_gil_cinematic/scene 1.jpeg")
+var POST_BOSS_PHONE_SCENE_JOHNNY: Texture2D = load("res://images/john_gil_cinematic/scene 1.jpeg") as Texture2D
 const MATTIJUANA_VICTORY_IMAGE := preload("res://images/Gemini_Generated_Image_p5koerp5koerp5ko.jpeg")
 const MATTIJUANA_VICTORY_AUDIO := preload("res://images/junkie bitch.mp3")
 const MATTIJUANA_VICTORY_DIALOGUE := "Looks like you're the one who just got smoked like some cheap soggy wet sock weed, Mattijuana—I beat your ass so hard your mom's gonna feel the contact high. Now roll yourself up into a ditch and cry about it, bitch, 'cause the only thing that got lit today is your sorry fucking junkie ass you lil bitch!"
-const POST_BOSS_PHONE_SCENE_SPLIT := preload("res://images/john_gil_cinematic/scene 2.jpeg")
-const POST_BOSS_PHONE_RING := preload("res://images/john_gil_cinematic/1 ringing phone.mp3")
-const POST_BOSS_PHONE_GIL_ANSWER := preload("res://images/john_gil_cinematic/2 Gil phone answer.mp3")
-const POST_BOSS_PHONE_JOHNNY_LINE := preload("res://images/john_gil_cinematic/3 Johnny Phone.mp3")
-const POST_BOSS_PHONE_GIL_REPLY := preload("res://images/john_gil_cinematic/4 Gil Phone.mp3")
+var POST_BOSS_PHONE_SCENE_SPLIT: Texture2D = load("res://images/john_gil_cinematic/scene 2.jpeg") as Texture2D
+var POST_BOSS_PHONE_RING: AudioStream = load("res://images/john_gil_cinematic/1 ringing phone.mp3") as AudioStream
+var POST_BOSS_PHONE_GIL_ANSWER: AudioStream = load("res://images/john_gil_cinematic/2 Gil phone answer.mp3") as AudioStream
+var POST_BOSS_PHONE_JOHNNY_LINE: AudioStream = load("res://images/john_gil_cinematic/3 Johnny Phone.mp3") as AudioStream
+var POST_BOSS_PHONE_GIL_REPLY: AudioStream = load("res://images/john_gil_cinematic/4 Gil Phone.mp3") as AudioStream
 const STREET_PANORAMA_IMAGE := preload("res://images/Newleaf.png")
 const MCRAE_FORWARD_IMAGE := preload("res://images/Leaside to McRae.png")
 const NEWLEAF_FORWARD_IMAGE := preload("res://images/McRae to NewLeaf.png")
