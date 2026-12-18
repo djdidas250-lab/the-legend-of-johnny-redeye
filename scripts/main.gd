@@ -540,9 +540,6 @@ func _ready() -> void:
 	# has to run a full-image background-removal pass mid-frame.
 	brick_coke_notice_texture = _make_brick_stash_pickup_texture(BRICK_COKE_NOTICE_IMAGE)
 	_setup_inputs()
-	# Enforce lane separation at the final point before each rendered frame.
-	if not RenderingServer.frame_pre_draw.is_connected(_stage2_sync_police_before_draw):
-		RenderingServer.frame_pre_draw.connect(_stage2_sync_police_before_draw)
 	_generate_neighborhood()
 	_build_street_panorama()
 	sfx_player = AudioStreamPlayer.new()
@@ -2859,7 +2856,6 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
-	_stage2_enforce_police_lane_invariant()
 
 
 
@@ -2907,40 +2903,33 @@ func _stage2_lane_y_positions() -> Array[float]:
 
 
 func _stage2_enforce_police_lane_invariant() -> void:
-	# Resolve the player's lane from the truck's rendered visual centre. The
-	# drive-lane target/index can be one update ahead of the sprite during a
-	# shift, so it must never be the authority for collision separation.
 	var lane_y: Array[float] = _stage2_lane_y_positions()
 	if lane_y.size() != 3:
 		push_error("Stage 2 road geometry must provide exactly three lane Y coordinates.")
 		return
-	if is_instance_valid(stage2_truck_art):
-		var truck_visual_y := stage2_truck_art.global_position.y
-		var nearest_lane := 0
-		for lane in [1, 2]:
-			if absf(truck_visual_y - lane_y[lane]) < absf(truck_visual_y - lane_y[nearest_lane]):
-				nearest_lane = lane
-		stage2_truck_lane_index = nearest_lane
-	else:
-		stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 
-	# The police may occupy only one of the two lanes not occupied by the truck.
-	stage2_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
+	# The lane offset is authoritative after physics and steering updates.
+	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
-	if stage2_police_lane_index == stage2_truck_lane_index:
-		stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
 
+	# Enforce the exact allowed police lanes for the player's canonical lane.
+	var allowed_police_lanes: Array[int]
+	match stage2_truck_lane_index:
+		0:
+			allowed_police_lanes = [1, 2]
+		1:
+			allowed_police_lanes = [0, 2]
+		_:
+			allowed_police_lanes = [0, 1]
+	if not allowed_police_lanes.has(stage2_police_lane_index):
+		stage2_police_lane_index = allowed_police_lanes[0]
+
+	# Sole police Y assignment: selected lane coordinate clamped to road bounds.
 	var min_y: float = minf(lane_y[0], lane_y[2])
 	var max_y: float = maxf(lane_y[0], lane_y[2])
 	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
 	if is_instance_valid(stage2_police_root):
 		stage2_police_root.position = Vector2(stage2_police_screen_x, police_y)
-
-
-func _stage2_sync_police_before_draw() -> void:
-	if stage2_driving_active:
-		_stage2_enforce_police_lane_invariant()
-
 
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
@@ -2955,20 +2944,14 @@ func _update_stage2_police_frame_effects() -> void:
 			stage2_police_light_glow.modulate = Color(light_color.r, light_color.g, light_color.b, 0.78)
 
 
-func _update_stage2_police_root_position() -> void:
-	_stage2_enforce_police_lane_invariant()
-
-
 func _update_stage2_police_encounter(delta: float) -> void:
 	if not stage2_driving_active or stage2_current_mission != 2:
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
 	# The car approaches from behind in either lane not occupied by the truck.
-	_stage2_enforce_police_lane_invariant()
 	var follow_position := stage2_truck_root.position.x - 170.0
 	stage2_police_screen_x = move_toward(stage2_police_screen_x, follow_position, 180.0 * maxf(delta, 0.0))
-	_stage2_enforce_police_lane_invariant()
 
 
 
@@ -3190,7 +3173,6 @@ func _complete_stage2_truck_lane_shift() -> void:
 	stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	stage2_drive_lane_shift_active = false
 	stage2_drive_lane_shift_elapsed = 0.0
-	_stage2_enforce_police_lane_invariant()
 	_on_stage2_truck_animation_finished()
 
 
@@ -5159,7 +5141,6 @@ func _setup_horror_atmosphere() -> void:
 func _process(delta: float) -> void:
 	if stage2_driving_active:
 		# Reassert separation and clamped police Y every rendered frame.
-		_stage2_enforce_police_lane_invariant()
 	if stage2_driving_active and is_instance_valid(stage2_police_root):
 		if is_instance_valid(stage2_police_light_glow) and stage2_police_light_glow.visible:
 			stage2_police_light_elapsed += delta
@@ -5181,16 +5162,18 @@ func _process(delta: float) -> void:
 		# leaf particles following the same virtual camera as Stage One.
 		horror_atmosphere.position.x = -stage2_drive_scroll
 		horror_atmosphere.call("follow_camera", Vector2(stage2_drive_scroll, 0.0))
-	if not is_instance_valid(horror_atmosphere):
-		return
-	var active_camera := get_viewport().get_camera_2d()
-	if active_camera != null:
-		# Street cameras are children of the player so horizontal tracking follows
-		# naturally. Counteract the player's vertical movement every frame so the
-		# camera stays locked to the full-height panorama instead of revealing its edges.
-		if is_instance_valid(player) and active_camera.get_parent() == player:
-			active_camera.position.y = 256.0 - player.position.y
-		horror_atmosphere.call("follow_camera", active_camera.global_position)
+	if is_instance_valid(horror_atmosphere):
+		var active_camera := get_viewport().get_camera_2d()
+		if active_camera != null:
+			# Street cameras are children of the player so horizontal tracking follows
+			# naturally. Counteract the player's vertical movement every frame so the
+			# camera stays locked to the full-height panorama instead of revealing its edges.
+			if is_instance_valid(player) and active_camera.get_parent() == player:
+				active_camera.position.y = 256.0 - player.position.y
+			horror_atmosphere.call("follow_camera", active_camera.global_position)
+	# One authoritative post-update pass after physics, steering and encounter updates.
+	if stage2_driving_active:
+		_stage2_enforce_police_lane_invariant()
 
 func _make_hud_label(caption: String, at: Vector2, font_size: int) -> Label:
 	var label := Label.new()
@@ -5949,7 +5932,6 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
 	# Commit the logical player lane at input time and dodge before rendering.
-	_stage2_enforce_police_lane_invariant()
 	if action == "move_up":
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	else:
@@ -6026,7 +6008,6 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(stage2_truck_root):
 			stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
-		_stage2_enforce_police_lane_invariant()
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
 		queue_redraw()
