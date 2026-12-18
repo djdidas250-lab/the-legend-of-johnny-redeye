@@ -322,6 +322,10 @@ var stage2_police_light_glow_texture: Texture2D
 var stage2_police_screen_x := 0.0
 var stage2_police_light_elapsed := 0.0
 var stage2_police_lane_index := 1
+var stage2_police_wrecked := false
+var stage2_truck_ram_intent_active := false
+var stage2_police_ram_hit_applied := false
+var stage2_police_hp := 3
 var stage2_police_scale := 1.05
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
@@ -2385,6 +2389,12 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: b
 		_create_stage2_driving_menu()
 		_add_stage2_drive_touch_button("▲", Vector2(78, -186), "move_up", Vector2(58, 58), 22)
 		_add_stage2_drive_touch_button("▼", Vector2(78, -66), "move_down", Vector2(58, 58), 22)
+		_add_stage2_drive_touch_button("RAM ▲", Vector2(-158, -186), "ram_up", Vector2(82, 58), 17)
+		_add_stage2_drive_touch_button("RAM ▼", Vector2(-158, -66), "ram_down", Vector2(82, 58), 17)
+		if not InputMap.has_action("ram_up"):
+			InputMap.add_action("ram_up")
+		if not InputMap.has_action("ram_down"):
+			InputMap.add_action("ram_down")
 	if prepare_truck and not is_instance_valid(stage2_truck_root):
 		_prepare_stage2_driving_truck()
 	if prepare_clowns and stage2_blended_panorama != null and is_instance_valid(stage2_truck_root) and not is_instance_valid(stage2_drive_clown_layer):
@@ -2519,6 +2529,8 @@ func _clear_stage2_driving_layers() -> void:
 	stage2_drive_hud = null
 	direction_touch_buttons.erase("move_up")
 	direction_touch_buttons.erase("move_down")
+	direction_touch_buttons.erase("ram_up")
+	direction_touch_buttons.erase("ram_down")
 	if is_instance_valid(stage2_truck_layer):
 		stage2_truck_layer.queue_free()
 	stage2_truck_layer = null
@@ -2854,6 +2866,8 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_screen_x = -145.0
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
+	var truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
+	_stage2_spawn_police_lane(truck_lane)
 	_stage2_enforce_police_lane_invariant()
 
 
@@ -2901,10 +2915,103 @@ func _stage2_lane_y_positions() -> Array[float]:
 	return lane_y
 
 
+func _stage2_spawn_police_lane(truck_lane: int) -> void:
+	stage2_police_wrecked = false
+	stage2_truck_ram_intent_active = false
+	stage2_police_ram_hit_applied = false
+	stage2_police_hp = 3
+	var safe_truck_lane := clampi(truck_lane, 0, 2)
+	stage2_truck_lane_index = safe_truck_lane
+	stage2_police_lane_index = _stage2_random_police_lane_for_player(safe_truck_lane)
+
+
+func _stage2_on_left_evade_shift(target_lane: int) -> void:
+	stage2_truck_ram_intent_active = false
+	stage2_police_ram_hit_applied = false
+	stage2_truck_lane_index = clampi(target_lane, 0, 2)
+	_stage2_enforce_police_lane_invariant()
+
+
+func _stage2_on_right_ram_swerve(target_lane: int) -> void:
+	if stage2_police_wrecked:
+		return
+	stage2_truck_ram_intent_active = true
+	stage2_police_ram_hit_applied = false
+	stage2_truck_lane_index = clampi(target_lane, 0, 2)
+	_stage2_enforce_police_lane_invariant()
+
+
+func _stage2_on_lane_shift_complete() -> void:
+	stage2_truck_ram_intent_active = false
+	stage2_police_ram_hit_applied = false
+	_stage2_enforce_police_lane_invariant()
+
+
+func _stage2_on_police_exploded() -> void:
+	stage2_police_wrecked = true
+	stage2_truck_ram_intent_active = false
+	stage2_police_ram_hit_applied = false
+	stage2_police_hp = 0
+
+
+func _stage2_damage_police_car(amount: int = 1) -> void:
+	if stage2_police_wrecked:
+		return
+	stage2_police_hp = maxi(0, stage2_police_hp - maxi(amount, 1))
+	if stage2_police_hp <= 0:
+		_stage2_on_police_exploded()
+		_stage2_trigger_police_explosion()
+
+
+func _stage2_trigger_police_explosion() -> void:
+	# Freeze the encounter's world-space anchor before changing only its artwork.
+	var frozen_position := stage2_police_root.position if is_instance_valid(stage2_police_root) else Vector2(stage2_police_screen_x, 0.0)
+	var frozen_screen_x := stage2_police_screen_x
+	_stage2_on_police_exploded()
+	if is_instance_valid(stage2_police_sprite):
+		stage2_police_sprite.visible = false
+	if is_instance_valid(stage2_police_light_glow):
+		stage2_police_light_glow.visible = false
+	if is_instance_valid(stage2_police_root) and stage2_police_root.get_node_or_null("PoliceCarWreckage") == null:
+		var wreckage := Polygon2D.new()
+		wreckage.name = "PoliceCarWreckage"
+		wreckage.polygon = PackedVector2Array([
+			Vector2(-112.0, -20.0), Vector2(-88.0, -35.0), Vector2(72.0, -32.0),
+			Vector2(112.0, -10.0), Vector2(103.0, 19.0), Vector2(62.0, 31.0),
+			Vector2(-84.0, 27.0), Vector2(-116.0, 8.0)
+		])
+		wreckage.color = Color("#343238")
+		wreckage.z_index = 2
+		stage2_police_root.add_child(wreckage)
+		var fire := Polygon2D.new()
+		fire.name = "PoliceWreckageFlames"
+		fire.polygon = PackedVector2Array([
+			Vector2(-48.0, -19.0), Vector2(-31.0, -54.0), Vector2(-16.0, -23.0),
+			Vector2(9.0, -61.0), Vector2(20.0, -19.0), Vector2(44.0, -47.0),
+			Vector2(40.0, -7.0), Vector2(-35.0, -5.0)
+		])
+		fire.color = Color("#e65b25")
+		fire.z_index = 3
+		stage2_police_root.add_child(fire)
+	# Keep the wreckage root and its lane/screen coordinates immutable.
+	if is_instance_valid(stage2_police_root):
+		stage2_police_root.position = frozen_position
+	stage2_police_screen_x = frozen_screen_x
+
+
+func _stage2_apply_ram_damage_if_aligned() -> void:
+	if not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
+		return
+	var truck_lane := clampi(stage2_truck_lane_index, 0, 2)
+	var police_lane := clampi(stage2_police_lane_index, 0, 2)
+	if truck_lane == police_lane:
+		stage2_police_ram_hit_applied = true
+		_stage2_damage_police_car(1)
+
+
 func _stage2_enforce_police_lane_invariant() -> void:
-	# Sole owner of logical truck-lane resolution, police-lane separation, and
-	# police-root Y placement. During a shift, occupancy commits to the target
-	# lane immediately; the interpolated offset remains visual-only.
+	if stage2_police_wrecked:
+		return
 	var lane_y: Array[float] = _stage2_lane_y_positions()
 	if lane_y.size() != 3:
 		push_error("Stage 2 road geometry must provide exactly three lane Y coordinates.")
@@ -2914,16 +3021,21 @@ func _stage2_enforce_police_lane_invariant() -> void:
 	var player_lane := clampi(_stage2_lane_index_for_offset(logical_lane_offset), 0, 2)
 	stage2_truck_lane_index = player_lane
 
-	var previous_police_lane := stage2_police_lane_index
+	var min_y: float = minf(lane_y[0], lane_y[2])
+	var max_y: float = maxf(lane_y[0], lane_y[2])
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
+	if stage2_truck_ram_intent_active:
+		var ram_police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
+		if is_instance_valid(stage2_police_root):
+			stage2_police_root.position = Vector2(stage2_police_screen_x, ram_police_y)
+		_stage2_apply_ram_damage_if_aligned()
+		return
+
 	if stage2_police_lane_index == player_lane:
 		if player_lane == 0 or player_lane == 2:
 			stage2_police_lane_index = 1
 		else:
-			stage2_police_lane_index = 0 if previous_police_lane != 0 else 2
-
-	var min_y: float = minf(lane_y[0], lane_y[2])
-	var max_y: float = maxf(lane_y[0], lane_y[2])
+			stage2_police_lane_index = 0 if stage2_police_lane_index != 0 else 2
 	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
 	if is_instance_valid(stage2_police_root):
 		stage2_police_root.position = Vector2(stage2_police_screen_x, police_y)
@@ -2942,6 +3054,8 @@ func _update_stage2_police_frame_effects() -> void:
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
+	if stage2_police_wrecked:
+		return
 	if not stage2_driving_active or stage2_current_mission != 2:
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
@@ -2955,6 +3069,10 @@ func _update_stage2_police_encounter(delta: float) -> void:
 
 
 func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
+	stage2_police_wrecked = false
+	stage2_truck_ram_intent_active = false
+	stage2_police_ram_hit_applied = false
+	stage2_police_hp = 3
 	if is_instance_valid(stage2_police_layer):
 		stage2_police_layer.queue_free()
 	stage2_police_layer = null
@@ -3169,7 +3287,7 @@ func _complete_stage2_truck_lane_shift() -> void:
 	stage2_drive_lane = stage2_drive_lane_target
 	stage2_drive_lane_shift_active = false
 	stage2_drive_lane_shift_elapsed = 0.0
-	_stage2_enforce_police_lane_invariant()
+	_stage2_on_lane_shift_complete()
 	_on_stage2_truck_animation_finished()
 
 
@@ -3205,6 +3323,10 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	pressed.bg_color = Color(0.42, 0.29, 0.16, 0.94)
 	pressed.border_color = Color("#f0c879")
 	button.add_theme_stylebox_override("pressed", pressed)
+	if action == "ram_up" or action == "ram_down":
+		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	else:
+		button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.button_down.connect(_on_stage2_drive_button_down.bind(action))
 	direction_touch_buttons[action] = button
 	stage2_drive_hud.add_child(button)
@@ -5923,19 +6045,25 @@ func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 func _request_stage2_truck_lane_shift(action: String) -> void:
 	if not stage2_driving_active or stage2_drive_exit_started or stage2_drive_lane_shift_active or not is_instance_valid(stage2_truck_root):
 		return
-	if action != "move_up" and action != "move_down":
+	if action not in ["move_up", "move_down", "ram_up", "ram_down"]:
+		return
+	if stage2_police_wrecked and action in ["ram_up", "ram_down"]:
 		return
 	var current_lane_index := _stage2_lane_index_for_offset(stage2_drive_lane)
-	var requested_lane_index := current_lane_index - 1 if action == "move_up" else current_lane_index + 1
+	var moving_up := action in ["move_up", "ram_up"]
+	var requested_lane_index := current_lane_index - 1 if moving_up else current_lane_index + 1
 	if requested_lane_index < 0 or requested_lane_index > 2:
 		return
 	stage2_drive_lane_shift_start = stage2_drive_lane
 	stage2_drive_lane_target = _stage2_lane_offset_for_index(requested_lane_index)
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
-	_stage2_enforce_police_lane_invariant()
-	# Commit the logical player lane at input time and dodge before rendering.
-	if action == "move_up":
+	if action in ["ram_up", "ram_down"]:
+		_stage2_on_right_ram_swerve(requested_lane_index)
+	else:
+		_stage2_on_left_evade_shift(requested_lane_index)
+	# Commit the logical player lane at input time and dodge/hold before rendering.
+	if moving_up:
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	else:
 		_set_stage2_truck_steering_animation(0.0, 1.0)
@@ -5986,6 +6114,10 @@ func _physics_process(delta: float) -> void:
 					_request_stage2_truck_lane_shift("move_up")
 				elif Input.is_action_just_pressed("move_down"):
 					_request_stage2_truck_lane_shift("move_down")
+				elif Input.is_action_just_pressed("ram_up"):
+					_request_stage2_truck_lane_shift("ram_up")
+				elif Input.is_action_just_pressed("ram_down"):
+					_request_stage2_truck_lane_shift("ram_down")
 				if stage2_drive_lane_shift_active:
 					stage2_drive_lane_shift_elapsed = minf(stage2_drive_lane_shift_elapsed + delta, STAGE2_TRUCK_LANE_SHIFT_SECONDS)
 					var turn_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0)
@@ -6015,6 +6147,8 @@ func _physics_process(delta: float) -> void:
 			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
+		if not stage2_police_wrecked and is_instance_valid(stage2_truck_root):
+			_stage2_enforce_police_lane_invariant()
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
