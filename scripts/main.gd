@@ -3297,7 +3297,10 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	var button := Button.new()
 	button.text = caption
 	button.size = dimensions
-	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	if action == "ram_up" or action == "ram_down":
+		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	else:
+		button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.position = at
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -3323,10 +3326,6 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	pressed.bg_color = Color(0.42, 0.29, 0.16, 0.94)
 	pressed.border_color = Color("#f0c879")
 	button.add_theme_stylebox_override("pressed", pressed)
-	if action == "ram_up" or action == "ram_down":
-		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	else:
-		button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.button_down.connect(_on_stage2_drive_button_down.bind(action))
 	direction_touch_buttons[action] = button
 	stage2_drive_hud.add_child(button)
