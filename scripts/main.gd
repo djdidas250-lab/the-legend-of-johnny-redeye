@@ -3222,11 +3222,14 @@ func _resolve_stage2_police_ram_hit() -> void:
 	var police_sweep_left := minf(stage2_police_previous_screen_x, stage2_police_screen_x) - car_half_width
 	var police_sweep_right := maxf(stage2_police_previous_screen_x, stage2_police_screen_x) + car_half_width
 	var horizontal_overlap := police_sweep_left <= truck_front_x + 34.0 and police_sweep_right >= truck_rear_x - 58.0
-	var lane_step := (_get_stage2_truck_lane_bounds(get_viewport_rect().size.y).y - _get_stage2_truck_lane_bounds(get_viewport_rect().size.y).x) * 0.5
-	var target_lane_matches := absf(stage2_ram_target_lane - stage2_police_lane_offset) <= maxf(3.5, lane_step * 0.25)
+	var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+	var lane_step := (lane_bounds.y - lane_bounds.x) * 0.5
+	var police_lane_matches := absf(stage2_ram_target_lane - stage2_police_lane_offset) <= maxf(3.5, lane_step * 0.25)
+	var truck_reached_ram_lane := absf(stage2_drive_lane - stage2_ram_target_lane) <= maxf(3.5, lane_step * 0.35)
+	var target_lane_matches := police_lane_matches and truck_reached_ram_lane
 	var ram_is_a_lane_change := absf(stage2_ram_start_lane - stage2_ram_target_lane) > 3.5
 	var body_overlap := _stage2_police_ram_bodies_overlap()
-	print("[POLICE][RAM-GATES] A=%s B=%s C=%s D=%s E=%s F=%s start=%.2f target=%.2f police=%.2f lane_step=%.2f" % [str(gate_a), str(gate_b), str(horizontal_overlap), str(target_lane_matches), str(ram_is_a_lane_change), str(body_overlap), stage2_ram_start_lane, stage2_ram_target_lane, stage2_police_lane_offset, lane_step])
+	print("[POLICE][RAM-GATES] A=%s B=%s C=%s D=%s E=%s F=%s start=%.2f current=%.2f target=%.2f police=%.2f lane_step=%.2f" % [str(gate_a), str(gate_b), str(horizontal_overlap), str(target_lane_matches), str(ram_is_a_lane_change), str(body_overlap), stage2_ram_start_lane, stage2_drive_lane, stage2_ram_target_lane, stage2_police_lane_offset, lane_step])
 	if not horizontal_overlap or not target_lane_matches or not ram_is_a_lane_change or not body_overlap:
 		return
 	stage2_ram_attack_hit_registered = true
