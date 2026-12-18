@@ -2853,7 +2853,6 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_sprite.add_child(stage2_police_light_glow)
 	stage2_police_screen_x = -145.0
 	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
-	stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
 
@@ -2877,18 +2876,6 @@ func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.
 	return stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset
 
 
-func _stage2_random_police_lane_for_player(player_lane: int) -> int:
-	var valid_lanes: Array[int]
-	match clampi(player_lane, 0, 2):
-		0:
-			valid_lanes = [1, 2]
-		1:
-			valid_lanes = [0, 2]
-		_:
-			valid_lanes = [0, 1]
-	return valid_lanes[randi_range(0, valid_lanes.size() - 1)]
-
-
 func _stage2_lane_y_positions() -> Array[float]:
 	# Lane Y is the truck sprite's visual center, not the truck root's top anchor.
 	# The truck root is offset upward by its wheel-contact geometry; using that
@@ -2903,16 +2890,16 @@ func _stage2_lane_y_positions() -> Array[float]:
 
 
 func _stage2_enforce_police_lane_invariant() -> void:
+	# This is the only police lane/Y writer. It runs once at the end of _process,
+	# after physics, steering, and encounter updates have completed.
 	var lane_y: Array[float] = _stage2_lane_y_positions()
 	if lane_y.size() != 3:
 		push_error("Stage 2 road geometry must provide exactly three lane Y coordinates.")
 		return
 
-	# The lane offset is authoritative after physics and steering updates.
 	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
 
-	# Enforce the exact allowed police lanes for the player's canonical lane.
 	var allowed_police_lanes: Array[int]
 	match stage2_truck_lane_index:
 		0:
@@ -2924,7 +2911,6 @@ func _stage2_enforce_police_lane_invariant() -> void:
 	if not allowed_police_lanes.has(stage2_police_lane_index):
 		stage2_police_lane_index = allowed_police_lanes[0]
 
-	# Sole police Y assignment: selected lane coordinate clamped to road bounds.
 	var min_y: float = minf(lane_y[0], lane_y[2])
 	var max_y: float = maxf(lane_y[0], lane_y[2])
 	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
@@ -5139,8 +5125,6 @@ func _setup_horror_atmosphere() -> void:
 	add_child(horror_atmosphere)
 
 func _process(delta: float) -> void:
-	if stage2_driving_active:
-		# Reassert separation and clamped police Y every rendered frame.
 	if stage2_driving_active and is_instance_valid(stage2_police_root):
 		if is_instance_valid(stage2_police_light_glow) and stage2_police_light_glow.visible:
 			stage2_police_light_elapsed += delta
