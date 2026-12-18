@@ -474,7 +474,7 @@ func _ready() -> void:
 		game.set("stage2_drive_lane_target", game.get("stage2_drive_lane"))
 		game.set("stage2_drive_lane_shift_active", false)
 		game.set("stage2_police_lane_index", player_lane if frame % 3 == 0 else (4 if frame % 3 == 1 else -3))
-		# Wait until the single post-update enforcement pass has completed.
+		# Run the invariant synchronously; headless tests must not wait for render signals.
 		game.call("_stage2_enforce_police_lane_invariant")
 		var actual_player_lane := int(game.get("stage2_truck_lane_index"))
 		var police_lane := int(game.get("stage2_police_lane_index"))
@@ -498,20 +498,23 @@ func _ready() -> void:
 		var destination_lane := from_lane + 1 if action == "move_down" else from_lane - 1
 		game.set("stage2_police_lane_index", destination_lane)
 		game.call("_request_stage2_truck_lane_shift", action)
-		await RenderingServer.frame_pre_draw
+		game.call("_stage2_enforce_police_lane_invariant")
 		var player_lane_after_input := int(game.get("stage2_truck_lane_index"))
 		var police_lane_after_input := int(game.get("stage2_police_lane_index"))
 		var lane_y_after_input: Array[float] = game.call("_stage2_lane_y_positions")
 		var min_y_after_input: float = minf(lane_y_after_input[0], lane_y_after_input[2])
 		var max_y_after_input: float = maxf(lane_y_after_input[0], lane_y_after_input[2])
 		if not _check(player_lane_after_input in [0, 1, 2] and police_lane_after_input in [0, 1, 2] and police_lane_after_input != player_lane_after_input, "Police separation must hold after every sampled rapid lane change."): return
-		if not _check(police_root.position.y >= min_y_after_input and police_root.global_position.y <= max_y_after_input and absf(police_root.global_position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police Y must remain within exact top-to-bottom bounds during rapid lane changes."): return
+		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input and absf(police_root.position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police Y must remain within exact top-to-bottom bounds during rapid lane changes."): return
 		game.call("_complete_stage2_truck_lane_shift")
-		await RenderingServer.frame_pre_draw
+		game.call("_stage2_enforce_police_lane_invariant")
 		var settled_lane := int(game.get("stage2_truck_lane_index"))
 		var settled_police_lane := int(game.get("stage2_police_lane_index"))
 		if not _check(settled_lane in [0, 1, 2] and settled_police_lane in [0, 1, 2] and settled_police_lane != settled_lane, "Player and police must remain in separate canonical lanes after each completed rapid lane change."): return
-		if not _check(police_root.position.y >= min_y_after_input - POLICE_Y_BOUND_TOLERANCE and police_root.position.y <= max_y_after_input + POLICE_Y_BOUND_TOLERANCE, "Police Y must remain in bounds after each completed rapid lane change."): return
+		var settled_lane_y: Array[float] = game.call("_stage2_lane_y_positions")
+		var settled_min_y: float = minf(settled_lane_y[0], settled_lane_y[2])
+		var settled_max_y: float = maxf(settled_lane_y[0], settled_lane_y[2])
+		if not _check(police_root.position.y >= settled_min_y and police_root.position.y <= settled_max_y and absf(police_root.position.y - settled_lane_y[settled_police_lane]) <= 0.5, "Police Y must remain in bounds and match its lane after each completed rapid lane change."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
