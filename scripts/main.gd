@@ -2998,19 +2998,12 @@ func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.
 func _stage2_police_choose_opposite_lane() -> float:
 	var committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
 	stage2_truck_lane_index = _stage2_lane_index_for_offset(committed_lane)
-	var police_index := 1
-	match stage2_truck_lane_index:
-		0:
-			police_index = 2 if stage2_police_first_hit else 1
-		1:
-			police_index = 2 if stage2_police_first_hit else 0
-		2:
-			police_index = 1 if stage2_police_first_hit else 0
-	if police_index == stage2_truck_lane_index:
-		police_index = (stage2_truck_lane_index + 1) % 3
-	stage2_police_lane_index = police_index
-	var selected_lane := _stage2_lane_offset_for_index(police_index)
-	print("[POLICE][LANE-SELECT] truck_index=%d police_index=%d truck_offset=%.2f police_offset=%.2f first_hit=%s" % [stage2_truck_lane_index, police_index, committed_lane, selected_lane, str(stage2_police_first_hit)])
+	var allowed_lanes: Array[int] = [0, 1, 2].filter(func(lane: int) -> bool: return lane != stage2_truck_lane_index)
+	var selection_index := 1 if stage2_police_first_hit else 0
+	stage2_police_lane_index = allowed_lanes[selection_index]
+	var selected_lane := _stage2_lane_offset_for_index(stage2_police_lane_index)
+	assert(stage2_police_lane_index in [0, 1, 2] and stage2_police_lane_index != stage2_truck_lane_index)
+	print("[POLICE][LANE-SELECT] truck_index=%d police_index=%d" % [stage2_truck_lane_index, stage2_police_lane_index])
 	return selected_lane
 
 
@@ -3022,7 +3015,7 @@ func _stage2_enforce_police_lane_separation(_delta: float) -> bool:
 	if stage2_police_lane_index < 0:
 		stage2_police_lane_index = _stage2_lane_index_for_offset(stage2_police_lane_offset)
 	# The only exception is the active RAM strike and its automatic return.
-	if stage2_ram_phase == "outbound" or stage2_ram_phase == "return":
+	if stage2_ram_phase == "outbound" and stage2_ram_boost_active:
 		stage2_police_lane_index = _stage2_lane_index_for_offset(stage2_police_lane_offset)
 		stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
 		stage2_police_lane_lock_active = true
@@ -3225,7 +3218,8 @@ func _begin_stage2_ram_return_after_contact() -> void:
 	stage2_drive_lane_shift_active = true
 	stage2_ram_phase = "return"
 	if is_instance_valid(stage2_truck_art):
-		var ram_animation := "swerve_up" if stage2_ram_boost_direction == "ram_up" else "swerve_down"
+		var outbound_went_up := stage2_ram_target_lane < stage2_ram_start_lane
+		var ram_animation := "swerve_down" if outbound_went_up else "swerve_up"
 		stage2_truck_art.play(ram_animation, -1.0, false)
 		stage2_truck_art.speed_scale = 1.0
 		stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_swerve_scales.get(ram_animation, stage2_truck_drive_scale))
@@ -3597,14 +3591,16 @@ func _start_stage2_ram_boost(action: String) -> void:
 	if lane_step <= 0.1:
 		return
 	var current_lane_index := clampi(roundi((stage2_drive_lane - bounds.x) / lane_step), 0, 2)
+	var police_encounter_active := stage2_police_lane_lock_active and stage2_police_state in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"]
 	var target_lane_index := current_lane_index - 1 if action == "ram_up" else current_lane_index + 1
-	if target_lane_index < 0 or target_lane_index > 2:
+	if police_encounter_active:
+		var required_action := "ram_down" if stage2_police_lane_index < current_lane_index else "ram_up"
+		if action != required_action:
+			return
+		target_lane_index = stage2_police_lane_index
+	if target_lane_index < 0 or target_lane_index > 2 or target_lane_index == current_lane_index:
 		return
 	var requested_target_lane := bounds.x + lane_step * float(target_lane_index)
-	# A locked police approach never changes lanes to follow ordinary steering.
-	# The only legal entry into its lane is the matching, directional RAM.
-	if stage2_police_lane_lock_active and stage2_police_state in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"] and absf(requested_target_lane - stage2_police_lane_offset) > maxf(3.5, lane_step * 0.25):
-		return
 	stage2_ram_start_lane = stage2_drive_lane
 	stage2_ram_target_lane = requested_target_lane
 	stage2_drive_lane_shift_start = stage2_drive_lane
@@ -3617,7 +3613,7 @@ func _start_stage2_ram_boost(action: String) -> void:
 	stage2_ram_boost_active = true
 	stage2_ram_boost_elapsed = 0.0
 	stage2_ram_boost_direction = action
-	if action == "ram_up":
+	if target_lane_index < current_lane_index:
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	else:
 		_set_stage2_truck_steering_animation(0.0, 1.0)
