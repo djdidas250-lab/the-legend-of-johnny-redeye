@@ -580,9 +580,22 @@ func _ready() -> void:
 	game.set("stage2_ram_boost_active", false)
 	game.set("stage2_police_damage_enabled", true)
 	game.set("stage2_drive_scroll_delta", 20.0)
-	var first_ram_action := "ram_down" if matching_police_lane < truck_start_lane_for_ram else "ram_up"
+	# The police remains in its locked alternate lane. A RAM must use the
+	# third lane: neither the truck's starting lane nor the police lane.
+	var first_ram_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", get_viewport().get_visible_rect().size.y)
+	var first_ram_lane_step := (first_ram_lane_bounds.y - first_ram_lane_bounds.x) * 0.5
+	var first_ram_truck_lane_index := clampi(roundi((truck_start_lane_for_ram - first_ram_lane_bounds.x) / first_ram_lane_step), 0, 2)
+	var first_ram_police_lane_index := clampi(roundi((matching_police_lane - first_ram_lane_bounds.x) / first_ram_lane_step), 0, 2)
+	var first_ram_safe_lane_index := -1
+	for candidate_lane in range(3):
+		if candidate_lane != first_ram_truck_lane_index and candidate_lane != first_ram_police_lane_index:
+			first_ram_safe_lane_index = candidate_lane
+			break
+	var first_ram_safe_lane := first_ram_lane_bounds.x + first_ram_lane_step * float(first_ram_safe_lane_index)
+	var first_ram_action := "ram_down" if first_ram_safe_lane_index > first_ram_truck_lane_index else "ram_up"
+	game.set("stage2_police_lane_index", first_ram_police_lane_index)
 	game.call("_start_stage2_ram_boost", first_ram_action)
-	if not _check(String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_ram_start_lane")), truck_start_lane_for_ram) and is_equal_approx(float(game.get("stage2_ram_target_lane")), matching_police_lane), "The first collision test must start through the real RAM input handler and select the adjacent police lane."): return
+	if not _check(first_ram_safe_lane_index >= 0 and String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_ram_start_lane")), truck_start_lane_for_ram) and is_equal_approx(float(game.get("stage2_ram_target_lane")), first_ram_safe_lane) and int(game.get("stage2_truck_lane_index")) != int(game.get("stage2_police_lane_index")), "The real RAM input handler must select the third lane, keeping the truck separate from the locked police lane."): return
 	# Advance the real RAM's lane interpolation to its destination before
 	# resolving the frame's physical contact.
 	game.set("stage2_drive_lane", float(game.get("stage2_ram_target_lane")))
