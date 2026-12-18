@@ -2907,20 +2907,29 @@ func _stage2_lane_y_positions() -> Array[float]:
 
 
 func _stage2_enforce_police_lane_invariant() -> void:
-	# Track the lane the truck physically occupies this frame, not the shift target.
-	if stage2_driving_active and is_instance_valid(stage2_truck_root):
-		stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
-	# The canonical lane indices are always one of the three road lanes.
+	# Resolve the player's lane from the truck's rendered visual centre. The
+	# drive-lane target/index can be one update ahead of the sprite during a
+	# shift, so it must never be the authority for collision separation.
+	var lane_y: Array[float] = _stage2_lane_y_positions()
+	if lane_y.size() != 3:
+		push_error("Stage 2 road geometry must provide exactly three lane Y coordinates.")
+		return
+	if is_instance_valid(stage2_truck_art):
+		var truck_visual_y := stage2_truck_art.global_position.y
+		var nearest_lane := 0
+		for lane in [1, 2]:
+			if absf(truck_visual_y - lane_y[lane]) < absf(truck_visual_y - lane_y[nearest_lane]):
+				nearest_lane = lane
+		stage2_truck_lane_index = nearest_lane
+	else:
+		stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
+
+	# The police may occupy only one of the two lanes not occupied by the truck.
 	stage2_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
 	if stage2_police_lane_index == stage2_truck_lane_index:
 		stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
 
-	# Derive all three Y coordinates from the existing road geometry only.
-	var lane_y: Array[float] = _stage2_lane_y_positions()
-	if lane_y.size() != 3:
-		push_error("Stage 2 road geometry must provide exactly three lane Y coordinates.")
-		return
 	var min_y: float = minf(lane_y[0], lane_y[2])
 	var max_y: float = maxf(lane_y[0], lane_y[2])
 	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
