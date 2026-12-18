@@ -1,8 +1,8 @@
 name: Police Lane Gameplay Smoke Tests
 
 on:
-  push:
-    branches: ["test/police-lane-smoke"]
+  pull_request:
+    branches: ["development/stage2-driving"]
     paths:
       - "scripts/main.gd"
       - "tests/gameplay_smoke_test.gd"
