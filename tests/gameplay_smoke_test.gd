@@ -597,18 +597,19 @@ func _ready() -> void:
 		game.set("stage2_drive_scroll_delta", 30.0)
 		game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(String(game.get("stage2_police_state")) == "vulnerable_second" and is_equal_approx(float(game.get("stage2_police_screen_x")), second_miss_police_x) and is_instance_valid(game.get("stage2_police_root")) and bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "A missed second RAM must leave the police ahead and on screen indefinitely, without retreat or extra damage."): return
-	# The second outbound RAM uses the same real road-relative collision path.
+	# Start the second attack through the actual RAM input handler as well.
 	game.set("stage2_ram_contact_cooldown", 0.0)
-	game.set("stage2_ram_phase", "outbound")
-	game.set("stage2_ram_attack_hit_registered", false)
+	game.set("stage2_ram_phase", "")
+	game.set("stage2_ram_boost_active", false)
+	game.set("stage2_drive_lane", truck_start_lane_for_ram)
+	game.set("stage2_drive_lane_shift_active", false)
 	game.set("stage2_police_damage_enabled", true)
 	game.set("stage2_police_previous_truck_lane", truck_start_lane_for_ram)
-	game.set("stage2_drive_lane", second_pass_lane)
-	game.set("stage2_drive_lane_shift_active", true)
 	game.set("stage2_drive_scroll_delta", 20.0)
-	game.set("stage2_ram_start_lane", truck_start_lane_for_ram)
-	game.set("stage2_ram_target_lane", second_pass_lane)
-	game.set("stage2_ram_boost_direction", "ram_up" if second_pass_lane < truck_start_lane_for_ram else "ram_down")
+	var second_ram_action := "ram_up" if second_pass_lane < truck_start_lane_for_ram else "ram_down"
+	game.call("_start_stage2_ram_boost", second_ram_action)
+	if not _check(String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_ram_target_lane")), second_pass_lane), "The second collision test must use the actual RAM input handler and select the second adjacent lane."): return
+	game.set("stage2_drive_lane", float(game.get("stage2_ram_target_lane")))
 	game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "destroying" and String((game.get("stage2_police_sprite") as AnimatedSprite2D).animation) == "destroy" and String(game.get("stage2_ram_phase")) == "return", "The second real sideswipe must trigger the existing police crash/destruction animation while the truck returns cleanly."): return
 	game.set("stage2_ram_phase", "")
