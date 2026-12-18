@@ -3589,8 +3589,9 @@ func _start_stage2_mission_two_preload() -> void:
 
 
 func _prewarm_stage2_enemy_sprites() -> void:
-	# A previous driving handoff may have queued an old warm-up layer for
-	# deletion. Never treat that pending node as a completed preload.
+	# Warm the supplied walk atlas without instantiating CharacterVisual. Its
+	# full animation controller performs per-frame image processing and is not
+	# needed to verify that the GPU can upload the source texture.
 	if is_instance_valid(stage2_enemy_sprite_warmup_layer):
 		if not stage2_enemy_sprite_warmup_layer.is_queued_for_deletion():
 			var existing_visual := stage2_enemy_sprite_warmup_layer.get_node_or_null("Stage2ClownSpriteWarmup") as Sprite2D
@@ -3602,24 +3603,19 @@ func _prewarm_stage2_enemy_sprites() -> void:
 	stage2_enemy_sprite_warmup_layer.name = "Stage2EnemySpriteWarmup"
 	stage2_enemy_sprite_warmup_layer.layer = 39
 	add_child(stage2_enemy_sprite_warmup_layer)
-	var warmup_visual := CHARACTER_VISUAL.new() as Sprite2D
-	if warmup_visual == null:
-		push_error("Mission Two clown sprite warm-up could not instantiate CharacterVisual.")
-		stage2_enemy_sprite_warmup_layer.queue_free()
-		stage2_enemy_sprite_warmup_layer = null
-		return
+	var warmup_visual := Sprite2D.new()
 	warmup_visual.name = "Stage2ClownSpriteWarmup"
-	warmup_visual.set("is_rival", true)
-	warmup_visual.set("facing", -1.0)
-	warmup_visual.set("rival_display_scale", 0.5)
-	warmup_visual.set("walking", true)
+	warmup_visual.texture = load("res://images/sprites/clown_enemy/clown_walk_14.png") as Texture2D
+	warmup_visual.region_enabled = true
+	warmup_visual.region_rect = Rect2(0.0, 0.0, 192.0, 192.0)
+	warmup_visual.centered = true
+	warmup_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	warmup_visual.scale = Vector2.ONE * 0.5
 	warmup_visual.position = get_viewport_rect().size * 0.5
 	stage2_enemy_sprite_warmup_layer.add_child(warmup_visual)
-	warmup_visual.call("_update_pose")
 	if warmup_visual.texture == null:
-		push_error("Mission Two clown sprite warm-up did not decode its first walk frame.")
+		push_error("Mission Two clown walk atlas could not be loaded for warm-up.")
 	print("[MISSION 2 PRELOAD] CLOWN_WARMUP layer_valid=", is_instance_valid(stage2_enemy_sprite_warmup_layer),
-		" visual_valid=", is_instance_valid(warmup_visual),
 		" texture_ready=", warmup_visual.texture != null)
 
 
@@ -3694,8 +3690,10 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	# Only lightweight resources may be prepared during the movie. The large
 	# Woodlawn panorama and panorama-dependent clown wave wait until briefing.
 	if stage2_mission_two_preload_started and not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
-		while not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
+		var lightweight_wait_frames := 0
+		while not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed and lightweight_wait_frames < 600:
 			await get_tree().process_frame
+			lightweight_wait_frames += 1
 	if not stage2_mission_two_lightweight_ready:
 		push_error("Mission Two lightweight preparation failed during the cinematic.")
 		return
@@ -4066,8 +4064,13 @@ func _show_stage_two_mission_two_briefing() -> void:
 		stage2_mission_two_preload_started = false
 		stage2_mission_two_preload_failed = false
 		_start_stage2_mission_two_preload()
-		while not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
+		var lightweight_wait_frames := 0
+		while not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed and lightweight_wait_frames < 600:
 			await get_tree().process_frame
+			lightweight_wait_frames += 1
+		if not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
+			stage2_mission_two_preload_failed = true
+			push_error("Mission Two lightweight preparation exceeded its 600-frame budget.")
 	if not stage2_mission_two_lightweight_ready:
 		push_error("Mission Two lightweight resources could not be prepared for briefing.")
 		return
@@ -4123,8 +4126,13 @@ func _show_stage_two_mission_two_briefing() -> void:
 	# Begin the remaining large-image work only after the briefing is visible.
 	_start_stage2_mission_two_panorama_preload()
 	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
-	while not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed:
+	var panorama_wait_frames := 0
+	while not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed and panorama_wait_frames < 1800:
 		await get_tree().process_frame
+		panorama_wait_frames += 1
+	if not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed:
+		stage2_mission_two_preload_failed = true
+		push_error("Mission Two panorama preparation exceeded its 1800-frame budget.")
 	if not stage2_mission_two_preload_ready:
 		push_error("Mission Two panorama/scene preparation failed; keeping the briefing visible.")
 		return
