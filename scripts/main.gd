@@ -288,6 +288,9 @@ var stage2_truck_lane_index := 1
 var stage2_drive_lane_shift_start := 0.0
 var stage2_drive_lane_shift_elapsed := 0.0
 var stage2_drive_lane_shift_active := false
+# Directional hold state is reset on every driving-scene entry.
+var stage2_drive_up_was_held := false
+var stage2_drive_down_was_held := false
 var stage2_drive_speed := 175.0
 var stage2_blended_panorama: Texture2D
 var stage2_mission_two_panorama: Texture2D
@@ -317,6 +320,7 @@ var stage2_police_sprite: AnimatedSprite2D
 var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 var stage2_police_screen_x := 0.0
+var stage2_police_light_elapsed := 0.0
 var stage2_police_lane_offset := 0.0
 var stage2_police_scale := 1.05
 var stage2_drive_base_y := 0.0
@@ -2814,6 +2818,7 @@ func _make_stage2_police_light_glow_texture() -> Texture2D:
 
 func _create_stage2_police_encounter() -> void:
 	_clear_stage2_police_encounter()
+	stage2_police_light_elapsed = 0.0
 	if stage2_current_mission != 2 or not is_instance_valid(stage2_truck_root):
 		return
 	if stage2_police_sprite_frames_cache.is_empty():
