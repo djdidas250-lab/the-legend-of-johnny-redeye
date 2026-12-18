@@ -440,7 +440,24 @@ func _ready() -> void:
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")), "Police presence must not block ordinary lane steering."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_police_encounter", 0.016)
-	if not _check(is_equal_approx(float(game.get("stage2_police_lane_offset")), float(game.get("stage2_drive_lane"))), "The police approach must follow the truck's current road lane."): return
+	var current_player_lane := int(game.call("_stage2_lane_index_for_offset", float(game.get("stage2_drive_lane"))))
+	if not _check(int(game.get("stage2_police_lane_index")) != current_player_lane and not is_equal_approx(float(game.get("stage2_police_lane_offset")), float(game.get("stage2_drive_lane"))), "Police must immediately move out of the player's lane after a lane change."): return
+	var player_two_options := {0: false, 1: false}
+	var player_zero_options := {1: false, 2: false}
+	for sample in range(128):
+		var lane_for_bottom_player := int(game.call("_stage2_random_police_lane_for_player", 2))
+		var lane_for_top_player := int(game.call("_stage2_random_police_lane_for_player", 0))
+		if not _check(lane_for_bottom_player in [0, 1] and lane_for_top_player in [1, 2], "Random police lane selection must choose only from the two lanes other than player_lane."): return
+		player_two_options[lane_for_bottom_player] = true
+		player_zero_options[lane_for_top_player] = true
+	if not _check(player_two_options[0] and player_two_options[1] and player_zero_options[1] and player_zero_options[2], "Random police selection must exercise both valid alternatives for player lanes 0 and 2."): return
+	for player_lane in [0, 1, 2]:
+		game.set("stage2_drive_lane", game.call("_stage2_lane_offset_for_index", player_lane))
+		game.set("stage2_drive_lane_target", game.get("stage2_drive_lane"))
+		game.set("stage2_drive_lane_shift_active", false)
+		game.set("stage2_police_lane_index", player_lane)
+		game.call("_update_stage2_police_encounter", 0.016)
+		if not _check(int(game.get("stage2_police_lane_index")) in [0, 1, 2] and int(game.get("stage2_police_lane_index")) != player_lane, "Police lane enforcement must guarantee zero overlap for every player lane."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
