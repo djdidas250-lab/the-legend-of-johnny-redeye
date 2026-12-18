@@ -2855,6 +2855,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
+	_stage2_enforce_police_lane_invariant()
 
 
 
@@ -2874,6 +2875,18 @@ func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.
 	# Shared road-depth anchor for both vehicles; preserve smooth lane interpolation.
 	var lane_offset := _stage2_lane_offset_for_index(lane_index) if lane_offset_override < -1.0e19 else lane_offset_override
 	return stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset
+
+
+func _stage2_random_police_lane_for_player(player_lane: int) -> int:
+	var valid_lanes: Array[int]
+	match clampi(player_lane, 0, 2):
+		0:
+			valid_lanes = [1, 2]
+		1:
+			valid_lanes = [0, 2]
+		_:
+			valid_lanes = [0, 1]
+	return valid_lanes[randi_range(0, valid_lanes.size() - 1)]
 
 
 func _stage2_lane_y_positions() -> Array[float]:
@@ -2899,17 +2912,8 @@ func _stage2_enforce_police_lane_invariant() -> void:
 
 	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
-
-	var allowed_police_lanes: Array[int]
-	match stage2_truck_lane_index:
-		0:
-			allowed_police_lanes = [1, 2]
-		1:
-			allowed_police_lanes = [0, 2]
-		_:
-			allowed_police_lanes = [0, 1]
-	if not allowed_police_lanes.has(stage2_police_lane_index):
-		stage2_police_lane_index = allowed_police_lanes[0]
+	if stage2_police_lane_index == stage2_truck_lane_index:
+		stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
 
 	var min_y: float = minf(lane_y[0], lane_y[2])
 	var max_y: float = maxf(lane_y[0], lane_y[2])
@@ -3159,6 +3163,7 @@ func _complete_stage2_truck_lane_shift() -> void:
 	stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	stage2_drive_lane_shift_active = false
 	stage2_drive_lane_shift_elapsed = 0.0
+	_stage2_enforce_police_lane_invariant()
 	_on_stage2_truck_animation_finished()
 
 
@@ -5164,8 +5169,7 @@ func _process(delta: float) -> void:
 				active_camera.position.y = 256.0 - player.position.y
 			horror_atmosphere.call("follow_camera", active_camera.global_position)
 	# One authoritative post-update pass after physics, steering and encounter updates.
-	if stage2_driving_active:
-		_stage2_enforce_police_lane_invariant()
+	_stage2_enforce_police_lane_invariant()
 
 func _make_hud_label(caption: String, at: Vector2, font_size: int) -> Label:
 	var label := Label.new()
