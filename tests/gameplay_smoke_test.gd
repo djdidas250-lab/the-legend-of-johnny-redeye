@@ -442,6 +442,17 @@ func _ready() -> void:
 	game.call("_create_stage2_police_encounter")
 	var first_police_root := game.get("stage2_police_root") as Node2D
 	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0) and bool(game.get("stage2_police_lane_lock_active")) and absf(float(game.get("stage2_police_lane_offset")) - float(game.get("stage2_drive_lane"))) > 3.5, "The first police car must enter from behind in a locked lane different from the truck's lane."): return
+	# Exercise the live invariant across each non-RAM police state, including
+	# the destroyed wreck. The resolver's ground-contact anchors must remain
+	# separated by at least 90% of one road lane step.
+	for separation_state in ["overtake_first", "fall_back_first", "vulnerable_first", "falling_behind_first", "destroying", "wreck"]:
+		game.set("stage2_police_state", separation_state)
+		game.set("stage2_ram_phase", "")
+		game.call("_stage2_enforce_police_lane_separation", 0.016)
+		var truck_ground := float(game.call("_stage2_ground_contact_y", int(game.get("stage2_truck_lane_index")), float(game.get("stage2_drive_lane"))))
+		var police_ground := float(game.call("_stage2_ground_contact_y", int(game.get("stage2_police_lane_index")), float(game.get("stage2_police_lane_offset"))))
+		if not _check(int(game.get("stage2_police_lane_index")) != int(game.get("stage2_truck_lane_index")) and absf(truck_ground - police_ground) > 1.0, "Police and truck ground-contact bands must remain separate in state: " + separation_state): return
+	game.set("stage2_police_state", "overtake_first")
 
 	# The police selects one alternate lane and keeps it locked for the
 	# complete approach. Ordinary steering must not make it evade or enter its lane.
