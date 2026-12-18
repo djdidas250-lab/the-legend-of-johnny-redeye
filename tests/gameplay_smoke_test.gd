@@ -480,7 +480,12 @@ func _ready() -> void:
 		var police_y := police_root.position.y
 		if not _check(actual_player_lane in [0, 1, 2] and police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2] on every frame."): return
 		if not _check(police_lane != actual_player_lane, "Police and truck must never occupy the same logical lane on any frame."): return
-		if not _check(police_y >= min_y and police_y <= max_y and is_equal_approx(police_y, lane_y[police_lane]), "Police Y must stay within the top-to-bottom lane bounds and match its selected lane."): return
+		var police_y_in_bounds := police_y >= min_y and police_y <= max_y
+		var police_y_matches_lane := is_equal_approx(police_y, lane_y[police_lane])
+		if not police_y_in_bounds or not police_y_matches_lane:
+			print("[POLICE FRAME DEBUG] frame=%d player=%d police=%d y=%.6f min=%.6f max=%.6f lane_y=%s" % [frame, actual_player_lane, police_lane, police_y, min_y, max_y, str(lane_y)])
+		if not _check(police_y_in_bounds, "Police Y must stay within the top-to-bottom lane bounds."): return
+		if not _check(police_y_matches_lane, "Police Y must match its selected lane coordinate."): return
 	# Rapid back-to-back UP/DOWN changes: force a collision with each destination
 	# before issuing input, then assert the dodge before completing the swerve.
 	for step in range(12):
