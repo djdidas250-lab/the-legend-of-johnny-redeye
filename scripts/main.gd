@@ -540,6 +540,9 @@ func _ready() -> void:
 	# has to run a full-image background-removal pass mid-frame.
 	brick_coke_notice_texture = _make_brick_stash_pickup_texture(BRICK_COKE_NOTICE_IMAGE)
 	_setup_inputs()
+	# Enforce lane separation at the final point before each rendered frame.
+	if not RenderingServer.frame_pre_draw.is_connected(_stage2_sync_police_before_draw):
+		RenderingServer.frame_pre_draw.connect(_stage2_sync_police_before_draw)
 	_generate_neighborhood()
 	_build_street_panorama()
 	sfx_player = AudioStreamPlayer.new()
@@ -2852,7 +2855,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_light_glow.material = glow_material
 	stage2_police_sprite.add_child(stage2_police_light_glow)
 	stage2_police_screen_x = -145.0
-	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane), 0, 2)
+	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
@@ -2904,6 +2907,9 @@ func _stage2_lane_y_positions() -> Array[float]:
 
 
 func _stage2_enforce_police_lane_invariant() -> void:
+	# Track the lane the truck physically occupies this frame, not the shift target.
+	if stage2_driving_active and is_instance_valid(stage2_truck_root):
+		stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	# The canonical lane indices are always one of the three road lanes.
 	stage2_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
@@ -2920,6 +2926,11 @@ func _stage2_enforce_police_lane_invariant() -> void:
 	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
 	if is_instance_valid(stage2_police_root):
 		stage2_police_root.position = Vector2(stage2_police_screen_x, police_y)
+
+
+func _stage2_sync_police_before_draw() -> void:
+	if stage2_driving_active:
+		_stage2_enforce_police_lane_invariant()
 
 
 func _update_stage2_police_frame_effects() -> void:
@@ -5925,7 +5936,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		return
 	stage2_drive_lane_shift_start = stage2_drive_lane
 	stage2_drive_lane_target = _stage2_lane_offset_for_index(requested_lane_index)
-	stage2_truck_lane_index = requested_lane_index
+	stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
 	# Commit the logical player lane at input time and dodge before rendering.
@@ -6004,7 +6015,7 @@ func _physics_process(delta: float) -> void:
 						stage2_drive_scroll = minf(stage2_drive_scroll, maxf(0.0, road_end_scroll - 1.0))
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
 		if is_instance_valid(stage2_truck_root):
-			stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane), 0, 2)
+			stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 		_stage2_enforce_police_lane_invariant()
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
