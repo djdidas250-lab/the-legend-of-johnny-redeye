@@ -321,11 +321,8 @@ var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 var stage2_police_screen_x := 0.0
 var stage2_police_light_elapsed := 0.0
-var stage2_police_lane_offset := 0.0
 var stage2_police_lane_index := 1
-var stage2_police_lane_switch_cooldown := 0.0
 var stage2_police_scale := 1.05
-const STAGE2_POLICE_LANE_SWITCH_HOLD_SECONDS := 0.35
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
 var stage2_driving_music_player: AudioStreamPlayer
@@ -2887,24 +2884,27 @@ func _stage2_random_police_lane_for_player(player_lane: int) -> int:
 	for lane in [0, 1, 2]:
 		if lane != safe_player_lane:
 			valid_lanes.append(lane)
-	return valid_lanes[randi_range(0, valid_lanes.size() - 1)]
+	return valid_lanes[randi_range(0, 1)]
 
 
-func _stage2_ensure_police_lane_separation(delta: float) -> void:
-	var player_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane), 0, 2)
-	# Clamp before comparing, so corrupt/stale lane state can never produce a fourth lane.
+func _stage2_lane_y_positions() -> Array[float]:
+	# Exact settled-lane Y coordinates: the same base-plus-offset formula used by the truck.
+	var lane_y: Array[float] = []
+	for lane in [0, 1, 2]:
+		lane_y.append(stage2_drive_base_y + _stage2_lane_offset_for_index(lane))
+	return lane_y
+
+
+func _stage2_enforce_police_lane_invariant() -> void:
+	# Use the truck's canonical logical lane, never an interpolated sprite position.
+	stage2_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
-	if stage2_police_lane_index == player_lane:
-		# Dodge immediately; the hold timer is never consulted on an overlap.
-		stage2_police_lane_switch_cooldown = 0.0
-		stage2_police_lane_index = _stage2_random_police_lane_for_player(player_lane)
+	if stage2_police_lane_index == stage2_truck_lane_index:
+		stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
 		stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
-		stage2_police_lane_switch_cooldown = STAGE2_POLICE_LANE_SWITCH_HOLD_SECONDS
-	else:
-		# A hold is meaningful only while the police car is already in a safe lane.
-		stage2_police_lane_switch_cooldown = maxf(0.0, stage2_police_lane_switch_cooldown - maxf(delta, 0.0))
-	stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
-	_update_stage2_police_root_position()
+	if is_instance_valid(stage2_police_root):
+		var lane_y := _stage2_lane_y_positions()
+		stage2_police_root.position = Vector2(stage2_police_screen_x, lane_y[stage2_police_lane_index])
 
 
 func _update_stage2_police_frame_effects() -> void:
@@ -2921,14 +2921,7 @@ func _update_stage2_police_frame_effects() -> void:
 
 
 func _update_stage2_police_root_position() -> void:
-	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
-		return
-	# Always derive visual placement from the canonical three-lane index.
-	# Never trust a stale/interpolated visual offset that could drift below lane 2.
-	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
-	stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
-	var ground_y := _stage2_ground_contact_y(stage2_police_lane_index)
-	stage2_police_root.position = Vector2(stage2_police_screen_x, ground_y - 33.0 * stage2_police_scale)
+	_stage2_enforce_police_lane_invariant()
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
@@ -2937,10 +2930,10 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
 	# The car approaches from behind in either lane not occupied by the truck.
-	_stage2_ensure_police_lane_separation(delta)
+	_stage2_enforce_police_lane_invariant()
 	var follow_position := stage2_truck_root.position.x - 170.0
 	stage2_police_screen_x = move_toward(stage2_police_screen_x, follow_position, 180.0 * maxf(delta, 0.0))
-	_update_stage2_police_root_position()
+	_stage2_enforce_police_lane_invariant()
 
 
 
@@ -3162,6 +3155,7 @@ func _complete_stage2_truck_lane_shift() -> void:
 	stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	stage2_drive_lane_shift_active = false
 	stage2_drive_lane_shift_elapsed = 0.0
+	_stage2_enforce_police_lane_invariant()
 	_on_stage2_truck_animation_finished()
 
 
@@ -5129,6 +5123,8 @@ func _setup_horror_atmosphere() -> void:
 
 func _process(delta: float) -> void:
 	if stage2_driving_active and is_instance_valid(stage2_police_root):
+		# Reassert before each render phase, independently of physics tick timing.
+		_stage2_enforce_police_lane_invariant()
 		if is_instance_valid(stage2_police_light_glow) and stage2_police_light_glow.visible:
 			stage2_police_light_elapsed += delta
 			var flash := 0.38 + 0.58 * absf(sin(stage2_police_light_elapsed * TAU * 2.7))
@@ -5916,9 +5912,8 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	stage2_truck_lane_index = requested_lane_index
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
-	# The destination lane becomes occupied immediately, not after the swerve tween.
-	# Dodge synchronously so even back-to-back input cannot leave an overlap frame.
-	_stage2_ensure_police_lane_separation(0.0)
+	# Commit the logical player lane at input time and dodge before rendering.
+	_stage2_enforce_police_lane_invariant()
 	if action == "move_up":
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	else:
@@ -5993,8 +5988,9 @@ func _physics_process(delta: float) -> void:
 						stage2_drive_scroll = minf(stage2_drive_scroll, maxf(0.0, road_end_scroll - 1.0))
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
 		if is_instance_valid(stage2_truck_root):
-			stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane)
+			stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane), 0, 2)
 			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
+		_stage2_enforce_police_lane_invariant()
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
 		queue_redraw()
