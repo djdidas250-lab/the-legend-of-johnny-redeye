@@ -2999,9 +2999,9 @@ func _stage2_police_choose_opposite_lane() -> float:
 	var committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
 	stage2_truck_lane_index = _stage2_lane_index_for_offset(committed_lane)
 	var allowed_lanes: Array[int] = []
-	for lane_index in range(3):
-		if lane_index != stage2_truck_lane_index:
-			allowed_lanes.append(lane_index)
+	for lane in range(3):
+		if lane != stage2_truck_lane_index:
+			allowed_lanes.append(lane)
 	var selection_index := 1 if stage2_police_first_hit else 0
 	stage2_police_lane_index = allowed_lanes[selection_index]
 	var selected_lane := _stage2_lane_offset_for_index(stage2_police_lane_index)
@@ -3034,7 +3034,7 @@ func _stage2_enforce_police_lane_separation(_delta: float) -> bool:
 	var police_ground_y := _stage2_ground_contact_y(stage2_police_lane_index, stage2_police_lane_offset)
 	var lane_step := absf(_stage2_lane_offset_for_index(1) - _stage2_lane_offset_for_index(0))
 	if absf(truck_ground_y - police_ground_y) < lane_step * 0.9:
-		var render_safe_index := (stage2_truck_lane_index + 1) % 3
+		var render_safe_index := (stage2_truck_lane_index + (2 if stage2_police_first_hit else 1)) % 3
 		stage2_police_lane_index = render_safe_index
 		stage2_police_lane_offset = _stage2_lane_offset_for_index(render_safe_index)
 		repositioned = true
