@@ -2998,7 +2998,10 @@ func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.
 func _stage2_police_choose_opposite_lane() -> float:
 	var committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
 	stage2_truck_lane_index = _stage2_lane_index_for_offset(committed_lane)
-	var allowed_lanes: Array[int] = [0, 1, 2].filter(func(lane: int) -> bool: return lane != stage2_truck_lane_index)
+	var allowed_lanes: Array[int] = []
+	for lane: int in [0, 1, 2]:
+		if lane != stage2_truck_lane_index:
+			allowed_lanes.append(lane)
 	var selection_index := 1 if stage2_police_first_hit else 0
 	stage2_police_lane_index = allowed_lanes[selection_index]
 	var selected_lane := _stage2_lane_offset_for_index(stage2_police_lane_index)
