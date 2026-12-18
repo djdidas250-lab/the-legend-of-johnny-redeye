@@ -445,7 +445,11 @@ func _ready() -> void:
 	var first_min_y: float = minf(first_police_lane_y[0], first_police_lane_y[2])
 	var first_max_y: float = maxf(first_police_lane_y[0], first_police_lane_y[2])
 	var first_police_lane := int(game.get("stage2_police_lane_index"))
-	if not _check(current_player_lane in [0, 1, 2] and first_police_lane in [0, 1, 2] and first_police_lane != current_player_lane and police_root.position.y >= first_min_y and police_root.position.y <= first_max_y and is_equal_approx(police_root.position.y, first_police_lane_y[first_police_lane]), "Police must occupy a different canonical lane and remain inside the three-lane road Y bounds."): return
+	print("[POLICE LANE DEBUG] player=%d police=%d police_y=%.3f min_y=%.3f max_y=%.3f lane_y=%s" % [current_player_lane, first_police_lane, police_root.position.y, first_min_y, first_max_y, str(first_police_lane_y)])
+	if not _check(current_player_lane in [0, 1, 2] and first_police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2]."): return
+	if not _check(first_police_lane != current_player_lane, "Police and player must never occupy the same lane after a lane change."): return
+	if not _check(police_root.position.y >= first_min_y and police_root.position.y <= first_max_y, "Police Y must remain within the top-to-bottom road bounds."): return
+	if not _check(is_equal_approx(police_root.position.y, first_police_lane_y[first_police_lane]), "Police Y must equal the Y coordinate of its selected lane."): return
 	var player_zero_options := {1: false, 2: false}
 	var player_one_options := {0: false, 2: false}
 	var player_two_options := {0: false, 1: false}
