@@ -5888,9 +5888,6 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 
 
-	_request_stage2_truck_lane_shift(action)
-
-
 func _is_stage2_truck_fully_offscreen(viewport_width: float) -> bool:
 	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
 		return false
