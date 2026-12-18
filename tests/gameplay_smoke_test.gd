@@ -3,6 +3,8 @@ extends Node
 # Final locked police approach regression suite with directional RAM and touch-release checks.
 
 var game_under_test: Node
+var checks_passed := 0
+var checks_failed := 0
 
 const LEASIDE_PANORAMA_TEST_TEXTURE := preload("res://images/Leaside Part 2.png")
 
@@ -1881,6 +1883,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var cancelled_picker_music := game.get("music_player") as AudioStreamPlayer
 	if not _check(game.get("save_slot_layer") == null and game.get("title_layer") != null and cancelled_picker_music != null and cancelled_picker_music.playing and cancelled_picker_music.stream.resource_path == "res://images/02 - Title Theme.wav" and is_equal_approx(cancelled_picker_music.volume_db, -18.0), "Cancelling the save-slot picker must restore the title screen and restart its soundtrack."): return
+	print("GAMEPLAY_SMOKE_TEST_COUNTS passed=", checks_passed, " failed=", checks_failed)
 	print("Gameplay quality checks passed: clown death completion, resource cleanup, Stage One Clear, driving, and existing gameplay flows.")
 	# Let this async _ready() return so its many local Texture/Image/Node
 	# references are released before the final ObjectDB/resource leak check.
@@ -1992,7 +1995,11 @@ func _cleanup_game_under_test() -> void:
 
 func _check(condition: bool, message: String) -> bool:
 	if not condition:
+		checks_failed += 1
+		print("GAMEPLAY_SMOKE_TEST_COUNTS passed=", checks_passed, " failed=", checks_failed)
 		push_error(message)
+	else:
+		checks_passed += 1
 		_cleanup_game_under_test()
 		# Let the failed assertion unwind its local node/texture references before
 		# shutting down the SceneTree, otherwise Resource/ObjectDB reports are noisy.
