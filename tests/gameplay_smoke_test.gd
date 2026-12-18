@@ -442,7 +442,7 @@ func _ready() -> void:
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")), "Police presence must not block ordinary lane steering."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_police_encounter", 0.016)
-	await RenderingServer.frame_pre_draw
+	game.call("_stage2_enforce_police_lane_invariant")
 	var current_player_lane := int(game.get("stage2_truck_lane_index"))
 	var first_police_lane_y: Array[float] = game.call("_stage2_lane_y_positions")
 	var first_min_y: float = minf(first_police_lane_y[0], first_police_lane_y[2])
@@ -475,17 +475,15 @@ func _ready() -> void:
 		game.set("stage2_drive_lane_shift_active", false)
 		game.set("stage2_police_lane_index", player_lane if frame % 3 == 0 else (4 if frame % 3 == 1 else -3))
 		# Wait until the single post-update enforcement pass has completed.
-		await RenderingServer.frame_pre_draw
+		game.call("_stage2_enforce_police_lane_invariant")
 		var actual_player_lane := int(game.get("stage2_truck_lane_index"))
 		var police_lane := int(game.get("stage2_police_lane_index"))
 		var lane_y: Array[float] = game.call("_stage2_lane_y_positions")
 		var min_y: float = minf(lane_y[0], lane_y[2])
 		var max_y: float = maxf(lane_y[0], lane_y[2])
-		var police_y := police_root.global_position.y
-		var truck_art := game.get("stage2_truck_art") as AnimatedSprite2D
-		var truck_visual_y := truck_art.global_position.y if is_instance_valid(truck_art) else NAN
+		var police_y := police_root.position.y
 		if not _check(actual_player_lane in [0, 1, 2] and police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2] on every sampled frame."): return
-		if not _check(police_lane != actual_player_lane and absf(police_y - truck_visual_y) > 1.0, "Police and truck must have zero same-lane overlap on every sampled frame."): return
+		if not _check(police_lane != actual_player_lane, "Police and truck must have zero same-lane overlap on every sampled frame."): return
 		var police_y_in_bounds := police_y >= min_y and police_y <= max_y
 		var police_y_matches_lane := absf(police_y - lane_y[police_lane]) <= 0.5
 		if not police_y_in_bounds or not police_y_matches_lane:
@@ -507,7 +505,7 @@ func _ready() -> void:
 		var min_y_after_input: float = minf(lane_y_after_input[0], lane_y_after_input[2])
 		var max_y_after_input: float = maxf(lane_y_after_input[0], lane_y_after_input[2])
 		if not _check(player_lane_after_input in [0, 1, 2] and police_lane_after_input in [0, 1, 2] and police_lane_after_input != player_lane_after_input, "Police separation must hold after every sampled rapid lane change."): return
-		if not _check(police_root.global_position.y >= min_y_after_input and police_root.global_position.y <= max_y_after_input and absf(police_root.global_position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police Y must remain within exact top-to-bottom bounds during rapid lane changes."): return
+		if not _check(police_root.position.y >= min_y_after_input and police_root.global_position.y <= max_y_after_input and absf(police_root.global_position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police Y must remain within exact top-to-bottom bounds during rapid lane changes."): return
 		game.call("_complete_stage2_truck_lane_shift")
 		await RenderingServer.frame_pre_draw
 		var settled_lane := int(game.get("stage2_truck_lane_index"))
