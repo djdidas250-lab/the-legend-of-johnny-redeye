@@ -3170,17 +3170,29 @@ func _stage2_ram_body_rect(center: Vector2, frame_size: Vector2, sprite_scale: V
 	return Rect2(body_origin + inset, body_size - inset * 2.0)
 
 
+func _stage2_sprite_body_vertical_bounds_from_ground(texture: Texture2D, sprite_scale_y: float, sprite_center_offset_from_ground: float) -> Vector2:
+	# Use the non-transparent pixels in the current frame, then express those
+	# bounds relative to the vehicle's wheel-contact/road-depth anchor. This
+	# removes the unrelated artwork-centre offsets between the truck and car.
+	var frame_image := texture.get_image()
+	if frame_image == null or frame_image.is_empty():
+		return Vector2(-1.0, 1.0)
+	var visible_rect := frame_image.get_used_rect()
+	if visible_rect.size == Vector2i.ZERO:
+		visible_rect = Rect2i(0, 0, frame_image.get_width(), frame_image.get_height())
+	var half_frame_height := float(frame_image.get_height()) * 0.5
+	var top_from_ground := sprite_center_offset_from_ground + (float(visible_rect.position.y) - half_frame_height) * absf(sprite_scale_y)
+	var bottom_from_ground := sprite_center_offset_from_ground + (float(visible_rect.end.y) - half_frame_height) * absf(sprite_scale_y)
+	return Vector2(minf(top_from_ground, bottom_from_ground), maxf(top_from_ground, bottom_from_ground))
+
+
 func _stage2_police_ram_bodies_overlap() -> bool:
-	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_police_sprite):
+	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
 		return false
 	var truck_texture: Texture2D = stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
 	var police_texture: Texture2D = stage2_police_sprite.sprite_frames.get_frame_texture("drive", stage2_police_sprite.frame)
 	if truck_texture == null or police_texture == null:
 		return false
-	# Use each rendered sprite's real horizontal body bounds. Vertical sprite
-	# centres use different artwork baselines, so comparing their Y rectangles
-	# incorrectly rejects same-road-lane contact. Lane overlap is checked from
-	# the actual lane offsets by the resolver's target-lane gate.
 	var truck_half_width := truck_texture.get_width() * absf(stage2_truck_art.scale.x) * 0.42
 	var police_half_width := police_texture.get_width() * stage2_police_scale * 0.38
 	var truck_x := stage2_truck_root.position.x + stage2_truck_art.position.x
@@ -3188,8 +3200,26 @@ func _stage2_police_ram_bodies_overlap() -> bool:
 	var truck_right := truck_x + truck_half_width
 	var police_left := minf(stage2_police_previous_screen_x, stage2_police_screen_x) - police_half_width
 	var police_right := maxf(stage2_police_previous_screen_x, stage2_police_screen_x) + police_half_width
-	var overlap := truck_left <= police_right and truck_right >= police_left
-	print("[POLICE][BODY] truck_x=[%.2f,%.2f] police_swept_x=[%.2f,%.2f] lane_delta=%.2f overlap=%s" % [truck_left, truck_right, police_left, police_right, absf(stage2_ram_target_lane - stage2_police_lane_offset), str(overlap)])
+	var horizontal_overlap := truck_left <= police_right and truck_right >= police_left
+
+	# Compare actual visible sprite bounds after normalizing both sprites to
+	# their respective wheel-contact anchors. The truck lane is read from its
+	# logical lane value so the collision remains correct during interpolation
+	# and in tests that advance the lane state independently of node rendering.
+	var wheel_contact_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y
+	var truck_ground_y := wheel_contact_y + stage2_drive_lane
+	var police_ground_y := wheel_contact_y + stage2_police_lane_offset
+	var truck_sprite_center_from_ground := stage2_truck_art.position.y - STAGE2_TRUCK_WHEEL_CONTACT_Y
+	var police_sprite_center_from_ground := stage2_police_root.position.y - (stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset)
+	var truck_vertical := _stage2_sprite_body_vertical_bounds_from_ground(truck_texture, stage2_truck_art.scale.y, truck_sprite_center_from_ground)
+	var police_vertical := _stage2_sprite_body_vertical_bounds_from_ground(police_texture, stage2_police_sprite.scale.y, police_sprite_center_from_ground)
+	var truck_top := truck_ground_y + truck_vertical.x
+	var truck_bottom := truck_ground_y + truck_vertical.y
+	var police_top := police_ground_y + police_vertical.x
+	var police_bottom := police_ground_y + police_vertical.y
+	var vertical_overlap := truck_top <= police_bottom and truck_bottom >= police_top
+	var overlap := horizontal_overlap and vertical_overlap
+	print("[POLICE][BODY] truck_x=[%.2f,%.2f] police_swept_x=[%.2f,%.2f] truck_y=[%.2f,%.2f] police_y=[%.2f,%.2f] lane_delta=%.2f horizontal=%s vertical=%s overlap=%s" % [truck_left, truck_right, police_left, police_right, truck_top, truck_bottom, police_top, police_bottom, absf(stage2_ram_target_lane - stage2_police_lane_offset), str(horizontal_overlap), str(vertical_overlap), str(overlap)])
 	return overlap
 
 
