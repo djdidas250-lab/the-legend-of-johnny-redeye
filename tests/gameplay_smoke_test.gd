@@ -504,8 +504,18 @@ func _ready() -> void:
 	game.set("stage2_police_lane_shift_elapsed", 0.1)
 	game.call("_stage2_enforce_police_lane_separation", 0.0)
 	if not _check(not bool(game.get("stage2_police_lane_shift_active")) and is_equal_approx(float(game.get("stage2_police_lane_offset")), 0.0), "If the truck claims the police's destination lane mid-correction, the police must cancel that move and remain in its already-safe lane."): return
+	# Restore a clean encounter fixture after the outbound-RAM lane-hold test.
+	# The next block tests the first overtake, not the vulnerable miss-hold state.
+	game.set("stage2_police_state", "overtake_first")
+	game.set("stage2_police_damage_enabled", false)
+	game.set("stage2_police_vulnerable_elapsed", 0.0)
 	game.set("stage2_police_lane_shift_active", false)
+	game.set("stage2_police_lane_shift_start", float(game.get("stage2_police_lane_offset")))
+	game.set("stage2_police_lane_shift_target", float(game.get("stage2_police_lane_offset")))
 	game.set("stage2_police_lane_shift_elapsed", 0.0)
+	game.set("stage2_ram_phase", "")
+	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_drive_lane_shift_elapsed", 0.0)
 	game.set("stage2_police_screen_x", -145.0)
 	game.set("stage2_drive_scroll_delta", 20.0)
 
