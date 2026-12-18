@@ -1,0 +1,39 @@
+name: Police Lane Gameplay Smoke Tests
+
+on:
+  push:
+    branches: ["test/police-lane-smoke"]
+    paths:
+      - "scripts/main.gd"
+      - "tests/gameplay_smoke_test.gd"
+      - ".github/workflows/police-lane-smoke-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gameplay-smoke:
+    name: Godot gameplay tests only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out game
+        uses: actions/checkout@v4
+      - name: Set up Godot 4.4.1
+        uses: solarlabyrinth/action-setup-godot@v3
+        with:
+          version: 4.4.1-stable
+          export-templates: false
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+      - name: Validate scripts
+        run: |
+          set -euo pipefail
+          godot --headless --path . --quit 2>&1 | tee build-script-validation.log
+          ! grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:" build-script-validation.log
+      - name: Run gameplay smoke tests
+        run: |
+          set -euo pipefail
+          timeout 120s godot --headless --verbose --path . --scene res://tests/gameplay_smoke_test.tscn 2>&1 | tee gameplay-smoke-test.log
+          grep -F "GAMEPLAY_SMOKE_TEST_COUNTS" gameplay-smoke-test.log
+          grep -F "GAMEPLAY_SMOKE_TEST_COUNTS passed=" gameplay-smoke-test.log | tail -1 | grep -F "failed=0"
