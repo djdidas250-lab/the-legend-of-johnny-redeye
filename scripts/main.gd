@@ -2879,12 +2879,15 @@ func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.
 
 
 func _stage2_random_police_lane_for_player(player_lane: int) -> int:
-	var valid_lanes: Array[int] = []
-	var safe_player_lane := clampi(player_lane, 0, 2)
-	for lane in [0, 1, 2]:
-		if lane != safe_player_lane:
-			valid_lanes.append(lane)
-	return valid_lanes[randi_range(0, 1)]
+	var valid_lanes: Array[int]
+	match clampi(player_lane, 0, 2):
+		0:
+			valid_lanes = [1, 2]
+		1:
+			valid_lanes = [0, 2]
+		_:
+			valid_lanes = [0, 1]
+	return valid_lanes[randi_range(0, valid_lanes.size() - 1)]
 
 
 func _stage2_lane_y_positions() -> Array[float]:
@@ -2896,15 +2899,22 @@ func _stage2_lane_y_positions() -> Array[float]:
 
 
 func _stage2_enforce_police_lane_invariant() -> void:
-	# Use the truck's canonical logical lane, never an interpolated sprite position.
+	# The canonical lane indices are always one of the three road lanes.
 	stage2_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
 	if stage2_police_lane_index == stage2_truck_lane_index:
 		stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
-		stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
+
+	# Derive all three Y coordinates from the existing road geometry only.
+	var lane_y: Array[float] = _stage2_lane_y_positions()
+	if lane_y.size() != 3:
+		push_error("Stage 2 road geometry must provide exactly three lane Y coordinates.")
+		return
+	var min_y: float = minf(lane_y[0], lane_y[2])
+	var max_y: float = maxf(lane_y[0], lane_y[2])
+	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
 	if is_instance_valid(stage2_police_root):
-		var lane_y := _stage2_lane_y_positions()
-		stage2_police_root.position = Vector2(stage2_police_screen_x, lane_y[stage2_police_lane_index])
+		stage2_police_root.position = Vector2(stage2_police_screen_x, police_y)
 
 
 func _update_stage2_police_frame_effects() -> void:
@@ -5122,9 +5132,10 @@ func _setup_horror_atmosphere() -> void:
 	add_child(horror_atmosphere)
 
 func _process(delta: float) -> void:
-	if stage2_driving_active and is_instance_valid(stage2_police_root):
-		# Reassert before each render phase, independently of physics tick timing.
+	if stage2_driving_active:
+		# Reassert separation and clamped police Y every rendered frame.
 		_stage2_enforce_police_lane_invariant()
+	if stage2_driving_active and is_instance_valid(stage2_police_root):
 		if is_instance_valid(stage2_police_light_glow) and stage2_police_light_glow.visible:
 			stage2_police_light_elapsed += delta
 			var flash := 0.38 + 0.58 * absf(sin(stage2_police_light_elapsed * TAU * 2.7))

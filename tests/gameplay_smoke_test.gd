@@ -440,18 +440,24 @@ func _ready() -> void:
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")), "Police presence must not block ordinary lane steering."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_police_encounter", 0.016)
-	var current_player_lane := int(game.call("_stage2_lane_index_for_offset", float(game.get("stage2_drive_lane"))))
+	var current_player_lane := int(game.get("stage2_truck_lane_index"))
 	var first_police_lane_y: Array[float] = game.call("_stage2_lane_y_positions")
-	if not _check(int(game.get("stage2_police_lane_index")) in [0, 1, 2] and int(game.get("stage2_police_lane_index")) != current_player_lane and is_equal_approx(police_root.position.y, first_police_lane_y[int(game.get("stage2_police_lane_index"))]), "Police must immediately dodge to a valid lane and use that lane's exact player-matched Y."): return
-	var player_two_options := {0: false, 1: false}
+	var first_min_y: float = minf(first_police_lane_y[0], first_police_lane_y[2])
+	var first_max_y: float = maxf(first_police_lane_y[0], first_police_lane_y[2])
+	var first_police_lane := int(game.get("stage2_police_lane_index"))
+	if not _check(current_player_lane in [0, 1, 2] and first_police_lane in [0, 1, 2] and first_police_lane != current_player_lane and police_root.position.y >= first_min_y and police_root.position.y <= first_max_y and is_equal_approx(police_root.position.y, first_police_lane_y[first_police_lane]), "Police must occupy a different canonical lane and remain inside the three-lane road Y bounds."): return
 	var player_zero_options := {1: false, 2: false}
+	var player_one_options := {0: false, 2: false}
+	var player_two_options := {0: false, 1: false}
 	for sample in range(128):
-		var lane_for_bottom_player := int(game.call("_stage2_random_police_lane_for_player", 2))
 		var lane_for_top_player := int(game.call("_stage2_random_police_lane_for_player", 0))
-		if not _check(lane_for_bottom_player in [0, 1] and lane_for_top_player in [1, 2], "Random police lane selection must choose only from the two lanes other than player_lane."): return
-		player_two_options[lane_for_bottom_player] = true
+		var lane_for_middle_player := int(game.call("_stage2_random_police_lane_for_player", 1))
+		var lane_for_bottom_player := int(game.call("_stage2_random_police_lane_for_player", 2))
+		if not _check(lane_for_top_player in [1, 2] and lane_for_middle_player in [0, 2] and lane_for_bottom_player in [0, 1], "Police choices must be exactly the two lanes other than the player's lane."): return
 		player_zero_options[lane_for_top_player] = true
-	if not _check(player_two_options[0] and player_two_options[1] and player_zero_options[1] and player_zero_options[2], "Random police selection must exercise both valid alternatives for player lanes 0 and 2."): return
+		player_one_options[lane_for_middle_player] = true
+		player_two_options[lane_for_bottom_player] = true
+	if not _check(player_zero_options[1] and player_zero_options[2] and player_one_options[0] and player_one_options[2] and player_two_options[0] and player_two_options[1], "Uniform police selection must exercise both valid alternatives for all three player lanes."): return
 	# Exercise the invariant on every simulated frame, including corrupt lane
 	# indices and forced overlaps, while rapidly changing the player's lane.
 	for frame in range(180):
@@ -462,12 +468,15 @@ func _ready() -> void:
 		game.set("stage2_drive_lane_shift_active", false)
 		game.set("stage2_police_lane_index", player_lane if frame % 3 == 0 else (4 if frame % 3 == 1 else -3))
 		game.call("_stage2_enforce_police_lane_invariant")
+		var actual_player_lane := int(game.get("stage2_truck_lane_index"))
 		var police_lane := int(game.get("stage2_police_lane_index"))
 		var lane_y: Array[float] = game.call("_stage2_lane_y_positions")
+		var min_y: float = minf(lane_y[0], lane_y[2])
+		var max_y: float = maxf(lane_y[0], lane_y[2])
 		var police_y := police_root.position.y
-		if not _check(police_lane >= 0 and police_lane <= 2, "Police lane index must remain strictly within [0,2] on every frame."): return
-		if not _check(police_lane != player_lane, "Police and truck must never occupy the same logical lane on any frame."): return
-		if not _check(police_y <= lane_y[2] + 0.001 and is_equal_approx(police_y, lane_y[police_lane]), "Police Y must exactly match one of the three player lane Y coordinates and never fall below lane 2."): return
+		if not _check(actual_player_lane in [0, 1, 2] and police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2] on every frame."): return
+		if not _check(police_lane != actual_player_lane, "Police and truck must never occupy the same logical lane on any frame."): return
+		if not _check(police_y >= min_y and police_y <= max_y and is_equal_approx(police_y, lane_y[police_lane]), "Police Y must stay within the top-to-bottom lane bounds and match its selected lane."): return
 	# Rapid back-to-back UP/DOWN changes: force a collision with each destination
 	# before issuing input, then assert the dodge before completing the swerve.
 	for step in range(12):
@@ -476,14 +485,19 @@ func _ready() -> void:
 		var destination_lane := from_lane + 1 if action == "move_down" else from_lane - 1
 		game.set("stage2_police_lane_index", destination_lane)
 		game.call("_request_stage2_truck_lane_shift", action)
+		var player_lane_after_input := int(game.get("stage2_truck_lane_index"))
 		var police_lane_after_input := int(game.get("stage2_police_lane_index"))
 		var lane_y_after_input: Array[float] = game.call("_stage2_lane_y_positions")
-		if not _check(police_lane_after_input in [0, 1, 2] and police_lane_after_input != destination_lane, "Police must dodge synchronously on every rapid lane change."): return
-		if not _check(is_equal_approx(police_root.position.y, lane_y_after_input[police_lane_after_input]) and police_root.position.y <= lane_y_after_input[2] + 0.001, "Police Y must remain on an exact valid lane during rapid lane changes."): return
+		var min_y_after_input: float = minf(lane_y_after_input[0], lane_y_after_input[2])
+		var max_y_after_input: float = maxf(lane_y_after_input[0], lane_y_after_input[2])
+		if not _check(player_lane_after_input == destination_lane and player_lane_after_input in [0, 1, 2] and police_lane_after_input in [0, 1, 2] and police_lane_after_input != player_lane_after_input, "Police separation must be immediate on every rapid lane change."): return
+		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input and is_equal_approx(police_root.position.y, lane_y_after_input[police_lane_after_input]), "Police Y must remain within the exact top-to-bottom bounds during rapid lane changes."): return
 		game.call("_complete_stage2_truck_lane_shift")
 		game.call("_stage2_enforce_police_lane_invariant")
 		var settled_lane := int(game.get("stage2_truck_lane_index"))
-		if not _check(int(game.get("stage2_police_lane_index")) != settled_lane and int(game.get("stage2_police_lane_index")) in [0, 1, 2], "Police separation must persist after each completed rapid lane change."): return
+		var settled_police_lane := int(game.get("stage2_police_lane_index"))
+		if not _check(settled_lane in [0, 1, 2] and settled_police_lane in [0, 1, 2] and settled_police_lane != settled_lane, "Player and police must remain in separate canonical lanes after each completed rapid lane change."): return
+		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input, "Police Y must remain in bounds after each completed rapid lane change."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
