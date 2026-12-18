@@ -3603,13 +3603,22 @@ func _start_stage2_ram_boost(action: String) -> void:
 	if lane_step <= 0.1:
 		return
 	var current_lane_index := clampi(roundi((stage2_drive_lane - bounds.x) / lane_step), 0, 2)
-	var police_encounter_active := stage2_police_lane_lock_active and stage2_police_state in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"]
+	var police_encounter_active := is_instance_valid(stage2_police_root) and stage2_police_state in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"]
 	var target_lane_index := current_lane_index - 1 if action == "ram_up" else current_lane_index + 1
 	if police_encounter_active:
-		var required_action := "ram_down" if stage2_police_lane_index < current_lane_index else "ram_up"
+		# RAM never enters the police lane. Select the remaining third lane:
+		# current truck lane and police lane are excluded from the attack target.
+		var safe_ram_lane := -1
+		for candidate_lane in range(3):
+			if candidate_lane != current_lane_index and candidate_lane != stage2_police_lane_index:
+				safe_ram_lane = candidate_lane
+				break
+		if safe_ram_lane < 0:
+			return
+		var required_action := "ram_up" if safe_ram_lane < current_lane_index else "ram_down"
 		if action != required_action:
 			return
-		target_lane_index = stage2_police_lane_index
+		target_lane_index = safe_ram_lane
 	if target_lane_index < 0 or target_lane_index > 2 or target_lane_index == current_lane_index:
 		return
 	var requested_target_lane := bounds.x + lane_step * float(target_lane_index)
