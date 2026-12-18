@@ -474,14 +474,15 @@ func _ready() -> void:
 		game.set("stage2_drive_lane_shift_active", false)
 		game.set("stage2_police_lane_index", player_lane if frame % 3 == 0 else (4 if frame % 3 == 1 else -3))
 		game.call("_stage2_enforce_police_lane_invariant")
-		var actual_player_lane := int(game.get("stage2_truck_lane_index"))
+		await get_tree().process_frame
+		# Sample all values together after the frame update; never compare a
+		# pre-await lane index with post-update vehicle transforms.
 		game.call("_stage2_enforce_police_lane_invariant")
+		var actual_player_lane := int(game.get("stage2_truck_lane_index"))
 		var police_lane := int(game.get("stage2_police_lane_index"))
 		var lane_y: Array[float] = game.call("_stage2_lane_y_positions")
 		var min_y: float = minf(lane_y[0], lane_y[2])
 		var max_y: float = maxf(lane_y[0], lane_y[2])
-		await get_tree().process_frame
-		game.call("_stage2_enforce_police_lane_invariant")
 		var police_y := police_root.global_position.y
 		var truck_art := game.get("stage2_truck_art") as AnimatedSprite2D
 		var truck_visual_y := truck_art.global_position.y if is_instance_valid(truck_art) else NAN
