@@ -687,6 +687,8 @@ func _ready() -> void:
 	if not _check(String(game.get("stage2_police_state")) == "complete" and game.get("stage2_police_root") == null, "No replacement police car may appear before the full 2.5-second delay."): return
 	game.call("_update_stage2_police_respawn", 0.1)
 	if not _check(String(game.get("stage2_police_state")) == "overtake_first" and is_instance_valid(game.get("stage2_police_root")) and not bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "A fresh police car must spawn behind the truck with both hit stages reset."): return
+	game.call("_stage2_enforce_police_lane_separation", 0.016)
+	if not _check(int(game.get("stage2_police_lane_index")) != int(game.get("stage2_truck_lane_index")), "A respawned police car must immediately lock into a lane separate from the truck."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	game.set("stage2_drive_scroll_delta", saved_scroll_delta_for_police_test)
@@ -694,7 +696,7 @@ func _ready() -> void:
 	var clown_layer_for_depth := game.get("stage2_drive_clown_layer") as CanvasLayer
 	var police_layer_for_depth := game.get("stage2_police_layer") as CanvasLayer
 	if not _check(truck_layer_for_depth != null and clown_layer_for_depth != null and truck_layer_for_depth.layer > clown_layer_for_depth.layer and (police_layer_for_depth == null or truck_layer_for_depth.layer > police_layer_for_depth.layer), "Truck foreground ordering must remain above clown and police layers throughout the expanded vertical travel."): return
-	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
+	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var ground_y := _stage2_ground_contact_y(stage2_police_lane_index, stage2_police_lane_offset)") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
 	# A short screen tap must dispatch steering on touch-down; releasing the
 	# finger immediately must not cancel the lane change.
 	var stage_two_direction_buttons: Dictionary = game.get("direction_touch_buttons")
