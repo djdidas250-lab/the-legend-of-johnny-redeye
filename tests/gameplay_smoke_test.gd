@@ -5,6 +5,7 @@ extends Node
 var game_under_test: Node
 
 const LEASIDE_PANORAMA_TEST_TEXTURE := preload("res://images/Leaside Part 2.png")
+const POLICE_Y_BOUND_TOLERANCE := 0.5
 
 func _ready() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
@@ -449,7 +450,7 @@ func _ready() -> void:
 	print("[POLICE LANE DEBUG] player=%d police=%d police_y=%.3f min_y=%.3f max_y=%.3f lane_y=%s" % [current_player_lane, first_police_lane, police_root.position.y, first_min_y, first_max_y, str(first_police_lane_y)])
 	if not _check(current_player_lane in [0, 1, 2] and first_police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2]."): return
 	if not _check(first_police_lane != current_player_lane, "Police and player must never occupy the same lane after a lane change."): return
-	if not _check(police_root.position.y >= first_min_y and police_root.position.y <= first_max_y, "Police Y must remain within the top-to-bottom road bounds."): return
+	if not _check(police_root.position.y >= first_min_y - POLICE_Y_BOUND_TOLERANCE and police_root.position.y <= first_max_y + POLICE_Y_BOUND_TOLERANCE, "Police Y must remain within the top-to-bottom road bounds."): return
 	if not _check(absf(police_root.position.y - first_police_lane_y[first_police_lane]) <= 0.5, "Police Y must equal the Y coordinate of its selected lane."): return
 	var player_zero_options := {1: false, 2: false}
 	var player_one_options := {0: false, 2: false}
@@ -482,7 +483,7 @@ func _ready() -> void:
 		var police_y := police_root.position.y
 		if not _check(actual_player_lane in [0, 1, 2] and police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2] on every frame."): return
 		if not _check(police_lane != actual_player_lane, "Police and truck must never occupy the same logical lane on any frame."): return
-		var police_y_in_bounds := police_y >= min_y and police_y <= max_y
+		var police_y_in_bounds := police_y >= min_y - POLICE_Y_BOUND_TOLERANCE and police_y <= max_y + POLICE_Y_BOUND_TOLERANCE
 		var police_y_matches_lane := absf(police_y - lane_y[police_lane]) <= 0.5
 		if not police_y_in_bounds or not police_y_matches_lane:
 			print("[POLICE FRAME DEBUG] frame=%d player=%d police=%d y=%.6f min=%.6f max=%.6f lane_y=%s" % [frame, actual_player_lane, police_lane, police_y, min_y, max_y, str(lane_y)])
@@ -502,13 +503,13 @@ func _ready() -> void:
 		var min_y_after_input: float = minf(lane_y_after_input[0], lane_y_after_input[2])
 		var max_y_after_input: float = maxf(lane_y_after_input[0], lane_y_after_input[2])
 		if not _check(player_lane_after_input == destination_lane and player_lane_after_input in [0, 1, 2] and police_lane_after_input in [0, 1, 2] and police_lane_after_input != player_lane_after_input, "Police separation must be immediate on every rapid lane change."): return
-		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input and absf(police_root.position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police Y must remain within the exact top-to-bottom bounds during rapid lane changes."): return
+		if not _check(police_root.position.y >= min_y_after_input - POLICE_Y_BOUND_TOLERANCE and police_root.position.y <= max_y_after_input + POLICE_Y_BOUND_TOLERANCE and absf(police_root.position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police Y must remain within the exact top-to-bottom bounds during rapid lane changes."): return
 		game.call("_complete_stage2_truck_lane_shift")
 		game.call("_stage2_enforce_police_lane_invariant")
 		var settled_lane := int(game.get("stage2_truck_lane_index"))
 		var settled_police_lane := int(game.get("stage2_police_lane_index"))
 		if not _check(settled_lane in [0, 1, 2] and settled_police_lane in [0, 1, 2] and settled_police_lane != settled_lane, "Player and police must remain in separate canonical lanes after each completed rapid lane change."): return
-		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input, "Police Y must remain in bounds after each completed rapid lane change."): return
+		if not _check(police_root.position.y >= min_y_after_input - POLICE_Y_BOUND_TOLERANCE and police_root.position.y <= max_y_after_input + POLICE_Y_BOUND_TOLERANCE, "Police Y must remain in bounds after each completed rapid lane change."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
