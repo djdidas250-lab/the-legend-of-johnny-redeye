@@ -2584,6 +2584,7 @@ func _clear_stage2_driving_layers() -> void:
 		stage2_drive_hud.queue_free()
 	stage2_drive_hud = null
 	stage2_ram_touch_buttons.clear()
+	stage2_ram_touch_fingers.clear()
 	stage2_ram_boost_active = false
 	stage2_ram_boost_elapsed = 0.0
 	stage2_ram_boost_direction = ""
@@ -3550,8 +3551,6 @@ func _start_stage2_ram_boost(action: String) -> void:
 		return
 	if action != "ram_up" and action != "ram_down":
 		return
-	if not stage2_police_lane_lock_active or stage2_police_state not in ["vulnerable_first", "vulnerable_second"]:
-		return
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_step := (bounds.y - bounds.x) * 0.5
 	if lane_step <= 0.1:
@@ -3563,7 +3562,7 @@ func _start_stage2_ram_boost(action: String) -> void:
 	var requested_target_lane := bounds.x + lane_step * float(target_lane_index)
 	# A locked police approach never changes lanes to follow ordinary steering.
 	# The only legal entry into its lane is the matching, directional RAM.
-	if absf(requested_target_lane - stage2_police_lane_offset) > maxf(3.5, lane_step * 0.25):
+	if stage2_police_lane_lock_active and stage2_police_state in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"] and absf(requested_target_lane - stage2_police_lane_offset) > maxf(3.5, lane_step * 0.25):
 		return
 	stage2_ram_start_lane = stage2_drive_lane
 	stage2_ram_target_lane = requested_target_lane
@@ -3616,6 +3615,7 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_ram_attack_hit_registered = false
 	stage2_ram_contact_cooldown = 0.0
 	stage2_ram_touch_buttons.clear()
+	stage2_ram_touch_fingers.clear()
 	game_started = false
 	_clear_touch_directions()
 	direction_touch_buttons.clear()
