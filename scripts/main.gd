@@ -6377,8 +6377,11 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < 0 or requested_lane_index > 2:
 		return
 	var requested_lane := lane_bounds.x + lane_step * float(requested_lane_index)
-	# The player may steer freely. If the truck commits to the police lane,
-	# the police AI yields immediately in _stage2_enforce_police_lane_separation().
+	# During a locked police approach, the selected police lane is reserved:
+	# reject a normal steering tap that would put the truck into that lane.
+	# RAM remains independent and still targets only the third, unoccupied lane.
+	if stage2_police_lane_lock_active and is_equal_approx(requested_lane, stage2_police_lane_offset):
+		return
 	if requested_lane_index < current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
