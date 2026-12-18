@@ -661,6 +661,9 @@ func _input(event: InputEvent) -> void:
 				for action in ["move_up", "move_down"]:
 					var drive_button := direction_touch_buttons.get(action) as Button
 					if is_instance_valid(drive_button) and drive_button.visible and drive_button.get_global_rect().has_point(touch.position):
+						# Mark the raw touch so Android's emulated mouse button_down
+						# does not dispatch the same lane shift a second time.
+						touch_direction_by_finger[touch.index] = str(action)
 						_request_stage2_truck_lane_shift(str(action))
 						return
 			_set_touch_direction(touch.index, touch.position)
@@ -6372,6 +6375,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	elif requested_lane_index > current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
+		stage2_truck_lane_index = requested_lane_index
 		if is_instance_valid(stage2_truck_art) and stage2_truck_art.animation != "drive":
 			stage2_truck_art.play("drive")
 	else:
@@ -6382,8 +6386,10 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 
 
 func _on_stage2_drive_button_down(action: String) -> void:
-	# Also support mouse/GUI button presses. Android screen touches are handled
-	# directly in _input() so their initial tap is never dependent on a held state.
+	# Raw Android touch already dispatched this press in _input(); retain the
+	# GUI path for mouse clicks without processing the emulated mouse event twice.
+	if _touch_direction_strength(action) > 0.01:
+		return
 	_request_stage2_truck_lane_shift(action)
 
 
