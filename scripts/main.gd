@@ -2891,10 +2891,15 @@ func _stage2_random_police_lane_for_player(player_lane: int) -> int:
 
 
 func _stage2_lane_y_positions() -> Array[float]:
-	# Exact settled-lane Y coordinates: the same base-plus-offset formula used by the truck.
+	# Lane Y is the truck sprite's visual center, not the truck root's top anchor.
+	# The truck root is offset upward by its wheel-contact geometry; using that
+	# root Y for the centered police sprite placed police one lane-height too high.
+	var truck_visual_center_offset := 69.5 + 18.5 * stage2_truck_drive_scale
+	if is_instance_valid(stage2_truck_art):
+		truck_visual_center_offset = stage2_truck_art.position.y
 	var lane_y: Array[float] = []
 	for lane in [0, 1, 2]:
-		lane_y.append(stage2_drive_base_y + _stage2_lane_offset_for_index(lane))
+		lane_y.append(stage2_drive_base_y + _stage2_lane_offset_for_index(lane) + truck_visual_center_offset)
 	return lane_y
 
 
