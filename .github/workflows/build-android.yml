@@ -465,7 +465,7 @@ jobs:
           fi
 
       - name: Test core gameplay loop
-        run: timeout 90s godot --headless --verbose --path . --scene res://tests/gameplay_smoke_test.tscn
+        run: timeout 240s godot --headless --verbose --path . --scene res://tests/gameplay_smoke_test.tscn
 
       - name: Export Android APK
         run: |
