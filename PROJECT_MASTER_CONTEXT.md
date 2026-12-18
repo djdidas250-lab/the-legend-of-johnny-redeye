@@ -2420,3 +2420,12 @@ The user approved a staged implementation of the police-car attack redesign. The
 - If the police is already in a lane the truck occupies, it selects the remaining safe lane and keeps forward pursuit paused until the correction is complete.
 - Regression coverage explicitly exercises cancellation of an unsafe police lane-change destination.
 - Final combined Android workflow: run #1570 on commit `0a9ea74854851be8c72ed65b2d9f58af399429c9`; pending full gameplay and APK verification.
+
+
+## 2026-12-17 — Police evasion into vacated lane and directional RAM setup
+
+- Corrected Stage 2 police lane response to follow the player's committed destination lane rather than treating both the truck's source and destination lanes as occupied throughout steering.
+- When ordinary steering commits the truck into the police's lane, the police moves into the lane the truck just vacated. Middle -> bottom makes police move bottom -> middle (UP RAM); middle -> top makes police move top -> middle (DOWN RAM).
+- The police does not evade during an active outbound RAM against a vulnerable police car, preserving the collision window and no-drift-on-miss behaviour.
+- Gameplay smoke coverage exercises both mirrored steering/evasion setups and verifies that outbound RAM holds the police lane. Existing first/second hit, swept collision, damage latch, wreck, respawn, clown, and Stage One checks remain in the suite.
+- Android build verification is pending; do not treat the commit as ready for device testing until all workflow checks and the APK artifact are confirmed.

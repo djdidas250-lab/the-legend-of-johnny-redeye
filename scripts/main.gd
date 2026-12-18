@@ -2996,48 +2996,44 @@ func _stage2_police_choose_opposite_lane() -> float:
 
 
 func _stage2_enforce_police_lane_separation(delta: float) -> bool:
-	# A vulnerable police car is deliberately exposed to the player's directional
-	# RAM. During the outbound half of that committed attack, allow the truck to
-	# enter the police lane so the swept-body collision can register the sideswipe.
-	# This is the contact window, not a police approach; normal lane yielding
-	# resumes as soon as the RAM is resolved or cancelled.
+	# A committed outbound RAM has priority: the police holds its lane so the
+	# directional swerve can reach it and the swept-body collision can resolve.
 	if stage2_ram_phase == "outbound" and stage2_police_state in ["vulnerable_first", "vulnerable_second"]:
 		return false
-	# The truck owns lane choice. During a lane change, both the lane being left
-	# and the committed destination are treated as occupied until the shift ends.
-	# The police yields laterally and its forward pursuit is paused until clear.
 	if stage2_police_state not in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"]:
 		return false
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_step := (bounds.y - bounds.x) * 0.5
 	if lane_step <= 0.1:
 		return false
-	var truck_lane_indices: Array[int] = []
-	var occupied_truck_lane := stage2_drive_lane_shift_start if stage2_drive_lane_shift_active else stage2_drive_lane
-	var current_truck_index := clampi(roundi((occupied_truck_lane - bounds.x) / lane_step), 0, 2)
-	truck_lane_indices.append(current_truck_index)
-	if stage2_drive_lane_shift_active:
-		var target_truck_index := clampi(roundi((stage2_drive_lane_target - bounds.x) / lane_step), 0, 2)
-		if not truck_lane_indices.has(target_truck_index):
-			truck_lane_indices.append(target_truck_index)
+	# The committed destination is the lane the truck is claiming. The lane it
+	# leaves becomes the police's preferred escape lane, setting up the opposite
+	# directional RAM (middle -> bottom, police bottom -> middle, then UP RAM).
+	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	var truck_lane_index := clampi(roundi((truck_committed_lane - bounds.x) / lane_step), 0, 2)
 	var police_lane_index := clampi(roundi((stage2_police_lane_offset - bounds.x) / lane_step), 0, 2)
 	var police_target_lane_index := clampi(roundi((stage2_police_lane_shift_target - bounds.x) / lane_step), 0, 2) if stage2_police_lane_shift_active else police_lane_index
-	var police_lane_forbidden := truck_lane_indices.has(police_lane_index)
-	var police_target_lane_forbidden := stage2_police_lane_shift_active and truck_lane_indices.has(police_target_lane_index)
+	var police_lane_forbidden := police_lane_index == truck_lane_index
+	var police_target_lane_forbidden := stage2_police_lane_shift_active and police_target_lane_index == truck_lane_index
 	if police_target_lane_forbidden and not police_lane_forbidden:
-		# The police is already safe; cancel a lateral move into the truck's lane.
+		# Cancel a police correction whose destination has just become the
+		# truck's committed lane; the next pass selects a safe destination.
 		stage2_police_lane_shift_active = false
 		stage2_police_lane_shift_start = stage2_police_lane_offset
 		stage2_police_lane_shift_target = stage2_police_lane_offset
 		stage2_police_lane_shift_elapsed = 0.0
 		return true
 	if police_lane_forbidden:
-		print("[POLICE][LANE-YIELD] truck_lanes=%s police_index=%d target_index=%d" % [str(truck_lane_indices), police_lane_index, police_target_lane_index])
 		var safe_lane_index := -1
-		for candidate in range(3):
-			if not truck_lane_indices.has(candidate):
-				if safe_lane_index < 0 or absi(candidate - police_lane_index) < absi(safe_lane_index - police_lane_index):
-					safe_lane_index = candidate
+		if stage2_drive_lane_shift_active:
+			var vacated_lane_index := clampi(roundi((stage2_drive_lane_shift_start - bounds.x) / lane_step), 0, 2)
+			if vacated_lane_index != truck_lane_index:
+				safe_lane_index = vacated_lane_index
+		if safe_lane_index < 0:
+			for candidate in range(3):
+				if candidate != truck_lane_index:
+					if safe_lane_index < 0 or absi(candidate - police_lane_index) < absi(safe_lane_index - police_lane_index):
+						safe_lane_index = candidate
 		if safe_lane_index < 0:
 			return true
 		var safe_lane := bounds.x + lane_step * float(safe_lane_index)
@@ -3056,7 +3052,6 @@ func _stage2_enforce_police_lane_separation(delta: float) -> bool:
 		stage2_police_lane_offset = stage2_police_lane_shift_target
 		stage2_police_lane_shift_active = false
 	return true
-
 
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
