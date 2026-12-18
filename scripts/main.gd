@@ -319,6 +319,14 @@ var stage2_police_root: Node2D
 var stage2_police_sprite: AnimatedSprite2D
 var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
+enum Stage2PolicePhase {
+	APPROACH_PASS,
+	ADVANCE_AHEAD,
+	HOLD_ENGAGEMENT,
+}
+
+var stage2_police_phase: int = Stage2PolicePhase.APPROACH_PASS
+var stage2_police_phase_timer := 0.0
 var stage2_police_screen_x := 0.0
 var stage2_police_light_elapsed := 0.0
 var stage2_police_lane_index := 1
@@ -2863,6 +2871,8 @@ func _create_stage2_police_encounter() -> void:
 	glow_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	stage2_police_light_glow.material = glow_material
 	stage2_police_sprite.add_child(stage2_police_light_glow)
+	stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
+	stage2_police_phase_timer = 0.0
 	stage2_police_screen_x = -145.0
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
@@ -2916,6 +2926,8 @@ func _stage2_lane_y_positions() -> Array[float]:
 
 
 func _stage2_spawn_police_lane(truck_lane: int) -> void:
+	stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
+	stage2_police_phase_timer = 0.0
 	stage2_police_wrecked = false
 	stage2_truck_ram_intent_active = false
 	stage2_police_ram_hit_applied = false
@@ -3053,6 +3065,32 @@ func _update_stage2_police_frame_effects() -> void:
 			stage2_police_light_glow.modulate = Color(light_color.r, light_color.g, light_color.b, 0.78)
 
 
+func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
+	if stage2_police_wrecked:
+		return
+
+	var target_pass_x := truck_x + 220.0
+	var target_ahead_x := truck_x + 360.0
+	var engage_x := truck_x + 150.0
+
+	match stage2_police_phase:
+		Stage2PolicePhase.APPROACH_PASS:
+			# Pull up quickly beside and past the truck while remaining in a safe lane.
+			stage2_police_screen_x = move_toward(stage2_police_screen_x, target_pass_x, 380.0 * delta)
+			if stage2_police_screen_x >= target_pass_x - 2.0:
+				stage2_police_phase = Stage2PolicePhase.ADVANCE_AHEAD
+				stage2_police_phase_timer = 0.0
+		Stage2PolicePhase.ADVANCE_AHEAD:
+			# Continue ahead before easing off for the player's RAM opportunity.
+			stage2_police_screen_x = move_toward(stage2_police_screen_x, target_ahead_x, 260.0 * delta)
+			if stage2_police_screen_x >= target_ahead_x - 2.0:
+				stage2_police_phase = Stage2PolicePhase.HOLD_ENGAGEMENT
+				stage2_police_phase_timer = 0.0
+		Stage2PolicePhase.HOLD_ENGAGEMENT:
+			# Ease back toward the truck's reachable directional-RAM zone.
+			stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 120.0 * delta)
+
+
 func _update_stage2_police_encounter(delta: float) -> void:
 	if stage2_police_wrecked:
 		return
@@ -3060,15 +3098,17 @@ func _update_stage2_police_encounter(delta: float) -> void:
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
-	# The car approaches from behind in either lane not occupied by the truck.
-	var follow_position := stage2_truck_root.position.x - 170.0
-	stage2_police_screen_x = move_toward(stage2_police_screen_x, follow_position, 180.0 * maxf(delta, 0.0))
-
-
-
+	# Both vehicle layers use viewport coordinates. Include the truck sprite's
+	# local X offset so phase targets are measured from its visible centre.
+	var truck_x := stage2_truck_root.position.x
+	if is_instance_valid(stage2_truck_art):
+		truck_x += stage2_truck_art.position.x
+	_stage2_advance_police_screen_x(maxf(delta, 0.0), truck_x)
 
 
 func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
+	stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
+	stage2_police_phase_timer = 0.0
 	stage2_police_wrecked = false
 	stage2_truck_ram_intent_active = false
 	stage2_police_ram_hit_applied = false
