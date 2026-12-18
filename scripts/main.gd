@@ -3023,6 +3023,7 @@ func _stage2_enforce_police_lane_separation(_delta: float) -> bool:
 		stage2_police_lane_index = _stage2_lane_index_for_offset(stage2_police_lane_offset)
 	# The only exception is the active RAM strike and its automatic return.
 	if stage2_ram_phase == "outbound" or stage2_ram_phase == "return":
+		stage2_police_lane_index = _stage2_lane_index_for_offset(stage2_police_lane_offset)
 		stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
 		stage2_police_lane_lock_active = true
 		return false
