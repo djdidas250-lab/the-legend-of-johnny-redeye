@@ -3038,9 +3038,9 @@ func _stage2_enforce_police_lane_separation(_delta: float) -> bool:
 	var police_ground_y := _stage2_ground_contact_y(stage2_police_lane_index, stage2_police_lane_offset)
 	var lane_step := absf(_stage2_lane_offset_for_index(1) - _stage2_lane_offset_for_index(0))
 	if absf(truck_ground_y - police_ground_y) < lane_step * 0.9:
-		var safe_index := (stage2_truck_lane_index + 1) % 3
-		stage2_police_lane_index = safe_index
-		stage2_police_lane_offset = _stage2_lane_offset_for_index(safe_index)
+		var render_safe_index := (stage2_truck_lane_index + 1) % 3
+		stage2_police_lane_index = render_safe_index
+		stage2_police_lane_offset = _stage2_lane_offset_for_index(render_safe_index)
 		repositioned = true
 	if repositioned:
 		_update_stage2_police_root_position()
