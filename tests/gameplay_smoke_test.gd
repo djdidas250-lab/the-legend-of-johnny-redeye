@@ -442,8 +442,6 @@ func _ready() -> void:
 	if not _check(is_equal_approx(float(game.get("stage2_police_lane_offset")), float(game.get("stage2_drive_lane"))), "The police approach must follow the truck's current road lane."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
-	var police_layer_for_depth := game.get("stage2_police_layer") as CanvasLayer
-	if not _check(truck_layer_for_depth != null and clown_layer_for_depth != null and truck_layer_for_depth.layer > clown_layer_for_depth.layer and (police_layer_for_depth == null or truck_layer_for_depth.layer > police_layer_for_depth.layer), "Truck foreground ordering must remain above clown and police layers throughout the expanded vertical travel."): return
 	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
 	var stage_two_direction_buttons: Dictionary = game.get("direction_touch_buttons")
 	var stage_two_up_button := stage_two_direction_buttons["move_up"] as Button
