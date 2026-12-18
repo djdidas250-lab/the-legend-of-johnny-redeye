@@ -5925,12 +5925,12 @@ func _physics_process(delta: float) -> void:
 						if bool(encounter.get("hit", false)):
 							clown_death_still_playing = true
 							break
-					if not clown_death_still_playing
+					if not clown_death_still_playing:
 						queue_redraw()
 						_finish_stage2_driving_sequence()
 						return
 			else:
-								if Input.is_action_just_pressed("move_up"):
+				if Input.is_action_just_pressed("move_up"):
 					_request_stage2_truck_lane_shift("move_up")
 				elif Input.is_action_just_pressed("move_down"):
 					_request_stage2_truck_lane_shift("move_down")
@@ -5939,7 +5939,7 @@ func _physics_process(delta: float) -> void:
 					var turn_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0)
 					var eased_progress := turn_progress * turn_progress * (3.0 - 2.0 * turn_progress)
 					stage2_drive_lane = lerpf(stage2_drive_lane_shift_start, stage2_drive_lane_target, eased_progress)
-										if turn_progress >= 1.0:
+					if turn_progress >= 1.0:
 						_complete_stage2_truck_lane_shift()
 					stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				# Baked wheel pixels remain aligned within the truck sprite during movement.
