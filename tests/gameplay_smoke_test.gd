@@ -438,7 +438,7 @@ func _ready() -> void:
 	game.set("stage2_current_mission", 2)
 	game.call("_create_stage2_police_encounter")
 	var first_police_root := game.get("stage2_police_root") as Node2D
-	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0), "The first police car must enter from behind the truck using the existing pursuit sequence."): return
+	if not _check(first_police_root != null and String(game.get("stage2_police_state")) == "overtake_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), -145.0) and bool(game.get("stage2_police_lane_lock_active")) and absf(float(game.get("stage2_police_lane_offset")) - float(game.get("stage2_drive_lane"))) > 3.5, "The first police car must enter from behind in a locked lane different from the truck's lane."): return
 
 	# The police selects one alternate lane and keeps it locked for the
 	# complete approach. Ordinary steering must not make it evade or enter its lane.
@@ -731,8 +731,10 @@ func _ready() -> void:
 	game.set("stage2_drive_lane", ram_lane_before)
 	game.set("stage2_drive_lane_target", ram_lane_before)
 	game.call("_on_stage2_truck_animation_finished")
+	stage_two_ram_up_button.set_pressed_no_signal(true)
 	ram_up_tap.pressed = false
 	game.call("_input", ram_up_tap)
+	if not _check(not stage_two_ram_up_button.is_pressed() and not (game.get("stage2_ram_touch_fingers") as Dictionary).has(19), "RAM touch release must clear the pressed highlight and release the tracked finger immediately."): return
 	var ram_down_tap := InputEventScreenTouch.new()
 	ram_down_tap.index = 20
 	ram_down_tap.position = stage_two_ram_down_button.get_global_rect().get_center()
