@@ -316,6 +316,7 @@ var stage2_police_previous_truck_lane := 0.0
 var stage2_police_contact_bump_elapsed := 1.0
 var stage2_police_vulnerable_elapsed := 0.0
 var stage2_ram_touch_buttons: Dictionary = {}
+var stage2_ram_touch_fingers: Dictionary = {}
 var stage2_blended_panorama: Texture2D
 var stage2_mission_two_panorama: Texture2D
 var stage2_current_mission := 1
@@ -652,6 +653,7 @@ func _input(event: InputEvent) -> void:
 				for action in ["ram_up", "ram_down"]:
 					var ram_button := stage2_ram_touch_buttons.get(action) as Button
 					if is_instance_valid(ram_button) and ram_button.visible and ram_button.get_global_rect().has_point(touch.position):
+						stage2_ram_touch_fingers[touch.index] = str(action)
 						_start_stage2_ram_boost(str(action))
 						return
 				for action in ["move_up", "move_down"]:
@@ -661,6 +663,10 @@ func _input(event: InputEvent) -> void:
 						return
 			_set_touch_direction(touch.index, touch.position)
 		else:
+			var ram_action := str(stage2_ram_touch_fingers.get(touch.index, ""))
+			stage2_ram_touch_fingers.erase(touch.index)
+			if not ram_action.is_empty():
+				_clear_stage2_ram_button_visual(ram_action)
 			touch_direction_by_finger.erase(touch.index)
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
@@ -2946,7 +2952,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_previous_screen_x = stage2_police_screen_x
 	stage2_police_first_hit = false
 	stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
-	stage2_police_lane_lock_active = false
+	stage2_police_lane_lock_active = true
 	stage2_police_lane_shift_active = false
 	stage2_police_lane_shift_start = stage2_police_lane_offset
 	stage2_police_lane_shift_target = stage2_police_lane_offset
@@ -2995,63 +3001,10 @@ func _stage2_police_choose_opposite_lane() -> float:
 	return selected_lane
 
 
-func _stage2_enforce_police_lane_separation(delta: float) -> bool:
-	# A committed outbound RAM has priority: the police holds its lane so the
-	# directional swerve can reach it and the swept-body collision can resolve.
-	if stage2_ram_phase == "outbound" and stage2_police_state in ["vulnerable_first", "vulnerable_second"]:
-		return false
-	if stage2_police_state not in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"]:
-		return false
-	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
-	var lane_step := (bounds.y - bounds.x) * 0.5
-	if lane_step <= 0.1:
-		return false
-	# The committed destination is the lane the truck is claiming. The lane it
-	# leaves becomes the police's preferred escape lane, setting up the opposite
-	# directional RAM (middle -> bottom, police bottom -> middle, then UP RAM).
-	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
-	var truck_lane_index := clampi(roundi((truck_committed_lane - bounds.x) / lane_step), 0, 2)
-	var police_lane_index := clampi(roundi((stage2_police_lane_offset - bounds.x) / lane_step), 0, 2)
-	var police_target_lane_index := clampi(roundi((stage2_police_lane_shift_target - bounds.x) / lane_step), 0, 2) if stage2_police_lane_shift_active else police_lane_index
-	var police_lane_forbidden := police_lane_index == truck_lane_index
-	var police_target_lane_forbidden := stage2_police_lane_shift_active and police_target_lane_index == truck_lane_index
-	if police_target_lane_forbidden and not police_lane_forbidden:
-		# Cancel a police correction whose destination has just become the
-		# truck's committed lane; the next pass selects a safe destination.
-		stage2_police_lane_shift_active = false
-		stage2_police_lane_shift_start = stage2_police_lane_offset
-		stage2_police_lane_shift_target = stage2_police_lane_offset
-		stage2_police_lane_shift_elapsed = 0.0
-		return true
-	if police_lane_forbidden:
-		var safe_lane_index := -1
-		if stage2_drive_lane_shift_active:
-			var vacated_lane_index := clampi(roundi((stage2_drive_lane_shift_start - bounds.x) / lane_step), 0, 2)
-			if vacated_lane_index != truck_lane_index:
-				safe_lane_index = vacated_lane_index
-		if safe_lane_index < 0:
-			for candidate in range(3):
-				if candidate != truck_lane_index:
-					if safe_lane_index < 0 or absi(candidate - police_lane_index) < absi(safe_lane_index - police_lane_index):
-						safe_lane_index = candidate
-		if safe_lane_index < 0:
-			return true
-		var safe_lane := bounds.x + lane_step * float(safe_lane_index)
-		if not stage2_police_lane_shift_active or not is_equal_approx(stage2_police_lane_shift_target, safe_lane):
-			stage2_police_lane_shift_active = true
-			stage2_police_lane_shift_start = stage2_police_lane_offset
-			stage2_police_lane_shift_target = safe_lane
-			stage2_police_lane_shift_elapsed = 0.0
-	if not stage2_police_lane_shift_active:
-		return false
-	stage2_police_lane_shift_elapsed = minf(stage2_police_lane_shift_elapsed + maxf(delta, 0.0), STAGE2_POLICE_LANE_SHIFT_SECONDS)
-	var progress := clampf(stage2_police_lane_shift_elapsed / STAGE2_POLICE_LANE_SHIFT_SECONDS, 0.0, 1.0)
-	var eased_progress := progress * progress * (3.0 - 2.0 * progress)
-	stage2_police_lane_offset = lerpf(stage2_police_lane_shift_start, stage2_police_lane_shift_target, eased_progress)
-	if progress >= 1.0:
-		stage2_police_lane_offset = stage2_police_lane_shift_target
-		stage2_police_lane_shift_active = false
-	return true
+func _stage2_enforce_police_lane_separation(_delta: float) -> bool:
+	# The police lane is selected once at encounter entry and locked for the
+	# complete approach. Police never evades in response to normal steering.
+	return false
 
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
@@ -3126,6 +3079,7 @@ func _update_stage2_police_encounter(delta: float) -> void:
 				stage2_police_lane_offset = _stage2_police_choose_opposite_lane()
 				stage2_police_screen_x = -145.0
 				stage2_police_lane_lock_active = true
+				stage2_police_lane_shift_active = false
 				stage2_police_damage_enabled = false
 				stage2_police_state = "overtake_second"
 		"destroying":
@@ -3569,6 +3523,7 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	button.add_theme_stylebox_override("pressed", pressed)
 	if action.begins_with("ram_"):
 		button.button_down.connect(_on_stage2_ram_button_down.bind(action))
+		button.button_up.connect(_on_stage2_ram_button_up.bind(action))
 		stage2_ram_touch_buttons[action] = button
 	else:
 		button.button_down.connect(_on_stage2_drive_button_down.bind(action))
@@ -3580,10 +3535,22 @@ func _on_stage2_ram_button_down(action: String) -> void:
 	_start_stage2_ram_boost(action)
 
 
+func _on_stage2_ram_button_up(action: String) -> void:
+	_clear_stage2_ram_button_visual(action)
+
+
+func _clear_stage2_ram_button_visual(action: String) -> void:
+	var button := stage2_ram_touch_buttons.get(action) as Button
+	if is_instance_valid(button):
+		button.set_pressed_no_signal(false)
+
+
 func _start_stage2_ram_boost(action: String) -> void:
 	if not stage2_driving_active or stage2_drive_exit_started or stage2_ram_boost_active or stage2_drive_lane_shift_active or stage2_ram_contact_cooldown > 0.0 or not is_instance_valid(stage2_truck_root):
 		return
 	if action != "ram_up" and action != "ram_down":
+		return
+	if not stage2_police_lane_lock_active or stage2_police_state not in ["vulnerable_first", "vulnerable_second"]:
 		return
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_step := (bounds.y - bounds.x) * 0.5
@@ -3593,8 +3560,13 @@ func _start_stage2_ram_boost(action: String) -> void:
 	var target_lane_index := current_lane_index - 1 if action == "ram_up" else current_lane_index + 1
 	if target_lane_index < 0 or target_lane_index > 2:
 		return
+	var requested_target_lane := bounds.x + lane_step * float(target_lane_index)
+	# A locked police approach never changes lanes to follow ordinary steering.
+	# The only legal entry into its lane is the matching, directional RAM.
+	if absf(requested_target_lane - stage2_police_lane_offset) > maxf(3.5, lane_step * 0.25):
+		return
 	stage2_ram_start_lane = stage2_drive_lane
-	stage2_ram_target_lane = bounds.x + lane_step * float(target_lane_index)
+	stage2_ram_target_lane = requested_target_lane
 	stage2_drive_lane_shift_start = stage2_drive_lane
 	stage2_drive_lane_target = stage2_ram_target_lane
 	stage2_drive_lane_shift_elapsed = 0.0
@@ -6346,8 +6318,10 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < 0 or requested_lane_index > 2:
 		return
 	var requested_lane := lane_bounds.x + lane_step * float(requested_lane_index)
-	# The truck is never lane-locked by the police. The police yields and
-	# repositions itself on the next pursuit update if the truck enters its lane.
+	# Do not let ordinary steering re-enter the locked police lane. The player
+	# reaches that adjacent lane only with the correctly directed RAM action.
+	if stage2_police_lane_lock_active and stage2_police_state in ["overtake_first", "overtake_second", "fall_back_first", "fall_back_second", "vulnerable_first", "vulnerable_second"] and absf(requested_lane - stage2_police_lane_offset) <= maxf(3.5, lane_step * 0.25):
+		return
 	if requested_lane_index < current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
