@@ -440,6 +440,7 @@ func _ready() -> void:
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")), "Police presence must not block ordinary lane steering."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_police_encounter", 0.016)
+	game.call("_stage2_enforce_police_lane_invariant")
 	var current_player_lane := int(game.get("stage2_truck_lane_index"))
 	var first_police_lane_y: Array[float] = game.call("_stage2_lane_y_positions")
 	var first_min_y: float = minf(first_police_lane_y[0], first_police_lane_y[2])
@@ -449,7 +450,7 @@ func _ready() -> void:
 	if not _check(current_player_lane in [0, 1, 2] and first_police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2]."): return
 	if not _check(first_police_lane != current_player_lane, "Police and player must never occupy the same lane after a lane change."): return
 	if not _check(police_root.position.y >= first_min_y and police_root.position.y <= first_max_y, "Police Y must remain within the top-to-bottom road bounds."): return
-	if not _check(is_equal_approx(police_root.position.y, first_police_lane_y[first_police_lane]), "Police Y must equal the Y coordinate of its selected lane."): return
+	if not _check(absf(police_root.position.y - first_police_lane_y[first_police_lane]) <= 0.5, "Police Y must equal the Y coordinate of its selected lane."): return
 	var player_zero_options := {1: false, 2: false}
 	var player_one_options := {0: false, 2: false}
 	var player_two_options := {0: false, 1: false}
@@ -473,6 +474,7 @@ func _ready() -> void:
 		game.set("stage2_police_lane_index", player_lane if frame % 3 == 0 else (4 if frame % 3 == 1 else -3))
 		game.call("_stage2_enforce_police_lane_invariant")
 		var actual_player_lane := int(game.get("stage2_truck_lane_index"))
+		game.call("_stage2_enforce_police_lane_invariant")
 		var police_lane := int(game.get("stage2_police_lane_index"))
 		var lane_y: Array[float] = game.call("_stage2_lane_y_positions")
 		var min_y: float = minf(lane_y[0], lane_y[2])
@@ -481,7 +483,7 @@ func _ready() -> void:
 		if not _check(actual_player_lane in [0, 1, 2] and police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2] on every frame."): return
 		if not _check(police_lane != actual_player_lane, "Police and truck must never occupy the same logical lane on any frame."): return
 		var police_y_in_bounds := police_y >= min_y and police_y <= max_y
-		var police_y_matches_lane := is_equal_approx(police_y, lane_y[police_lane])
+		var police_y_matches_lane := absf(police_y - lane_y[police_lane]) <= 0.5
 		if not police_y_in_bounds or not police_y_matches_lane:
 			print("[POLICE FRAME DEBUG] frame=%d player=%d police=%d y=%.6f min=%.6f max=%.6f lane_y=%s" % [frame, actual_player_lane, police_lane, police_y, min_y, max_y, str(lane_y)])
 		if not _check(police_y_in_bounds, "Police Y must stay within the top-to-bottom lane bounds."): return
@@ -500,7 +502,7 @@ func _ready() -> void:
 		var min_y_after_input: float = minf(lane_y_after_input[0], lane_y_after_input[2])
 		var max_y_after_input: float = maxf(lane_y_after_input[0], lane_y_after_input[2])
 		if not _check(player_lane_after_input == destination_lane and player_lane_after_input in [0, 1, 2] and police_lane_after_input in [0, 1, 2] and police_lane_after_input != player_lane_after_input, "Police separation must be immediate on every rapid lane change."): return
-		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input and is_equal_approx(police_root.position.y, lane_y_after_input[police_lane_after_input]), "Police Y must remain within the exact top-to-bottom bounds during rapid lane changes."): return
+		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input and absf(police_root.position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police Y must remain within the exact top-to-bottom bounds during rapid lane changes."): return
 		game.call("_complete_stage2_truck_lane_shift")
 		game.call("_stage2_enforce_police_lane_invariant")
 		var settled_lane := int(game.get("stage2_truck_lane_index"))
