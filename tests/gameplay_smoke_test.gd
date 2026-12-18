@@ -508,16 +508,14 @@ func _ready() -> void:
 		if String(game.get("stage2_police_state")) == "vulnerable_first":
 			break
 	if not _check(String(game.get("stage2_police_state")) == "vulnerable_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x), "The first pass must settle beside the truck in a reachable vulnerable position."): return
-	# During the vulnerable pass, the police holds world position and the truck
-	# closes the remaining screen-space gap through ordinary road movement.
+	# During and after a missed RAM, positive road scrolling must not drag
+	# the police backwards/off-screen. Hold its visible ahead position.
 	game.set("stage2_drive_scroll_delta", 30.0)
 	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x - 30.0) and String(game.get("stage2_police_state")) == "vulnerable_first", "During the vulnerable pass, road travel must close the screen-space gap to the police."): return
-	# A missed first attempt must not trigger a timed fallback, even after the
-	# former 3.2-second timeout has elapsed. The police stays ahead and visible.
-	game.set("stage2_drive_scroll_delta", 0.0)
+	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x) and String(game.get("stage2_police_state")) == "vulnerable_first", "Vulnerable police must hold screen X during positive road scroll."): return
 	var first_miss_police_x := float(game.get("stage2_police_screen_x"))
 	for first_miss_wait_step in range(40):
+		game.set("stage2_drive_scroll_delta", 30.0)
 		game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(String(game.get("stage2_police_state")) == "vulnerable_first" and is_equal_approx(float(game.get("stage2_police_screen_x")), first_miss_police_x) and is_instance_valid(game.get("stage2_police_root")) and not bool(game.get("stage2_police_first_hit")), "A missed first RAM must leave the police ahead and on screen indefinitely, with no fallback or damage."): return
 
@@ -586,10 +584,10 @@ func _ready() -> void:
 		if String(game.get("stage2_police_state")) == "vulnerable_second":
 			break
 	if not _check(String(game.get("stage2_police_state")) == "vulnerable_second" and is_equal_approx(float(game.get("stage2_police_screen_x")), expected_police_pacing_x), "The second pass must also settle at the reachable sideswipe position."): return
-	# The second missed attempt has exactly the same no-retreat rule.
-	game.set("stage2_drive_scroll_delta", 0.0)
+	# Repeat the missed-RAM regression with sustained positive road scroll.
 	var second_miss_police_x := float(game.get("stage2_police_screen_x"))
 	for second_miss_wait_step in range(40):
+		game.set("stage2_drive_scroll_delta", 30.0)
 		game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(String(game.get("stage2_police_state")) == "vulnerable_second" and is_equal_approx(float(game.get("stage2_police_screen_x")), second_miss_police_x) and is_instance_valid(game.get("stage2_police_root")) and bool(game.get("stage2_police_first_hit")) and not bool(game.get("stage2_police_second_hit")), "A missed second RAM must leave the police ahead and on screen indefinitely, without retreat or extra damage."): return
 	# The second outbound RAM uses the same real road-relative collision path.
