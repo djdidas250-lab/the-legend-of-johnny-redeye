@@ -464,8 +464,8 @@ func _ready() -> void:
 		player_one_options[lane_for_middle_player] = true
 		player_two_options[lane_for_bottom_player] = true
 	if not _check(player_zero_options[1] and player_zero_options[2] and player_one_options[0] and player_one_options[2] and player_two_options[0] and player_two_options[1], "Uniform police selection must exercise both valid alternatives for all three player lanes."): return
-	# Exercise the invariant on every simulated frame, including corrupt lane
-	# indices and forced overlaps, while rapidly changing the player's lane.
+	# Sample the single post-update invariant pass on every rendered frame,
+	# including corrupt indices and forced overlaps during rapid lane changes.
 	for frame in range(180):
 		var player_lane := frame % 3
 		game.set("stage2_truck_lane_index", player_lane)
