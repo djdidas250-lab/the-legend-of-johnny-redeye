@@ -3079,7 +3079,8 @@ func _update_stage2_police_root_position() -> void:
 	var bump_progress := clampf(stage2_police_contact_bump_elapsed / 0.22, 0.0, 1.0)
 	var bump_envelope := sin(bump_progress * PI) if bump_progress < 1.0 else 0.0
 	stage2_police_root.position = Vector2(stage2_police_screen_x + 7.0 * bump_envelope, ground_y - baseline_offset - 9.0 * bump_envelope)
-	print("[POLICE][RENDER] logical_lane=%.2f ground_y=%.2f root_y=%.2f screen_x=%.2f state=%s" % [stage2_police_lane_offset, ground_y, stage2_police_root.position.y, stage2_police_screen_x, stage2_police_state])
+	if stage2_police_lane_shift_active:
+		print("[POLICE][RENDER] logical_lane=%.2f ground_y=%.2f root_y=%.2f screen_x=%.2f state=%s" % [stage2_police_lane_offset, ground_y, stage2_police_root.position.y, stage2_police_screen_x, stage2_police_state])
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
