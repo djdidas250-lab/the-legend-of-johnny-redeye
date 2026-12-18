@@ -562,11 +562,18 @@ func _ready() -> void:
 	game.call("_resolve_stage2_police_ram_hit")
 	if not _check(not bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "falling_behind_first", "A single swerve must not register a duplicate hit after contact."): return
 
-	# Let the first-hit police fall completely behind, then simulate its second
-	# overtake and fall-back without teleporting it into the collision area.
-	game.set("stage2_drive_lane", truck_start_lane_for_ram)
-	game.set("stage2_drive_lane_target", truck_start_lane_for_ram)
-	game.set("stage2_drive_lane_shift_active", false)
+	# Before the second approach, steer the truck into the middle lane using
+	# the real steering handler. This makes the second police lane an adjacent
+	# lane reachable by one directional RAM, even if the first pass began at
+	# the upper or lower road edge.
+	var second_ram_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", game.get_viewport().get_visible_rect().size.y)
+	var second_ram_middle_lane := (second_ram_lane_bounds.x + second_ram_lane_bounds.y) * 0.5
+	if absf(truck_start_lane_for_ram - second_ram_middle_lane) > 3.5:
+		game.call("_request_stage2_truck_lane_shift", "move_down" if truck_start_lane_for_ram < second_ram_middle_lane else "move_up")
+		game.set("stage2_drive_lane", float(game.get("stage2_drive_lane_target")))
+		game.set("stage2_drive_lane_shift_active", false)
+	var second_ram_start_lane := float(game.get("stage2_drive_lane"))
+	game.set("stage2_drive_lane_target", second_ram_start_lane)
 	game.set("stage2_ram_phase", "")
 	game.set("stage2_ram_boost_active", false)
 	game.set("stage2_ram_boost_direction", "")
@@ -576,7 +583,7 @@ func _ready() -> void:
 		if String(game.get("stage2_police_state")) == "overtake_second":
 			break
 	var second_pass_lane := float(game.get("stage2_police_lane_offset"))
-	if not _check(String(game.get("stage2_police_state")) == "overtake_second" and absf(second_pass_lane - truck_start_lane_for_ram) > 3.5, "After the first hit, the police must fall fully behind and re-enter in the opposite adjacent lane."): return
+	if not _check(String(game.get("stage2_police_state")) == "overtake_second" and absf(second_pass_lane - second_ram_start_lane) > 3.5 and absf(second_pass_lane - second_ram_start_lane) <= absf(second_ram_lane_bounds.y - second_ram_lane_bounds.x) * 0.5 + 0.1, "After the first hit, the police must re-enter in the other lane adjacent to the truck's current middle lane."): return
 	game.set("stage2_drive_scroll_delta", 20.0)
 	for second_overtake_step in range(40):
 		game.call("_update_stage2_police_encounter", 0.1)
@@ -601,12 +608,13 @@ func _ready() -> void:
 	game.set("stage2_ram_contact_cooldown", 0.0)
 	game.set("stage2_ram_phase", "")
 	game.set("stage2_ram_boost_active", false)
-	game.set("stage2_drive_lane", truck_start_lane_for_ram)
+	game.set("stage2_drive_lane", second_ram_start_lane)
+	game.set("stage2_drive_lane_target", second_ram_start_lane)
 	game.set("stage2_drive_lane_shift_active", false)
 	game.set("stage2_police_damage_enabled", true)
-	game.set("stage2_police_previous_truck_lane", truck_start_lane_for_ram)
+	game.set("stage2_police_previous_truck_lane", second_ram_start_lane)
 	game.set("stage2_drive_scroll_delta", 20.0)
-	var second_ram_action := "ram_up" if second_pass_lane < truck_start_lane_for_ram else "ram_down"
+	var second_ram_action := "ram_up" if second_pass_lane < second_ram_start_lane else "ram_down"
 	game.call("_start_stage2_ram_boost", second_ram_action)
 	if not _check(String(game.get("stage2_ram_phase")) == "outbound" and is_equal_approx(float(game.get("stage2_ram_target_lane")), second_pass_lane), "The second collision test must use the actual RAM input handler and select the second adjacent lane."): return
 	game.set("stage2_drive_lane", float(game.get("stage2_ram_target_lane")))
