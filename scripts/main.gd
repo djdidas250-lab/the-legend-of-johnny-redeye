@@ -322,7 +322,10 @@ var stage2_police_light_glow_texture: Texture2D
 var stage2_police_screen_x := 0.0
 var stage2_police_light_elapsed := 0.0
 var stage2_police_lane_offset := 0.0
+var stage2_police_lane_index := 1
+var stage2_police_lane_switch_cooldown := 0.0
 var stage2_police_scale := 1.05
+const STAGE2_POLICE_LANE_SWITCH_HOLD_SECONDS := 0.35
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
 var stage2_driving_music_player: AudioStreamPlayer
@@ -2852,7 +2855,10 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_light_glow.material = glow_material
 	stage2_police_sprite.add_child(stage2_police_light_glow)
 	stage2_police_screen_x = -145.0
-	stage2_police_lane_offset = stage2_drive_lane
+	stage2_police_lane_switch_cooldown = 0.0
+	var player_lane := _stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane)
+	stage2_police_lane_index = _stage2_random_police_lane_for_player(player_lane)
+	stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
 	_update_stage2_police_root_position()
@@ -2877,7 +2883,23 @@ func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.
 	return stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset
 
 
+func _stage2_random_police_lane_for_player(player_lane: int) -> int:
+	var valid_lanes: Array[int] = []
+	var safe_player_lane := clampi(player_lane, 0, 2)
+	for lane in [0, 1, 2]:
+		if lane != safe_player_lane:
+			valid_lanes.append(lane)
+	return valid_lanes[randi_range(0, valid_lanes.size() - 1)]
 
+
+func _stage2_ensure_police_lane_separation(delta: float) -> void:
+	stage2_police_lane_switch_cooldown = maxf(0.0, stage2_police_lane_switch_cooldown - maxf(delta, 0.0))
+	var player_lane := _stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane)
+	if stage2_police_lane_index < 0 or stage2_police_lane_index > 2 or stage2_police_lane_index == player_lane:
+		# Safety takes priority over the hold timer: never leave the cars in one lane.
+		stage2_police_lane_index = _stage2_random_police_lane_for_player(player_lane)
+		stage2_police_lane_switch_cooldown = STAGE2_POLICE_LANE_SWITCH_HOLD_SECONDS
+		stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
 
 
 func _update_stage2_police_frame_effects() -> void:
@@ -2896,9 +2918,7 @@ func _update_stage2_police_frame_effects() -> void:
 func _update_stage2_police_root_position() -> void:
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
 		return
-	var lane_offset := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
-	stage2_police_lane_offset = lane_offset
-	var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset
+	var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset
 	stage2_police_root.position = Vector2(stage2_police_screen_x, ground_y - 33.0 * stage2_police_scale)
 
 
@@ -2907,7 +2927,8 @@ func _update_stage2_police_encounter(delta: float) -> void:
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
-	# The car approaches from behind, then holds a steady following gap.
+	# The car approaches from behind in either lane not occupied by the truck.
+	_stage2_ensure_police_lane_separation(delta)
 	var follow_position := stage2_truck_root.position.x - 170.0
 	stage2_police_screen_x = move_toward(stage2_police_screen_x, follow_position, 180.0 * maxf(delta, 0.0))
 	_update_stage2_police_root_position()
