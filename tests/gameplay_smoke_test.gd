@@ -1998,13 +1998,10 @@ func _check(condition: bool, message: String) -> bool:
 		checks_failed += 1
 		print("GAMEPLAY_SMOKE_TEST_COUNTS passed=", checks_passed, " failed=", checks_failed)
 		push_error(message)
-	else:
-		checks_passed += 1
 		_cleanup_game_under_test()
-		# Let the failed assertion unwind its local node/texture references before
-		# shutting down the SceneTree, otherwise Resource/ObjectDB reports are noisy.
 		call_deferred("_quit_after_failed_check")
 		return false
+	checks_passed += 1
 	return true
 
 func _quit_after_failed_check() -> void:
