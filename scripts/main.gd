@@ -2855,13 +2855,11 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_light_glow.material = glow_material
 	stage2_police_sprite.add_child(stage2_police_light_glow)
 	stage2_police_screen_x = -145.0
-	stage2_police_lane_switch_cooldown = 0.0
-	var player_lane := _stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane)
-	stage2_police_lane_index = _stage2_random_police_lane_for_player(player_lane)
-	stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
+	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane), 0, 2)
+	stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
 	stage2_police_sprite.play("drive")
 	_update_stage2_police_frame_effects()
-	_update_stage2_police_root_position()
+	_stage2_enforce_police_lane_invariant()
 
 
 
