@@ -5941,7 +5941,7 @@ func _physics_process(delta: float) -> void:
 					stage2_drive_lane = lerpf(stage2_drive_lane_shift_start, stage2_drive_lane_target, eased_progress)
 					if turn_progress >= 1.0:
 						_complete_stage2_truck_lane_shift()
-					stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
+				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				# Baked wheel pixels remain aligned within the truck sprite during movement.
 				var previous_drive_scroll := stage2_drive_scroll
 				var frame_drive_speed := _get_stage2_drive_speed_for_frame(delta)
