@@ -562,17 +562,32 @@ func _ready() -> void:
 	game.call("_resolve_stage2_police_ram_hit")
 	if not _check(not bool(game.get("stage2_police_second_hit")) and String(game.get("stage2_police_state")) == "falling_behind_first", "A single swerve must not register a duplicate hit after contact."): return
 
-	# Before the second approach, steer the truck into the middle lane using
-	# the real steering handler. This makes the second police lane an adjacent
-	# lane reachable by one directional RAM, even if the first pass began at
-	# the upper or lower road edge.
+	# The first successful RAM starts an automatic return swerve. The test
+	# does not run _physics_process(), so finish that real return through the
+	# same completion helper before requesting another steering input. Previously
+	# the next request was silently rejected while the return shift was active,
+	# leaving truck_index=0 at second police re-entry.
+	if bool(game.get("stage2_drive_lane_shift_active")):
+		game.call("_complete_stage2_truck_lane_shift")
+	game.set("stage2_ram_phase", "")
+	game.set("stage2_ram_boost_active", false)
+	game.set("stage2_ram_boost_elapsed", 0.0)
+	game.set("stage2_ram_boost_direction", "")
+	game.set("stage2_ram_attack_hit_registered", false)
+
+	# Use the actual steering handler to move one lane from the truck's current
+	# committed lane into the middle. Complete its interpolation explicitly
+	# because this deterministic smoke test does not advance _physics_process().
 	var second_ram_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", game.get_viewport().get_visible_rect().size.y)
 	var second_ram_middle_lane := (second_ram_lane_bounds.x + second_ram_lane_bounds.y) * 0.5
-	if absf(truck_start_lane_for_ram - second_ram_middle_lane) > 3.5:
-		game.call("_request_stage2_truck_lane_shift", "move_down" if truck_start_lane_for_ram < second_ram_middle_lane else "move_up")
-		game.set("stage2_drive_lane", float(game.get("stage2_drive_lane_target")))
-		game.set("stage2_drive_lane_shift_active", false)
+	var second_ram_current_lane := float(game.get("stage2_drive_lane"))
+	if absf(second_ram_current_lane - second_ram_middle_lane) > 3.5:
+		var middle_lane_action := "move_down" if second_ram_current_lane < second_ram_middle_lane else "move_up"
+		game.call("_request_stage2_truck_lane_shift", middle_lane_action)
+		if not _check(bool(game.get("stage2_drive_lane_shift_active")), "The real steering handler must accept the move into the middle lane after the first RAM return completes."): return
+		game.call("_complete_stage2_truck_lane_shift")
 	var second_ram_start_lane := float(game.get("stage2_drive_lane"))
+	if not _check(not bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(second_ram_start_lane, second_ram_middle_lane), "The truck must finish and retain the middle lane before the second police lane is selected."): return
 	game.set("stage2_drive_lane_target", second_ram_start_lane)
 	game.set("stage2_ram_phase", "")
 	game.set("stage2_ram_boost_active", false)
