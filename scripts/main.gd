@@ -6414,7 +6414,7 @@ func _physics_process(delta: float) -> void:
 				# The panorama is now fixed at its final edge; let the truck carry
 				# on under its own momentum until almost all of it has left screen.
 				stage2_truck_root.position.x += 530.0 * delta
-				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane)
+				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				# Hubcaps inherit truck movement through the sprite hierarchy.
 				if _is_stage2_truck_fully_offscreen(viewport.x):
 					# Do not cut off a final collision's authored death animation.
@@ -6467,7 +6467,7 @@ func _physics_process(delta: float) -> void:
 							stage2_ram_attack_hit_registered = false
 					elif turn_progress >= 1.0 and stage2_ram_phase.is_empty():
 						_complete_stage2_truck_lane_shift()
-					stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane)
+					stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				# Baked wheel pixels remain aligned within the truck sprite during movement.
 				var previous_drive_scroll := stage2_drive_scroll
 				var frame_drive_speed := _get_stage2_drive_speed_for_frame(delta)
@@ -6485,7 +6485,7 @@ func _physics_process(delta: float) -> void:
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
 		if is_instance_valid(stage2_truck_root):
 			stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane)
-			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane)
+			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 		_stage2_enforce_police_lane_separation(delta)
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
