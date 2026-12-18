@@ -1,0 +1,84 @@
+name: Police Lane Gameplay Smoke Tests
+
+on:
+  pull_request:
+    branches: ["development/stage2-driving"]
+    paths:
+      - "scripts/main.gd"
+      - "tests/gameplay_smoke_test.gd"
+      - ".github/workflows/police-lane-smoke-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gameplay-smoke:
+    name: Godot gameplay tests only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out game
+        uses: actions/checkout@v4
+      - name: Set up Godot 4.4.1
+        uses: solarlabyrinth/action-setup-godot@v3
+        with:
+          version: 4.4.1-stable
+          export-templates: false
+      # Match the Android export job's asset restoration/generation pipeline before Godot imports scripts.
+      - name: Restore authored cinematic and character assets
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          test -s "images/cutscene stage 1.zip"
+          mkdir -p images/stage1_cutscene
+          unzip -oq "images/cutscene stage 1.zip" -d images/stage1_cutscene
+          test -s "images/Stage 2.zip"
+          mkdir -p images/stage2_mission1_assets
+          unzip -oq "images/Stage 2.zip" -d images/stage2_mission1_assets
+          test -s "images/John and Gil.zip"
+          mkdir -p images/john_gil_cinematic
+          unzip -oq "images/John and Gil.zip" -d images/john_gil_cinematic
+          test -s images/introscreen.zip
+          mkdir -p images/intro_assets
+          unzip -oq images/introscreen.zip -d images/intro_assets
+          test -s "images/Stage Clear Theme.mp3"
+          mv "images/Stage Clear Theme.mp3" "/tmp/Stage Clear Theme.webm"
+          ffmpeg -hide_banner -loglevel error -y -i "/tmp/Stage Clear Theme.webm" -vn -c:a libvorbis -q:a 5 "images/Stage Clear Theme.ogg"
+          test -s Dorval_Extracted_Sprite_Sheets.zip
+          mkdir -p images/sprites
+          unzip -oq Dorval_Extracted_Sprite_Sheets.zip -d images/sprites
+          python3 -m pip install --user Pillow numpy scipy opencv-python-headless
+          python3 tools/prepare_john_animations.py
+          python3 tools/prepare_davy_jones.py
+          python3 tools/prepare_mattijuana.py
+          python3 tools/create_mattijuana_previews.py
+          test -s images/clown_enemy_animation_assets.zip
+          mkdir -p images/sprites/clown_enemy
+          unzip -oq images/clown_enemy_animation_assets.zip -d images/sprites/clown_enemy
+          python3 tools/normalize_clown_frames.py
+          python3 tools/prepare_clown_walk_14.py
+          mkdir -p videos build
+          curl --fail --location --connect-timeout 30 --max-time 600 --retry 3 --retry-all-errors \
+            "https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/android-latest/stage2_street3_cinematic.mp4" \
+            --output build/stage2_street3_cinematic_source.mp4
+          test -s build/stage2_street3_cinematic_source.mp4
+          ffmpeg -hide_banner -loglevel error -y -i build/stage2_street3_cinematic_source.mp4 \
+            -map 0:v:0 -map 0:a? -vf "scale=1920:-2:flags=lanczos,fps=30" \
+            -r 30 -c:v libtheora -q:v 7 -g 60 -pix_fmt yuv420p \
+            -c:a libvorbis -q:a 5 -ar 48000 -ac 2 -threads 2 -f ogv videos/stage2_street3_cinematic.ogv
+          test -s videos/stage2_street3_cinematic.ogv
+          echo "Restored and generated assets using the Android export pipeline."
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+      - name: Validate scripts
+        run: |
+          set -euo pipefail
+          godot --headless --path . --quit 2>&1 | tee build-script-validation.log
+          ! grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:" build-script-validation.log
+      - name: Run gameplay smoke tests
+        run: |
+          set -euo pipefail
+          timeout 120s godot --headless --verbose --path . --scene res://tests/gameplay_smoke_test.tscn 2>&1 | tee gameplay-smoke-test.log
+          grep -F "GAMEPLAY_SMOKE_TEST_COUNTS" gameplay-smoke-test.log
+          grep -F "GAMEPLAY_SMOKE_TEST_COUNTS passed=" gameplay-smoke-test.log | tail -1 | grep -F "failed=0"
