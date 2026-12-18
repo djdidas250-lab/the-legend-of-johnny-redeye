@@ -298,6 +298,8 @@ var stage2_drive_scroll := 0.0
 var stage2_drive_scroll_delta := 0.0
 var stage2_drive_lane := 0.0
 var stage2_drive_lane_target := 0.0
+var stage2_truck_lane_index := 1
+var stage2_police_lane_index := -1
 var stage2_drive_lane_shift_start := 0.0
 var stage2_drive_lane_shift_elapsed := 0.0
 var stage2_drive_lane_shift_active := false
@@ -2975,37 +2977,73 @@ func _create_stage2_police_encounter() -> void:
 	_update_stage2_police_root_position()
 
 
-func _stage2_police_choose_opposite_lane() -> float:
+func _stage2_lane_index_for_offset(lane_offset: float) -> int:
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_step := (bounds.y - bounds.x) * 0.5
-	# Use the lane the truck is committed to occupy. During a swerve the
-	# rendered root is between lanes, but the destination is already selected;
-	# police must be assigned away from that destination before approaching.
-	var truck_committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
-	var truck_lane_index := clampi(roundi((truck_committed_lane - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
-	# A police approach must never share the truck's physical lane. Use one
-	# alternate lane on the first pass and the other alternate on the second.
-	var police_lane_index := 1
-	match truck_lane_index:
+	return clampi(roundi((lane_offset - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
+
+
+func _stage2_lane_offset_for_index(lane_index: int) -> float:
+	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+	var lane_step := (bounds.y - bounds.x) * 0.5
+	return bounds.x + lane_step * float(clampi(lane_index, 0, 2))
+
+
+func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.0e20) -> float:
+	# Shared road-depth anchor for both vehicles; preserve smooth lane interpolation.
+	var lane_offset := _stage2_lane_offset_for_index(lane_index) if lane_offset_override < -1.0e19 else lane_offset_override
+	return stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset
+
+
+func _stage2_police_choose_opposite_lane() -> float:
+	var committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	stage2_truck_lane_index = _stage2_lane_index_for_offset(committed_lane)
+	var police_index := 1
+	match stage2_truck_lane_index:
 		0:
-			police_lane_index = 2 if stage2_police_first_hit else 1
+			police_index = 2 if stage2_police_first_hit else 1
 		1:
-			police_lane_index = 2 if stage2_police_first_hit else 0
+			police_index = 2 if stage2_police_first_hit else 0
 		2:
-			police_lane_index = 1 if stage2_police_first_hit else 0
-	# Defensive final check: the chosen lane index is always one of the two
-	# lanes other than the truck's measured current lane.
-	if police_lane_index == truck_lane_index:
-		police_lane_index = (truck_lane_index + 1) % 3
-	var selected_lane := bounds.x + lane_step * float(police_lane_index)
-	print("[POLICE][LANE-SELECT] truck_index=%d police_index=%d truck_offset=%.2f police_offset=%.2f first_hit=%s" % [truck_lane_index, police_lane_index, truck_committed_lane, selected_lane, str(stage2_police_first_hit)])
+			police_index = 1 if stage2_police_first_hit else 0
+	if police_index == stage2_truck_lane_index:
+		police_index = (stage2_truck_lane_index + 1) % 3
+	stage2_police_lane_index = police_index
+	var selected_lane := _stage2_lane_offset_for_index(police_index)
+	print("[POLICE][LANE-SELECT] truck_index=%d police_index=%d truck_offset=%.2f police_offset=%.2f first_hit=%s" % [stage2_truck_lane_index, police_index, committed_lane, selected_lane, str(stage2_police_first_hit)])
 	return selected_lane
 
 
 func _stage2_enforce_police_lane_separation(_delta: float) -> bool:
-	# The police lane is selected once at encounter entry and locked for the
-	# complete approach. Police never evades in response to normal steering.
-	return false
+	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
+		return false
+	var committed_lane := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	stage2_truck_lane_index = _stage2_lane_index_for_offset(committed_lane)
+	if stage2_police_lane_index < 0:
+		stage2_police_lane_index = _stage2_lane_index_for_offset(stage2_police_lane_offset)
+	# The only exception is the active RAM strike and its automatic return.
+	if stage2_ram_phase == "outbound" or stage2_ram_phase == "return":
+		stage2_police_lane_offset = _stage2_lane_offset_for_index(stage2_police_lane_index)
+		stage2_police_lane_lock_active = true
+		return false
+	var repositioned := false
+	if stage2_police_lane_index == stage2_truck_lane_index:
+		var safe_index := (stage2_truck_lane_index + (2 if stage2_police_first_hit else 1)) % 3
+		stage2_police_lane_index = safe_index
+		stage2_police_lane_offset = _stage2_lane_offset_for_index(safe_index)
+		repositioned = true
+	stage2_police_lane_lock_active = true
+	var truck_ground_y := _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane)
+	var police_ground_y := _stage2_ground_contact_y(stage2_police_lane_index, stage2_police_lane_offset)
+	var lane_step := absf(_stage2_lane_offset_for_index(1) - _stage2_lane_offset_for_index(0))
+	if absf(truck_ground_y - police_ground_y) < lane_step * 0.9:
+		var safe_index := (stage2_truck_lane_index + 1) % 3
+		stage2_police_lane_index = safe_index
+		stage2_police_lane_offset = _stage2_lane_offset_for_index(safe_index)
+		repositioned = true
+	if repositioned:
+		_update_stage2_police_root_position()
+	return repositioned
 
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
@@ -3023,7 +3061,7 @@ func _update_stage2_police_frame_effects() -> void:
 func _update_stage2_police_root_position() -> void:
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
 		return
-	var ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset
+	var ground_y := _stage2_ground_contact_y(stage2_police_lane_index, stage2_police_lane_offset)
 	var baseline_offset := 33.0 * stage2_police_scale if stage2_police_state != "destroying" and stage2_police_state != "wreck" else 124.0 * 0.82
 	var bump_progress := clampf(stage2_police_contact_bump_elapsed / 0.22, 0.0, 1.0)
 	var bump_envelope := sin(bump_progress * PI) if bump_progress < 1.0 else 0.0
@@ -3275,6 +3313,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_state = ""
 	stage2_police_previous_screen_x = stage2_police_screen_x
 	stage2_police_lane_lock_active = false
+	stage2_police_lane_index = -1
 	stage2_police_damage_enabled = false
 	stage2_police_wreck_passed_by_truck = false
 	stage2_police_vulnerable_elapsed = 0.0
@@ -3485,6 +3524,7 @@ func _on_stage2_truck_animation_finished() -> void:
 
 func _complete_stage2_truck_lane_shift() -> void:
 	stage2_drive_lane = stage2_drive_lane_target
+	stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	stage2_drive_lane_shift_active = false
 	stage2_drive_lane_shift_elapsed = 0.0
 	_on_stage2_truck_animation_finished()
@@ -3568,6 +3608,7 @@ func _start_stage2_ram_boost(action: String) -> void:
 	stage2_ram_target_lane = requested_target_lane
 	stage2_drive_lane_shift_start = stage2_drive_lane
 	stage2_drive_lane_target = stage2_ram_target_lane
+	stage2_truck_lane_index = target_lane_index
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
 	stage2_ram_phase = "outbound"
@@ -6325,6 +6366,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < current_lane_index:
 		stage2_drive_lane_shift_start = stage2_drive_lane
 		stage2_drive_lane_target = requested_lane
+		stage2_truck_lane_index = requested_lane_index
 		if is_instance_valid(stage2_truck_art) and stage2_truck_art.animation != "drive":
 			stage2_truck_art.play("drive")
 	elif requested_lane_index > current_lane_index:
@@ -6371,7 +6413,7 @@ func _physics_process(delta: float) -> void:
 				# The panorama is now fixed at its final edge; let the truck carry
 				# on under its own momentum until almost all of it has left screen.
 				stage2_truck_root.position.x += 530.0 * delta
-				stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
+				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane)
 				# Hubcaps inherit truck movement through the sprite hierarchy.
 				if _is_stage2_truck_fully_offscreen(viewport.x):
 					# Do not cut off a final collision's authored death animation.
@@ -6424,7 +6466,7 @@ func _physics_process(delta: float) -> void:
 							stage2_ram_attack_hit_registered = false
 					elif turn_progress >= 1.0 and stage2_ram_phase.is_empty():
 						_complete_stage2_truck_lane_shift()
-					stage2_truck_root.position.y = stage2_drive_base_y + stage2_drive_lane
+					stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane)
 				# Baked wheel pixels remain aligned within the truck sprite during movement.
 				var previous_drive_scroll := stage2_drive_scroll
 				var frame_drive_speed := _get_stage2_drive_speed_for_frame(delta)
@@ -6440,6 +6482,10 @@ func _physics_process(delta: float) -> void:
 					else:
 						stage2_drive_scroll = minf(stage2_drive_scroll, maxf(0.0, road_end_scroll - 1.0))
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
+		if is_instance_valid(stage2_truck_root):
+			stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane)
+			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane)
+		_stage2_enforce_police_lane_separation(delta)
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
 		_update_stage2_police_respawn(delta)
