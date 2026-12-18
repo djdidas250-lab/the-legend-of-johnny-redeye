@@ -2990,7 +2990,9 @@ func _stage2_police_choose_opposite_lane() -> float:
 	# lanes other than the truck's measured current lane.
 	if police_lane_index == truck_lane_index:
 		police_lane_index = (truck_lane_index + 1) % 3
-	return bounds.x + lane_step * float(police_lane_index)
+	var selected_lane := bounds.x + lane_step * float(police_lane_index)
+	print("[POLICE][LANE-SELECT] truck_index=%d police_index=%d truck_offset=%.2f police_offset=%.2f first_hit=%s" % [truck_lane_index, police_lane_index, truck_committed_lane, selected_lane, str(stage2_police_first_hit)])
+	return selected_lane
 
 
 func _stage2_enforce_police_lane_separation(delta: float) -> bool:
@@ -3030,6 +3032,7 @@ func _stage2_enforce_police_lane_separation(delta: float) -> bool:
 		stage2_police_lane_shift_elapsed = 0.0
 		return true
 	if police_lane_forbidden:
+		print("[POLICE][LANE-YIELD] truck_lanes=%s police_index=%d target_index=%d" % [str(truck_lane_indices), police_lane_index, police_target_lane_index])
 		var safe_lane_index := -1
 		for candidate in range(3):
 			if not truck_lane_indices.has(candidate):
@@ -3076,6 +3079,7 @@ func _update_stage2_police_root_position() -> void:
 	var bump_progress := clampf(stage2_police_contact_bump_elapsed / 0.22, 0.0, 1.0)
 	var bump_envelope := sin(bump_progress * PI) if bump_progress < 1.0 else 0.0
 	stage2_police_root.position = Vector2(stage2_police_screen_x + 7.0 * bump_envelope, ground_y - baseline_offset - 9.0 * bump_envelope)
+	print("[POLICE][RENDER] logical_lane=%.2f ground_y=%.2f root_y=%.2f screen_x=%.2f state=%s" % [stage2_police_lane_offset, ground_y, stage2_police_root.position.y, stage2_police_screen_x, stage2_police_state])
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
@@ -3116,13 +3120,10 @@ func _update_stage2_police_encounter(delta: float) -> void:
 					stage2_police_vulnerable_elapsed = 0.0
 					stage2_police_damage_enabled = true
 		"vulnerable_first", "vulnerable_second":
-			# A missed RAM never resets or retreats the police car. It remains ahead
-			# and continues pacing in world space until an actual collision event
-			# invokes _stage2_police_first_collision() or _stage2_police_second_collision().
-			# No elapsed-time limit is permitted in either vulnerable phase.
-			if not police_repositioning:
-				stage2_police_screen_x -= stage2_drive_scroll_delta
-				stage2_police_vulnerable_elapsed += delta
+			# Once ahead, hold screen position through road scrolling. A miss must
+			# never move the police behind/off-screen; only a confirmed hit changes state.
+			stage2_police_vulnerable_elapsed += delta
+			print("[POLICE][MISS-HOLD] state=%s x=%.2f scroll_delta=%.2f lane=%.2f" % [stage2_police_state, stage2_police_screen_x, stage2_drive_scroll_delta, stage2_police_lane_offset])
 		"falling_behind_first":
 			stage2_police_screen_x -= 420.0 * delta
 			if stage2_police_screen_x + car_half_width < -8.0:
@@ -3175,22 +3176,20 @@ func _stage2_police_ram_bodies_overlap() -> bool:
 	var police_texture: Texture2D = stage2_police_sprite.sprite_frames.get_frame_texture("drive", stage2_police_sprite.frame)
 	if truck_texture == null or police_texture == null:
 		return false
-	var truck_frame_size := truck_texture.get_size()
-	var police_frame_size := police_texture.get_size()
-	var truck_center_x := stage2_truck_root.position.x + stage2_truck_art.position.x
-	var truck_center_y := stage2_drive_base_y + stage2_truck_art.position.y
-	var truck_previous_center := Vector2(truck_center_x, truck_center_y + stage2_police_previous_truck_lane)
-	var truck_current_center := Vector2(truck_center_x, truck_center_y + stage2_drive_lane)
-	var truck_previous_rect := _stage2_ram_body_rect(truck_previous_center, truck_frame_size, stage2_truck_art.scale, 0.08, 0.25)
-	var truck_current_rect := _stage2_ram_body_rect(truck_current_center, truck_frame_size, stage2_truck_art.scale, 0.08, 0.25)
-	var truck_swept_rect := truck_previous_rect.merge(truck_current_rect)
-	var police_ground_y := stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset
-	var police_baseline_offset := 33.0 * stage2_police_scale
-	var police_center_y := police_ground_y - police_baseline_offset
-	var police_previous_rect := _stage2_ram_body_rect(Vector2(stage2_police_previous_screen_x, police_center_y), police_frame_size, Vector2.ONE * stage2_police_scale, 0.12, 0.22)
-	var police_current_rect := _stage2_ram_body_rect(Vector2(stage2_police_screen_x, police_center_y), police_frame_size, Vector2.ONE * stage2_police_scale, 0.12, 0.22)
-	var police_swept_rect := police_previous_rect.merge(police_current_rect)
-	return truck_swept_rect.intersects(police_swept_rect)
+	# Use each rendered sprite's real horizontal body bounds. Vertical sprite
+	# centres use different artwork baselines, so comparing their Y rectangles
+	# incorrectly rejects same-road-lane contact. Lane overlap is checked from
+	# the actual lane offsets by the resolver's target-lane gate.
+	var truck_half_width := truck_texture.get_width() * absf(stage2_truck_art.scale.x) * 0.42
+	var police_half_width := police_texture.get_width() * stage2_police_scale * 0.38
+	var truck_x := stage2_truck_root.position.x + stage2_truck_art.position.x
+	var truck_left := truck_x - truck_half_width
+	var truck_right := truck_x + truck_half_width
+	var police_left := minf(stage2_police_previous_screen_x, stage2_police_screen_x) - police_half_width
+	var police_right := maxf(stage2_police_previous_screen_x, stage2_police_screen_x) + police_half_width
+	var overlap := truck_left <= police_right and truck_right >= police_left
+	print("[POLICE][BODY] truck_x=[%.2f,%.2f] police_swept_x=[%.2f,%.2f] lane_delta=%.2f overlap=%s" % [truck_left, truck_right, police_left, police_right, absf(stage2_ram_target_lane - stage2_police_lane_offset), str(overlap)])
+	return overlap
 
 
 func _begin_stage2_ram_return_after_contact() -> void:
@@ -3210,9 +3209,11 @@ func _begin_stage2_ram_return_after_contact() -> void:
 
 
 func _resolve_stage2_police_ram_hit() -> void:
-	if stage2_ram_attack_hit_registered or stage2_ram_phase != "outbound" or not stage2_police_damage_enabled or stage2_ram_contact_cooldown > 0.0:
-		return
-	if stage2_police_state != "vulnerable_first" and stage2_police_state != "vulnerable_second":
+	# A-F diagnostics make every rejection reason visible during a real RAM.
+	var gate_a := not stage2_ram_attack_hit_registered and stage2_ram_phase == "outbound" and stage2_police_damage_enabled and stage2_ram_contact_cooldown <= 0.0
+	var gate_b := stage2_police_state == "vulnerable_first" or stage2_police_state == "vulnerable_second"
+	if not gate_a or not gate_b:
+		print("[POLICE][RAM-GATES] A=%s B=%s C=n/a D=n/a E=n/a F=n/a phase=%s state=%s damage=%s cooldown=%.3f" % [str(gate_a), str(gate_b), stage2_ram_phase, stage2_police_state, str(stage2_police_damage_enabled), stage2_ram_contact_cooldown])
 		return
 	var car_half_width := 112.0 * stage2_police_scale
 	var truck_front_x := stage2_truck_root.position.x + 304.0
@@ -3220,9 +3221,11 @@ func _resolve_stage2_police_ram_hit() -> void:
 	var police_sweep_left := minf(stage2_police_previous_screen_x, stage2_police_screen_x) - car_half_width
 	var police_sweep_right := maxf(stage2_police_previous_screen_x, stage2_police_screen_x) + car_half_width
 	var horizontal_overlap := police_sweep_left <= truck_front_x + 34.0 and police_sweep_right >= truck_rear_x - 58.0
-	var target_lane_matches := absf(stage2_ram_target_lane - stage2_police_lane_offset) <= 3.5
+	var lane_step := (_get_stage2_truck_lane_bounds(get_viewport_rect().size.y).y - _get_stage2_truck_lane_bounds(get_viewport_rect().size.y).x) * 0.5
+	var target_lane_matches := absf(stage2_ram_target_lane - stage2_police_lane_offset) <= maxf(3.5, lane_step * 0.25)
 	var ram_is_a_lane_change := absf(stage2_ram_start_lane - stage2_ram_target_lane) > 3.5
 	var body_overlap := _stage2_police_ram_bodies_overlap()
+	print("[POLICE][RAM-GATES] A=%s B=%s C=%s D=%s E=%s F=%s start=%.2f target=%.2f police=%.2f lane_step=%.2f" % [str(gate_a), str(gate_b), str(horizontal_overlap), str(target_lane_matches), str(ram_is_a_lane_change), str(body_overlap), stage2_ram_start_lane, stage2_ram_target_lane, stage2_police_lane_offset, lane_step])
 	if not horizontal_overlap or not target_lane_matches or not ram_is_a_lane_change or not body_overlap:
 		return
 	stage2_ram_attack_hit_registered = true
