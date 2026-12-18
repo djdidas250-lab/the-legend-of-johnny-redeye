@@ -2910,7 +2910,8 @@ func _stage2_enforce_police_lane_invariant() -> void:
 		push_error("Stage 2 road geometry must provide exactly three lane Y coordinates.")
 		return
 
-	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
+	var logical_lane_offset := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+	stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(logical_lane_offset), 0, 2)
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
 	if stage2_police_lane_index == stage2_truck_lane_index:
 		stage2_police_lane_index = _stage2_random_police_lane_for_player(stage2_truck_lane_index)
@@ -5927,6 +5928,8 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
+	stage2_truck_lane_index = requested_lane_index
+	_stage2_enforce_police_lane_invariant()
 	# Commit the logical player lane at input time and dodge before rendering.
 	if action == "move_up":
 		_set_stage2_truck_steering_animation(1.0, 0.0)
@@ -6002,7 +6005,8 @@ func _physics_process(delta: float) -> void:
 						stage2_drive_scroll = minf(stage2_drive_scroll, maxf(0.0, road_end_scroll - 1.0))
 				stage2_drive_scroll_delta = maxf(0.0, stage2_drive_scroll - previous_drive_scroll)
 		if is_instance_valid(stage2_truck_root):
-			stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
+			var logical_lane_offset := stage2_drive_lane_target if stage2_drive_lane_shift_active else stage2_drive_lane
+			stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(logical_lane_offset), 0, 2)
 			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
