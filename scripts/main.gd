@@ -3210,7 +3210,10 @@ func _stage2_police_ram_bodies_overlap() -> bool:
 	var truck_ground_y := wheel_contact_y + stage2_drive_lane
 	var police_ground_y := wheel_contact_y + stage2_police_lane_offset
 	var truck_sprite_center_from_ground := stage2_truck_art.position.y - STAGE2_TRUCK_WHEEL_CONTACT_Y
-	var police_sprite_center_from_ground := stage2_police_root.position.y - (stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + stage2_police_lane_offset)
+	var police_baseline_offset := 33.0 * stage2_police_scale if stage2_police_state != "destroying" and stage2_police_state != "wreck" else 124.0 * 0.82
+	var police_bump_progress := clampf(stage2_police_contact_bump_elapsed / 0.22, 0.0, 1.0)
+	var police_bump_envelope := sin(police_bump_progress * PI) if police_bump_progress < 1.0 else 0.0
+	var police_sprite_center_from_ground := -police_baseline_offset - 9.0 * police_bump_envelope
 	var truck_vertical := _stage2_sprite_body_vertical_bounds_from_ground(truck_texture, stage2_truck_art.scale.y, truck_sprite_center_from_ground)
 	var police_vertical := _stage2_sprite_body_vertical_bounds_from_ground(police_texture, stage2_police_sprite.scale.y, police_sprite_center_from_ground)
 	var truck_top := truck_ground_y + truck_vertical.x
