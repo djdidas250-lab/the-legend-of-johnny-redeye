@@ -2595,6 +2595,7 @@ func _clear_stage2_driving_layers() -> void:
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	stage2_mission_two_briefing_transition_started = false
+	stage2_south_pelham_segment_active = false
 
 
 
