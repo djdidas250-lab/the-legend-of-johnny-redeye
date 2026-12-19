@@ -349,7 +349,7 @@ func _ready() -> void:
 	var stage_two_audio := game.get("stage_two_cutscene_audio_player") as AudioStreamPlayer
 	var prebuilt_hud := game.get("stage2_drive_hud") as CanvasLayer
 	var prebuilt_truck_layer := game.get("stage2_truck_layer") as CanvasLayer
-	var prebuilt_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
+	var prebuilt_clown_layer := game.get("stage2_drive_clown_layer") as Node2D
 	var prebuilt_menu_layer := game.get("stage2_menu_layer") as CanvasLayer
 	if not _check(game.get("splash_layer") == null and stage_two_cinematic != null and stage_two_cinematic.name == "StageTwoOpeningCinematic" and stage_two_cinematic.find_child("StageTwoCinematicArtwork", true, false) != null and stage_two_audio != null and stage_two_audio.stream.resource_path == "res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3" and prebuilt_hud != null and prebuilt_truck_layer != null and prebuilt_clown_layer != null and prebuilt_menu_layer != null and not prebuilt_hud.visible and not prebuilt_truck_layer.visible and not prebuilt_clown_layer.visible and not prebuilt_menu_layer.visible and game.get("stage2_truck_root") != null and game.get("stage2_drive_clowns").size() >= 12, "Gil's cinematic must play over a fully prebuilt but hidden Stage 2 driving scene, including truck, clowns, HUD and menu."): return
 	game.call("_on_stage_two_cinematic_audio_finished")
@@ -366,7 +366,7 @@ func _ready() -> void:
 	if not _check(stage_two_dropdown.visible, "The Stage 2 hamburger control must open its dropdown panel."): return
 	stage_two_menu_button.emit_signal("pressed")
 	if not _check(not stage_two_dropdown.visible, "The Stage 2 hamburger control must close its dropdown panel."): return
-	var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as CanvasLayer
+	var stage_two_clown_layer := game.get("stage2_drive_clown_layer") as Node2D
 	var stage_two_clowns: Array = game.get("stage2_drive_clowns")
 	var stage_two_start_cue := game.find_child("Stage2DrivingStartCue", true, false) as AudioStreamPlayer
 	var stage_two_driving_func_index := davy_script_text.find("func _start_stage2_driving(mission_two: bool = false) -> void:")
@@ -375,7 +375,7 @@ func _ready() -> void:
 	var stage_two_yippee_start_index := davy_script_text.find("_play_stage2_one_shot(STAGE2_DRIVING_START_CUE", stage_two_driving_func_index)
 	if not _check(stage_two_start_cue != null and stage_two_start_cue.playing and stage_two_start_cue.stream != null and stage_two_start_cue.stream.resource_path == "res://images/Yippee.mp3" and stage_two_prebuild_func_index > 0 and stage_two_prebuild_call_index > davy_script_text.find("stage_two_cutscene_audio_player.play()", davy_script_text.find("func _start_stage_two_opening_cinematic() -> void:")) and stage_two_yippee_start_index > stage_two_driving_func_index, "Stage 2 driving objects must be prebuilt during Gil's cinematic and Yippee must start only in the immediate driving handoff."): return
 	if not _check(ResourceLoader.exists("res://images/Yippee.mp3") and ResourceLoader.exists("res://images/universfield-character-fall-impact-352287.mp3") and ResourceLoader.exists("res://images/universfield-slime-impact-352473.mp3") and ResourceLoader.exists("res://images/universfield-wet-squelch-impact-352302.mp3"), "All four supplied Stage 2 audio assets must be packaged."): return
-	if not _check(stage_two_clown_layer != null and stage_two_clown_layer.layer == 24 and stage_two_clowns.size() >= 20 and stage_two_clowns.size() <= 34, "Stage 2 driving must place a dense stream of at least twelve clown enemies along the road beneath the truck layer."): return
+	if not _check(stage_two_clown_layer != null and stage_two_clown_layer.get_parent() == game.get("stage2_truck_layer") and stage_two_clowns.size() >= 20 and stage_two_clowns.size() <= 34, "Stage 2 driving must place a dense stream of at least twelve clown enemies along the road beneath the truck layer."): return
 	if not _check(davy_script_text.contains('encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 8, 20, 34)'), "Mission Two must preserve its denser 16–30 enemy encounter stream."): return
 	var first_drive_clown: Dictionary = stage_two_clowns[0]
 	var first_drive_clown_visual := first_drive_clown.get("visual") as Sprite2D
