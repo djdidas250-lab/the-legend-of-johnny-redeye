@@ -3314,20 +3314,27 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 
 	var target_pass_x := truck_x + 220.0
 	var target_ahead_x := truck_x + 360.0
-	# Keep the police car just beyond the truck's front bumper during the
-	# slowdown. Derive the centre-to-centre limit from both live sprite widths
-	# so the truck cannot creep underneath the police car's rear quarter panel.
-	var truck_half_width := 139.0
+	# Measure the actual non-transparent artwork edges, not the full sprite
+	# canvases. The engagement point places the truck's visible front bumper
+	# just beyond the police car's visible rear bumper, before its rear wheel.
+	var truck_front_offset := 139.0
 	if is_instance_valid(stage2_truck_art) and stage2_truck_art.sprite_frames != null:
 		var truck_texture := stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
 		if truck_texture != null:
-			truck_half_width = truck_texture.get_width() * absf(stage2_truck_art.scale.x) * 0.5
-	var police_half_width := 117.6
+			var truck_visible_bounds := _stage2_texture_visible_bounds(truck_texture)
+			if truck_visible_bounds.size != Vector2.ZERO:
+				truck_front_offset = (truck_visible_bounds.position.x + truck_visible_bounds.size.x + stage2_truck_art.offset.x) * absf(stage2_truck_art.scale.x)
+	var police_rear_offset := -117.6
 	if is_instance_valid(stage2_police_sprite) and stage2_police_sprite.sprite_frames != null:
 		var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
 		if police_texture != null:
-			police_half_width = police_texture.get_width() * absf(stage2_police_sprite.scale.x) * 0.5
-	var engage_x := truck_x + truck_half_width + police_half_width + 10.0
+			var police_visible_bounds := _stage2_texture_visible_bounds(police_texture)
+			if police_visible_bounds.size != Vector2.ZERO:
+				police_rear_offset = (police_visible_bounds.position.x + stage2_police_sprite.offset.x) * absf(stage2_police_sprite.scale.x)
+	# Four logical pixels of overlap put the truck nose just past the rear
+	# bumper; the wheel remains farther forward in the police sprite artwork.
+	const REAR_BUMPER_OVERLAP := 4.0
+	var engage_x := truck_x + truck_front_offset - police_rear_offset - REAR_BUMPER_OVERLAP
 
 	match stage2_police_phase:
 		Stage2PolicePhase.APPROACH_PASS:
