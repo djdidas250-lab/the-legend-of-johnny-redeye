@@ -323,6 +323,9 @@ var stage2_police_explosion_sprite: AnimatedSprite2D
 var stage2_police_explosion_frames_cache: SpriteFrames
 var stage2_police_explosion_finished := false
 var stage2_police_wreck_y := 0.0
+var stage2_police_contact_bump_elapsed := 0.22
+var stage2_police_destroy_elapsed := 0.0
+var stage2_police_destroy_start_x := 0.0
 var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 enum Stage2PolicePhase {
@@ -2876,6 +2879,9 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_hp = 1
 	stage2_police_explosion_finished = false
 	stage2_police_wreck_y = 0.0
+	stage2_police_contact_bump_elapsed = 0.22
+	stage2_police_destroy_elapsed = 0.0
+	stage2_police_destroy_start_x = 0.0
 	stage2_police_light_elapsed = 0.0
 	if stage2_current_mission != 2 or not is_instance_valid(stage2_truck_root):
 		return
@@ -3015,10 +3021,15 @@ func _stage2_damage_police_car(amount: int = 1) -> void:
 func _stage2_trigger_police_explosion() -> void:
 	if stage2_police_wrecked:
 		return
-	# Freeze the exact lane-space anchor before swapping from the car to effects.
-	var frozen_position := stage2_police_root.position if is_instance_valid(stage2_police_root) else Vector2(stage2_police_screen_x, 0.0)
+	# Keep the selected lane, but anchor the explosion to the old destruction /
+	# wreck road-contact plane rather than the higher driving-sprite centre.
+	var destruction_lane := clampi(stage2_police_lane_index, 0, 2)
+	var ground_y := _stage2_ground_contact_y(destruction_lane)
+	stage2_police_wreck_y = ground_y - (124.0 * 0.82)
+	stage2_police_destroy_elapsed = 0.0
+	stage2_police_destroy_start_x = stage2_police_screen_x
+	stage2_police_contact_bump_elapsed = 0.0
 	_stage2_on_police_exploded()
-	stage2_police_wreck_y = frozen_position.y
 	stage2_police_explosion_finished = false
 	if is_instance_valid(stage2_police_sprite):
 		stage2_police_sprite.visible = false
@@ -3041,8 +3052,7 @@ func _stage2_trigger_police_explosion() -> void:
 	stage2_police_explosion_sprite.z_index = 4
 	stage2_police_explosion_sprite.animation_finished.connect(_on_stage2_police_explosion_animation_finished)
 	stage2_police_root.add_child(stage2_police_explosion_sprite)
-	stage2_police_root.position = frozen_position
-	stage2_police_screen_x = frozen_position.x
+	stage2_police_root.position = Vector2(stage2_police_screen_x, stage2_police_wreck_y)
 	stage2_police_explosion_sprite.play("explosion")
 	_play_stage2_one_shot(STAGE2_POLICE_EXPLOSION_SOUND, "Stage2PoliceExplosionSFX")
 
@@ -3064,6 +3074,7 @@ func _stage2_apply_ram_damage_if_aligned() -> void:
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
 	if truck_lane == police_lane:
 		stage2_police_ram_hit_applied = true
+		stage2_police_contact_bump_elapsed = 0.0
 		_stage2_damage_police_car(1)
 
 
@@ -3085,7 +3096,7 @@ func _stage2_enforce_police_lane_invariant() -> void:
 	if stage2_truck_ram_intent_active:
 		var ram_police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
 		if is_instance_valid(stage2_police_root):
-			stage2_police_root.position = Vector2(stage2_police_screen_x, ram_police_y)
+			_update_stage2_police_root_position(ram_police_y)
 		_stage2_apply_ram_damage_if_aligned()
 		return
 
@@ -3096,7 +3107,23 @@ func _stage2_enforce_police_lane_invariant() -> void:
 			stage2_police_lane_index = 0 if stage2_police_lane_index != 0 else 2
 	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
 	if is_instance_valid(stage2_police_root):
-		stage2_police_root.position = Vector2(stage2_police_screen_x, police_y)
+		_update_stage2_police_root_position(police_y)
+
+
+func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
+	if not is_instance_valid(stage2_police_root):
+		return
+	var bump_progress := clampf(stage2_police_contact_bump_elapsed / 0.22, 0.0, 1.0)
+	var bump_envelope := sin(bump_progress * PI) if bump_progress < 1.0 else 0.0
+	if stage2_police_wrecked:
+		stage2_police_root.position = Vector2(stage2_police_screen_x + 7.0 * bump_envelope, stage2_police_wreck_y - 9.0 * bump_envelope)
+		return
+	var resolved_lane_y := lane_y
+	if resolved_lane_y < -1.0e19:
+		var lane_positions: Array[float] = _stage2_lane_y_positions()
+		resolved_lane_y = lane_positions[clampi(stage2_police_lane_index, 0, lane_positions.size() - 1)]
+	stage2_police_root.position = Vector2(stage2_police_screen_x + 7.0 * bump_envelope, resolved_lane_y - 9.0 * bump_envelope)
+
 
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
@@ -3141,12 +3168,23 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	if not stage2_driving_active or stage2_current_mission != 2:
 		return
 	if stage2_police_wrecked:
-		if not is_instance_valid(stage2_police_root) or not stage2_police_explosion_finished:
+		if not is_instance_valid(stage2_police_root):
 			return
-		# The final explosion-sheet frame becomes the persistent rubble. Keep its
-		# lane and Y anchor fixed while it scrolls with the road to the left.
+		stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + maxf(delta, 0.0), 0.22)
+		if not stage2_police_explosion_finished:
+			# During the explosion window, retain the brief impact recoil and
+			# carry the car forward using the original accelerating destruction arc.
+			stage2_police_destroy_elapsed += maxf(delta, 0.0)
+			var destruction_duration := 12.0 / 7.5
+			var progress := clampf(stage2_police_destroy_elapsed / destruction_duration, 0.0, 1.0)
+			var accelerating_progress := (progress + 0.1 * progress * progress) / 1.1
+			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, get_viewport_rect().size.x - 120.0, accelerating_progress)
+			_update_stage2_police_root_position()
+			return
+		# The final explosion-sheet frame becomes persistent rubble. Keep its
+		# lane and road-contact Y pinned while it scrolls left with the road.
 		stage2_police_screen_x -= stage2_drive_speed * maxf(delta, 0.0)
-		stage2_police_root.position = Vector2(stage2_police_screen_x, stage2_police_wreck_y)
+		_update_stage2_police_root_position()
 		var rubble_half_width := 150.0
 		if is_instance_valid(stage2_police_explosion_sprite) and stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") > 0:
 			var last_frame := stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") - 1
@@ -3157,6 +3195,7 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			_clear_stage2_police_encounter()
 			_create_stage2_police_encounter()
 		return
+	stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + maxf(delta, 0.0), 0.22)
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
 	# Both vehicle layers use viewport coordinates. Include the truck sprite's
@@ -3176,6 +3215,9 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_hp = 1
 	stage2_police_explosion_finished = false
 	stage2_police_wreck_y = 0.0
+	stage2_police_contact_bump_elapsed = 0.22
+	stage2_police_destroy_elapsed = 0.0
+	stage2_police_destroy_start_x = 0.0
 	stage2_police_explosion_sprite = null
 	if is_instance_valid(stage2_police_layer):
 		stage2_police_layer.queue_free()
