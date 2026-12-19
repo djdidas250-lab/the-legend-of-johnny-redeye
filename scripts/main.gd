@@ -313,10 +313,10 @@ var stage2_truck_root: Control
 var stage2_truck_art: AnimatedSprite2D
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
-var stage2_drive_clown_layer: CanvasLayer
+var stage2_drive_clown_layer: Node2D
 var stage2_drive_clowns: Array[Dictionary] = []
 var stage2_police_sprite_frames_cache: Dictionary = {}
-var stage2_police_layer: CanvasLayer
+var stage2_police_layer: Node2D
 var stage2_police_root: Node2D
 var stage2_police_sprite: AnimatedSprite2D
 var stage2_police_explosion_sprite: AnimatedSprite2D
@@ -2433,7 +2433,7 @@ func _prepare_stage2_driving_truck() -> void:
 	# Truck sprite-sheet extraction is isolated from controls/menu creation.
 	stage2_truck_layer = CanvasLayer.new()
 	stage2_truck_layer.name = "Stage2TemporaryTruckLayer"
-	stage2_truck_layer.layer = 25
+	stage2_truck_layer.layer = 24
 	add_child(stage2_truck_layer)
 	# This layer is created after the controls/menu preparation pass, so hide it
 	# here as well. The cinematic covers the scene visually, but the prebuilt
@@ -2580,12 +2580,11 @@ func _create_stage2_drive_clowns() -> void:
 	_clear_stage2_drive_clowns()
 	if stage2_blended_panorama == null or not is_instance_valid(stage2_truck_root):
 		return
-	stage2_drive_clown_layer = CanvasLayer.new()
+	stage2_drive_clown_layer = Node2D.new()
 	stage2_drive_clown_layer.name = "Stage2DrivingClownEnemies"
-	# Clowns are on the road in front of the scenery, but the truck remains
-	# the foreground object and naturally occludes them during the impact.
-	stage2_drive_clown_layer.layer = 24
-	add_child(stage2_drive_clown_layer)
+	# Keep all road actors in the truck's shared CanvasLayer so their
+	# ground-contact z_index values sort them consistently by road depth.
+	stage2_truck_layer.add_child(stage2_drive_clown_layer)
 
 	var viewport := get_viewport_rect().size
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
@@ -2693,6 +2692,7 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 			# A struck clown stays attached to the moving road until its complete
 			# Stage One fall and grounded-pose hold emit the completion signal.
 			var death_ground_y := float(encounter.get("current_ground_y", wheel_y))
+			clown_visual.z_index = clampi(roundi(death_ground_y), -4096, 4096)
 			var death_anchor_y := death_ground_y - float(clown_visual.call("get_ground_contact_offset"))
 			clown_visual.base_position = Vector2(screen_x, death_anchor_y)
 			clown_visual.position = clown_visual.base_position
@@ -2744,6 +2744,7 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		# lunge in that base transform so the pose cannot snap back between ticks.
 		clown_visual.base_position = Vector2(screen_x + attack_lunge_offset, clown_anchor_y)
 		clown_visual.position = clown_visual.base_position
+		clown_visual.z_index = clampi(roundi(clown_ground_y), -4096, 4096)
 		encounter["current_ground_y"] = clown_ground_y
 
 		# A missed enemy remains alive after the truck passes. It is removed only
@@ -2908,10 +2909,10 @@ func _create_stage2_police_encounter() -> void:
 		_prepare_stage2_police_sprite_assets()
 	if stage2_police_sprite_frames_cache.is_empty():
 		return
-	stage2_police_layer = CanvasLayer.new()
+	stage2_police_layer = Node2D.new()
 	stage2_police_layer.name = "Stage2MissionTwoPoliceCar"
-	stage2_police_layer.layer = 24
-	add_child(stage2_police_layer)
+	# Police, truck, wreck, and clowns share one canvas for Y-based depth sorting.
+	stage2_truck_layer.add_child(stage2_police_layer)
 	stage2_police_root = Node2D.new()
 	stage2_police_root.name = "PoliceCarEncounterRoot"
 	stage2_police_layer.add_child(stage2_police_root)
@@ -3181,12 +3182,14 @@ func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
 		# Destruction and rubble remain locked to the lane captured on impact.
 		# No lane interpolation or vertical recoil is applied after the hit.
 		stage2_police_root.position = Vector2(stage2_police_screen_x, stage2_police_wreck_y)
+		stage2_police_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_wreck_lane_index)), -4096, 4096)
 		return
 	var resolved_lane_y := lane_y
 	if resolved_lane_y < -1.0e19:
 		var lane_positions: Array[float] = _stage2_lane_y_positions()
 		resolved_lane_y = lane_positions[clampi(stage2_police_lane_index, 0, lane_positions.size() - 1)]
 	stage2_police_root.position = Vector2(stage2_police_screen_x + 4.0 * bump_envelope, resolved_lane_y)
+	stage2_police_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_lane_index)), -4096, 4096)
 
 
 func _update_stage2_police_frame_effects() -> void:
@@ -6314,6 +6317,7 @@ func _physics_process(delta: float) -> void:
 				stage2_truck_root.position.x += 530.0 * delta
 				_stage2_enforce_police_lane_invariant()
 				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
+				stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
 				# Hubcaps inherit truck movement through the sprite hierarchy.
 				if _is_stage2_truck_fully_offscreen(viewport.x):
 					# Do not cut off a final collision's authored death animation.
@@ -6344,6 +6348,7 @@ func _physics_process(delta: float) -> void:
 						_complete_stage2_truck_lane_shift()
 				_stage2_enforce_police_lane_invariant()
 				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
+				stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
 				# Baked wheel pixels remain aligned within the truck sprite during movement.
 				var previous_drive_scroll := stage2_drive_scroll
 				var frame_drive_speed := _get_stage2_drive_speed_for_frame(delta)
@@ -6362,6 +6367,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(stage2_truck_root):
 			_stage2_enforce_police_lane_invariant()
 			stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
+			stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
 		if not stage2_police_wrecked and is_instance_valid(stage2_truck_root):
