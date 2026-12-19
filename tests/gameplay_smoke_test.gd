@@ -53,7 +53,7 @@ func _ready() -> void:
 	if not _check(davy_script_text.contains("func _prewarm_stage2_enemy_sprites()") and not davy_script_text.substr(davy_script_text.find("func _prewarm_stage2_enemy_sprites()"), davy_script_text.find("\nfunc ", davy_script_text.find("func _prewarm_stage2_enemy_sprites()") + 8) - davy_script_text.find("func _prewarm_stage2_enemy_sprites()")).contains("CHARACTER_VISUAL.new()") and davy_script_text.contains("lightweight_wait_frames < 600") and davy_script_text.contains("panorama_wait_frames < 1800"), "Mission Two preload must upload the clown walk atlas without constructing the expensive animation controller, and all async readiness waits must have frame budgets."): return
 	for police_asset in ["Pig 1.png", "Pig 2.png", "Pig 3.png", "car crash.mp3"]:
 		if not _check(ResourceLoader.exists("res://images/" + police_asset), "Mission Two police car asset missing: " + police_asset): return
-	if not _check(davy_script_text.contains("STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET") and davy_script_text.contains('frames.add_animation("lane_change")') and davy_script_text.contains("_play_stage2_police_lane_change_animation()"), "Police lane changes must play the dedicated Pig 3 animation without replacing the normal drive animation."): return
+	if not _check(davy_script_text.contains("STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET") and davy_script_text.contains('frames.add_animation("lane_change")') and davy_script_text.contains("_play_stage2_police_lane_change_animation()") and davy_script_text.contains("STAGE2_POLICE_LANE_SWERVE_SECONDS := STAGE2_TRUCK_LANE_SHIFT_SECONDS") and davy_script_text.contains("_stage2_update_police_lane_swerve(delta)") and davy_script_text.contains("stage2_police_light_glow.visible = not stage2_police_wrecked and stage2_police_sprite.visible"), "Police lane changes must animate a smooth, duration-matched vertical Swerve while preserving the emergency beacon."): return
 	if not _check(davy_script_text.contains("func _create_stage2_police_encounter()") and davy_script_text.contains("func _update_stage2_police_encounter(delta: float)") and davy_script_text.contains("func _stage2_advance_police_screen_x(") and davy_script_text.contains("Stage2PolicePhase.APPROACH_PASS") and davy_script_text.contains("Stage2PolicePhase.HOLD_ENGAGEMENT") and davy_script_text.contains("func _request_stage2_truck_lane_shift(action: String)") and davy_script_text.contains("_set_stage2_truck_steering_animation(1.0, 0.0)") and davy_script_text.contains("_set_stage2_truck_steering_animation(0.0, 1.0)") and not davy_script_text.contains("lane_lock"), "Stage Two must use basic three-lane steering and a simple police approach from behind."): return
 	var police_engagement_start := davy_script_text.find("func _stage2_advance_police_screen_x(")
 	var police_engagement_end := davy_script_text.find("\n\nfunc _update_stage2_police_encounter", police_engagement_start)
@@ -512,6 +512,17 @@ func _ready() -> void:
 		var police_y := police_root.position.y
 		if not _check(actual_player_lane in [0, 1, 2] and police_lane in [0, 1, 2], "Player and police lane indices must remain within [0,1,2] on every sampled frame."): return
 		if not _check(police_lane != actual_player_lane, "Police and truck must have zero same-lane overlap on every sampled frame."): return
+		var police_swerve_active := bool(game.get("stage2_police_lane_swerve_active"))
+		if police_swerve_active:
+			var swerve_start_y := police_y
+			game.call("_stage2_update_police_lane_swerve", 0.26)
+			game.call("_update_stage2_police_root_position")
+			var halfway_y := police_root.position.y
+			var halfway_target_y := float(game.get("stage2_police_lane_swerve_target_y"))
+			if not _check(absf(halfway_y - swerve_start_y) > 0.5 and absf(halfway_y - halfway_target_y) > 0.5, "Police lane changes must travel through intermediate Y positions instead of snapping directly to the destination lane."): return
+			game.call("_stage2_update_police_lane_swerve", 0.26)
+			game.call("_update_stage2_police_root_position")
+			police_y = police_root.position.y
 		var police_y_in_bounds := police_y >= min_y and police_y <= max_y
 		var police_y_matches_lane := absf(police_y - lane_y[police_lane]) <= 0.5
 		if not police_y_in_bounds or not police_y_matches_lane:
@@ -533,7 +544,10 @@ func _ready() -> void:
 		var min_y_after_input: float = minf(lane_y_after_input[0], lane_y_after_input[2])
 		var max_y_after_input: float = maxf(lane_y_after_input[0], lane_y_after_input[2])
 		if not _check(player_lane_after_input in [0, 1, 2] and police_lane_after_input in [0, 1, 2] and police_lane_after_input != player_lane_after_input, "Police separation must hold after every sampled rapid lane change."): return
-		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input and absf(police_root.position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police Y must remain within exact top-to-bottom bounds during rapid lane changes."): return
+		if not _check(police_root.position.y >= min_y_after_input and police_root.position.y <= max_y_after_input, "Police must remain within road bounds while smoothly changing lanes during rapid truck swerves."): return
+		game.call("_stage2_update_police_lane_swerve", 0.52)
+		game.call("_update_stage2_police_root_position")
+		if not _check(absf(police_root.position.y - lane_y_after_input[police_lane_after_input]) <= 0.5, "Police must settle precisely into its new lane when its Swerve animation completes."): return
 		game.call("_complete_stage2_truck_lane_shift")
 		game.call("_stage2_enforce_police_lane_invariant")
 		var settled_lane := int(game.get("stage2_truck_lane_index"))
