@@ -333,6 +333,7 @@ var stage2_police_destroy_start_x := 0.0
 var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 var stage2_police_wreck_shadow: Polygon2D
+var stage2_texture_visible_bounds_cache: Dictionary = {}
 enum Stage2PolicePhase {
 	APPROACH_PASS,
 	ADVANCE_AHEAD,
@@ -3151,6 +3152,9 @@ func _on_stage2_police_explosion_animation_finished() -> void:
 func _stage2_texture_visible_bounds(texture: Texture2D) -> Rect2:
 	if texture == null:
 		return Rect2()
+	var texture_id := texture.get_instance_id()
+	if stage2_texture_visible_bounds_cache.has(texture_id):
+		return stage2_texture_visible_bounds_cache[texture_id] as Rect2
 	var image := texture.get_image()
 	if image == null or image.is_empty():
 		return Rect2()
@@ -3168,12 +3172,29 @@ func _stage2_texture_visible_bounds(texture: Texture2D) -> Rect2:
 			min_y = mini(min_y, y)
 			max_x = maxi(max_x, x)
 			max_y = maxi(max_y, y)
-	if max_x < min_x or max_y < min_y:
+	var visible := Rect2()
+	if max_x >= min_x and max_y >= min_y:
+		visible = Rect2(Vector2(min_x, min_y) - Vector2(image.get_width(), image.get_height()) * 0.5, Vector2(max_x - min_x + 1, max_y - min_y + 1))
+	stage2_texture_visible_bounds_cache[texture_id] = visible
+	return visible
+
+
+func _stage2_sprite_visible_canvas_bounds(sprite: AnimatedSprite2D, visible: Rect2) -> Rect2:
+	if visible.size == Vector2.ZERO:
 		return Rect2()
-	return Rect2(
-		Vector2(min_x, min_y) - Vector2(image.get_width(), image.get_height()) * 0.5,
-		Vector2(max_x - min_x + 1, max_y - min_y + 1)
-	)
+	var local_top_left := sprite.offset + visible.position
+	var local_top_right := local_top_left + Vector2(visible.size.x, 0.0)
+	var local_bottom_left := local_top_left + Vector2(0.0, visible.size.y)
+	var local_bottom_right := local_top_left + visible.size
+	var p0 := sprite.to_global(local_top_left)
+	var p1 := sprite.to_global(local_top_right)
+	var p2 := sprite.to_global(local_bottom_left)
+	var p3 := sprite.to_global(local_bottom_right)
+	var left := minf(minf(p0.x, p1.x), minf(p2.x, p3.x))
+	var right := maxf(maxf(p0.x, p1.x), maxf(p2.x, p3.x))
+	var top := minf(minf(p0.y, p1.y), minf(p2.y, p3.y))
+	var bottom := maxf(maxf(p0.y, p1.y), maxf(p2.y, p3.y))
+	return Rect2(Vector2(left, top), Vector2(right - left, bottom - top))
 
 
 func _stage2_ram_contact_is_visually_aligned() -> bool:
@@ -3181,28 +3202,24 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 		return false
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
 		return false
+	var truck_lane := clampi(stage2_truck_lane_index, 0, 2)
+	var police_lane := clampi(stage2_police_lane_index, 0, 2)
+	if truck_lane != police_lane:
+		return false
 	var truck_texture := stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
 	var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
 	var truck_visible := _stage2_texture_visible_bounds(truck_texture)
 	var police_visible := _stage2_texture_visible_bounds(police_texture)
 	if truck_visible.size == Vector2.ZERO or police_visible.size == Vector2.ZERO:
 		return false
-	# Use alpha-trimmed artwork bounds, not the transparent atlas-cell edges.
-	# Both actors share the same canvas, so their local X bounds are comparable.
-	var truck_center := stage2_truck_root.position + stage2_truck_art.position + stage2_truck_art.offset
-	var police_center := stage2_police_root.position + stage2_police_sprite.position + stage2_police_sprite.offset
-	var truck_left := truck_center.x + truck_visible.position.x * absf(stage2_truck_art.scale.x)
-	var truck_right := truck_left + truck_visible.size.x * absf(stage2_truck_art.scale.x)
-	var police_left := police_center.x + police_visible.position.x * absf(stage2_police_sprite.scale.x)
-	var police_right := police_left + police_visible.size.x * absf(stage2_police_sprite.scale.x)
-	var horizontal_overlap := minf(truck_right, police_right) - maxf(truck_left, police_left)
-	if horizontal_overlap < 12.0:
-		return false
-	# Keep wheel-contact baselines close as a second guard against a false
-	# collision from transparent art or a visually offset neighbouring lane.
-	var truck_wheel_y := truck_center.y + (truck_visible.position.y + truck_visible.size.y) * absf(stage2_truck_art.scale.y)
-	var police_wheel_y := police_center.y + (police_visible.position.y + police_visible.size.y) * absf(stage2_police_sprite.scale.y)
-	return absf(truck_wheel_y - police_wheel_y) <= 36.0
+	var truck_bounds := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_visible)
+	var police_bounds := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_visible)
+	var horizontal_overlap := minf(truck_bounds.end.x, police_bounds.end.x) - maxf(truck_bounds.position.x, police_bounds.position.x)
+	var truck_ground_y := _stage2_ground_contact_y(truck_lane)
+	var police_wheel_y := stage2_police_root.position.y + stage2_police_sprite.position.y + stage2_police_sprite.offset.y + stage2_police_drive_bottom_offset * absf(stage2_police_sprite.scale.y)
+	var wheel_delta := absf(truck_ground_y - police_wheel_y)
+	print("[STAGE2 RAM CONTACT] lanes=", truck_lane, "/", police_lane, " truck_root=", stage2_truck_root.global_position, " truck_sprite_pos=", stage2_truck_art.position, " truck_offset=", stage2_truck_art.offset, " truck_scale=", stage2_truck_art.scale, " truck_frame=", stage2_truck_art.animation, "/", stage2_truck_art.frame, " truck_alpha_rect=", truck_visible, " truck_canvas_bounds=", truck_bounds, " police_root=", stage2_police_root.global_position, " police_sprite_pos=", stage2_police_sprite.position, " police_offset=", stage2_police_sprite.offset, " police_scale=", stage2_police_sprite.scale, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " police_alpha_rect=", police_visible, " police_canvas_bounds=", police_bounds, " overlap=", horizontal_overlap, " truck_ground_y=", truck_ground_y, " police_wheel_y=", police_wheel_y, " wheel_delta=", wheel_delta)
+	return horizontal_overlap >= 12.0 and wheel_delta <= 36.0
 
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
