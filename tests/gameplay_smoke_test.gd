@@ -603,18 +603,6 @@ func _ready() -> void:
 	# These controls are bottom-anchored. Their position values are anchor offsets,
 	# not absolute canvas coordinates; assert those offsets and anchors directly.
 	var stage2_hud_layer := (game.get("stage2_drive_hud") as CanvasLayer).layer
-	print("[HUD ASSERT DEBUG] layer=", stage2_hud_layer,
-		" up_size=", stage_two_up_button.size, " down_size=", stage_two_down_button.size,
-		" ram_up_size=", stage_two_ram_up_button.size, " ram_down_size=", stage_two_ram_down_button.size,
-		" up_offsets=", stage_two_up_button.offset_left, ",", stage_two_up_button.offset_top, ",", stage_two_up_button.offset_right, ",", stage_two_up_button.offset_bottom,
-		" down_offsets=", stage_two_down_button.offset_left, ",", stage_two_down_button.offset_top, ",", stage_two_down_button.offset_right, ",", stage_two_down_button.offset_bottom,
-		" ram_up_offsets=", stage_two_ram_up_button.offset_left, ",", stage_two_ram_up_button.offset_top, ",", stage_two_ram_up_button.offset_right, ",", stage_two_ram_up_button.offset_bottom,
-		" ram_down_offsets=", stage_two_ram_down_button.offset_left, ",", stage_two_ram_down_button.offset_top, ",", stage_two_ram_down_button.offset_right, ",", stage_two_ram_down_button.offset_bottom,
-		" anchors_up=", stage_two_up_button.anchor_left, ",", stage_two_up_button.anchor_top, ",", stage_two_up_button.anchor_right, ",", stage_two_up_button.anchor_bottom,
-		" anchors_down=", stage_two_down_button.anchor_left, ",", stage_two_down_button.anchor_top, ",", stage_two_down_button.anchor_right, ",", stage_two_down_button.anchor_bottom,
-		" anchors_ram_up=", stage_two_ram_up_button.anchor_left, ",", stage_two_ram_up_button.anchor_top, ",", stage_two_ram_up_button.anchor_right, ",", stage_two_ram_up_button.anchor_bottom,
-		" anchors_ram_down=", stage_two_ram_down_button.anchor_left, ",", stage_two_ram_down_button.anchor_top, ",", stage_two_ram_down_button.anchor_right, ",", stage_two_ram_down_button.anchor_bottom,
-		" radius=", stage_two_up_style.corner_radius_top_left if stage_two_up_style != null else -1.0)
 	if not _check(stage2_hud_layer == 60, "Stage 2 driving HUD must render on CanvasLayer 60."): return
 	if not _check(stage_two_up_button.size == Vector2(58, 58) and stage_two_down_button.size == Vector2(58, 58) and stage_two_ram_up_button.size == Vector2(82, 58) and stage_two_ram_down_button.size == Vector2(82, 58), "Stage 2 driving touch controls must retain their specified 58x58 and 82x58 hit sizes."): return
 	if not _check(stage_two_up_button.get_offset(SIDE_LEFT) == 48.0 and stage_two_up_button.get_offset(SIDE_TOP) == -156.0 and stage_two_down_button.get_offset(SIDE_LEFT) == 48.0 and stage_two_down_button.get_offset(SIDE_TOP) == -84.0, "Left lane controls must retain their 48px left inset and 72px vertical spacing."): return
