@@ -3314,7 +3314,20 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 
 	var target_pass_x := truck_x + 220.0
 	var target_ahead_x := truck_x + 360.0
-	var engage_x := truck_x + 150.0
+	# Keep the police car just beyond the truck's front bumper during the
+	# slowdown. Derive the centre-to-centre limit from both live sprite widths
+	# so the truck cannot creep underneath the police car's rear quarter panel.
+	var truck_half_width := 139.0
+	if is_instance_valid(stage2_truck_art) and stage2_truck_art.sprite_frames != null:
+		var truck_texture := stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
+		if truck_texture != null:
+			truck_half_width = truck_texture.get_width() * absf(stage2_truck_art.scale.x) * 0.5
+	var police_half_width := 117.6
+	if is_instance_valid(stage2_police_sprite) and stage2_police_sprite.sprite_frames != null:
+		var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
+		if police_texture != null:
+			police_half_width = police_texture.get_width() * absf(stage2_police_sprite.scale.x) * 0.5
+	var engage_x := truck_x + truck_half_width + police_half_width + 28.0
 
 	match stage2_police_phase:
 		Stage2PolicePhase.APPROACH_PASS:
