@@ -4978,6 +4978,7 @@ func _show_stage_two_mission_two_briefing() -> void:
 	# The checkpoint becomes available at the instant this supplied briefing
 	# image appears. Save it now, before the timed fade into gameplay.
 	active_slot_unlocked_stage2_mission_two = true
+	active_slot_progress_label = "Stage 2 — Mission 2: Woodlawn to South Pelham"
 	_save_slot_progress()
 	_start_stage2_mission_two_music()
 	var reveal := create_tween()
