@@ -474,6 +474,9 @@ func _ready() -> void:
 	# The police is allowed to be between lane centres while its Swerve is
 	# running; settle the authored transition before asserting its final lane.
 	game.call("_stage2_update_police_lane_swerve", 0.52)
+	# The interpolation helper updates its visual-Y state; the scene root is
+	# synchronized by the normal frame update, so mirror that step in this test.
+	game.call("_update_stage2_police_root_position")
 	var current_player_lane := int(game.get("stage2_truck_lane_index"))
 	var first_police_lane_y: Array[float] = game.call("_stage2_lane_y_positions")
 	var first_min_y: float = minf(first_police_lane_y[0], first_police_lane_y[2])
