@@ -322,6 +322,7 @@ var stage2_police_sprite: AnimatedSprite2D
 var stage2_police_explosion_sprite: AnimatedSprite2D
 var stage2_police_explosion_frames_cache: SpriteFrames
 var stage2_police_explosion_finished := false
+var stage2_police_rubble_hold_remaining := 0.0
 var stage2_police_wreck_y := 0.0
 var stage2_police_wreck_lane_index := 1
 var stage2_police_drive_bottom_offset := 0.0
@@ -363,6 +364,7 @@ const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.52
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
+const STAGE2_POLICE_RUBBLE_HOLD_SECONDS := 0.18
 const STAGE2_ROAD_EDGE_MARGIN := 6.0
 var current_street := "NEWLEAF CRESCENT"
 var street_transition_active := false
@@ -2404,7 +2406,7 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: b
 	if not is_instance_valid(stage2_drive_hud) or not is_instance_valid(stage2_menu_layer):
 		stage2_drive_hud = CanvasLayer.new()
 		stage2_drive_hud.name = "Stage2DrivingControls"
-		stage2_drive_hud.layer = 20
+		stage2_drive_hud.layer = 60
 		add_child(stage2_drive_hud)
 		_create_stage2_driving_menu()
 		_add_stage2_drive_touch_button("▲", Vector2(78, -186), "move_up", Vector2(58, 58), 22)
@@ -2893,6 +2895,7 @@ func _create_stage2_police_encounter() -> void:
 	_clear_stage2_police_encounter()
 	stage2_police_hp = 1
 	stage2_police_explosion_finished = false
+	stage2_police_rubble_hold_remaining = 0.0
 	stage2_police_wreck_y = 0.0
 	stage2_police_wreck_lane_index = 1
 	stage2_police_contact_bump_elapsed = 0.22
@@ -3123,6 +3126,7 @@ func _on_stage2_police_explosion_animation_finished() -> void:
 		stage2_police_explosion_sprite.stop()
 		stage2_police_explosion_sprite.frame = last_frame
 	stage2_police_explosion_finished = true
+	stage2_police_rubble_hold_remaining = STAGE2_POLICE_RUBBLE_HOLD_SECONDS
 
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
@@ -3241,8 +3245,14 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, get_viewport_rect().size.x - 120.0, accelerating_progress)
 			_update_stage2_police_root_position()
 			return
-		# The final explosion-sheet frame becomes persistent rubble. Keep its
-		# lane and road-contact Y pinned while it scrolls left with the road.
+		# Briefly hold the final charred frame before it becomes persistent rubble.
+		# The destruction slide has already completed; this pause only softens
+		# the visual handoff and does not change kill timing or the respawn path.
+		if stage2_police_rubble_hold_remaining > 0.0:
+			stage2_police_rubble_hold_remaining = maxf(0.0, stage2_police_rubble_hold_remaining - maxf(delta, 0.0))
+			_update_stage2_police_root_position()
+			return
+		# Keep the wreck's lane and road-contact Y pinned while it scrolls left.
 		stage2_police_screen_x -= stage2_drive_speed * maxf(delta, 0.0)
 		_update_stage2_police_root_position()
 		var rubble_half_width := 150.0
@@ -3274,6 +3284,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_ram_hit_applied = false
 	stage2_police_hp = 1
 	stage2_police_explosion_finished = false
+	stage2_police_rubble_hold_remaining = 0.0
 	stage2_police_wreck_y = 0.0
 	stage2_police_contact_bump_elapsed = 0.22
 	stage2_police_destroy_elapsed = 0.0
