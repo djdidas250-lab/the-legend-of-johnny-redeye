@@ -2855,17 +2855,24 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	if lane_change_image.get_width() != 1152 or lane_change_image.get_height() != 692:
 		push_error("Police lane-change sprite sheet dimensions changed; expected 1152x692.")
 		return {}
-	frames.add_animation("lane_change")
-	frames.set_animation_speed("lane_change", 36.0)
-	frames.set_animation_loop("lane_change", false)
+	# Pig 3.png is authored as two independent 10-frame sequences:
+	# the top half swerves upward and the bottom half swerves downward.
+	# Each sequence is timed to the exact 0.52-second lane interpolation.
+	frames.add_animation("swerve_up")
+	frames.set_animation_speed("swerve_up", 10.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
+	frames.set_animation_loop("swerve_up", false)
+	frames.add_animation("swerve_down")
+	frames.set_animation_speed("swerve_down", 10.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
+	frames.set_animation_loop("swerve_down", false)
 	for i in range(20):
 		var lane_change_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[i])
 		var lane_change_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
 		lane_change_frame.fill(Color.TRANSPARENT)
 		lane_change_frame.blit_rect(lane_change_crop, Rect2i(Vector2i.ZERO, lane_change_crop.get_size()), STAGE2_POLICE_FRAME_OFFSETS[i])
-		frames.add_frame("lane_change", ImageTexture.create_from_image(lane_change_frame))
-	if frames.get_frame_count("lane_change") != 20:
-		push_error("Police lane-change sprite extraction did not produce all 20 frames.")
+		var animation_name := "swerve_up" if i < 10 else "swerve_down"
+		frames.add_frame(animation_name, ImageTexture.create_from_image(lane_change_frame))
+	if frames.get_frame_count("swerve_up") != 10 or frames.get_frame_count("swerve_down") != 10:
+		push_error("Police Swerve extraction must produce 10 upward and 10 downward frames.")
 		return {}
 	return {
 		"frames": frames,
@@ -3380,16 +3387,21 @@ func _update_stage2_police_frame_effects() -> void:
 func _play_stage2_police_lane_change_animation() -> void:
 	if not is_instance_valid(stage2_police_sprite) or stage2_police_wrecked:
 		return
-	if stage2_police_sprite.sprite_frames == null or not stage2_police_sprite.sprite_frames.has_animation("lane_change"):
+	if stage2_police_sprite.sprite_frames == null:
 		return
-	stage2_police_sprite.play("lane_change")
+	# Screen-space Y decreases toward the upper lane. Select the matching
+	# authored half of Pig 3.png instead of playing both directions in sequence.
+	var animation_name := "swerve_up" if stage2_police_lane_swerve_target_y < stage2_police_lane_swerve_start_y else "swerve_down"
+	if not stage2_police_sprite.sprite_frames.has_animation(animation_name):
+		return
+	stage2_police_sprite.play(animation_name)
 	_update_stage2_police_frame_effects()
 
 
 func _on_stage2_police_animation_finished() -> void:
 	if not is_instance_valid(stage2_police_sprite) or stage2_police_wrecked:
 		return
-	if String(stage2_police_sprite.animation) == "lane_change":
+	if String(stage2_police_sprite.animation) in ["swerve_up", "swerve_down"]:
 		stage2_police_sprite.play("drive")
 		_update_stage2_police_frame_effects()
 
