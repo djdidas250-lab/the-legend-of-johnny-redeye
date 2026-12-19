@@ -3216,7 +3216,12 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var police_bounds := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_visible)
 	var horizontal_overlap := minf(truck_bounds.end.x, police_bounds.end.x) - maxf(truck_bounds.position.x, police_bounds.position.x)
 	var truck_ground_y := _stage2_ground_contact_y(truck_lane)
-	var police_wheel_y := stage2_police_root.position.y + stage2_police_sprite.position.y + stage2_police_sprite.offset.y + stage2_police_drive_bottom_offset * absf(stage2_police_sprite.scale.y)
+	# Refresh from the actual current drive frame before evaluating contact.
+	# The offset is measured from the centered texture origin; to_global()
+	# applies the sprite transform/scale exactly once and returns shared-canvas Y.
+	if stage2_police_sprite.animation == "drive":
+		stage2_police_drive_bottom_offset = _stage2_texture_bottom_offset(police_texture)
+	var police_wheel_y := stage2_police_sprite.to_global(Vector2(0.0, stage2_police_drive_bottom_offset)).y
 	var wheel_delta := absf(truck_ground_y - police_wheel_y)
 	print("[STAGE2 RAM CONTACT] lanes=", truck_lane, "/", police_lane, " truck_root=", stage2_truck_root.global_position, " truck_sprite_pos=", stage2_truck_art.position, " truck_offset=", stage2_truck_art.offset, " truck_scale=", stage2_truck_art.scale, " truck_frame=", stage2_truck_art.animation, "/", stage2_truck_art.frame, " truck_alpha_rect=", truck_visible, " truck_canvas_bounds=", truck_bounds, " police_root=", stage2_police_root.global_position, " police_sprite_pos=", stage2_police_sprite.position, " police_offset=", stage2_police_sprite.offset, " police_scale=", stage2_police_sprite.scale, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " police_alpha_rect=", police_visible, " police_canvas_bounds=", police_bounds, " overlap=", horizontal_overlap, " truck_ground_y=", truck_ground_y, " police_wheel_y=", police_wheel_y, " wheel_delta=", wheel_delta)
 	return horizontal_overlap >= 12.0 and wheel_delta <= 36.0
@@ -3289,6 +3294,11 @@ func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
 		return
 	var driving_animation := stage2_police_sprite.animation == "drive"
+	if driving_animation:
+		var drive_frames := stage2_police_sprite.sprite_frames
+		if drive_frames != null and drive_frames.has_animation("drive") and drive_frames.get_frame_count("drive") > 0:
+			var drive_frame := clampi(stage2_police_sprite.frame, 0, drive_frames.get_frame_count("drive") - 1)
+			stage2_police_drive_bottom_offset = _stage2_texture_bottom_offset(drive_frames.get_frame_texture("drive", drive_frame))
 	if is_instance_valid(stage2_police_light_glow):
 		stage2_police_light_glow.visible = driving_animation
 		if driving_animation:
