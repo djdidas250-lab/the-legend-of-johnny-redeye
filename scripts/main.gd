@@ -3884,6 +3884,25 @@ func _get_stage2_drive_speed_for_frame(_delta: float) -> float:
 func _finish_stage2_driving_sequence() -> void:
 	if not stage2_driving_active:
 		return
+	if stage2_current_mission == 2 and not stage2_south_pelham_segment_active:
+		# End the Woodlawn portion without destroying the shared truck, HUD,
+		# menu, or driving layers; the South Pelham segment reuses them.
+		_clear_stage2_drive_clowns()
+		_clear_stage2_police_encounter(true)
+		stage2_driving_active = false
+		game_started = false
+		_clear_touch_directions()
+		direction_touch_buttons.clear()
+		if is_instance_valid(stage2_drive_hud):
+			stage2_drive_hud.visible = false
+		if is_instance_valid(stage2_truck_layer):
+			stage2_truck_layer.visible = false
+		if is_instance_valid(stage2_menu_layer):
+			stage2_menu_layer.visible = false
+		if is_instance_valid(stage2_drive_clown_layer):
+			stage2_drive_clown_layer.visible = false
+		_show_stage_two_south_pelham_briefing()
+		return
 	_clear_stage2_drive_clowns()
 	_clear_stage2_police_encounter(true)
 	stage2_driving_active = false
@@ -3911,16 +3930,6 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	stage2_mission_two_briefing_transition_started = false
-	if stage2_current_mission == 2 and not stage2_south_pelham_segment_active:
-		# Preserve the mission music and reusable driving scene across the briefing.
-		if is_instance_valid(stage2_drive_hud):
-			stage2_drive_hud.visible = false
-		if is_instance_valid(stage2_truck_layer):
-			stage2_truck_layer.visible = false
-		if is_instance_valid(stage2_menu_layer):
-			stage2_menu_layer.visible = false
-		_show_stage_two_south_pelham_briefing()
-		return
 	if stage2_current_mission == 2 and stage2_south_pelham_segment_active:
 		if is_instance_valid(stage2_mission_two_music_player):
 			stage2_mission_two_music_player.stop()
