@@ -597,9 +597,15 @@ func _ready() -> void:
 	var stage_two_direction_buttons: Dictionary = game.get("direction_touch_buttons")
 	var stage_two_up_button := stage_two_direction_buttons["move_up"] as Button
 	var stage_two_down_button := stage_two_direction_buttons["move_down"] as Button
+	var stage_two_ram_up_button := stage_two_direction_buttons["ram_up"] as Button
+	var stage_two_ram_down_button := stage_two_direction_buttons["ram_down"] as Button
 	var stage_two_up_style := stage_two_up_button.get_theme_stylebox("normal") as StyleBoxFlat
 	var stage_two_control_viewport: Vector2 = game.get_viewport_rect().size
-	if not _check(int((game.get("stage2_drive_hud") as CanvasLayer).layer) == 60 and stage_two_up_button.size.x == 58.0 and stage_two_down_button.size.x == 58.0 and stage_two_up_button.size.y >= 58.0 and stage_two_down_button.size.y >= 58.0 and stage_two_up_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 186.0)) < 0.1 and stage_two_down_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 66.0)) < 0.1 and stage_two_up_style != null and is_equal_approx(float(stage_two_up_style.corner_radius_top_left), 34.0), "Stage 2 controls must retain their Android touch geometry and render on the highest HUD CanvasLayer."): return
+	var stage_two_up_rect := stage_two_up_button.get_global_rect()
+	var stage_two_down_rect := stage_two_down_button.get_global_rect()
+	var stage_two_ram_up_rect := stage_two_ram_up_button.get_global_rect()
+	var stage_two_ram_down_rect := stage_two_ram_down_button.get_global_rect()
+	if not _check(int((game.get("stage2_drive_hud") as CanvasLayer).layer) == 60 and stage_two_up_button.size == Vector2(58, 58) and stage_two_down_button.size == Vector2(58, 58) and stage_two_ram_up_button.size == Vector2(82, 58) and stage_two_ram_down_button.size == Vector2(82, 58) and stage_two_up_rect.position.distance_to(Vector2(48, stage_two_control_viewport.y - 156.0)) < 0.1 and stage_two_down_rect.position.distance_to(Vector2(48, stage_two_control_viewport.y - 84.0)) < 0.1 and stage_two_ram_up_rect.position.distance_to(Vector2(stage_two_control_viewport.x - 92.0, stage_two_control_viewport.y - 156.0)) < 0.1 and stage_two_ram_down_rect.position.distance_to(Vector2(stage_two_control_viewport.x - 92.0, stage_two_control_viewport.y - 84.0)) < 0.1 and stage_two_up_rect.position.x >= 0.0 and stage_two_down_rect.position.x >= 0.0 and stage_two_ram_up_rect.end.x <= stage_two_control_viewport.x - 10.0 and stage_two_ram_down_rect.end.x <= stage_two_control_viewport.x - 10.0 and stage_two_up_rect.end.y <= stage_two_control_viewport.y - 98.0 and stage_two_down_rect.end.y <= stage_two_control_viewport.y - 26.0 and stage_two_up_style != null and is_equal_approx(float(stage_two_up_style.corner_radius_top_left), 34.0), "Stage 2 left and RAM controls must retain the requested compact spacing, touch sizes, safe screen insets, and highest HUD CanvasLayer."): return
 	game.set("stage2_drive_lane", middle_lane)
 	game.set("stage2_drive_lane_target", middle_lane)
 	game.set("stage2_drive_lane_shift_active", false)
@@ -608,6 +614,12 @@ func _ready() -> void:
 	game.call("_complete_stage2_truck_lane_shift")
 	stage_two_down_button.emit_signal("button_down")
 	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), middle_lane) and String(truck_animation.animation) == "swerve_down", "The native DOWN button press must trigger the middle-lane swerve."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	stage_two_ram_up_button.emit_signal("button_down")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), lane_bounds.x) and String(truck_animation.animation) == "swerve_up" and not bool(game.get("stage2_truck_ram_intent_active")) and game.get("stage2_police_root") == null, "RAM UP must swerve the truck into the upper lane even when no police car is present, without arming a police hit."): return
+	game.call("_complete_stage2_truck_lane_shift")
+	stage_two_ram_down_button.emit_signal("button_down")
+	if not _check(bool(game.get("stage2_drive_lane_shift_active")) and is_equal_approx(float(game.get("stage2_drive_lane_target")), middle_lane) and String(truck_animation.animation) == "swerve_down" and not bool(game.get("stage2_truck_ram_intent_active")) and game.get("stage2_police_root") == null, "RAM DOWN must swerve the truck back to the middle lane on an empty road, without arming a police hit."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
