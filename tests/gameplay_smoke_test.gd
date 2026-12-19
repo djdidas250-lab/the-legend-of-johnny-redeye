@@ -67,7 +67,7 @@ func _ready() -> void:
 	for source_line in davy_script_text.split("\n"):
 		if source_line.contains("set_loops()"):
 			looping_tween_lines.append(source_line)
-	if not _check(looping_tween_lines.size() == 7 and looping_tween_lines.all(func(source_line: String) -> bool: return source_line.contains("bind_node(")), "Every infinite UI pulse tween must be bound to its animated target so it is cancelled automatically when that target is freed."): return
+	if not _check(looping_tween_lines.size() == 8 and looping_tween_lines.all(func(source_line: String) -> bool: return source_line.contains("bind_node(")), "Every infinite UI pulse tween must be bound to its animated target so it is cancelled automatically when that target is freed."): return
 	if not _check(davy_script_text.contains("var stage_clear_prompt_pulse: Tween") and davy_script_text.contains("stage_clear_prompt_pulse = create_tween().bind_node(continue_button).set_loops()") and davy_script_text.contains("stage_clear_prompt_pulse.kill()") and davy_script_text.contains("stage_clear_prompt_pulse = null"), "Stage Clear continue pulse must be bound to its button and explicitly killed/reset during Stage Select teardown."): return
 	var animation_prep_source := FileAccess.get_file_as_string("res://tools/prepare_john_animations.py")
 	var johnny_visual_script := load("res://scripts/character_visual.gd") as GDScript
