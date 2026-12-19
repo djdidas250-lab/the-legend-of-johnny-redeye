@@ -548,6 +548,15 @@ func _ready() -> void:
 	game.call("_update_stage2_police_encounter", 0.05)
 	var expected_bump := sin(0.05 / 0.22 * PI)
 	if not _check(float(game.get("stage2_police_screen_x")) > police_hit_x and absf(police_root.position.x - (float(game.get("stage2_police_screen_x")) + 7.0 * expected_bump)) < 0.1 and absf(police_root.position.y - (expected_wreck_y - 9.0 * expected_bump)) < 0.1, "The police impact must recoil with the 0.22-second sine bump while the destruction animation carries the wreck forward."): return
+	game.set("stage2_police_contact_bump_elapsed", 0.22)
+	game.call("_on_stage2_police_explosion_animation_finished")
+	var wreck_x_before_scroll := float(game.get("stage2_police_screen_x"))
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(bool(game.get("stage2_police_explosion_finished")) and float(game.get("stage2_police_screen_x")) < wreck_x_before_scroll and absf(police_root.position.y - expected_wreck_y) < 0.01, "The completed explosion must become road-anchored rubble that scrolls left without changing its wreck lane or Y."): return
+	game.set("stage2_police_screen_x", -1000.0)
+	game.call("_update_stage2_police_encounter", 0.016)
+	var respawned_police_root := game.get("stage2_police_root") as Node2D
+	if not _check(not bool(game.get("stage2_police_wrecked")) and int(game.get("stage2_police_hp")) == 1 and respawned_police_root != null and int(game.get("stage2_police_lane_index")) != int(game.get("stage2_truck_lane_index")), "Clearing the rubble past the left edge must automatically respawn a one-hit police car in a non-truck lane."): return
 	game.call("_clear_stage2_police_encounter", true)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
 	if not _check(davy_script_text.contains("var truck_wheel_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y") and davy_script_text.contains("var same_lane := absf(requested_lane_offset - stage2_drive_lane) <= lane_match_tolerance") and davy_script_text.contains("var clown_ground_y := clampf(wheel_y + requested_lane_offset"), "Clown collisions must compare their assigned road-depth lanes against the truck lane to avoid false mismatches at clamped road edges, while police positioning remains anchored to the true wheel-contact depth."): return
