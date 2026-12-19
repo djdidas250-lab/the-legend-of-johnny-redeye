@@ -508,11 +508,16 @@ func _ready() -> void:
 		game.set("stage2_drive_lane_target", game.get("stage2_drive_lane"))
 		game.set("stage2_drive_lane_shift_active", false)
 		game.set("stage2_police_lane_index", player_lane if frame % 3 == 0 else (4 if frame % 3 == 1 else -3))
+		var lane_y: Array[float] = game.call("_stage2_lane_y_positions")
+		# Keep the police's visual starting pose consistent with its authored
+		# pre-invariant lane. This ensures a forced same-lane correction has a
+		# real distance to travel instead of starting on the alternate target.
+		var pre_invariant_police_lane := clampi(int(game.get("stage2_police_lane_index")), 0, 2)
+		police_root.position.y = lane_y[pre_invariant_police_lane]
 		# Run the invariant synchronously; headless tests must not wait for render signals.
 		game.call("_stage2_enforce_police_lane_invariant")
 		var actual_player_lane := int(game.get("stage2_truck_lane_index"))
 		var police_lane := int(game.get("stage2_police_lane_index"))
-		var lane_y: Array[float] = game.call("_stage2_lane_y_positions")
 		var min_y: float = minf(lane_y[0], lane_y[2])
 		var max_y: float = maxf(lane_y[0], lane_y[2])
 		var police_y := police_root.position.y
