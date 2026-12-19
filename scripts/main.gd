@@ -4140,6 +4140,7 @@ func _finish_stage2_driving_sequence() -> void:
 			stage2_mission_two_music_player.stop()
 			stage2_mission_two_music_player.queue_free()
 			stage2_mission_two_music_player = null
+		stage2_south_pelham_segment_active = false
 		active_stage_id = "stage_two"
 		_show_map_screen()
 		return
