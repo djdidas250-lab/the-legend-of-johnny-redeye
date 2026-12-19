@@ -700,7 +700,7 @@ func _ready() -> void:
 	while not bool(game.get("stage2_mission_two_preload_ready")) and not bool(game.get("stage2_mission_two_preload_failed")) and mission_two_preload_frames < 1200:
 		await get_tree().process_frame
 		mission_two_preload_frames += 1
-	var preloaded_mission_two_clowns := game.get("stage2_drive_clown_layer") as CanvasLayer
+	var preloaded_mission_two_clowns := game.get("stage2_drive_clown_layer") as Node2D
 	var preloaded_mission_two_clown_data: Array = game.get("stage2_drive_clowns")
 	if not _check(not davy_script_text.contains("_spawn_stage2_late_drive_clowns") and not davy_script_text.contains("Stage2DrivingClown_Late_") and preloaded_mission_two_clown_data.size() >= 20 and preloaded_mission_two_clown_data.size() <= 34, "All Mission Two clowns, including final-stretch enemies, must be created during preload at the previous total encounter density."): return
 	if not _check(preloaded_mission_two_clown_data.size() == preloaded_mission_two_clowns.get_child_count(), "Every preloaded clown data entry must already have a corresponding enemy node before driving begins."): return
