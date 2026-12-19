@@ -3648,11 +3648,14 @@ func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String
 	# font colours and shadow. Only the Stage 2 button positions/actions differ.
 	var button := Button.new()
 	button.text = caption
-	button.size = dimensions
 	if action == "ram_up" or action == "ram_down":
 		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	else:
 		button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	# Apply the explicit hitbox after the anchor preset. The preset can
+	# recalculate a Button's size from its font minimum (70px for the 22px
+	# lane-arrow labels), overriding the requested 58px touch height.
+	button.size = dimensions
 	button.position = at
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
