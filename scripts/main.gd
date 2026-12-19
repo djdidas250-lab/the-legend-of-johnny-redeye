@@ -332,6 +332,7 @@ var stage2_police_destroy_elapsed := 0.0
 var stage2_police_destroy_start_x := 0.0
 var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
+var stage2_police_wreck_shadow: Polygon2D
 enum Stage2PolicePhase {
 	APPROACH_PASS,
 	ADVANCE_AHEAD,
@@ -2409,10 +2410,10 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: b
 		stage2_drive_hud.layer = 60
 		add_child(stage2_drive_hud)
 		_create_stage2_driving_menu()
-		_add_stage2_drive_touch_button("▲", Vector2(78, -186), "move_up", Vector2(58, 58), 22)
-		_add_stage2_drive_touch_button("▼", Vector2(78, -66), "move_down", Vector2(58, 58), 22)
-		_add_stage2_drive_touch_button("RAM ▲", Vector2(-158, -186), "ram_up", Vector2(82, 58), 17)
-		_add_stage2_drive_touch_button("RAM ▼", Vector2(-158, -66), "ram_down", Vector2(82, 58), 17)
+		_add_stage2_drive_touch_button("▲", Vector2(28, -186), "move_up", Vector2(58, 58), 22)
+		_add_stage2_drive_touch_button("▼", Vector2(28, -66), "move_down", Vector2(58, 58), 22)
+		_add_stage2_drive_touch_button("RAM ▲", Vector2(-108, -186), "ram_up", Vector2(82, 58), 17)
+		_add_stage2_drive_touch_button("RAM ▼", Vector2(-108, -66), "ram_down", Vector2(82, 58), 17)
 		if not InputMap.has_action("ram_up"):
 			InputMap.add_action("ram_up")
 		if not InputMap.has_action("ram_down"):
@@ -3096,6 +3097,19 @@ func _stage2_trigger_police_explosion() -> void:
 		stage2_police_light_glow.visible = false
 	if not is_instance_valid(stage2_police_root):
 		return
+	# A restrained ground shadow separates persistent wreck art from asphalt
+	# without moving the shared root-Y contact anchor.
+	stage2_police_wreck_shadow = Polygon2D.new()
+	stage2_police_wreck_shadow.name = "PoliceWreckGroundShadow"
+	var shadow_points := PackedVector2Array()
+	for point_index in range(24):
+		var angle := TAU * float(point_index) / 24.0
+		shadow_points.append(Vector2(cos(angle) * 116.0, sin(angle) * 15.0 + 52.0))
+	stage2_police_wreck_shadow.polygon = shadow_points
+	stage2_police_wreck_shadow.color = Color(0.015, 0.01, 0.02, 0.38)
+	stage2_police_wreck_shadow.z_index = -1
+	stage2_police_wreck_shadow.visible = false
+	stage2_police_root.add_child(stage2_police_wreck_shadow)
 	if stage2_police_explosion_frames_cache == null:
 		stage2_police_explosion_frames_cache = _make_stage2_police_explosion_frames()
 	if stage2_police_explosion_frames_cache == null:
@@ -3129,7 +3143,66 @@ func _on_stage2_police_explosion_animation_finished() -> void:
 		stage2_police_explosion_sprite.stop()
 		stage2_police_explosion_sprite.frame = last_frame
 	stage2_police_explosion_finished = true
+	if is_instance_valid(stage2_police_wreck_shadow):
+		stage2_police_wreck_shadow.visible = true
 	stage2_police_rubble_hold_remaining = STAGE2_POLICE_RUBBLE_HOLD_SECONDS
+
+
+func _stage2_texture_visible_bounds(texture: Texture2D) -> Rect2:
+	if texture == null:
+		return Rect2()
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return Rect2()
+	if image.is_compressed() and image.decompress() != OK:
+		return Rect2()
+	var min_x := image.get_width()
+	var min_y := image.get_height()
+	var max_x := -1
+	var max_y := -1
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			if image.get_pixel(x, y).a <= 0.05:
+				continue
+			min_x = mini(min_x, x)
+			min_y = mini(min_y, y)
+			max_x = maxi(max_x, x)
+			max_y = maxi(max_y, y)
+	if max_x < min_x or max_y < min_y:
+		return Rect2()
+	return Rect2(
+		Vector2(min_x, min_y) - Vector2(image.get_width(), image.get_height()) * 0.5,
+		Vector2(max_x - min_x + 1, max_y - min_y + 1)
+	)
+
+
+func _stage2_ram_contact_is_visually_aligned() -> bool:
+	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
+		return false
+	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite):
+		return false
+	var truck_texture := stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
+	var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
+	var truck_visible := _stage2_texture_visible_bounds(truck_texture)
+	var police_visible := _stage2_texture_visible_bounds(police_texture)
+	if truck_visible.size == Vector2.ZERO or police_visible.size == Vector2.ZERO:
+		return false
+	# Use alpha-trimmed artwork bounds, not the transparent atlas-cell edges.
+	# Both actors share the same canvas, so their local X bounds are comparable.
+	var truck_center := stage2_truck_root.position + stage2_truck_art.position + stage2_truck_art.offset
+	var police_center := stage2_police_root.position + stage2_police_sprite.position + stage2_police_sprite.offset
+	var truck_left := truck_center.x + truck_visible.position.x * absf(stage2_truck_art.scale.x)
+	var truck_right := truck_left + truck_visible.size.x * absf(stage2_truck_art.scale.x)
+	var police_left := police_center.x + police_visible.position.x * absf(stage2_police_sprite.scale.x)
+	var police_right := police_left + police_visible.size.x * absf(stage2_police_sprite.scale.x)
+	var horizontal_overlap := minf(truck_right, police_right) - maxf(truck_left, police_left)
+	if horizontal_overlap < 12.0:
+		return false
+	# Keep wheel-contact baselines close as a second guard against a false
+	# collision from transparent art or a visually offset neighbouring lane.
+	var truck_wheel_y := truck_center.y + (truck_visible.position.y + truck_visible.size.y) * absf(stage2_truck_art.scale.y)
+	var police_wheel_y := police_center.y + (police_visible.position.y + police_visible.size.y) * absf(stage2_police_sprite.scale.y)
+	return absf(truck_wheel_y - police_wheel_y) <= 36.0
 
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
@@ -3137,10 +3210,11 @@ func _stage2_apply_ram_damage_if_aligned() -> void:
 		return
 	var truck_lane := clampi(stage2_truck_lane_index, 0, 2)
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
-	if truck_lane == police_lane:
-		stage2_police_ram_hit_applied = true
-		stage2_police_contact_bump_elapsed = 0.0
-		_stage2_damage_police_car(1)
+	if truck_lane != police_lane or not _stage2_ram_contact_is_visually_aligned():
+		return
+	stage2_police_ram_hit_applied = true
+	stage2_police_contact_bump_elapsed = 0.0
+	_stage2_damage_police_car(1)
 
 
 func _stage2_enforce_police_lane_invariant() -> void:
@@ -3291,6 +3365,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_explosion_finished = false
 	stage2_police_rubble_hold_remaining = 0.0
 	stage2_police_wreck_y = 0.0
+	stage2_police_wreck_shadow = null
 	stage2_police_contact_bump_elapsed = 0.22
 	stage2_police_destroy_elapsed = 0.0
 	stage2_police_destroy_start_x = 0.0

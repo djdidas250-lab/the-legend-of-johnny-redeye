@@ -544,6 +544,16 @@ func _ready() -> void:
 	game.set("stage2_truck_ram_intent_active", true)
 	game.set("stage2_police_ram_hit_applied", false)
 	game.set("stage2_police_contact_bump_elapsed", 0.22)
+	var ram_truck_root := game.get("stage2_truck_root") as Control
+	var ram_truck_art := game.get("stage2_truck_art") as AnimatedSprite2D
+	var ram_truck_center_x := ram_truck_root.position.x + ram_truck_art.position.x
+	var ram_lane_positions: Array[float] = game.call("_stage2_lane_y_positions")
+	game.set("stage2_police_screen_x", ram_truck_center_x + 500.0)
+	game.call("_update_stage2_police_root_position", ram_lane_positions[expected_hit_lane])
+	game.call("_stage2_apply_ram_damage_if_aligned")
+	if not _check(not bool(game.get("stage2_police_wrecked")) and not bool(game.get("stage2_police_ram_hit_applied")), "A same-lane RAM must not damage police while the alpha-trimmed vehicle bounds are horizontally separated."): return
+	game.set("stage2_police_screen_x", ram_truck_center_x)
+	game.call("_update_stage2_police_root_position", ram_lane_positions[expected_hit_lane])
 	game.call("_stage2_apply_ram_damage_if_aligned")
 	var police_explosion := game.get("stage2_police_explosion_sprite") as AnimatedSprite2D
 	var police_hit_x := float(game.get("stage2_police_screen_x"))
