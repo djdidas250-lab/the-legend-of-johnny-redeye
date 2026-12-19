@@ -323,6 +323,7 @@ var stage2_police_explosion_sprite: AnimatedSprite2D
 var stage2_police_explosion_frames_cache: SpriteFrames
 var stage2_police_explosion_finished := false
 var stage2_police_wreck_y := 0.0
+var stage2_police_wreck_lane_index := 1
 var stage2_police_drive_bottom_offset := 0.0
 var stage2_police_explosion_bottom_offsets: Array[float] = []
 var stage2_police_contact_bump_elapsed := 0.22
@@ -2881,6 +2882,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_hp = 1
 	stage2_police_explosion_finished = false
 	stage2_police_wreck_y = 0.0
+	stage2_police_wreck_lane_index = 1
 	stage2_police_contact_bump_elapsed = 0.22
 	stage2_police_destroy_elapsed = 0.0
 	stage2_police_destroy_start_x = 0.0
@@ -3055,7 +3057,10 @@ func _update_stage2_police_explosion_frame_alignment() -> void:
 func _stage2_trigger_police_explosion() -> void:
 	if stage2_police_wrecked:
 		return
+	# Snapshot the hit lane once. The logical police lane is never changed
+	# during the explosion or rubble lifecycle.
 	var destruction_lane := clampi(stage2_police_lane_index, 0, 2)
+	stage2_police_wreck_lane_index = destruction_lane
 	var lane_positions: Array[float] = _stage2_lane_y_positions()
 	stage2_police_wreck_y = lane_positions[destruction_lane]
 	stage2_police_destroy_elapsed = 0.0
@@ -3157,9 +3162,9 @@ func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
 	var bump_progress := clampf(stage2_police_contact_bump_elapsed / 0.22, 0.0, 1.0)
 	var bump_envelope := sin(bump_progress * PI) if bump_progress < 1.0 else 0.0
 	if stage2_police_wrecked:
-		# Destruction and rubble stay on one fixed road plane; only the small
-		# horizontal recoil remains, so no vertical bump can lift or sink them.
-		stage2_police_root.position = Vector2(stage2_police_screen_x + 4.0 * bump_envelope, stage2_police_wreck_y)
+		# Destruction and rubble remain locked to the lane captured on impact.
+		# No lane interpolation or vertical recoil is applied after the hit.
+		stage2_police_root.position = Vector2(stage2_police_screen_x, stage2_police_wreck_y)
 		return
 	var resolved_lane_y := lane_y
 	if resolved_lane_y < -1.0e19:
