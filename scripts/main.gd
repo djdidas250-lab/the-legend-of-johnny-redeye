@@ -2542,7 +2542,7 @@ func _add_stage_two_mission_three_marker() -> void:
 func _show_stage_two_mission_three_briefing() -> void:
 	if not active_slot_unlocked_stage2_mission_three:
 		return
-	_show_stage_two_south_pelham_briefing(false)
+	_show_stage_two_south_pelham_briefing()
 
 
 func _start_stage2_driving(mission_two: bool = false) -> void:
@@ -4106,7 +4106,7 @@ func _finish_stage2_driving_sequence() -> void:
 			stage2_menu_layer.visible = false
 		if is_instance_valid(stage2_drive_clown_layer):
 			stage2_drive_clown_layer.visible = false
-		_show_stage_two_south_pelham_briefing(true)
+		_show_stage_two_south_pelham_briefing()
 		return
 	_clear_stage2_drive_clowns()
 	_clear_stage2_police_encounter(true)
@@ -4149,17 +4149,17 @@ func _finish_stage2_driving_sequence() -> void:
 	await _play_stage2_street3_cinematic()
 
 
-func _show_stage_two_south_pelham_briefing(unlock_only: bool = false) -> void:
-	# Mission Two completion previews this briefing to unlock Mission Three,
-	# then returns to the map. Selecting the new X replays the briefing
-	# and continues into the South Pelham driving section.
+func _show_stage_two_south_pelham_briefing() -> void:
+	# Automatic road-to-road handoff after Mission Two, and the briefing
+	# shown when Mission Three is selected from the map. Dragula continues
+	# uninterrupted through this briefing and into the next road.
 	stage2_current_mission = 3
 	if is_instance_valid(map_layer):
 		map_layer.queue_free()
 		map_layer = null
 	if music_player != null:
 		music_player.stop()
-	if not unlock_only and (not is_instance_valid(stage2_mission_two_music_player) or not stage2_mission_two_music_player.playing):
+	if not is_instance_valid(stage2_mission_two_music_player) or not stage2_mission_two_music_player.playing:
 		_start_stage2_mission_two_music()
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
@@ -4194,7 +4194,7 @@ func _show_stage_two_south_pelham_briefing(unlock_only: bool = false) -> void:
 
 	# Unlock only after the supplied Mission Three briefing has actually appeared.
 	active_slot_unlocked_stage2_mission_three = true
-	active_slot_progress_label = "Stage 2 — Mission 3: South Pelham Road"
+	active_slot_progress_label = "Stage 2 — Mission 3: South Pelham — Make your way to Toke Cannabis"
 	_save_slot_progress()
 
 	var reveal := create_tween()
@@ -4207,14 +4207,6 @@ func _show_stage_two_south_pelham_briefing(unlock_only: bool = false) -> void:
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 	splash_layer = null
-	if unlock_only:
-		if is_instance_valid(stage2_mission_two_music_player):
-			stage2_mission_two_music_player.stop()
-			stage2_mission_two_music_player.queue_free()
-			stage2_mission_two_music_player = null
-		active_stage_id = "stage_two"
-		_show_map_screen()
-		return
 	_begin_stage2_south_pelham_driving()
 
 
