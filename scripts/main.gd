@@ -377,7 +377,9 @@ const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_POLICE_RUBBLE_HOLD_SECONDS := 0.18
-const STAGE2_RAM_ALPHA_EDGE_OVERLAP := 1.0
+const STAGE2_RAM_BUMPER_TARGET_OVERLAP := 3.0
+const STAGE2_RAM_BUMPER_MIN_OVERLAP := 2.0
+const STAGE2_RAM_BUMPER_MAX_OVERLAP := 12.0
 const STAGE2_TRUCK_RAM_LUNGE_DISTANCE := 0.0
 const STAGE2_TRUCK_RAM_LUNGE_SECONDS := 0.40
 const STAGE2_ROAD_EDGE_MARGIN := 6.0
@@ -3309,20 +3311,18 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var police_visible := _stage2_texture_visible_bounds(police_texture)
 	if truck_visible.size == Vector2.ZERO or police_visible.size == Vector2.ZERO:
 		return false
-	var truck_bounds := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_visible)
-	var police_bounds := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_visible)
-	var horizontal_overlap := minf(truck_bounds.end.x, police_bounds.end.x) - maxf(truck_bounds.position.x, police_bounds.position.x)
+	# Use only the outermost opaque pixels at the two facing bumper edges.
+	# Whole-car rectangles are deliberately not used as a collision box.
+	var truck_front_x := stage2_truck_art.to_global(Vector2(truck_visible.end.x, 0.0)).x
+	var police_rear_x := stage2_police_sprite.to_global(Vector2(police_visible.position.x, 0.0)).x
+	var bumper_overlap := truck_front_x - police_rear_x
 	var truck_ground_y := _stage2_ground_contact_y(truck_lane)
-	# Refresh from the actual current drive frame before evaluating contact.
-	# The offset is measured from the centered texture origin; to_global()
-	# applies the sprite transform/scale exactly once and returns shared-canvas Y.
 	if stage2_police_sprite.animation == "drive":
 		stage2_police_drive_bottom_offset = _stage2_texture_bottom_offset(police_texture)
 	var police_wheel_y := stage2_police_sprite.to_global(Vector2(0.0, stage2_police_drive_bottom_offset)).y
 	var wheel_delta := absf(truck_ground_y - police_wheel_y)
-	print("[STAGE2 RAM CONTACT] lanes=", truck_lane, "/", police_lane, " truck_root=", stage2_truck_root.global_position, " truck_sprite_pos=", stage2_truck_art.position, " truck_offset=", stage2_truck_art.offset, " truck_scale=", stage2_truck_art.scale, " truck_frame=", stage2_truck_art.animation, "/", stage2_truck_art.frame, " truck_alpha_rect=", truck_visible, " truck_canvas_bounds=", truck_bounds, " police_root=", stage2_police_root.global_position, " police_sprite_pos=", stage2_police_sprite.position, " police_offset=", stage2_police_sprite.offset, " police_scale=", stage2_police_sprite.scale, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " police_alpha_rect=", police_visible, " police_canvas_bounds=", police_bounds, " overlap=", horizontal_overlap, " truck_ground_y=", truck_ground_y, " police_wheel_y=", police_wheel_y, " wheel_delta=", wheel_delta)
-	return horizontal_overlap >= STAGE2_RAM_ALPHA_EDGE_OVERLAP and wheel_delta <= 36.0
-
+	print("[STAGE2 RAM BUMPER CONTACT] lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_art.animation, "/", stage2_truck_art.frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_front_alpha_x=", truck_front_x, " police_rear_alpha_x=", police_rear_x, " bumper_overlap=", bumper_overlap, " wheel_delta=", wheel_delta)
+	return bumper_overlap >= STAGE2_RAM_BUMPER_MIN_OVERLAP and bumper_overlap <= STAGE2_RAM_BUMPER_MAX_OVERLAP and wheel_delta <= 36.0
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
 	if not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
@@ -3466,9 +3466,9 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 
 	var target_pass_x := truck_x + 220.0
 	var target_ahead_x := truck_x + 360.0
-	# Derive the engagement position from each live sprite frame's alpha
-	# bounds. The truck's visible front edge meets the police sprite's visible
-	# rear edge with only a one-screen-pixel overlap, rather than guessed offsets.
+	# Align the two facing opaque sprite edges, not their full-car rectangles.
+	# Three pixels of bumper overlap gives visible contact while keeping the
+	# collision test confined to a narrow band at the actual rear/front edges.
 	var engage_x := stage2_police_screen_x
 	if is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_police_sprite):
 		var truck_texture := stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
@@ -3476,11 +3476,9 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 		var truck_alpha_bounds := _stage2_texture_visible_bounds(truck_texture)
 		var police_alpha_bounds := _stage2_texture_visible_bounds(police_texture)
 		if truck_alpha_bounds.size != Vector2.ZERO and police_alpha_bounds.size != Vector2.ZERO:
-			var truck_canvas_bounds := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_alpha_bounds)
-			var police_canvas_bounds := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_alpha_bounds)
-			var truck_front_from_root := truck_canvas_bounds.end.x - stage2_truck_root.global_position.x
-			var police_rear_from_root := police_canvas_bounds.position.x - stage2_police_root.global_position.x
-			engage_x = stage2_truck_root.global_position.x + truck_front_from_root - police_rear_from_root - STAGE2_RAM_ALPHA_EDGE_OVERLAP
+			var truck_front_from_root := stage2_truck_art.to_global(Vector2(truck_alpha_bounds.end.x, 0.0)).x - stage2_truck_root.global_position.x
+			var police_rear_from_root := stage2_police_sprite.to_global(Vector2(police_alpha_bounds.position.x, 0.0)).x - stage2_police_root.global_position.x
+			engage_x = stage2_truck_root.global_position.x + truck_front_from_root - police_rear_from_root - STAGE2_RAM_BUMPER_TARGET_OVERLAP
 
 	match stage2_police_phase:
 		Stage2PolicePhase.APPROACH_PASS:
