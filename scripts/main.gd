@@ -437,6 +437,17 @@ class IntroFlameSpinner extends Control:
 		draw_arc(center, 9.0, spin_angle, spin_angle + TAU * 0.72, 32, Color(1.0, 0.31, 0.035, 0.72), 2.0, true)
 
 
+class TrashCanIcon extends Control:
+	func _draw() -> void:
+		var ink := Color("#f4f1f2")
+		draw_line(Vector2(3.0, 5.0), Vector2(17.0, 5.0), ink, 1.8, true)
+		draw_line(Vector2(6.0, 7.0), Vector2(7.0, 17.0), ink, 1.8, true)
+		draw_line(Vector2(14.0, 7.0), Vector2(13.0, 17.0), ink, 1.8, true)
+		draw_line(Vector2(4.5, 7.0), Vector2(5.5, 18.0), ink, 1.8, true)
+		draw_line(Vector2(15.5, 7.0), Vector2(14.5, 18.0), ink, 1.8, true)
+		draw_line(Vector2(5.5, 18.0), Vector2(14.5, 18.0), ink, 1.8, true)
+		draw_line(Vector2(8.0, 3.0), Vector2(12.0, 3.0), ink, 1.8, true)
+
 class HeartMeter extends Control:
 	var health := 5
 	var lives := 3
@@ -1990,10 +2001,10 @@ func _show_save_slot_editor() -> void:
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	save_slot_layer.add_child(backdrop)
 	var panel := PanelContainer.new()
-	panel.anchor_left = 0.12
-	panel.anchor_right = 0.88
-	panel.anchor_top = 0.12
-	panel.anchor_bottom = 0.88
+	panel.anchor_left = 0.14
+	panel.anchor_right = 0.86
+	panel.anchor_top = 0.22
+	panel.anchor_bottom = 0.78
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#08070c")
 	style.border_color = Color("#b10e2d")
@@ -2001,33 +2012,54 @@ func _show_save_slot_editor() -> void:
 	style.set_corner_radius_all(8)
 	panel.add_theme_stylebox_override("panel", style)
 	save_slot_layer.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	panel.add_child(margin)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 10)
-	panel.add_child(content)
+	content.add_theme_constant_override("separation", 7)
+	margin.add_child(content)
 	var heading := Label.new()
 	heading.text = "EDIT SAVE SLOTS"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heading.custom_minimum_size.y = 34
 	heading.add_theme_font_size_override("font_size", 24)
 	heading.add_theme_color_override("font_color", Color.WHITE)
 	content.add_child(heading)
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		cfg = ConfigFile.new()
+	_migrate_legacy_save(cfg)
 	for i in range(3):
 		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 8)
+		line.custom_minimum_size.y = 62
 		content.add_child(line)
-		var slot := _make_menu_button("SAVE SLOT %d\\n%s" % [i + 1, _slot_summary(cfg, i)])
+		var slot := _make_menu_button("SAVE SLOT %d\n%s" % [i + 1, _slot_summary(cfg, i)])
+		slot.custom_minimum_size = Vector2(280, 62)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.disabled = not _slot_exists(cfg, i)
 		line.add_child(slot)
-		var delete := _make_menu_button("🗑 DELETE")
-		delete.custom_minimum_size = Vector2(112, 58)
+		var delete := _make_menu_button("DELETE")
+		delete.name = "DeleteSaveSlotButton%d" % (i + 1)
+		delete.custom_minimum_size = Vector2(142, 62)
 		delete.disabled = not _slot_exists(cfg, i)
 		line.add_child(delete)
+		var trash_icon := TrashCanIcon.new()
+		trash_icon.name = "DeleteTrashCanIcon"
+		trash_icon.position = Vector2(10.0, 21.0)
+		trash_icon.size = Vector2(20.0, 20.0)
+		trash_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		delete.add_child(trash_icon)
 		delete.pressed.connect(_show_delete_save_confirmation.bind(i))
 	var back := _make_menu_button("BACK")
+	back.custom_minimum_size = Vector2(280, 46)
 	content.add_child(back)
 	back.pressed.connect(_show_save_slot_picker.bind(false))
+
 
 func _show_delete_save_confirmation(slot_index: int) -> void:
 	if not _slot_exists_from_disk(slot_index):
@@ -2364,6 +2396,8 @@ func _show_map_screen() -> void:
 		_add_stage_two_mission_one_marker()
 		if active_slot_unlocked_stage2_mission_two:
 			_add_stage_two_mission_two_marker()
+		if active_slot_unlocked_stage2_mission_three:
+			_add_stage_two_mission_three_marker()
 
 	# Compact reusable Mission Select header. Keep it shallow so the supplied map
 	# remains visible; future stages only need different title strings.
@@ -2446,9 +2480,10 @@ func _add_stage_two_mission_two_marker() -> void:
 	var marker := _make_checkpoint_marker(0.455, 0.14, 0.525, 0.28, false)
 	marker.name = "StageTwoMissionTwoMarker"
 	map_layer.add_child(marker)
-	var pulse := create_tween().bind_node(marker).set_loops()
-	pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not active_slot_unlocked_stage2_mission_three:
+		var pulse := create_tween().bind_node(marker).set_loops()
+		pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var hitbox := Button.new()
 	hitbox.name = "StageTwoMissionTwoHitbox"
 	hitbox.anchor_left = 0.42
@@ -2470,6 +2505,44 @@ func _add_stage_two_mission_two_marker() -> void:
 	hitbox.pressed.connect(_play_map_click)
 	hitbox.pressed.connect(_show_stage_two_mission_two_briefing)
 	map_layer.add_child(hitbox)
+
+
+func _add_stage_two_mission_three_marker() -> void:
+	# Supplied map is 1079x458. The Woodlawn/South Pelham road-junction
+	# centre is measured at (50, 109) px, normalized to the full map viewport.
+	var marker := _make_checkpoint_marker(0.0113, 0.1680, 0.0813, 0.3080, false)
+	marker.name = "StageTwoMissionThreeMarker"
+	map_layer.add_child(marker)
+	var pulse := create_tween().bind_node(marker).set_loops()
+	pulse.tween_property(marker, "modulate:a", 0.58, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	pulse.tween_property(marker, "modulate:a", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var hitbox := Button.new()
+	hitbox.name = "StageTwoMissionThreeHitbox"
+	hitbox.anchor_left = 0.0
+	hitbox.anchor_right = 0.10
+	hitbox.anchor_top = 0.145
+	hitbox.anchor_bottom = 0.33
+	hitbox.offset_left = 0
+	hitbox.offset_right = 0
+	hitbox.offset_top = 0
+	hitbox.offset_bottom = 0
+	hitbox.focus_mode = Control.FOCUS_NONE
+	hitbox.text = ""
+	hitbox.modulate = Color(1, 1, 1, 0.0)
+	var clear_style := StyleBoxEmpty.new()
+	hitbox.add_theme_stylebox_override("normal", clear_style)
+	hitbox.add_theme_stylebox_override("hover", clear_style)
+	hitbox.add_theme_stylebox_override("pressed", clear_style)
+	hitbox.add_theme_stylebox_override("focus", clear_style)
+	hitbox.pressed.connect(_play_map_click)
+	hitbox.pressed.connect(_show_stage_two_mission_three_briefing)
+	map_layer.add_child(hitbox)
+
+
+func _show_stage_two_mission_three_briefing() -> void:
+	if not active_slot_unlocked_stage2_mission_three:
+		return
+	_show_stage_two_south_pelham_briefing(false)
 
 
 func _start_stage2_driving(mission_two: bool = false) -> void:
@@ -4033,7 +4106,7 @@ func _finish_stage2_driving_sequence() -> void:
 			stage2_menu_layer.visible = false
 		if is_instance_valid(stage2_drive_clown_layer):
 			stage2_drive_clown_layer.visible = false
-		_show_stage_two_south_pelham_briefing()
+		_show_stage_two_south_pelham_briefing(true)
 		return
 	_clear_stage2_drive_clowns()
 	_clear_stage2_police_encounter(true)
@@ -4062,7 +4135,7 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	stage2_mission_two_briefing_transition_started = false
-	if stage2_current_mission == 2 and stage2_south_pelham_segment_active:
+	if stage2_current_mission == 3 and stage2_south_pelham_segment_active:
 		if is_instance_valid(stage2_mission_two_music_player):
 			stage2_mission_two_music_player.stop()
 			stage2_mission_two_music_player.queue_free()
@@ -4075,8 +4148,18 @@ func _finish_stage2_driving_sequence() -> void:
 	await _play_stage2_street3_cinematic()
 
 
-func _show_stage_two_south_pelham_briefing() -> void:
-	# Show the supplied destination briefing, then reveal the next road.
+func _show_stage_two_south_pelham_briefing(unlock_only: bool = false) -> void:
+	# Mission Two completion previews this briefing to unlock Mission Three,
+	# then returns to the map. Selecting the new X replays the briefing
+	# and continues into the South Pelham driving section.
+	stage2_current_mission = 3
+	if is_instance_valid(map_layer):
+		map_layer.queue_free()
+		map_layer = null
+	if music_player != null:
+		music_player.stop()
+	if not unlock_only and (not is_instance_valid(stage2_mission_two_music_player) or not stage2_mission_two_music_player.playing):
+		_start_stage2_mission_two_music()
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 	splash_layer = CanvasLayer.new()
@@ -4107,10 +4190,15 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(fade)
+
+	# Unlock only after the supplied Mission Three briefing has actually appeared.
+	active_slot_unlocked_stage2_mission_three = true
+	active_slot_progress_label = "Stage 2 — Mission 3: South Pelham Road"
+	_save_slot_progress()
+
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	# Dragula remains on its existing player throughout this timed briefing.
 	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
 	var cover := create_tween()
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
@@ -4118,6 +4206,14 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 	splash_layer = null
+	if unlock_only:
+		if is_instance_valid(stage2_mission_two_music_player):
+			stage2_mission_two_music_player.stop()
+			stage2_mission_two_music_player.queue_free()
+			stage2_mission_two_music_player = null
+		active_stage_id = "stage_two"
+		_show_map_screen()
+		return
 	_begin_stage2_south_pelham_driving()
 
 
@@ -4125,7 +4221,7 @@ func _begin_stage2_south_pelham_driving() -> void:
 	if stage2_south_pelham_segment_active or not is_instance_valid(stage2_truck_root):
 		return
 	stage2_south_pelham_segment_active = true
-	stage2_current_mission = 2
+	stage2_current_mission = 3
 	# Reuse the existing truck, controls, menu, clown and police systems.
 	_clear_stage2_drive_clowns()
 	_clear_stage2_police_encounter(true)
