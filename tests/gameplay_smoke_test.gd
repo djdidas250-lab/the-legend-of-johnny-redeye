@@ -453,6 +453,10 @@ func _ready() -> void:
 	var police_root := game.get("stage2_police_root") as Node2D
 	var police_sprite := game.get("stage2_police_sprite") as AnimatedSprite2D
 	if not _check(police_root != null and police_sprite != null and police_sprite.animation == "drive" and float(game.get("stage2_police_screen_x")) < (game.get("stage2_truck_root") as Control).position.x, "The police car must spawn behind the truck using its normal driving animation."): return
+	var truck_depth_root := game.get("stage2_truck_root") as Control
+	var first_depth_encounter: Dictionary = (game.get("stage2_drive_clowns") as Array)[0]
+	var first_depth_clown := first_depth_encounter.get("visual") as Sprite2D
+	if not _check(truck_depth_root.get_canvas() == police_root.get_canvas() and truck_depth_root.get_canvas() == first_depth_clown.get_canvas() and int((game.get("stage2_truck_layer") as CanvasLayer).layer) == 24 and int(truck_depth_root.z_index) == roundi(float(game.call("_stage2_ground_contact_y", int(game.get("stage2_truck_lane_index"))))) and int(police_root.z_index) == roundi(float(game.call("_stage2_ground_contact_y", int(game.get("stage2_police_lane_index"))))), "Truck, police, and clown road actors must share one canvas and sort by their wheel/foot ground-contact depth."): return
 	if not _check(int(game.get("stage2_police_hp")) == 1, "The Stage Two police car must begin with exactly one hit point."): return
 	var police_start_x := float(game.get("stage2_police_screen_x"))
 	game.call("_update_stage2_police_encounter", 0.5)
