@@ -3358,7 +3358,9 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var truck_front_x := truck_edge_canvas.end.x
 	var police_rear_x := police_edge_canvas.position.x
 	var bumper_overlap := truck_front_x - police_rear_x
-	var bumper_vertical_overlap := minf(truck_edge_canvas.end.y, police_edge_canvas.end.y) - maxf(truck_edge_canvas.position.y, police_edge_canvas.position.y)
+	var truck_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_visible)
+	var police_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_visible)
+	var bumper_vertical_overlap := minf(truck_visible_canvas.end.y, police_visible_canvas.end.y) - maxf(truck_visible_canvas.position.y, police_visible_canvas.position.y)
 	print("[STAGE2 RAM BUMPER CONTACT] lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_art.animation, "/", stage2_truck_art.frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas, " bumper_overlap=", bumper_overlap, " vertical_overlap=", bumper_vertical_overlap)
 	return bumper_overlap >= STAGE2_RAM_BUMPER_MIN_OVERLAP and bumper_overlap <= STAGE2_RAM_BUMPER_MAX_OVERLAP and bumper_vertical_overlap >= 3.0
 
