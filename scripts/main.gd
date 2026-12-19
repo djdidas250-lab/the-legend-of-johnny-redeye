@@ -379,8 +379,8 @@ const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_POLICE_RUBBLE_HOLD_SECONDS := 0.18
 const STAGE2_TRUCK_ENGAGEMENT_FRONT_OFFSET := 139.0
 const STAGE2_POLICE_ENGAGEMENT_REAR_OFFSET := -117.6
-const STAGE2_POLICE_REAR_BUMPER_CLEARANCE := 24.0
-const STAGE2_TRUCK_RAM_LUNGE_DISTANCE := 40.0
+const STAGE2_POLICE_REAR_BUMPER_CLEARANCE := 2.0
+const STAGE2_TRUCK_RAM_LUNGE_DISTANCE := 0.0
 const STAGE2_TRUCK_RAM_LUNGE_SECONDS := 0.40
 const STAGE2_ROAD_EDGE_MARGIN := 6.0
 var current_street := "NEWLEAF CRESCENT"
@@ -2891,10 +2891,10 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		var frame_offset := STAGE2_POLICE_FRAME_OFFSETS[i] + Vector2i(0, sequence_bottom - frame_bottom)
 		if i < 10:
 			# The upward source poses pitch the nose too high. Lower only the
-			# front half by up to five pixels; the rear-wheel baseline stays put.
+			# front half by up to fourteen pixels; the rear-wheel baseline stays put.
 			for x in range(lane_change_crop.get_width()):
 				var front_weight := clampf((float(x) - float(lane_change_crop.get_width()) * 0.45) / (float(lane_change_crop.get_width()) * 0.55), 0.0, 1.0)
-				var front_drop := roundi(front_weight * 5.0)
+				var front_drop := roundi(front_weight * 14.0)
 				for y in range(lane_change_crop.get_height()):
 					var pixel := lane_change_crop.get_pixel(x, y)
 					if pixel.a > 0.0:
@@ -3487,8 +3487,8 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 				stage2_police_phase = Stage2PolicePhase.HOLD_ENGAGEMENT
 				stage2_police_phase_timer = 0.0
 		Stage2PolicePhase.HOLD_ENGAGEMENT:
-			# Hold a visible bumper gap; stop following the truck during the
-			# brief RAM window so the lunge can create a clean, readable impact.
+			# Hold the police car at near-contact bumper spacing. The truck's
+			# forward RAM lunge is disabled; the normal lane-change contact handles impact.
 			if not stage2_truck_ram_intent_active:
 				stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 120.0 * delta)
 
