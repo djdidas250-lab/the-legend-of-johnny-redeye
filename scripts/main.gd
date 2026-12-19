@@ -397,6 +397,8 @@ var active_slot_unlocked_woodlawn_checkpoint := false
 var active_slot_unlocked_woodlawn_park_checkpoint := false
 var active_slot_unlocked_stage2 := false
 var active_slot_unlocked_stage2_mission_two := false
+var active_slot_unlocked_stage2_mission_three := false
+var active_slot_progress_label := "Stage 1 — Newleaf Crescent"
 var active_stage_id := "woodlawn_suburbs"
 var active_slot_area := "Newleaf Crescent"
 var save_slot_layer: CanvasLayer
@@ -841,6 +843,9 @@ func _slot_summary(cfg: ConfigFile, slot_index: int) -> String:
 		return "EMPTY SLOT"
 	var section := _slot_section(slot_index)
 	var saved_area := str(cfg.get_value(section, "area", "Newleaf Crescent"))
+	var saved_progress := str(cfg.get_value(section, "progress_label", ""))
+	if not saved_progress.is_empty():
+		return saved_progress
 	return "LATEST AREA: " + _corrected_area_spelling(saved_area)
 
 func _show_title() -> void:
@@ -1879,6 +1884,8 @@ func _begin_fresh_save_slot(slot_index: int) -> void:
 	active_slot_unlocked_woodlawn_park_checkpoint = false
 	active_slot_unlocked_stage2 = false
 	active_slot_unlocked_stage2_mission_two = false
+	active_slot_unlocked_stage2_mission_three = false
+	active_slot_progress_label = "Stage 1 — Newleaf Crescent"
 	active_stage_id = "woodlawn_suburbs"
 	active_slot_area = "Newleaf Crescent"
 	has_slingshot = false
@@ -1896,6 +1903,8 @@ func _begin_fresh_save_slot(slot_index: int) -> void:
 	cfg.set_value(section, "unlocked_woodlawn_park_checkpoint", false)
 	cfg.set_value(section, "unlocked_stage2", false)
 	cfg.set_value(section, "unlocked_stage2_mission_two", false)
+	cfg.set_value(section, "unlocked_stage2_mission_three", false)
+	cfg.set_value(section, "progress_label", active_slot_progress_label)
 	cfg.set_value(section, "area", active_slot_area)
 	cfg.set_value(section, "has_slingshot", false)
 	cfg.set_value(section, "lives", 3)
@@ -1960,10 +1969,131 @@ func _show_save_slot_picker(for_new_game: bool) -> void:
 		slot_button.disabled = not for_new_game and not _slot_exists(cfg, i)
 		content.add_child(slot_button)
 		slot_button.pressed.connect(_run_title_button_action.bind(slot_button, Callable(self, "_on_save_slot_selected").bind(i, for_new_game)))
+	if not for_new_game:
+		var edit := _make_menu_button("EDIT")
+		edit.custom_minimum_size = Vector2(280, 46)
+		content.add_child(edit)
+		edit.pressed.connect(_show_save_slot_editor)
 	var cancel := _make_menu_button("CANCEL")
 	cancel.custom_minimum_size = Vector2(280, 46)
 	content.add_child(cancel)
 	cancel.pressed.connect(_cancel_save_slot_picker)
+
+func _show_save_slot_editor() -> void:
+	if is_instance_valid(save_slot_layer):
+		save_slot_layer.queue_free()
+	save_slot_layer = CanvasLayer.new()
+	save_slot_layer.layer = 32
+	add_child(save_slot_layer)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.015, 0.025, 0.04, 0.96)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	save_slot_layer.add_child(backdrop)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.12
+	panel.anchor_right = 0.88
+	panel.anchor_top = 0.12
+	panel.anchor_bottom = 0.88
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#08070c")
+	style.border_color = Color("#b10e2d")
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", style)
+	save_slot_layer.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	panel.add_child(content)
+	var heading := Label.new()
+	heading.text = "EDIT SAVE SLOTS"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_color_override("font_color", Color.WHITE)
+	content.add_child(heading)
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		cfg = ConfigFile.new()
+	for i in range(3):
+		var line := HBoxContainer.new()
+		content.add_child(line)
+		var slot := _make_menu_button("SAVE SLOT %d\\n%s" % [i + 1, _slot_summary(cfg, i)])
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.disabled = not _slot_exists(cfg, i)
+		line.add_child(slot)
+		var delete := _make_menu_button("🗑 DELETE")
+		delete.custom_minimum_size = Vector2(112, 58)
+		delete.disabled = not _slot_exists(cfg, i)
+		line.add_child(delete)
+		delete.pressed.connect(_show_delete_save_confirmation.bind(i))
+	var back := _make_menu_button("BACK")
+	content.add_child(back)
+	back.pressed.connect(_show_save_slot_picker.bind(false))
+
+func _show_delete_save_confirmation(slot_index: int) -> void:
+	if not _slot_exists_from_disk(slot_index):
+		return
+	if is_instance_valid(save_slot_layer):
+		save_slot_layer.queue_free()
+	save_slot_layer = CanvasLayer.new()
+	save_slot_layer.layer = 33
+	add_child(save_slot_layer)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.015, 0.025, 0.04, 0.97)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	save_slot_layer.add_child(backdrop)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.14
+	panel.anchor_right = 0.86
+	panel.anchor_top = 0.32
+	panel.anchor_bottom = 0.70
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#08070c")
+	style.border_color = Color("#b10e2d")
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", style)
+	save_slot_layer.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 14)
+	panel.add_child(content)
+	var prompt := Label.new()
+	prompt.text = "DELETE SAVE STATE?\\nAre you sure you want to delete Save Slot %d?" % (slot_index + 1)
+	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	prompt.add_theme_color_override("font_color", Color.WHITE)
+	content.add_child(prompt)
+	var actions := HBoxContainer.new()
+	content.add_child(actions)
+	var yes := _make_menu_button("YES — DELETE")
+	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(yes)
+	yes.pressed.connect(_delete_save_slot.bind(slot_index))
+	var no := _make_menu_button("NO — CANCEL")
+	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(no)
+	no.pressed.connect(_show_save_slot_editor)
+
+func _slot_exists_from_disk(slot_index: int) -> bool:
+	if slot_index < 0 or slot_index > 2:
+		return false
+	var cfg := ConfigFile.new()
+	return cfg.load(SAVE_PATH) == OK and _slot_exists(cfg, slot_index)
+
+func _delete_save_slot(slot_index: int) -> void:
+	if slot_index < 0 or slot_index > 2:
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return
+	var section := _slot_section(slot_index)
+	if cfg.has_section(section):
+		cfg.erase_section(section)
+	if cfg.save(SAVE_PATH) != OK:
+		push_error("Could not delete the selected save slot.")
+		return
+	if active_save_slot == slot_index:
+		active_save_slot = -1
+	_show_save_slot_editor()
 
 func _on_save_slot_selected(slot_index: int, for_new_game: bool) -> void:
 	if for_new_game:
@@ -1989,6 +2119,8 @@ func _on_save_slot_selected(slot_index: int, for_new_game: bool) -> void:
 	active_slot_unlocked_woodlawn_park_checkpoint = bool(cfg.get_value(section, "unlocked_woodlawn_park_checkpoint", false))
 	active_slot_unlocked_stage2 = bool(cfg.get_value(section, "unlocked_stage2", false))
 	active_slot_unlocked_stage2_mission_two = bool(cfg.get_value(section, "unlocked_stage2_mission_two", false))
+	active_slot_unlocked_stage2_mission_three = bool(cfg.get_value(section, "unlocked_stage2_mission_three", false))
+	active_slot_progress_label = str(cfg.get_value(section, "progress_label", _slot_summary(cfg, slot_index)))
 	active_slot_area = _corrected_area_spelling(str(cfg.get_value(section, "area", "Newleaf Crescent")))
 	has_slingshot = bool(cfg.get_value(section, "has_slingshot", false))
 	player_lives = clampi(int(cfg.get_value(section, "lives", 3)), 0, 99)
@@ -2311,7 +2443,7 @@ func _add_stage_two_mission_two_marker() -> void:
 	# Mission Two is the Woodlawn Road–Clare checkpoint. Keep the X the same
 	# footprint as Mission One; it appears only after the Mission Two briefing
 	# has actually appeared and its unlock has been saved.
-	var marker := _make_checkpoint_marker(0.455, 0.12, 0.525, 0.26, false)
+	var marker := _make_checkpoint_marker(0.455, 0.14, 0.525, 0.28, false)
 	marker.name = "StageTwoMissionTwoMarker"
 	map_layer.add_child(marker)
 	var pulse := create_tween().bind_node(marker).set_loops()
@@ -9793,6 +9925,8 @@ func _save_slot_progress() -> bool:
 	cfg.set_value(section, "unlocked_woodlawn_park_checkpoint", active_slot_unlocked_woodlawn_park_checkpoint)
 	cfg.set_value(section, "unlocked_stage2", active_slot_unlocked_stage2)
 	cfg.set_value(section, "unlocked_stage2_mission_two", active_slot_unlocked_stage2_mission_two)
+	cfg.set_value(section, "unlocked_stage2_mission_three", active_slot_unlocked_stage2_mission_three)
+	cfg.set_value(section, "progress_label", active_slot_progress_label)
 	cfg.set_value(section, "area", active_slot_area)
 	cfg.set_value(section, "has_slingshot", has_slingshot)
 	cfg.set_value(section, "lives", clampi(player_lives, 0, 99))
