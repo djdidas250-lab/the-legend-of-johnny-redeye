@@ -565,7 +565,10 @@ func _ready() -> void:
 	game.call("_on_stage2_police_explosion_animation_finished")
 	var wreck_x_before_scroll := float(game.get("stage2_police_screen_x"))
 	game.call("_update_stage2_police_encounter", 0.1)
-	if not _check(bool(game.get("stage2_police_explosion_finished")) and float(game.get("stage2_police_screen_x")) < wreck_x_before_scroll and int(game.get("stage2_police_lane_index")) == expected_hit_lane and int(game.get("stage2_police_wreck_lane_index")) == expected_hit_lane and absf(police_root.position.y - expected_wreck_y) < 0.01, "The completed explosion must become rubble that scrolls left while preserving the original impact lane and fixed Y."): return
+	if not _check(bool(game.get("stage2_police_explosion_finished")) and is_equal_approx(float(game.get("stage2_police_screen_x")), wreck_x_before_scroll) and float(game.get("stage2_police_rubble_hold_remaining")) > 0.0 and int(game.get("stage2_police_lane_index")) == expected_hit_lane and int(game.get("stage2_police_wreck_lane_index")) == expected_hit_lane and absf(police_root.position.y - expected_wreck_y) < 0.01, "The final charred frame must hold briefly at the impact lane before rubble begins scrolling."): return
+	game.call("_update_stage2_police_encounter", 0.1)
+	if not _check(float(game.get("stage2_police_screen_x")) < wreck_x_before_scroll and int(game.get("stage2_police_lane_index")) == expected_hit_lane and int(game.get("stage2_police_wreck_lane_index")) == expected_hit_lane and absf(police_root.position.y - expected_wreck_y) < 0.01, "After its brief hold, the completed wreck must scroll left while preserving the original impact lane and fixed Y."): return
+	game.set("stage2_police_rubble_hold_remaining", 0.0)
 	game.set("stage2_police_screen_x", -1000.0)
 	game.call("_update_stage2_police_encounter", 0.016)
 	var respawned_police_root := game.get("stage2_police_root") as Node2D
@@ -578,7 +581,7 @@ func _ready() -> void:
 	var stage_two_down_button := stage_two_direction_buttons["move_down"] as Button
 	var stage_two_up_style := stage_two_up_button.get_theme_stylebox("normal") as StyleBoxFlat
 	var stage_two_control_viewport: Vector2 = game.get_viewport_rect().size
-	if not _check(stage_two_up_button.size.x == 58.0 and stage_two_down_button.size.x == 58.0 and stage_two_up_button.size.y >= 58.0 and stage_two_down_button.size.y >= 58.0 and stage_two_up_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 186.0)) < 0.1 and stage_two_down_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 66.0)) < 0.1 and stage_two_up_style != null and is_equal_approx(float(stage_two_up_style.corner_radius_top_left), 34.0), "Stage 2 must use the standard rounded UP/DOWN steering buttons."): return
+	if not _check(int((game.get("stage2_drive_hud") as CanvasLayer).layer) == 60 and stage_two_up_button.size.x == 58.0 and stage_two_down_button.size.x == 58.0 and stage_two_up_button.size.y >= 58.0 and stage_two_down_button.size.y >= 58.0 and stage_two_up_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 186.0)) < 0.1 and stage_two_down_button.position.distance_to(Vector2(78, stage_two_control_viewport.y - 66.0)) < 0.1 and stage_two_up_style != null and is_equal_approx(float(stage_two_up_style.corner_radius_top_left), 34.0), "Stage 2 controls must retain their Android touch geometry and render on the highest HUD CanvasLayer."): return
 	game.set("stage2_drive_lane", middle_lane)
 	game.set("stage2_drive_lane_target", middle_lane)
 	game.set("stage2_drive_lane_shift_active", false)
