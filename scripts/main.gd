@@ -2889,7 +2889,18 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		var lane_change_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
 		lane_change_frame.fill(Color.TRANSPARENT)
 		var frame_offset := STAGE2_POLICE_FRAME_OFFSETS[i] + Vector2i(0, sequence_bottom - frame_bottom)
-		lane_change_frame.blit_rect(lane_change_crop, Rect2i(Vector2i.ZERO, lane_change_crop.get_size()), frame_offset)
+		if i < 10:
+			# The upward source poses pitch the nose too high. Lower only the
+			# front half by up to five pixels; the rear-wheel baseline stays put.
+			for x in range(lane_change_crop.get_width()):
+				var front_weight := clampf((float(x) - float(lane_change_crop.get_width()) * 0.45) / (float(lane_change_crop.get_width()) * 0.55), 0.0, 1.0)
+				var front_drop := roundi(front_weight * 5.0)
+				for y in range(lane_change_crop.get_height()):
+					var pixel := lane_change_crop.get_pixel(x, y)
+					if pixel.a > 0.0:
+						lane_change_frame.set_pixel(frame_offset.x + x, frame_offset.y + y + front_drop, pixel)
+		else:
+			lane_change_frame.blit_rect(lane_change_crop, Rect2i(Vector2i.ZERO, lane_change_crop.get_size()), frame_offset)
 		var animation_name := "swerve_up" if i < 10 else "swerve_down"
 		frames.add_frame(animation_name, ImageTexture.create_from_image(lane_change_frame))
 	if frames.get_frame_count("swerve_up") != 10 or frames.get_frame_count("swerve_down") != 10:
@@ -3468,8 +3479,10 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 				stage2_police_phase = Stage2PolicePhase.HOLD_ENGAGEMENT
 				stage2_police_phase_timer = 0.0
 		Stage2PolicePhase.HOLD_ENGAGEMENT:
-			# Hold a visible bumper gap; the RAM lunge closes it briefly.
-			stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 120.0 * delta)
+			# Hold a visible bumper gap; stop following the truck during the
+			# brief RAM window so the lunge can create a clean, readable impact.
+			if not stage2_truck_ram_intent_active:
+				stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 120.0 * delta)
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
