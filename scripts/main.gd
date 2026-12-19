@@ -2411,10 +2411,10 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: b
 		stage2_drive_hud.layer = 60
 		add_child(stage2_drive_hud)
 		_create_stage2_driving_menu()
-		_add_stage2_drive_touch_button("▲", Vector2(78, -186), "move_up", Vector2(58, 58), 22)
-		_add_stage2_drive_touch_button("▼", Vector2(78, -66), "move_down", Vector2(58, 58), 22)
-		_add_stage2_drive_touch_button("RAM ▲", Vector2(-108, -186), "ram_up", Vector2(82, 58), 17)
-		_add_stage2_drive_touch_button("RAM ▼", Vector2(-108, -66), "ram_down", Vector2(82, 58), 17)
+		_add_stage2_drive_touch_button("▲", Vector2(48, -156), "move_up", Vector2(58, 58), 22)
+		_add_stage2_drive_touch_button("▼", Vector2(48, -84), "move_down", Vector2(58, 58), 22)
+		_add_stage2_drive_touch_button("RAM ▲", Vector2(-78, -156), "ram_up", Vector2(82, 58), 17)
+		_add_stage2_drive_touch_button("RAM ▼", Vector2(-78, -84), "ram_down", Vector2(82, 58), 17)
 		if not InputMap.has_action("ram_up"):
 			InputMap.add_action("ram_up")
 		if not InputMap.has_action("ram_down"):
@@ -3013,9 +3013,16 @@ func _stage2_on_left_evade_shift(target_lane: int) -> void:
 
 
 func _stage2_on_right_ram_swerve(target_lane: int) -> void:
-	if stage2_police_wrecked:
-		return
-	stage2_truck_ram_intent_active = true
+	# RAM buttons always perform the truck's directional swerve. Only arm
+	# collision damage while a live police car is actually on screen.
+	var police_on_screen := (
+		not stage2_police_wrecked
+		and is_instance_valid(stage2_police_root)
+		and stage2_police_root.visible
+		and stage2_police_screen_x >= 0.0
+		and stage2_police_screen_x <= get_viewport_rect().size.x
+	)
+	stage2_truck_ram_intent_active = police_on_screen
 	stage2_police_ram_hit_applied = false
 	stage2_truck_lane_index = clampi(target_lane, 0, 2)
 	_stage2_enforce_police_lane_invariant()
@@ -6390,8 +6397,6 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if not stage2_driving_active or stage2_drive_exit_started or stage2_drive_lane_shift_active or not is_instance_valid(stage2_truck_root):
 		return
 	if action not in ["move_up", "move_down", "ram_up", "ram_down"]:
-		return
-	if stage2_police_wrecked and action in ["ram_up", "ram_down"]:
 		return
 	var current_lane_index := _stage2_lane_index_for_offset(stage2_drive_lane)
 	var moving_up := action in ["move_up", "ram_up"]
