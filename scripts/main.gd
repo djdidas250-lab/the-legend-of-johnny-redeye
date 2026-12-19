@@ -353,6 +353,9 @@ var stage2_police_lane_swerve_visual_y := 0.0
 var stage2_police_lane_swerve_elapsed := 0.0
 var stage2_police_wrecked := false
 var stage2_truck_ram_intent_active := false
+var stage2_truck_ram_lunge_elapsed := 0.0
+var stage2_truck_ram_lunge_offset := 0.0
+var stage2_truck_ram_lunge_active := false
 var stage2_police_ram_hit_applied := false
 var stage2_police_hp := 1
 var stage2_police_scale := 1.05
@@ -376,7 +379,9 @@ const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_POLICE_RUBBLE_HOLD_SECONDS := 0.18
 const STAGE2_TRUCK_ENGAGEMENT_FRONT_OFFSET := 139.0
 const STAGE2_POLICE_ENGAGEMENT_REAR_OFFSET := -117.6
-const STAGE2_POLICE_REAR_BUMPER_OVERLAP := 52.0
+const STAGE2_POLICE_REAR_BUMPER_CLEARANCE := 24.0
+const STAGE2_TRUCK_RAM_LUNGE_DISTANCE := 40.0
+const STAGE2_TRUCK_RAM_LUNGE_SECONDS := 0.40
 const STAGE2_ROAD_EDGE_MARGIN := 6.0
 var current_street := "NEWLEAF CRESCENT"
 var street_transition_active := false
@@ -2866,9 +2871,23 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	frames.set_animation_loop("swerve_down", false)
 	for i in range(20):
 		var lane_change_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[i])
+		var sequence_start := 0 if i < 10 else 10
+		var sequence_bottom := 0
+		for sequence_index in range(sequence_start, sequence_start + 10):
+			var sequence_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[sequence_index])
+			for y in range(sequence_crop.get_height()):
+				for x in range(sequence_crop.get_width()):
+					if sequence_crop.get_pixel(x, y).a > 0.05:
+						sequence_bottom = maxi(sequence_bottom, y)
+		var frame_bottom := 0
+		for y in range(lane_change_crop.get_height()):
+			for x in range(lane_change_crop.get_width()):
+				if lane_change_crop.get_pixel(x, y).a > 0.05:
+					frame_bottom = maxi(frame_bottom, y)
 		var lane_change_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
 		lane_change_frame.fill(Color.TRANSPARENT)
-		lane_change_frame.blit_rect(lane_change_crop, Rect2i(Vector2i.ZERO, lane_change_crop.get_size()), STAGE2_POLICE_FRAME_OFFSETS[i])
+		var frame_offset := STAGE2_POLICE_FRAME_OFFSETS[i] + Vector2i(0, sequence_bottom - frame_bottom)
+		lane_change_frame.blit_rect(lane_change_crop, Rect2i(Vector2i.ZERO, lane_change_crop.get_size()), frame_offset)
 		var animation_name := "swerve_up" if i < 10 else "swerve_down"
 		frames.add_frame(animation_name, ImageTexture.create_from_image(lane_change_frame))
 	if frames.get_frame_count("swerve_up") != 10 or frames.get_frame_count("swerve_down") != 10:
@@ -3068,8 +3087,24 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 	)
 	stage2_truck_ram_intent_active = police_on_screen
 	stage2_police_ram_hit_applied = false
+	stage2_truck_ram_lunge_elapsed = 0.0
+	stage2_truck_ram_lunge_offset = 0.0
+	stage2_truck_ram_lunge_active = police_on_screen
 	stage2_truck_lane_index = clampi(target_lane, 0, 2)
 	_stage2_enforce_police_lane_invariant()
+
+
+func _stage2_update_ram_lunge(delta: float) -> void:
+	if not stage2_truck_ram_lunge_active or not is_instance_valid(stage2_truck_root):
+		return
+	stage2_truck_ram_lunge_elapsed = minf(stage2_truck_ram_lunge_elapsed + maxf(delta, 0.0), STAGE2_TRUCK_RAM_LUNGE_SECONDS)
+	var progress := stage2_truck_ram_lunge_elapsed / STAGE2_TRUCK_RAM_LUNGE_SECONDS
+	var next_offset := STAGE2_TRUCK_RAM_LUNGE_DISTANCE * sin(progress * PI)
+	stage2_truck_root.position.x += next_offset - stage2_truck_ram_lunge_offset
+	stage2_truck_ram_lunge_offset = next_offset
+	if progress >= 1.0:
+		stage2_truck_ram_lunge_active = false
+		stage2_truck_ram_lunge_offset = 0.0
 
 
 func _stage2_on_lane_shift_complete() -> void:
@@ -3415,7 +3450,7 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 	# Use fixed mechanical reference points for engagement. Animated alpha
 	# bounds include shadows/effects and move between authored frames; they must
 	# never feed back into the vehicle's world position.
-	var engage_x := truck_x + STAGE2_TRUCK_ENGAGEMENT_FRONT_OFFSET - STAGE2_POLICE_ENGAGEMENT_REAR_OFFSET - STAGE2_POLICE_REAR_BUMPER_OVERLAP
+	var engage_x := truck_x + STAGE2_TRUCK_ENGAGEMENT_FRONT_OFFSET - STAGE2_POLICE_ENGAGEMENT_REAR_OFFSET + STAGE2_POLICE_REAR_BUMPER_CLEARANCE
 
 	match stage2_police_phase:
 		Stage2PolicePhase.APPROACH_PASS:
@@ -3431,7 +3466,7 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 				stage2_police_phase = Stage2PolicePhase.HOLD_ENGAGEMENT
 				stage2_police_phase_timer = 0.0
 		Stage2PolicePhase.HOLD_ENGAGEMENT:
-			# Ease back toward the truck's reachable directional-RAM zone.
+			# Hold a visible bumper gap; the RAM lunge closes it briefly.
 			stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 120.0 * delta)
 
 
@@ -6523,6 +6558,7 @@ func _physics_process(delta: float) -> void:
 				# The panorama is now fixed at its final edge; let the truck carry
 				# on under its own momentum until almost all of it has left screen.
 				stage2_truck_root.position.x += 530.0 * delta
+				_stage2_update_ram_lunge(delta)
 				_stage2_enforce_police_lane_invariant()
 				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
