@@ -2449,6 +2449,7 @@ func _prepare_stage2_driving_truck() -> void:
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
 	stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
 	stage2_truck_root.position = Vector2(viewport.x * 0.24, stage2_drive_base_y)
+	stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
 	var truck_frames := _make_stage2_truck_frames()
 	if truck_frames != null:
 		_add_stage2_truck_swerve_animations(truck_frames)
@@ -2632,6 +2633,7 @@ func _create_stage2_drive_clowns() -> void:
 		# clown frame stays above the road's lower edge.
 		var clown_foot_offset := float(clown_visual.call("get_ground_contact_offset"))
 		var initial_anchor_y := initial_ground_y - clown_foot_offset
+		clown_visual.z_index = clampi(roundi(initial_ground_y), -4096, 4096)
 		clown_visual.set("base_position", Vector2(initial_screen_x, initial_anchor_y))
 		clown_visual.position = Vector2(initial_screen_x, initial_anchor_y)
 		stage2_drive_clowns.append({
