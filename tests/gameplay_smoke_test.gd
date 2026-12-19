@@ -578,11 +578,19 @@ func _ready() -> void:
 	var ram_truck_art := game.get("stage2_truck_art") as AnimatedSprite2D
 	var ram_truck_center_x := ram_truck_root.position.x + ram_truck_art.position.x
 	var ram_lane_positions: Array[float] = game.call("_stage2_lane_y_positions")
-	game.set("stage2_police_screen_x", ram_truck_center_x + 500.0)
+	var ram_police_sprite := game.get("stage2_police_sprite") as AnimatedSprite2D
+	var ram_truck_texture := ram_truck_art.sprite_frames.get_frame_texture(ram_truck_art.animation, ram_truck_art.frame)
+	var ram_police_texture := ram_police_sprite.sprite_frames.get_frame_texture(ram_police_sprite.animation, ram_police_sprite.frame)
+	var ram_truck_edge: Rect2 = game.call("_stage2_texture_horizontal_contact_edge", ram_truck_texture, true)
+	var ram_police_edge: Rect2 = game.call("_stage2_texture_horizontal_contact_edge", ram_police_texture, false)
+	var ram_truck_front_from_root := ram_truck_art.to_global(Vector2(ram_truck_edge.end.x, 0.0)).x - ram_truck_root.global_position.x
+	var ram_police_rear_from_root := ram_police_sprite.to_global(Vector2(ram_police_edge.position.x, 0.0)).x - (game.get("stage2_police_root") as Node2D).global_position.x
+	var ram_contact_x := ram_truck_root.global_position.x + ram_truck_front_from_root - ram_police_rear_from_root - 8.0
+	game.set("stage2_police_screen_x", ram_contact_x + 500.0)
 	game.call("_update_stage2_police_root_position", ram_lane_positions[expected_hit_lane])
 	game.call("_stage2_apply_ram_damage_if_aligned")
 	if not _check(not bool(game.get("stage2_police_wrecked")) and not bool(game.get("stage2_police_ram_hit_applied")), "A same-lane RAM must not damage police while the alpha-trimmed vehicle bounds are horizontally separated."): return
-	game.set("stage2_police_screen_x", ram_truck_center_x)
+	game.set("stage2_police_screen_x", ram_contact_x)
 	game.call("_update_stage2_police_root_position", ram_lane_positions[expected_hit_lane])
 	game.call("_stage2_apply_ram_damage_if_aligned")
 	var police_explosion := game.get("stage2_police_explosion_sprite") as AnimatedSprite2D
