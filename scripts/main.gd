@@ -3371,6 +3371,14 @@ func _stage2_enforce_police_lane_invariant() -> void:
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
 	if stage2_truck_ram_intent_active:
 		var ram_police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
+		# RAM alignment takes over the police's visual Y immediately. Clear any
+		# in-flight lane swerve first so the root-position resolver cannot
+		# override the selected RAM lane with a stale interpolation value.
+		stage2_police_lane_swerve_active = false
+		stage2_police_lane_swerve_start_y = ram_police_y
+		stage2_police_lane_swerve_target_y = ram_police_y
+		stage2_police_lane_swerve_visual_y = ram_police_y
+		stage2_police_lane_swerve_elapsed = STAGE2_POLICE_LANE_SWERVE_SECONDS
 		if is_instance_valid(stage2_police_root):
 			_update_stage2_police_root_position(ram_police_y)
 		_stage2_apply_ram_damage_if_aligned()
