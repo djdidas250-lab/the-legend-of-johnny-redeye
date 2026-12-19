@@ -61,6 +61,7 @@ const STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE := preload("res://images/South Pelham b
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
 const STAGE2_POLICE_CAR_SPRITE_SHEET := preload("res://images/Pig 1.png")
+const STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET := preload("res://images/Pig 3.png")
 const STAGE2_POLICE_EXPLOSION_SPRITE_SHEET := preload("res://images/Pig 2.png")
 const STAGE2_POLICE_EXPLOSION_SOUND := preload("res://images/car crash.mp3")
 # Exact alpha-component crops measured from the two uploaded source sheets.
@@ -2837,6 +2838,29 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	if frames.get_frame_count("drive") != 25:
 		push_error("Police car sprite extraction did not produce all 25 drive frames.")
 		return {}
+	var lane_change_image := STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET.get_image()
+	if lane_change_image == null:
+		push_error("Police lane-change sprite sheet could not be loaded from Pig 3.png.")
+		return {}
+	if lane_change_image.is_compressed() and lane_change_image.decompress() != OK:
+		push_error("Police lane-change sprite sheet could not be decompressed.")
+		return {}
+	lane_change_image.convert(Image.FORMAT_RGBA8)
+	if lane_change_image.get_width() != 1152 or lane_change_image.get_height() != 692:
+		push_error("Police lane-change sprite sheet dimensions changed; expected 1152x692.")
+		return {}
+	frames.add_animation("lane_change")
+	frames.set_animation_speed("lane_change", 36.0)
+	frames.set_animation_loop("lane_change", false)
+	for i in range(20):
+		var lane_change_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[i])
+		var lane_change_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
+		lane_change_frame.fill(Color.TRANSPARENT)
+		lane_change_frame.blit_rect(lane_change_crop, Rect2i(Vector2i.ZERO, lane_change_crop.get_size()), STAGE2_POLICE_FRAME_OFFSETS[i])
+		frames.add_frame("lane_change", ImageTexture.create_from_image(lane_change_frame))
+	if frames.get_frame_count("lane_change") != 20:
+		push_error("Police lane-change sprite extraction did not produce all 20 frames.")
+		return {}
 	return {
 		"frames": frames,
 		"light_positions": light_positions,
@@ -2932,6 +2956,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_sprite.scale = Vector2.ONE * stage2_police_scale
 	stage2_police_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	stage2_police_sprite.frame_changed.connect(_update_stage2_police_frame_effects)
+	stage2_police_sprite.animation_finished.connect(_on_stage2_police_animation_finished)
 	stage2_police_root.add_child(stage2_police_sprite)
 	stage2_police_light_glow = Sprite2D.new()
 	stage2_police_light_glow.name = "PoliceEmergencyBeaconGlow"
@@ -3277,6 +3302,7 @@ func _stage2_enforce_police_lane_invariant() -> void:
 			stage2_police_lane_index = 1
 		else:
 			stage2_police_lane_index = 0 if stage2_police_lane_index != 0 else 2
+		_play_stage2_police_lane_change_animation()
 	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
 	if is_instance_valid(stage2_police_root):
 		_update_stage2_police_root_position(police_y)
@@ -3317,6 +3343,23 @@ func _update_stage2_police_frame_effects() -> void:
 			stage2_police_light_glow.position = STAGE2_POLICE_LIGHT_POSITIONS[light_frame_index] - Vector2(112.0, 70.0)
 			var light_color: Color = STAGE2_POLICE_LIGHT_COLORS[light_frame_index]
 			stage2_police_light_glow.modulate = Color(light_color.r, light_color.g, light_color.b, 0.78)
+
+
+func _play_stage2_police_lane_change_animation() -> void:
+	if not is_instance_valid(stage2_police_sprite) or stage2_police_wrecked:
+		return
+	if stage2_police_sprite.sprite_frames == null or not stage2_police_sprite.sprite_frames.has_animation("lane_change"):
+		return
+	stage2_police_sprite.play("lane_change")
+	_update_stage2_police_frame_effects()
+
+
+func _on_stage2_police_animation_finished() -> void:
+	if not is_instance_valid(stage2_police_sprite) or stage2_police_wrecked:
+		return
+	if String(stage2_police_sprite.animation) == "lane_change":
+		stage2_police_sprite.play("drive")
+		_update_stage2_police_frame_effects()
 
 
 func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
