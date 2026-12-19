@@ -58,6 +58,7 @@ const STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE := preload("res://images/Woodlawn 3.jp
 const STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE := preload("res://images/Woodlawn 4.jpg")
 const STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE := preload("res://images/Woodlawn 5.jpg")
 const STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE := preload("res://images/South Pelham brief.png")
+const STAGE2_SOUTH_PELHAM_DRIVING_IMAGE := preload("res://images/South Pelham.png")
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
 const STAGE2_POLICE_CAR_SPRITE_SHEET := preload("res://images/Pig 1.png")
@@ -301,6 +302,7 @@ var stage2_current_mission := 1
 var stage2_mission_two_music_player: AudioStreamPlayer
 var stage2_mission_two_sequence_audio_player: AudioStreamPlayer
 var stage2_mission_two_briefing_transition_started := false
+var stage2_south_pelham_segment_active := false
 var stage2_mission_two_preload_started := false
 var stage2_mission_two_lightweight_ready := false
 var stage2_mission_two_preload_ready := false
@@ -3908,15 +3910,23 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	stage2_mission_two_briefing_transition_started = false
-	if stage2_current_mission == 2:
-		# Mission Two ends at Woodlawn Road and South Pelham. Show the supplied
-		# South Pelham briefing as the endpoint; no next-road gameplay, meeting,
-		# checkpoint unlock, or additional mission is created here.
+	if stage2_current_mission == 2 and not stage2_south_pelham_segment_active:
+		# Preserve the mission music and reusable driving scene across the briefing.
+		if is_instance_valid(stage2_drive_hud):
+			stage2_drive_hud.visible = false
+		if is_instance_valid(stage2_truck_layer):
+			stage2_truck_layer.visible = false
+		if is_instance_valid(stage2_menu_layer):
+			stage2_menu_layer.visible = false
+		_show_stage_two_south_pelham_briefing()
+		return
+	if stage2_current_mission == 2 and stage2_south_pelham_segment_active:
 		if is_instance_valid(stage2_mission_two_music_player):
 			stage2_mission_two_music_player.stop()
 			stage2_mission_two_music_player.queue_free()
-		stage2_mission_two_music_player = null
-		_show_stage_two_south_pelham_briefing()
+			stage2_mission_two_music_player = null
+		active_stage_id = "stage_two"
+		_show_map_screen()
 		return
 	# Mission One ends at Golden Variety. Preserve its measured final-bell/video
 	# timing, then continue directly into the supplied parking-lot scene.
@@ -3924,9 +3934,7 @@ func _finish_stage2_driving_sequence() -> void:
 
 
 func _show_stage_two_south_pelham_briefing() -> void:
-	# This is the endpoint of the current implementation batch. Keep the
-	# supplied destination image and road-transition box on screen; South
-	# Pelham driving and the meeting with Al are intentionally not implemented.
+	# Show the supplied destination briefing, then reveal the next road.
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 	splash_layer = CanvasLayer.new()
@@ -3960,8 +3968,7 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	# Match every other road briefing: 0.55s reveal, 3s readable hold,
-	# and 0.45s cover. This endpoint returns to Mission Select for now.
+	# Dragula remains on its existing player throughout this timed briefing.
 	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
 	var cover := create_tween()
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
@@ -3969,8 +3976,48 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 	splash_layer = null
-	active_stage_id = "stage_two"
-	_show_map_screen()
+	_begin_stage2_south_pelham_driving()
+
+
+func _begin_stage2_south_pelham_driving() -> void:
+	if stage2_south_pelham_segment_active or not is_instance_valid(stage2_truck_root):
+		return
+	stage2_south_pelham_segment_active = true
+	stage2_current_mission = 2
+	# Reuse the existing truck, controls, menu, clown and police systems.
+	_clear_stage2_drive_clowns()
+	_clear_stage2_police_encounter(true)
+	stage2_blended_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
+	stage2_mission_two_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
+	stage2_drive_scroll = 0.0
+	stage2_drive_scroll_delta = 0.0
+	stage2_drive_exit_started = false
+	stage2_drive_lane = 0.0
+	stage2_drive_lane_target = 0.0
+	stage2_drive_lane_shift_start = 0.0
+	stage2_drive_lane_shift_elapsed = 0.0
+	stage2_drive_lane_shift_active = false
+	stage2_drive_up_was_held = false
+	stage2_drive_down_was_held = false
+	stage2_truck_lane_index = 1
+	stage2_truck_root.position.x = get_viewport_rect().size.x * 0.24
+	stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
+	stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
+	_setup_stage2_driving_atmosphere()
+	_create_stage2_drive_clowns()
+	_create_stage2_police_encounter()
+	stage2_driving_active = true
+	game_started = true
+	_clear_touch_directions()
+	if is_instance_valid(stage2_drive_hud):
+		stage2_drive_hud.visible = true
+	if is_instance_valid(stage2_truck_layer):
+		stage2_truck_layer.visible = true
+	if is_instance_valid(stage2_drive_clown_layer):
+		stage2_drive_clown_layer.visible = true
+	if is_instance_valid(stage2_menu_layer):
+		stage2_menu_layer.visible = true
+	# Keep the existing Dragula player and playback position untouched.
 
 
 func _play_stage2_street3_cinematic() -> void:
