@@ -2869,16 +2869,18 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	frames.add_animation("swerve_down")
 	frames.set_animation_speed("swerve_down", 10.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
 	frames.set_animation_loop("swerve_down", false)
+	var sequence_bottoms: Array[int] = [0, 0]
+	for sequence_index in range(20):
+		var sequence_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[sequence_index])
+		var sequence_id := 0 if sequence_index < 10 else 1
+		for y in range(sequence_crop.get_height()):
+			for x in range(sequence_crop.get_width()):
+				if sequence_crop.get_pixel(x, y).a > 0.05:
+					sequence_bottoms[sequence_id] = maxi(sequence_bottoms[sequence_id], y)
 	for i in range(20):
 		var lane_change_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[i])
-		var sequence_start := 0 if i < 10 else 10
-		var sequence_bottom := 0
-		for sequence_index in range(sequence_start, sequence_start + 10):
-			var sequence_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[sequence_index])
-			for y in range(sequence_crop.get_height()):
-				for x in range(sequence_crop.get_width()):
-					if sequence_crop.get_pixel(x, y).a > 0.05:
-						sequence_bottom = maxi(sequence_bottom, y)
+		var sequence_id := 0 if i < 10 else 1
+		var sequence_bottom := sequence_bottoms[sequence_id]
 		var frame_bottom := 0
 		for y in range(lane_change_crop.get_height()):
 			for x in range(lane_change_crop.get_width()):
