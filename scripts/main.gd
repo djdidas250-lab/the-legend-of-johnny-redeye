@@ -378,9 +378,9 @@ const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_POLICE_RUBBLE_HOLD_SECONDS := 0.18
-const STAGE2_RAM_BUMPER_TARGET_OVERLAP := 6.0
-const STAGE2_RAM_BUMPER_MIN_OVERLAP := 4.0
-const STAGE2_RAM_BUMPER_MAX_OVERLAP := 8.0
+const STAGE2_RAM_BUMPER_TARGET_OVERLAP := 8.0
+const STAGE2_RAM_BUMPER_MIN_OVERLAP := 6.0
+const STAGE2_RAM_BUMPER_MAX_OVERLAP := 10.0
 const STAGE2_TRUCK_RAM_LUNGE_DISTANCE := 0.0
 const STAGE2_TRUCK_RAM_LUNGE_SECONDS := 0.40
 const STAGE2_ROAD_EDGE_MARGIN := 6.0
@@ -3293,14 +3293,14 @@ func _stage2_texture_horizontal_contact_edge(texture: Texture2D, use_right_edge:
 	var edge_x := -1 if use_right_edge else image.get_width()
 	for y in range(image.get_height()):
 		for x in range(image.get_width()):
-			if image.get_pixel(x, y).a <= 0.05:
+			if image.get_pixel(x, y).a < 0.5:
 				continue
 			edge_x = maxi(edge_x, x) if use_right_edge else mini(edge_x, x)
 	var edge_top := image.get_height()
 	var edge_bottom := -1
 	if edge_x >= 0 and edge_x < image.get_width():
 		for y in range(image.get_height()):
-			if image.get_pixel(edge_x, y).a > 0.05:
+			if image.get_pixel(edge_x, y).a >= 0.5:
 				edge_top = mini(edge_top, y)
 				edge_bottom = maxi(edge_bottom, y)
 	var edge := Rect2()
@@ -3342,8 +3342,8 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var police_visible := _stage2_texture_visible_bounds(police_texture)
 	if truck_visible.size == Vector2.ZERO or police_visible.size == Vector2.ZERO:
 		return false
-	# Build a narrow contact strip from the exact opaque pixels on each facing edge.
-	# This excludes the vehicle body and requires the bumper-edge pixels to overlap vertically.
+	# Build a one-pixel contact strip from solid-alpha pixels on each facing edge.
+	# Broad translucent shadows and body overlap cannot register a RAM hit.
 	var truck_edge := _stage2_texture_horizontal_contact_edge(truck_texture, true)
 	var police_edge := _stage2_texture_horizontal_contact_edge(police_texture, false)
 	if truck_edge.size == Vector2.ZERO or police_edge.size == Vector2.ZERO:
@@ -3355,7 +3355,7 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var bumper_overlap := truck_front_x - police_rear_x
 	var bumper_vertical_overlap := minf(truck_edge_canvas.end.y, police_edge_canvas.end.y) - maxf(truck_edge_canvas.position.y, police_edge_canvas.position.y)
 	print("[STAGE2 RAM BUMPER CONTACT] lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_art.animation, "/", stage2_truck_art.frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas, " bumper_overlap=", bumper_overlap, " vertical_overlap=", bumper_vertical_overlap)
-	return bumper_overlap >= STAGE2_RAM_BUMPER_MIN_OVERLAP and bumper_overlap <= STAGE2_RAM_BUMPER_MAX_OVERLAP and bumper_vertical_overlap >= 1.0
+	return bumper_overlap >= STAGE2_RAM_BUMPER_MIN_OVERLAP and bumper_overlap <= STAGE2_RAM_BUMPER_MAX_OVERLAP and bumper_vertical_overlap >= 3.0
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
 	if not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
@@ -3500,8 +3500,8 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 	var target_pass_x := truck_x + 220.0
 	var target_ahead_x := truck_x + 360.0
 	# Align the two facing opaque sprite edges, not their full-car rectangles.
-	# Three pixels of bumper overlap gives visible contact while keeping the
-	# collision test confined to a narrow band at the actual rear/front edges.
+	# Eight pixels of solid-alpha bumper overlap brings the truck visibly closer;
+	# the hit window is only four pixels wide around that measured contact edge.
 	var engage_x := stage2_police_screen_x
 	if is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_police_sprite):
 		var truck_texture := stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
@@ -3533,7 +3533,7 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 			# Hold the police car at near-contact bumper spacing. The truck's
 			# forward RAM lunge is disabled; the normal lane-change contact handles impact.
 			if not stage2_truck_ram_intent_active:
-				stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 120.0 * delta)
+				stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 300.0 * delta)
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
