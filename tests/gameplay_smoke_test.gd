@@ -542,12 +542,24 @@ func _ready() -> void:
 	game.call("_stage2_apply_ram_damage_if_aligned")
 	var police_explosion := game.get("stage2_police_explosion_sprite") as AnimatedSprite2D
 	var police_hit_x := float(game.get("stage2_police_screen_x"))
-	var expected_wreck_y := float(game.call("_stage2_ground_contact_y", int(game.get("stage2_police_lane_index")))) - (124.0 * 0.82)
+	var destruction_lane := clampi(int(game.get("stage2_police_lane_index")), 0, 2)
+	var lane_positions: Array[float] = game.call("_stage2_lane_y_positions")
+	var expected_wreck_y := lane_positions[destruction_lane]
 	if not _check(bool(game.get("stage2_police_wrecked")) and int(game.get("stage2_police_hp")) == 0 and police_explosion != null and police_explosion.animation == "explosion" and police_explosion.is_playing() and game.get_node_or_null("Stage2PoliceExplosionSFX") is AudioStreamPlayer and is_equal_approx(float(game.get("stage2_police_contact_bump_elapsed")), 0.0), "A single real RAM contact must trigger the one-hit explosion, crash sound, and reset the impact recoil timer."): return
-	if not _check(absf(float(game.get("stage2_police_wreck_y")) - expected_wreck_y) < 0.01 and absf(police_root.position.y - expected_wreck_y) < 0.01, "The explosion must be anchored to the legacy lower road-contact destruction plane."): return
+	if not _check(absf(float(game.get("stage2_police_wreck_y")) - expected_wreck_y) < 0.01 and absf(police_root.position.y - expected_wreck_y) < 0.01, "The explosion root must begin on the exact driving lane Y without a wheel-offset snap."): return
+	var driving_police := game.get("stage2_police_sprite") as AnimatedSprite2D
+	var driving_bottom_offset := float(game.call("_stage2_texture_bottom_offset", driving_police.sprite_frames.get_frame_texture("drive", driving_police.frame)))
+	var explosion_bottom_offsets: Array[float] = game.get("stage2_police_explosion_bottom_offsets")
+	for frame_index in range(police_explosion.sprite_frames.get_frame_count("explosion")):
+		police_explosion.frame = frame_index
+		game.call("_update_stage2_police_explosion_frame_alignment")
+		var expected_frame_offset := driving_bottom_offset - explosion_bottom_offsets[frame_index]
+		if not _check(absf(police_explosion.offset.y - expected_frame_offset) < 0.01, "Every explosion and final-rubble frame must align its visible bottom to the driving car's road plane."): return
+	police_explosion.frame = 0
+	game.call("_update_stage2_police_explosion_frame_alignment")
 	game.call("_update_stage2_police_encounter", 0.05)
 	var expected_bump := sin(0.05 / 0.22 * PI)
-	if not _check(float(game.get("stage2_police_screen_x")) > police_hit_x and absf(police_root.position.x - (float(game.get("stage2_police_screen_x")) + 7.0 * expected_bump)) < 0.1 and absf(police_root.position.y - (expected_wreck_y - 9.0 * expected_bump)) < 0.1, "The police impact must recoil with the 0.22-second sine bump while the destruction animation carries the wreck forward."): return
+	if not _check(float(game.get("stage2_police_screen_x")) > police_hit_x and absf(police_root.position.x - (float(game.get("stage2_police_screen_x")) + 4.0 * expected_bump)) < 0.1 and absf(police_root.position.y - expected_wreck_y) < 0.01, "The police impact must retain a subtle horizontal recoil while the destruction animation carries the wreck forward on a fixed Y plane."): return
 	game.set("stage2_police_contact_bump_elapsed", 0.22)
 	game.call("_on_stage2_police_explosion_animation_finished")
 	var wreck_x_before_scroll := float(game.get("stage2_police_screen_x"))
