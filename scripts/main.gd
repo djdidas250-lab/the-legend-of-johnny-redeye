@@ -1944,7 +1944,7 @@ func _show_save_slot_picker(for_new_game: bool) -> void:
 		slot_button.custom_minimum_size = Vector2(280, 72)
 		slot_button.disabled = not for_new_game and not _slot_exists(cfg, i)
 		content.add_child(slot_button)
-		slot_button.pressed.connect(_on_save_slot_selected.bind(i, for_new_game))
+		_run_title_button_action(slot_button, Callable(self, "_on_save_slot_selected").bind(i, for_new_game))
 	var cancel := _make_menu_button("CANCEL")
 	cancel.custom_minimum_size = Vector2(280, 46)
 	content.add_child(cancel)
@@ -2248,7 +2248,7 @@ func _show_map_screen() -> void:
 	stage_return.add_theme_constant_override("shadow_outline_size", 8)
 	for state in ["normal", "hover", "pressed", "focus"]:
 		stage_return.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	stage_return.pressed.connect(_return_to_stage_select)
+	_run_title_button_action(stage_return, _return_to_stage_select)
 	map_layer.add_child(stage_return)
 	var stage_return_pulse := stage_return.create_tween().bind_node(stage_return).set_loops()
 	stage_return_pulse.tween_property(stage_return, "modulate:a", 0.70, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -2286,6 +2286,7 @@ func _add_stage_two_mission_one_marker() -> void:
 	hitbox.add_theme_stylebox_override("hover", clear_style)
 	hitbox.add_theme_stylebox_override("pressed", clear_style)
 	hitbox.add_theme_stylebox_override("focus", clear_style)
+	hitbox.pressed.connect(_play_map_click)
 	hitbox.pressed.connect(_show_stage_two_mission_one_briefing)
 	map_layer.add_child(hitbox)
 
