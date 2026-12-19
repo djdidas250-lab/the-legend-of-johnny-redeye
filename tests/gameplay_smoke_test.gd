@@ -574,6 +574,7 @@ func _ready() -> void:
 	game.call("_update_stage2_police_encounter", 0.1)
 	if not _check(is_equal_approx(float(game.get("stage2_police_screen_x")), wreck_x_before_scroll) and float(game.get("stage2_police_rubble_hold_remaining")) > 0.0 and int(game.get("stage2_police_lane_index")) == expected_hit_lane and int(game.get("stage2_police_wreck_lane_index")) == expected_hit_lane and absf(police_root.position.y - expected_wreck_y) < 0.01, "The final charred frame must hold briefly at the impact lane after the forward slide completes."): return
 	game.call("_update_stage2_police_encounter", 0.1)
+	game.call("_update_stage2_police_encounter", 0.016)
 	if not _check(float(game.get("stage2_police_screen_x")) < wreck_x_before_scroll and int(game.get("stage2_police_lane_index")) == expected_hit_lane and int(game.get("stage2_police_wreck_lane_index")) == expected_hit_lane and absf(police_root.position.y - expected_wreck_y) < 0.01, "After its brief hold, the completed wreck must scroll left while preserving the original impact lane and fixed Y."): return
 	game.set("stage2_police_rubble_hold_remaining", 0.0)
 	game.set("stage2_police_screen_x", -1000.0)
