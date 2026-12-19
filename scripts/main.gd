@@ -3327,7 +3327,7 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 		var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
 		if police_texture != null:
 			police_half_width = police_texture.get_width() * absf(stage2_police_sprite.scale.x) * 0.5
-	var engage_x := truck_x + truck_half_width + police_half_width + 28.0
+	var engage_x := truck_x + truck_half_width + police_half_width + 2.0
 
 	match stage2_police_phase:
 		Stage2PolicePhase.APPROACH_PASS:
