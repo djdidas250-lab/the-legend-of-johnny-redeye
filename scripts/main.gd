@@ -61,6 +61,8 @@ const STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE := preload("res://images/South Pelham b
 const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
 const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
 const STAGE2_POLICE_CAR_SPRITE_SHEET := preload("res://images/Pig 1.png")
+const STAGE2_POLICE_EXPLOSION_SPRITE_SHEET := preload("res://images/Pig 2.png")
+const STAGE2_POLICE_EXPLOSION_SOUND := preload("res://images/car crash.mp3")
 # Exact alpha-component crops measured from the two uploaded source sheets.
 # The drive sheet contains 12 independent car frames; no guessed uniform grid is used.
 const STAGE2_POLICE_FRAME_RECTS: Array[Rect2i] = [
@@ -317,6 +319,10 @@ var stage2_police_sprite_frames_cache: Dictionary = {}
 var stage2_police_layer: CanvasLayer
 var stage2_police_root: Node2D
 var stage2_police_sprite: AnimatedSprite2D
+var stage2_police_explosion_sprite: AnimatedSprite2D
+var stage2_police_explosion_frames_cache: SpriteFrames
+var stage2_police_explosion_finished := false
+var stage2_police_wreck_y := 0.0
 var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 enum Stage2PolicePhase {
@@ -333,7 +339,7 @@ var stage2_police_lane_index := 1
 var stage2_police_wrecked := false
 var stage2_truck_ram_intent_active := false
 var stage2_police_ram_hit_applied := false
-var stage2_police_hp := 3
+var stage2_police_hp := 1
 var stage2_police_scale := 1.05
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
@@ -2836,8 +2842,40 @@ func _make_stage2_police_light_glow_texture() -> Texture2D:
 
 
 
+func _make_stage2_police_explosion_frames() -> SpriteFrames:
+	var source_image := STAGE2_POLICE_EXPLOSION_SPRITE_SHEET.get_image()
+	if source_image == null:
+		return null
+	if source_image.is_compressed() and source_image.decompress() != OK:
+		return null
+	source_image.convert(Image.FORMAT_RGBA8)
+	const FRAME_COLUMNS := 4
+	const FRAME_ROWS := 4
+	if source_image.get_width() % FRAME_COLUMNS != 0 or source_image.get_height() % FRAME_ROWS != 0:
+		push_error("Police explosion sprite sheet must use a 4x4 frame grid.")
+		return null
+	var frame_width := int(source_image.get_width() / FRAME_COLUMNS)
+	var frame_height := int(source_image.get_height() / FRAME_ROWS)
+	var frames := SpriteFrames.new()
+	frames.add_animation("explosion")
+	frames.set_animation_speed("explosion", 14.0)
+	frames.set_animation_loop("explosion", false)
+	for row in range(FRAME_ROWS):
+		for column in range(FRAME_COLUMNS):
+			var source_rect := Rect2i(column * frame_width, row * frame_height, frame_width, frame_height)
+			var frame_image := source_image.get_region(source_rect)
+			frames.add_frame("explosion", ImageTexture.create_from_image(frame_image))
+	if frames.get_frame_count("explosion") != FRAME_COLUMNS * FRAME_ROWS:
+		push_error("Police explosion sprite extraction did not produce all 16 frames.")
+		return null
+	return frames
+
+
 func _create_stage2_police_encounter() -> void:
 	_clear_stage2_police_encounter()
+	stage2_police_hp = 1
+	stage2_police_explosion_finished = false
+	stage2_police_wreck_y = 0.0
 	stage2_police_light_elapsed = 0.0
 	if stage2_current_mission != 2 or not is_instance_valid(stage2_truck_root):
 		return
@@ -2931,7 +2969,7 @@ func _stage2_spawn_police_lane(truck_lane: int) -> void:
 	stage2_police_wrecked = false
 	stage2_truck_ram_intent_active = false
 	stage2_police_ram_hit_applied = false
-	stage2_police_hp = 3
+	stage2_police_hp = 1
 	var safe_truck_lane := clampi(truck_lane, 0, 2)
 	stage2_truck_lane_index = safe_truck_lane
 	stage2_police_lane_index = _stage2_random_police_lane_for_player(safe_truck_lane)
@@ -2971,44 +3009,52 @@ func _stage2_damage_police_car(amount: int = 1) -> void:
 		return
 	stage2_police_hp = maxi(0, stage2_police_hp - maxi(amount, 1))
 	if stage2_police_hp <= 0:
-		_stage2_on_police_exploded()
 		_stage2_trigger_police_explosion()
 
 
 func _stage2_trigger_police_explosion() -> void:
-	# Freeze the encounter's world-space anchor before changing only its artwork.
+	if stage2_police_wrecked:
+		return
+	# Freeze the exact lane-space anchor before swapping from the car to effects.
 	var frozen_position := stage2_police_root.position if is_instance_valid(stage2_police_root) else Vector2(stage2_police_screen_x, 0.0)
-	var frozen_screen_x := stage2_police_screen_x
 	_stage2_on_police_exploded()
+	stage2_police_wreck_y = frozen_position.y
+	stage2_police_explosion_finished = false
 	if is_instance_valid(stage2_police_sprite):
 		stage2_police_sprite.visible = false
 	if is_instance_valid(stage2_police_light_glow):
 		stage2_police_light_glow.visible = false
-	if is_instance_valid(stage2_police_root) and stage2_police_root.get_node_or_null("PoliceCarWreckage") == null:
-		var wreckage := Polygon2D.new()
-		wreckage.name = "PoliceCarWreckage"
-		wreckage.polygon = PackedVector2Array([
-			Vector2(-112.0, -20.0), Vector2(-88.0, -35.0), Vector2(72.0, -32.0),
-			Vector2(112.0, -10.0), Vector2(103.0, 19.0), Vector2(62.0, 31.0),
-			Vector2(-84.0, 27.0), Vector2(-116.0, 8.0)
-		])
-		wreckage.color = Color("#343238")
-		wreckage.z_index = 2
-		stage2_police_root.add_child(wreckage)
-		var fire := Polygon2D.new()
-		fire.name = "PoliceWreckageFlames"
-		fire.polygon = PackedVector2Array([
-			Vector2(-48.0, -19.0), Vector2(-31.0, -54.0), Vector2(-16.0, -23.0),
-			Vector2(9.0, -61.0), Vector2(20.0, -19.0), Vector2(44.0, -47.0),
-			Vector2(40.0, -7.0), Vector2(-35.0, -5.0)
-		])
-		fire.color = Color("#e65b25")
-		fire.z_index = 3
-		stage2_police_root.add_child(fire)
-	# Keep the wreckage root and its lane/screen coordinates immutable.
-	if is_instance_valid(stage2_police_root):
-		stage2_police_root.position = frozen_position
-	stage2_police_screen_x = frozen_screen_x
+	if not is_instance_valid(stage2_police_root):
+		return
+	if stage2_police_explosion_frames_cache == null:
+		stage2_police_explosion_frames_cache = _make_stage2_police_explosion_frames()
+	if stage2_police_explosion_frames_cache == null:
+		push_error("Police explosion animation could not be created from Pig 2.png.")
+		return
+	stage2_police_explosion_sprite = AnimatedSprite2D.new()
+	stage2_police_explosion_sprite.name = "PoliceExplosionAnimation"
+	stage2_police_explosion_sprite.sprite_frames = stage2_police_explosion_frames_cache
+	stage2_police_explosion_sprite.animation = "explosion"
+	stage2_police_explosion_sprite.centered = true
+	stage2_police_explosion_sprite.scale = Vector2.ONE * stage2_police_scale
+	stage2_police_explosion_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	stage2_police_explosion_sprite.z_index = 4
+	stage2_police_explosion_sprite.animation_finished.connect(_on_stage2_police_explosion_animation_finished)
+	stage2_police_root.add_child(stage2_police_explosion_sprite)
+	stage2_police_root.position = frozen_position
+	stage2_police_screen_x = frozen_position.x
+	stage2_police_explosion_sprite.play("explosion")
+	_play_stage2_one_shot(STAGE2_POLICE_EXPLOSION_SOUND, "Stage2PoliceExplosionSFX")
+
+
+func _on_stage2_police_explosion_animation_finished() -> void:
+	if not is_instance_valid(stage2_police_explosion_sprite):
+		return
+	var last_frame := stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") - 1
+	if last_frame >= 0:
+		stage2_police_explosion_sprite.stop()
+		stage2_police_explosion_sprite.frame = last_frame
+	stage2_police_explosion_finished = true
 
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
@@ -3092,9 +3138,24 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
-	if stage2_police_wrecked:
-		return
 	if not stage2_driving_active or stage2_current_mission != 2:
+		return
+	if stage2_police_wrecked:
+		if not is_instance_valid(stage2_police_root) or not stage2_police_explosion_finished:
+			return
+		# The final explosion-sheet frame becomes the persistent rubble. Keep its
+		# lane and Y anchor fixed while it scrolls with the road to the left.
+		stage2_police_screen_x -= stage2_drive_speed * maxf(delta, 0.0)
+		stage2_police_root.position = Vector2(stage2_police_screen_x, stage2_police_wreck_y)
+		var rubble_half_width := 150.0
+		if is_instance_valid(stage2_police_explosion_sprite) and stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") > 0:
+			var last_frame := stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") - 1
+			var rubble_texture := stage2_police_explosion_sprite.sprite_frames.get_frame_texture("explosion", last_frame)
+			if rubble_texture != null:
+				rubble_half_width = rubble_texture.get_width() * 0.5 * absf(stage2_police_explosion_sprite.scale.x)
+		if stage2_police_screen_x + rubble_half_width < 0.0:
+			_clear_stage2_police_encounter()
+			_create_stage2_police_encounter()
 		return
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
@@ -3112,7 +3173,10 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_wrecked = false
 	stage2_truck_ram_intent_active = false
 	stage2_police_ram_hit_applied = false
-	stage2_police_hp = 3
+	stage2_police_hp = 1
+	stage2_police_explosion_finished = false
+	stage2_police_wreck_y = 0.0
+	stage2_police_explosion_sprite = null
 	if is_instance_valid(stage2_police_layer):
 		stage2_police_layer.queue_free()
 	stage2_police_layer = null
@@ -3121,6 +3185,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_light_glow = null
 	if release_assets:
 		stage2_police_sprite_frames_cache.clear()
+		stage2_police_explosion_frames_cache = null
 
 
 
