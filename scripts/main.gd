@@ -2887,9 +2887,14 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 			for x in range(lane_change_crop.get_width()):
 				if lane_change_crop.get_pixel(x, y).a > 0.05:
 					frame_bottom = maxi(frame_bottom, y)
-		var lane_change_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
+		# The upward nose correction can move opaque pixels 14 px below the
+		# original 140 px canvas. Add symmetric vertical padding and shift the
+		# authored offset by half that padding so the sprite's visual origin stays fixed.
+		const SWERVE_EXTRA_HEIGHT := 14
+		const SWERVE_TOP_PADDING := SWERVE_EXTRA_HEIGHT / 2
+		var lane_change_frame := Image.create(224, 140 + SWERVE_EXTRA_HEIGHT, false, Image.FORMAT_RGBA8)
 		lane_change_frame.fill(Color.TRANSPARENT)
-		var frame_offset := STAGE2_POLICE_FRAME_OFFSETS[i] + Vector2i(0, sequence_bottom - frame_bottom)
+		var frame_offset := STAGE2_POLICE_FRAME_OFFSETS[i] + Vector2i(0, sequence_bottom - frame_bottom + SWERVE_TOP_PADDING)
 		if i < 10:
 			# The upward source poses pitch the nose too high. Lower only the
 			# front half by up to fourteen pixels; the rear-wheel baseline stays put.
