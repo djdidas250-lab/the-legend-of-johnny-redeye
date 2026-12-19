@@ -346,6 +346,11 @@ var stage2_police_phase_timer := 0.0
 var stage2_police_screen_x := 0.0
 var stage2_police_light_elapsed := 0.0
 var stage2_police_lane_index := 1
+var stage2_police_lane_swerve_active := false
+var stage2_police_lane_swerve_start_y := 0.0
+var stage2_police_lane_swerve_target_y := 0.0
+var stage2_police_lane_swerve_visual_y := 0.0
+var stage2_police_lane_swerve_elapsed := 0.0
 var stage2_police_wrecked := false
 var stage2_truck_ram_intent_active := false
 var stage2_police_ram_hit_applied := false
@@ -364,6 +369,7 @@ const STAGE2_ROAD_TOP_RATIO := 0.86
 # Steering spans the measured asphalt depth while keeping tire contact inside
 # the road-edge margin. The starting lane remains centred.
 const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.52
+const STAGE2_POLICE_LANE_SWERVE_SECONDS := STAGE2_TRUCK_LANE_SHIFT_SECONDS
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
@@ -2932,6 +2938,8 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_wreck_y = 0.0
 	stage2_police_wreck_lane_index = 1
 	stage2_police_contact_bump_elapsed = 0.22
+	stage2_police_lane_swerve_active = false
+	stage2_police_lane_swerve_elapsed = 0.0
 	stage2_police_destroy_elapsed = 0.0
 	stage2_police_destroy_start_x = 0.0
 	stage2_police_light_elapsed = 0.0
@@ -3275,6 +3283,22 @@ func _stage2_apply_ram_damage_if_aligned() -> void:
 	_stage2_damage_police_car(1)
 
 
+func _stage2_smootherstep(progress: float) -> float:
+	var t := clampf(progress, 0.0, 1.0)
+	return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+
+
+func _stage2_update_police_lane_swerve(delta: float) -> void:
+	if not stage2_police_lane_swerve_active:
+		return
+	stage2_police_lane_swerve_elapsed = minf(stage2_police_lane_swerve_elapsed + maxf(delta, 0.0), STAGE2_POLICE_LANE_SWERVE_SECONDS)
+	var progress := stage2_police_lane_swerve_elapsed / STAGE2_POLICE_LANE_SWERVE_SECONDS
+	stage2_police_lane_swerve_visual_y = lerpf(stage2_police_lane_swerve_start_y, stage2_police_lane_swerve_target_y, _stage2_smootherstep(progress))
+	if progress >= 1.0:
+		stage2_police_lane_swerve_active = false
+		stage2_police_lane_swerve_visual_y = stage2_police_lane_swerve_target_y
+
+
 func _stage2_enforce_police_lane_invariant() -> void:
 	if stage2_police_wrecked:
 		return
@@ -3298,10 +3322,16 @@ func _stage2_enforce_police_lane_invariant() -> void:
 		return
 
 	if stage2_police_lane_index == player_lane:
+		var previous_visual_y := stage2_police_root.position.y if is_instance_valid(stage2_police_root) else lane_y[stage2_police_lane_index]
 		if player_lane == 0 or player_lane == 2:
 			stage2_police_lane_index = 1
 		else:
 			stage2_police_lane_index = 0 if stage2_police_lane_index != 0 else 2
+		stage2_police_lane_swerve_start_y = previous_visual_y
+		stage2_police_lane_swerve_target_y = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
+		stage2_police_lane_swerve_visual_y = previous_visual_y
+		stage2_police_lane_swerve_elapsed = 0.0
+		stage2_police_lane_swerve_active = true
 		_play_stage2_police_lane_change_animation()
 	var police_y: float = clampf(lane_y[stage2_police_lane_index], min_y, max_y)
 	if is_instance_valid(stage2_police_root):
@@ -3320,7 +3350,9 @@ func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
 		stage2_police_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_wreck_lane_index)), -4096, 4096)
 		return
 	var resolved_lane_y := lane_y
-	if resolved_lane_y < -1.0e19:
+	if stage2_police_lane_swerve_active:
+		resolved_lane_y = stage2_police_lane_swerve_visual_y
+	elif resolved_lane_y < -1.0e19:
 		var lane_positions: Array[float] = _stage2_lane_y_positions()
 		resolved_lane_y = lane_positions[clampi(stage2_police_lane_index, 0, lane_positions.size() - 1)]
 	stage2_police_root.position = Vector2(stage2_police_screen_x + 4.0 * bump_envelope, resolved_lane_y)
@@ -3337,12 +3369,12 @@ func _update_stage2_police_frame_effects() -> void:
 			var drive_frame := clampi(stage2_police_sprite.frame, 0, drive_frames.get_frame_count("drive") - 1)
 			stage2_police_drive_bottom_offset = _stage2_texture_bottom_offset(drive_frames.get_frame_texture("drive", drive_frame))
 	if is_instance_valid(stage2_police_light_glow):
-		stage2_police_light_glow.visible = driving_animation
-		if driving_animation:
-			var light_frame_index := clampi(stage2_police_sprite.frame, 0, STAGE2_POLICE_LIGHT_POSITIONS.size() - 1)
-			stage2_police_light_glow.position = STAGE2_POLICE_LIGHT_POSITIONS[light_frame_index] - Vector2(112.0, 70.0)
-			var light_color: Color = STAGE2_POLICE_LIGHT_COLORS[light_frame_index]
-			stage2_police_light_glow.modulate = Color(light_color.r, light_color.g, light_color.b, 0.78)
+		# Keep the beacon active through the lane-change artwork instead of hiding it.
+		stage2_police_light_glow.visible = not stage2_police_wrecked and stage2_police_sprite.visible
+		var light_frame_index := posmod(stage2_police_sprite.frame, STAGE2_POLICE_LIGHT_POSITIONS.size())
+		stage2_police_light_glow.position = STAGE2_POLICE_LIGHT_POSITIONS[light_frame_index] - Vector2(112.0, 70.0)
+		var light_color: Color = STAGE2_POLICE_LIGHT_COLORS[light_frame_index]
+		stage2_police_light_glow.modulate = Color(light_color.r, light_color.g, light_color.b, 0.78)
 
 
 func _play_stage2_police_lane_change_animation() -> void:
@@ -3431,6 +3463,8 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + maxf(delta, 0.0), 0.22)
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
+	_stage2_update_police_lane_swerve(delta)
+	_update_stage2_police_root_position()
 	# Both vehicle layers use viewport coordinates. Include the truck sprite's
 	# local X offset so phase targets are measured from its visible centre.
 	var truck_x := stage2_truck_root.position.x
@@ -6504,7 +6538,7 @@ func _physics_process(delta: float) -> void:
 				if stage2_drive_lane_shift_active:
 					stage2_drive_lane_shift_elapsed = minf(stage2_drive_lane_shift_elapsed + delta, STAGE2_TRUCK_LANE_SHIFT_SECONDS)
 					var turn_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0)
-					var eased_progress := turn_progress * turn_progress * (3.0 - 2.0 * turn_progress)
+					var eased_progress := _stage2_smootherstep(turn_progress)
 					stage2_drive_lane = lerpf(stage2_drive_lane_shift_start, stage2_drive_lane_target, eased_progress)
 					if turn_progress >= 1.0:
 						_complete_stage2_truck_lane_shift()
