@@ -323,6 +323,8 @@ var stage2_police_explosion_sprite: AnimatedSprite2D
 var stage2_police_explosion_frames_cache: SpriteFrames
 var stage2_police_explosion_finished := false
 var stage2_police_wreck_y := 0.0
+var stage2_police_drive_bottom_offset := 0.0
+var stage2_police_explosion_bottom_offsets: Array[float] = []
 var stage2_police_contact_bump_elapsed := 0.22
 var stage2_police_destroy_elapsed := 0.0
 var stage2_police_destroy_start_x := 0.0
@@ -3018,20 +3020,54 @@ func _stage2_damage_police_car(amount: int = 1) -> void:
 		_stage2_trigger_police_explosion()
 
 
+func _stage2_texture_bottom_offset(texture: Texture2D) -> float:
+	if texture == null:
+		return 0.0
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return 0.0
+	if image.is_compressed() and image.decompress() != OK:
+		return 0.0
+	var bottom_y := -1
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			if image.get_pixel(x, y).a > 0.01:
+				bottom_y = maxi(bottom_y, y)
+	if bottom_y < 0:
+		return 0.0
+	return float(bottom_y) - float(image.get_height()) * 0.5
+
+
+func _update_stage2_police_explosion_frame_alignment() -> void:
+	if not is_instance_valid(stage2_police_explosion_sprite):
+		return
+	var frame_index := stage2_police_explosion_sprite.frame
+	if frame_index < 0 or frame_index >= stage2_police_explosion_bottom_offsets.size():
+		return
+	# Match the visible bottom of each explosion frame to the driving car's
+	# visible bottom. The root remains at the lane centre for every frame.
+	stage2_police_explosion_sprite.offset = Vector2(
+		0.0,
+		stage2_police_drive_bottom_offset - stage2_police_explosion_bottom_offsets[frame_index]
+	)
+
+
 func _stage2_trigger_police_explosion() -> void:
 	if stage2_police_wrecked:
 		return
-	# Keep the selected lane, but anchor the explosion to the old destruction /
-	# wreck road-contact plane rather than the higher driving-sprite centre.
 	var destruction_lane := clampi(stage2_police_lane_index, 0, 2)
-	var ground_y := _stage2_ground_contact_y(destruction_lane)
-	stage2_police_wreck_y = ground_y - (124.0 * 0.82)
+	var lane_positions: Array[float] = _stage2_lane_y_positions()
+	stage2_police_wreck_y = lane_positions[destruction_lane]
 	stage2_police_destroy_elapsed = 0.0
 	stage2_police_destroy_start_x = stage2_police_screen_x
 	stage2_police_contact_bump_elapsed = 0.0
 	_stage2_on_police_exploded()
 	stage2_police_explosion_finished = false
+	stage2_police_explosion_bottom_offsets.clear()
 	if is_instance_valid(stage2_police_sprite):
+		var drive_frames := stage2_police_sprite.sprite_frames
+		var drive_frame := clampi(stage2_police_sprite.frame, 0, drive_frames.get_frame_count("drive") - 1)
+		stage2_police_drive_bottom_offset = _stage2_texture_bottom_offset(drive_frames.get_frame_texture("drive", drive_frame))
 		stage2_police_sprite.visible = false
 	if is_instance_valid(stage2_police_light_glow):
 		stage2_police_light_glow.visible = false
@@ -3042,6 +3078,9 @@ func _stage2_trigger_police_explosion() -> void:
 	if stage2_police_explosion_frames_cache == null:
 		push_error("Police explosion animation could not be created from Pig 2.png.")
 		return
+	for frame_index in range(stage2_police_explosion_frames_cache.get_frame_count("explosion")):
+		var frame_texture := stage2_police_explosion_frames_cache.get_frame_texture("explosion", frame_index)
+		stage2_police_explosion_bottom_offsets.append(_stage2_texture_bottom_offset(frame_texture))
 	stage2_police_explosion_sprite = AnimatedSprite2D.new()
 	stage2_police_explosion_sprite.name = "PoliceExplosionAnimation"
 	stage2_police_explosion_sprite.sprite_frames = stage2_police_explosion_frames_cache
@@ -3050,10 +3089,12 @@ func _stage2_trigger_police_explosion() -> void:
 	stage2_police_explosion_sprite.scale = Vector2.ONE * stage2_police_scale
 	stage2_police_explosion_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	stage2_police_explosion_sprite.z_index = 4
+	stage2_police_explosion_sprite.frame_changed.connect(_update_stage2_police_explosion_frame_alignment)
 	stage2_police_explosion_sprite.animation_finished.connect(_on_stage2_police_explosion_animation_finished)
 	stage2_police_root.add_child(stage2_police_explosion_sprite)
 	stage2_police_root.position = Vector2(stage2_police_screen_x, stage2_police_wreck_y)
 	stage2_police_explosion_sprite.play("explosion")
+	_update_stage2_police_explosion_frame_alignment()
 	_play_stage2_one_shot(STAGE2_POLICE_EXPLOSION_SOUND, "Stage2PoliceExplosionSFX")
 
 
@@ -3116,13 +3157,15 @@ func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
 	var bump_progress := clampf(stage2_police_contact_bump_elapsed / 0.22, 0.0, 1.0)
 	var bump_envelope := sin(bump_progress * PI) if bump_progress < 1.0 else 0.0
 	if stage2_police_wrecked:
-		stage2_police_root.position = Vector2(stage2_police_screen_x + 7.0 * bump_envelope, stage2_police_wreck_y - 9.0 * bump_envelope)
+		# Destruction and rubble stay on one fixed road plane; only the small
+		# horizontal recoil remains, so no vertical bump can lift or sink them.
+		stage2_police_root.position = Vector2(stage2_police_screen_x + 4.0 * bump_envelope, stage2_police_wreck_y)
 		return
 	var resolved_lane_y := lane_y
 	if resolved_lane_y < -1.0e19:
 		var lane_positions: Array[float] = _stage2_lane_y_positions()
 		resolved_lane_y = lane_positions[clampi(stage2_police_lane_index, 0, lane_positions.size() - 1)]
-	stage2_police_root.position = Vector2(stage2_police_screen_x + 7.0 * bump_envelope, resolved_lane_y - 9.0 * bump_envelope)
+	stage2_police_root.position = Vector2(stage2_police_screen_x + 4.0 * bump_envelope, resolved_lane_y)
 
 
 func _update_stage2_police_frame_effects() -> void:
