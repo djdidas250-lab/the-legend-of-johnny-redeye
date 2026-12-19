@@ -3240,11 +3240,11 @@ func _update_stage2_police_encounter(delta: float) -> void:
 		if not is_instance_valid(stage2_police_root):
 			return
 		stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + maxf(delta, 0.0), 0.22)
-		if not stage2_police_explosion_finished:
-			# During the explosion window, retain the brief impact recoil and
-			# carry the car forward using the original accelerating destruction arc.
+		var destruction_duration := 12.0 / 7.5
+		if not stage2_police_explosion_finished or stage2_police_destroy_elapsed < destruction_duration:
+			# Keep the original forward slide running even if the explosion art
+			# finishes first; the brief wreck hold begins only after the slide ends.
 			stage2_police_destroy_elapsed += maxf(delta, 0.0)
-			var destruction_duration := 12.0 / 7.5
 			var progress := clampf(stage2_police_destroy_elapsed / destruction_duration, 0.0, 1.0)
 			var accelerating_progress := (progress + 0.1 * progress * progress) / 1.1
 			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, get_viewport_rect().size.x - 120.0, accelerating_progress)
