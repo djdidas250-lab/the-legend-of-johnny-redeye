@@ -2855,24 +2855,36 @@ func _make_stage2_police_explosion_frames() -> SpriteFrames:
 	if source_image.is_compressed() and source_image.decompress() != OK:
 		return null
 	source_image.convert(Image.FORMAT_RGBA8)
+
+	# Pig 2.png is a flush 4-column x 3-row sheet (1152 x 864).
+	# Each artwork cell is exactly 288 x 288; the former 4 x 4 split
+	# incorrectly sliced each 288 px artwork row into 216 px bands.
+	const SHEET_WIDTH := 1152
+	const SHEET_HEIGHT := 864
 	const FRAME_COLUMNS := 4
-	const FRAME_ROWS := 4
-	if source_image.get_width() % FRAME_COLUMNS != 0 or source_image.get_height() % FRAME_ROWS != 0:
-		push_error("Police explosion sprite sheet must use a 4x4 frame grid.")
+	const FRAME_ROWS := 3
+	const FRAME_WIDTH := 288
+	const FRAME_HEIGHT := 288
+	if source_image.get_width() != SHEET_WIDTH or source_image.get_height() != SHEET_HEIGHT:
+		push_error("Police explosion sprite sheet dimensions changed; expected 1152x864.")
 		return null
-	var frame_width := int(source_image.get_width() / FRAME_COLUMNS)
-	var frame_height := int(source_image.get_height() / FRAME_ROWS)
+
 	var frames := SpriteFrames.new()
 	frames.add_animation("explosion")
 	frames.set_animation_speed("explosion", 14.0)
 	frames.set_animation_loop("explosion", false)
 	for row in range(FRAME_ROWS):
 		for column in range(FRAME_COLUMNS):
-			var source_rect := Rect2i(column * frame_width, row * frame_height, frame_width, frame_height)
+			var source_rect := Rect2i(
+				column * FRAME_WIDTH,
+				row * FRAME_HEIGHT,
+				FRAME_WIDTH,
+				FRAME_HEIGHT
+			)
 			var frame_image := source_image.get_region(source_rect)
 			frames.add_frame("explosion", ImageTexture.create_from_image(frame_image))
 	if frames.get_frame_count("explosion") != FRAME_COLUMNS * FRAME_ROWS:
-		push_error("Police explosion sprite extraction did not produce all 16 frames.")
+		push_error("Police explosion sprite extraction did not produce all 12 artwork frames.")
 		return null
 	return frames
 
