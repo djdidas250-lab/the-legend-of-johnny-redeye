@@ -1001,11 +1001,27 @@ func _ready() -> void:
 	# music players and invalidate all three pipeline readiness states. The
 	# preload-only warmup and atmosphere nodes are separate from that teardown.
 	game.call("_clear_stage2_driving_layers")
+	# Release cached police atlases and the two large panorama references as
+	# well; the runtime keeps these caches for replay, but this smoke-test game
+	# instance is about to leave Stage Two permanently.
+	game.call("_clear_stage2_police_encounter", true)
+	game.set("stage2_mission_two_panorama", null)
+	game.set("stage2_blended_panorama", null)
 	for stage_two_node_property in ["stage2_enemy_sprite_warmup_layer", "horror_atmosphere"]:
 		var stage_two_node := game.get(stage_two_node_property) as Node
-		if is_instance_valid(stage_two_node):
+		if is_instance_valid(stage_two_node) and not stage_two_node.is_queued_for_deletion():
 			stage_two_node.queue_free()
 		game.set(stage_two_node_property, null)
+	# One-shot impact/cinematic players are sometimes parented to the game root
+	# rather than a driving sub-layer. Stop and release every remaining Stage 2
+	# player so no playback or stream reference survives this boundary.
+	for stage_two_audio_node in game.find_children("*", "AudioStreamPlayer", true, false):
+		var stage_two_audio_player := stage_two_audio_node as AudioStreamPlayer
+		if stage_two_audio_player != null and (stage_two_audio_player.name.begins_with("Stage2") or stage_two_audio_player.name.begins_with("StageTwo")):
+			stage_two_audio_player.stop()
+			stage_two_audio_player.stream = null
+			if not stage_two_audio_player.is_queued_for_deletion():
+				stage_two_audio_player.queue_free()
 	game.set("stage2_driving_active", false)
 	game.set("game_started", false)
 	game.set("stage2_current_mission", saved_mission_for_police_test)
