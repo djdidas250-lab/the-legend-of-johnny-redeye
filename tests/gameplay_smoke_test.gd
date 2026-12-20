@@ -832,6 +832,10 @@ func _ready() -> void:
 	var street3_finished_end := davy_script_text.find("\nfunc ", street3_finished_start + 8)
 	var street3_finished_block := davy_script_text.substr(street3_finished_start, street3_finished_end - street3_finished_start)
 	if not _check(davy_script_text.contains("STAGE2_STREET3_CINEMATIC_DURATION") and davy_script_text.contains("STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME := 50.75") and davy_script_text.contains("STAGE2_CASH_REGISTER_TIME := 81.75") and street3_cue_block.contains("video_time >= STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME") and street3_cue_block.contains("video_time >= STAGE2_CASH_REGISTER_TIME") and street3_cue_block.contains("STAGE2_GOLDEN_VARIETY_BELL.get_length()") and street3_cue_block.contains("cinematic_duration - final_bell_duration") and street3_cue_block.contains("video_time >= final_bell_start_time") and street3_cue_block.contains("StageTwoStreetThreeVideoEndFade") and street3_cue_block.contains("while is_instance_valid(video) and not stage2_street3_cinematic_finished") and street3_cue_block.contains("if video.is_playing()") and not street3_cue_block.contains("diagnostic") and not street3_cue_block.contains("PLAYER_DAMAGE_SOUND") and not davy_script_text.contains("StageTwoStreetThreeAudioDiagnosticPanel") and street3_finished_block.contains("stage2_street3_cinematic_finished = true") and street3_finished_block.contains("_run_stage2_golden_variety_exit_sequence()") and not street3_finished_block.contains("_show_map_screen()") and not street3_finished_block.contains("await tween.finished"), "Street 3 bells and cash-register sound must retain their measured timing and hand off to the Golden Variety exit sequence instead of returning to the map."): return
+	# The isolated clown transform check paused the driving controller above.
+	# Resume the real mission state before exercising its end-of-road transition;
+	# _finish_stage2_driving_sequence() correctly ignores calls outside driving.
+	game.set("stage2_driving_active", true)
 	game.call("_finish_stage2_driving_sequence")
 	await get_tree().create_timer(1.2).timeout
 	var street_three_cinematic := game.get("stage2_street3_cinematic_layer") as CanvasLayer
