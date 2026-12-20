@@ -5315,7 +5315,9 @@ func _show_mcrae_checkpoint_from_map() -> void:
 	_save_slot_progress()
 	_start_game(world_end - 45.0, 475.0)
 	if is_instance_valid(player):
-		player.get_child(0).set("facing", 1.0)
+		# The McRae checkpoint begins at the right edge and follows the same
+		# leftward direction as the continuous Leaside-to-McRae transition.
+		player.get_child(0).set("facing", -1.0)
 		var camera := player.get_node_or_null("Camera2D") as Camera2D
 		if camera != null:
 			camera.position.x = 0.0
@@ -5348,7 +5350,7 @@ func _show_newleaf_checkpoint_from_map() -> void:
 		player.get_child(0).set("facing", 1.0)
 		var camera := player.get_node_or_null("Camera2D") as Camera2D
 		if camera != null:
-			camera.position.x = 180.0
+			camera.position.x = _get_stage_one_camera_lookahead_x(get_viewport_rect().size.x, camera.zoom.x)
 			camera.limit_left = 0
 			camera.limit_right = int(world_end)
 			camera.reset_smoothing()
@@ -6051,6 +6053,13 @@ func _get_stage_one_safe_spawn_x(requested_x: float) -> float:
 	return minf(requested_x, right_limit)
 
 
+
+func _get_stage_one_camera_lookahead_x(viewport_width: float, camera_zoom: float = 1.0546875) -> float:
+	# Keep Johnny at least 220 screen pixels from the left edge on narrow
+	# Android viewports, while retaining the established 180px world look-ahead
+	# on wider displays. Negative offsets are valid and keep the camera in bounds.
+	return minf(180.0, (viewport_width * 0.5 - 220.0) / maxf(camera_zoom, 0.001))
+
 func _build_game(start_x: float, start_y: float) -> void:
 	var safe_spawn_x := _get_stage_one_safe_spawn_x(start_x)
 	player = _make_character(Vector2(safe_spawn_x, start_y), Color("#287caa"), false)
@@ -6077,7 +6086,7 @@ func _build_game(start_x: float, start_y: float) -> void:
 		_create_brick_stash_pickup()
 	var camera := Camera2D.new()
 	# Keep the camera looking ahead along the opening rightward Leaside run.
-	camera.position = Vector2(180, 256.0 - player.position.y)
+	camera.position = Vector2(_get_stage_one_camera_lookahead_x(get_viewport_rect().size.x, camera.zoom.x), 256.0 - player.position.y)
 	camera.zoom = Vector2(1.0546875, 1.0546875)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
