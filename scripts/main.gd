@@ -4493,7 +4493,9 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	await reveal.finished
 	# Pipeline Three starts once the South Pelham briefing is visible.
 	_start_stage2_south_pelham_preload()
-	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	# The Mission Three briefing gets its own visible loading segment while
+	# Pipeline Three prepares the South Pelham drive.
+	await _run_stage_one_briefing_loading_timer(splash_layer, BRIEFING_DISPLAY_SECONDS)
 	var pipeline_wait_frames := 0
 	while not stage2_south_pelham_preload_ready and not stage2_south_pelham_preload_failed and pipeline_wait_frames < 1200:
 		await get_tree().process_frame
@@ -5238,6 +5240,10 @@ func _start_stage_two_opening_cinematic() -> void:
 	stage_two_cutscene_audio_player.stream = load("res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3") as AudioStream
 	stage_two_cutscene_audio_player.finished.connect(_on_stage_two_cinematic_audio_finished)
 	add_child(stage_two_cutscene_audio_player)
+	# Match Stage One: the visible loading bar runs for the exact duration of
+	# Gil's spoken dialogue while Pipeline One prepares the complete drive.
+	var dialogue_duration := maxf(stage_two_cutscene_audio_player.stream.get_length(), 0.1)
+	call_deferred("_run_stage_one_briefing_loading_timer", stage_two_cutscene_layer, dialogue_duration)
 	stage_two_cutscene_audio_player.play()
 	# Pipeline One prepares the complete Mission One drive, Golden Variety
 	# sequence, Street 3 movie and next briefing behind Gil's dialogue.
@@ -5369,7 +5375,9 @@ func _show_stage_two_mission_two_briefing() -> void:
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
 	_start_stage2_mission_two_preload()
-	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	# Keep the established three-second briefing segment, with the same visible
+	# loading treatment used by Stage One while Pipeline Two finishes warming.
+	await _run_stage_one_briefing_loading_timer(splash_layer, BRIEFING_DISPLAY_SECONDS)
 	var pipeline_wait_frames := 0
 	while not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed and pipeline_wait_frames < 1800:
 		await get_tree().process_frame
