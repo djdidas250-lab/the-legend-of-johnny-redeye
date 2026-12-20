@@ -5548,7 +5548,7 @@ func _create_transition_briefing_panel(
 	)
 	content.add_child(prompt)
 	return panel
-	_fit_briefing_panel_to_text(panel, heading, objective, 0.60)
+	_fit_briefing_panel_to_text(panel, heading, objective, 0.48)
 
 
 func _create_road_transition_briefing_panel(
@@ -5610,11 +5610,11 @@ func _create_road_transition_briefing_panel(
 	objective.add_theme_constant_override("shadow_offset_y", 1)
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(objective)
-	_fit_briefing_panel_to_text(panel, heading, objective, 0.60)
+	_fit_briefing_panel_to_text(panel, heading, objective, 0.48)
 	return panel
 
 
-func _fit_briefing_panel_to_text(panel: PanelContainer, heading: Label, objective: Label, top_ratio: float = 0.62) -> void:
+func _fit_briefing_panel_to_text(panel: PanelContainer, heading: Label, objective: Label, top_ratio: float = 0.48) -> void:
 	# Size the frame around the longer line, capped to the viewport so long
 	# objectives wrap cleanly. Keep it centred and safely above the loading bar.
 	var viewport_size := get_viewport_rect().size
@@ -7622,7 +7622,7 @@ func _begin_mcrae_transition() -> void:
 	objective.add_theme_constant_override("shadow_offset_y", 1)
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	briefing_content.add_child(objective)
-	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)
+	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.48)
 
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
@@ -7832,7 +7832,7 @@ func _begin_newleaf_transition() -> void:
 	objective.add_theme_constant_override("shadow_offset_y", 1)
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	briefing_content.add_child(objective)
-	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)
+	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.48)
 
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
@@ -7988,7 +7988,7 @@ func _begin_woodlawn_park_transition() -> void:
 	objective.add_theme_constant_override("shadow_offset_y", 1)
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	briefing_content.add_child(objective)
-	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)
+	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.48)
 
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
