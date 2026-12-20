@@ -957,6 +957,11 @@ func _ready() -> void:
 	var south_pelham_brief_start := davy_script_text.find("func _show_stage_two_south_pelham_briefing()")
 	var south_pelham_brief_end := davy_script_text.find("\nfunc ", south_pelham_brief_start + 8)
 	var south_pelham_brief_block := davy_script_text.substr(south_pelham_brief_start, south_pelham_brief_end - south_pelham_brief_start)
+	var stage2_physics_start := davy_script_text.find("func _physics_process(delta: float) -> void:")
+	var stage2_physics_end := davy_script_text.find("\nfunc ", stage2_physics_start + 8)
+	var stage2_physics_block := davy_script_text.substr(stage2_physics_start, stage2_physics_end - stage2_physics_start)
+	if not _check(stage2_physics_block.contains("_is_stage2_truck_fully_offscreen(viewport.x)") and stage2_physics_block.contains("_finish_stage2_driving_sequence()"), "The Stage Two completion handler must be reached only after the truck is fully off-screen."):
+		return
 	var finish_sequence_start := davy_script_text.find("func _finish_stage2_driving_sequence()")
 	var finish_sequence_end := davy_script_text.find("\nfunc ", finish_sequence_start + 8)
 	var finish_sequence_block := davy_script_text.substr(finish_sequence_start, finish_sequence_end - finish_sequence_start)
@@ -970,6 +975,7 @@ func _ready() -> void:
 	var mission_one_cinematic_start := davy_script_text.find("func _start_stage_two_opening_cinematic()")
 	var mission_one_cinematic_end := davy_script_text.find("func _on_stage_two_cinematic_audio_finished()", mission_one_cinematic_start)
 	var mission_one_cinematic_block := davy_script_text.substr(mission_one_cinematic_start, mission_one_cinematic_end - mission_one_cinematic_start)
+	if not _check(not mission_one_cinematic_block.contains("cutscene_controller.gd") and not mission_one_cinematic_block.contains("start_cutscene") and davy_script_text.contains('stage_two_cutscene_layer.name = "StageTwoFinaleDrivingCinematic"'), "The Riding montage must be absent from Mission One's opening and wired only as the Stage Two finale."): return
 	if not _check(mission_one_cinematic_block.contains("stage_two_cutscene_audio_player.stream.get_length()") and mission_one_cinematic_block.contains('call_deferred("_run_stage_one_briefing_loading_timer", stage_two_cutscene_layer, dialogue_duration)') and mission_one_cinematic_block.find("dialogue_duration") < mission_one_cinematic_block.find("stage_two_cutscene_audio_player.play()"), "Stage Two Mission One must show the shared loading bar on Gil's opening dialogue and complete it against the spoken audio duration."): return
 	if not _check(mission_two_briefing_block.contains("await _run_stage_one_briefing_loading_timer(splash_layer, BRIEFING_DISPLAY_SECONDS)") and mission_two_briefing_block.find("_start_stage2_mission_two_preload()") < mission_two_briefing_block.find("_run_stage_one_briefing_loading_timer") and mission_two_briefing_block.contains("while not stage2_mission_two_preload_ready"), "Mission Two must display its loading bar during the existing briefing segment while Pipeline Two prepares, then wait for real readiness."): return
 	if not _check(south_pelham_brief_block.contains("STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE") and south_pelham_brief_block.contains('STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE = load("res://images/South Pelham brief.png") as Texture2D') and south_pelham_brief_block.contains("South Pelham Road") and south_pelham_brief_block.contains("_create_road_transition_briefing_panel(") and south_pelham_brief_block.contains("await _run_stage_one_briefing_loading_timer(splash_layer, BRIEFING_DISPLAY_SECONDS)") and south_pelham_brief_block.find("_start_stage2_south_pelham_preload()") > south_pelham_brief_block.find("await reveal.finished") and south_pelham_brief_block.contains("while not stage2_south_pelham_preload_ready") and south_pelham_brief_block.contains("_begin_stage2_south_pelham_driving()") and not south_pelham_brief_block.contains("_show_map_screen()") and not south_pelham_brief_block.contains("unlock_only") and south_pelham_brief_block.contains("active_slot_unlocked_stage2_mission_three = true") and south_pelham_brief_block.contains("_save_slot_progress()"), "South Pelham briefing must show its loading bar during Pipeline Three, unlock Mission Three at briefing display, and launch driving only after readiness."): return
@@ -1050,7 +1056,7 @@ func _ready() -> void:
 	stage_two_finale.call("_on_radio_finished")
 	stage_two_finale.call("_on_dialogue_finished")
 	await get_tree().process_frame
-	if not _check(game.get("stage_two_cutscene_layer") == null and game.get("map_layer") != null and game.get("map_layer").name == "MissionSelectLayer", "The Stage Two map must return only after the finale dialogue completes and all finale audio is stopped."): return
+	if not _check(game.get("stage_two_cutscene_layer") == null and game.get("map_layer") != null and game.get("map_layer").find_child("StageTwoMapArtwork", true, false) != null, "The Stage Two map must return only after the finale dialogue completes and all finale audio is stopped."): return
 	# Use the game's normal driving teardown to release its live actors, police,
 	# music players and invalidate all three pipeline readiness states. The
 	# preload-only warmup and atmosphere nodes are separate from that teardown.
