@@ -4577,8 +4577,8 @@ func _play_stage2_street3_cinematic() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_street3_cinematic_layer.add_child(fade)
 
-	# Start the cinematic first. Lightweight gameplay resources are prepared
-	# in separate frame-spaced stages while the video continues playing.
+	# Pipeline Two is deliberately deferred until the Mission Two briefing.
+	# This cinematic only plays the transition and synchronized sound cues.
 	stage2_mission_two_preload_started = false
 	stage2_mission_two_lightweight_ready = false
 	stage2_mission_two_preload_ready = false
