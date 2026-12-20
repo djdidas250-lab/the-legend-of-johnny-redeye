@@ -1051,7 +1051,7 @@ func _ready() -> void:
 			car_obstacles.append(node)
 	if not _check(car_obstacles.is_empty(), "Newleaf vehicle collision blockers must not be placed on the opening Leaside street."): return
 	var initial_facing: float = player.get_child(0).get("facing")
-	if not _check(absf(player.position.x - 55.0) < 1.0 and absf(player.position.y - 475.0) < 1.0 and initial_facing > 0.0, "John must begin at the far end of Leaside, facing right toward McRae."): return
+	if not _check(absf(player.position.x - 220.0) < 1.0 and absf(player.position.y - 475.0) < 1.0 and initial_facing > 0.0, "John must begin clear of the left-side mobile controls on Leaside, facing right toward McRae."): return
 	var camera: Camera2D
 	for child in player.get_children():
 		if child is Camera2D:
