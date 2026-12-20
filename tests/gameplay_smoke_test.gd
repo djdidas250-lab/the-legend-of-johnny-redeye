@@ -1068,9 +1068,16 @@ func _ready() -> void:
 	if not _check(slot_cfg.load("user://dorval_save.cfg") == OK and bool(slot_cfg.get_value("slot_1", "available", false)) and not bool(slot_cfg.get_value("slot_1", "unlocked_leaside", true)) and int(slot_cfg.get_value("slot_1", "lives", -1)) == 3, "New Game must create a fresh first slot with only John's House unlocked and three lives."): return
 	game.call("_begin_fresh_save_slot", 1)
 	await get_tree().process_frame
+	# _begin_fresh_save_slot is a real New Game path and starts the full intro.
+	# Finish it here rather than leaving its soundtrack/tween running while the
+	# next slot is created and the shared instance moves into Continue tests.
+	game.call("_finish_intro_sequence")
+	await get_tree().create_timer(0.55).timeout
 	if not _check(slot_cfg.load("user://dorval_save.cfg") == OK and bool(slot_cfg.get_value("slot_1", "available", false)) and bool(slot_cfg.get_value("slot_2", "available", false)), "Creating a second save slot must preserve the first slot."): return
 	game.call("_begin_fresh_save_slot", 2)
 	await get_tree().process_frame
+	game.call("_finish_intro_sequence")
+	await get_tree().create_timer(0.55).timeout
 	if not _check(slot_cfg.load("user://dorval_save.cfg") == OK and bool(slot_cfg.get_value("slot_1", "available", false)) and bool(slot_cfg.get_value("slot_2", "available", false)) and bool(slot_cfg.get_value("slot_3", "available", false)), "Creating the third save slot must preserve both existing slots."): return
 	game.set("active_save_slot", 2)
 	game.set("active_slot_unlocked_leaside", true)
