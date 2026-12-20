@@ -4645,45 +4645,6 @@ func _play_stage2_street3_cinematic() -> void:
 	if is_instance_valid(fade):
 		fade.queue_free()
 
-	# Subtle additive emergency-light spill around the frame. The quick paired
-	# bursts and soft falloff mimic a real lightbar without washing out footage.
-	var police_border_glow := ColorRect.new()
-	police_border_glow.name = "MissionThreePoliceLightPerimeter"
-	police_border_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	police_border_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var police_border_shader := Shader.new()
-	police_border_shader.code = """
-shader_type canvas_item;
-render_mode unshaded, blend_add;
-void fragment() {
-	float t = mod(TIME, 1.12);
-	float red_burst = max(step(0.02, t) * (1.0 - smoothstep(0.105, 0.19, t)),
-		step(0.235, t) * (1.0 - smoothstep(0.285, 0.36, t)));
-	float blue_time = mod(t + 0.34, 1.12);
-	float blue_burst = max(step(0.02, blue_time) * (1.0 - smoothstep(0.105, 0.19, blue_time)),
-		step(0.235, blue_time) * (1.0 - smoothstep(0.285, 0.36, blue_time)));
-	float edge_x = min(UV.x, 1.0 - UV.x);
-	float edge_y = min(UV.y, 1.0 - UV.y);
-	float side_glow = exp(-edge_x * 27.0) * 0.72;
-	float top_bottom_glow = exp(-edge_y * 34.0) * 0.30;
-	float left_weight = 1.0 - smoothstep(0.12, 0.48, UV.x);
-	float right_weight = smoothstep(0.52, 0.88, UV.x);
-	float red_edge = side_glow * (0.62 + 0.38 * left_weight) + top_bottom_glow * left_weight;
-	float blue_edge = side_glow * (0.62 + 0.38 * right_weight) + top_bottom_glow * right_weight;
-	float red = red_burst * red_edge * 0.16;
-	float blue = blue_burst * blue_edge * 0.17;
-	float center_falloff = smoothstep(0.0, 0.42, min(edge_x, edge_y));
-	vec3 glow = vec3(red * (1.0 - center_falloff * 0.82), 0.0, blue * (1.0 - center_falloff * 0.82));
-	COLOR = vec4(glow, max(red, blue));
-}
-"""
-	var police_border_material := ShaderMaterial.new()
-	police_border_material.shader = police_border_shader
-	police_border_glow.material = police_border_material
-	stage2_mission3_final_cinematic_layer.add_child(police_border_glow)
-
-
-
 func _play_stage2_mission3_final_cinematic() -> void:
 	# Mirror the proven Mission One VideoStreamPlayer setup, while owning a
 	# separate stream, layer and completion callback. Mission One's video and
@@ -4729,6 +4690,43 @@ func _play_stage2_mission3_final_cinematic() -> void:
 	await fade_tween.finished
 	if is_instance_valid(fade):
 		fade.queue_free()
+
+	# Subtle additive emergency-light spill around the frame. The quick paired
+	# bursts and soft falloff mimic a real lightbar without washing out footage.
+	var police_border_glow := ColorRect.new()
+	police_border_glow.name = "MissionThreePoliceLightPerimeter"
+	police_border_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	police_border_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var police_border_shader := Shader.new()
+	police_border_shader.code = """
+shader_type canvas_item;
+render_mode unshaded, blend_add;
+void fragment() {
+	float t = mod(TIME, 1.12);
+	float red_burst = max(step(0.02, t) * (1.0 - smoothstep(0.105, 0.19, t)),
+		step(0.235, t) * (1.0 - smoothstep(0.285, 0.36, t)));
+	float blue_time = mod(t + 0.34, 1.12);
+	float blue_burst = max(step(0.02, blue_time) * (1.0 - smoothstep(0.105, 0.19, blue_time)),
+		step(0.235, blue_time) * (1.0 - smoothstep(0.285, 0.36, blue_time)));
+	float edge_x = min(UV.x, 1.0 - UV.x);
+	float edge_y = min(UV.y, 1.0 - UV.y);
+	float side_glow = exp(-edge_x * 27.0) * 0.72;
+	float top_bottom_glow = exp(-edge_y * 34.0) * 0.30;
+	float left_weight = 1.0 - smoothstep(0.12, 0.48, UV.x);
+	float right_weight = smoothstep(0.52, 0.88, UV.x);
+	float red_edge = side_glow * (0.62 + 0.38 * left_weight) + top_bottom_glow * left_weight;
+	float blue_edge = side_glow * (0.62 + 0.38 * right_weight) + top_bottom_glow * right_weight;
+	float red = red_burst * red_edge * 0.16;
+	float blue = blue_burst * blue_edge * 0.17;
+	float center_falloff = smoothstep(0.0, 0.42, min(edge_x, edge_y));
+	vec3 glow = vec3(red * (1.0 - center_falloff * 0.82), 0.0, blue * (1.0 - center_falloff * 0.82));
+	COLOR = vec4(glow, max(red, blue));
+}
+"""
+	var police_border_material := ShaderMaterial.new()
+	police_border_material.shader = police_border_shader
+	police_border_glow.material = police_border_material
+	stage2_mission3_final_cinematic_layer.add_child(police_border_glow)
 
 
 func _on_stage2_mission3_final_cinematic_finished() -> void:
