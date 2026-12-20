@@ -50,6 +50,16 @@ func _ready() -> void:
 	var clear_sequence_block := davy_script_text.substr(clear_sequence_start, clear_sequence_end - clear_sequence_start)
 	if not _check(not clear_sequence_block.contains("await count_audio.finished") and not clear_sequence_block.contains("await bosses_pop.finished") and not clear_sequence_block.contains("await davy_pop.finished") and not clear_sequence_block.contains("await matt_pop.finished") and davy_script_text.contains("_complete_game_return(\"stage_select\")"), "Stage One Clear reveal must not wait indefinitely for audio/tween completion and must return directly to Stage Select."): return
 	if not _check(davy_script_text.contains("stage_one_kill_count += 1") and davy_script_text.contains("stage_one_kill_count = 0") and davy_script_text.contains("stage_clear_reward_claimed = false") and davy_script_text.contains("player_lives = mini(player_lives + 1, 99)") and davy_script_text.contains("_play_stage_clear_reward_chime"), "Stage One enemy kill tracking must reset on a new run and the clear reward must grant exactly one extra life with procedural arcade feedback."): return
+	var davy_entrance_start := davy_script_text.find("func _maybe_begin_davy_entrance()")
+	var davy_entrance_end := davy_script_text.find("\nfunc ", davy_entrance_start + 8)
+	var davy_entrance_block := davy_script_text.substr(davy_entrance_start, davy_entrance_end - davy_entrance_start)
+	var rival_defeat_start := davy_script_text.find("func _defeat_regular_rival(")
+	var rival_defeat_end := davy_script_text.find("\nfunc ", rival_defeat_start + 8)
+	var rival_defeat_block := davy_script_text.substr(rival_defeat_start, rival_defeat_end - rival_defeat_start)
+	var process_start := davy_script_text.find("func _physics_process(")
+	var process_end := davy_script_text.find("\nfunc ", process_start + 8)
+	var process_block := davy_script_text.substr(process_start, process_end - process_start)
+	if not _check(davy_entrance_block.contains('current_street != "NEWLEAF CRESCENT"') and davy_entrance_block.contains('davy_boss_state != "inactive"') and davy_entrance_block.contains("if not rivals.is_empty():") and davy_entrance_block.contains("_begin_davy_boss_encounter()") and rival_defeat_block.contains("_maybe_begin_davy_entrance()") and not process_block.contains("player.position.x >= world_end - 360.0"), "Davy Jones must begin immediately when the final Newleaf regular enemy is defeated, using the same enemy-clear event pattern as Matt-ijuana, with no location-based player trigger."): return
 	var matt_clear_start := davy_script_text.find("func _finish_mattijuana_encounter()")
 	var matt_clear_end := davy_script_text.find("func _show_stage_one_clear_screen()", matt_clear_start)
 	var matt_clear_block := davy_script_text.substr(matt_clear_start, matt_clear_end - matt_clear_start)
