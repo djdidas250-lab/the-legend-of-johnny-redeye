@@ -734,15 +734,20 @@ func _ready() -> void:
 	game.call("_update_stage2_drive_clowns", 0.016)
 	var road_contact_y := float(game.get("stage2_drive_base_y")) + 139.0
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:") and bool(first_drive_clown_visual.get("walking")) and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + float(first_drive_clown_visual.call("get_ground_contact_offset"))) - (road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])))) < 1.0, "Stage 2 must visibly spawn an actual clown walk animation cell ahead of the truck on the road."): return
+	# Start from a known gait phase. Earlier setup ticks may have advanced
+	# the visual before the measured-scroll assertion begins.
+	first_drive_clown_visual.set("clown_walk_distance", 0.0)
+	first_drive_clown_visual.set("clown_walk_frame_index", 0)
+	first_drive_clown_visual.call("_update_pose")
 	var clown_stride_frame_before_scroll := int(first_drive_clown_visual.get("clown_walk_frame_index"))
 	game.call("_update_stage2_drive_clowns", 0.2, 35.0)
-	first_drive_clown_visual.call("_process", 0.016)
 	var clown_stride_frame_after_scroll := int(first_drive_clown_visual.get("clown_walk_frame_index"))
+	var clown_stride_distance_after_scroll := float(first_drive_clown_visual.get("clown_walk_distance"))
 	print("Stage 2 clown stride diagnostics: before=", clown_stride_frame_before_scroll, " after=", clown_stride_frame_after_scroll, " distance=", first_drive_clown_visual.get("clown_walk_distance"), " walking=", first_drive_clown_visual.get("walking"), " action=", first_drive_clown_visual.get("action_kind"), " key=", first_drive_clown_visual.get("current_frame_key"), " hit=", first_drive_clown.get("hit"), " scroll=", game.get("stage2_drive_scroll"))
 	var stage2_clown_update_start := davy_script_text.find("func _update_stage2_drive_clowns(")
 	var stage2_clown_update_end := davy_script_text.find("\nfunc ", stage2_clown_update_start + 8)
 	var stage2_clown_update_block := davy_script_text.substr(stage2_clown_update_start, stage2_clown_update_end - stage2_clown_update_start)
-	if not _check(stage2_clown_update_block.contains("absf(horizontal_travel)") and clown_stride_frame_after_scroll != clown_stride_frame_before_scroll and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:"), "Stage 2 clown stride must use measured road-scroll distance and advance from its current walk frame when the scrolling street carries it 35 horizontal pixels."): return
+	if not _check(stage2_clown_update_block.contains("absf(horizontal_travel)") and is_equal_approx(clown_stride_distance_after_scroll, 35.0) and clown_stride_frame_before_scroll == 0 and clown_stride_frame_after_scroll == 1 and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:"), "Stage 2 clown stride must use measured road-scroll distance and advance from a known walk phase when the scrolling street carries it 35 horizontal pixels."): return
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
