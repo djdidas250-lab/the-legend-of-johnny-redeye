@@ -480,6 +480,33 @@ jobs:
           echo "STAGE2_STREET3_CINEMATIC_BYTES=$(stat -c%s videos/stage2_street3_cinematic.ogv)"
           echo "Verified 1080p-width Street 3 cinematic at 30 FPS, retaining original aspect ratio without cropping."
 
+      - name: Download and convert the Mission Three final cinematic for Android
+        run: |
+          set -euo pipefail
+          mkdir -p videos build
+          curl --fail --location --connect-timeout 30 --max-time 600 --retry 3 --retry-all-errors \
+            "https://github.com/djdidas250-lab/the-legend-of-johnny-redeye/releases/download/Cinematic/InShot_20261220_142040897.mp4" \
+            --output build/stage2_mission3_final_cinematic_source.mp4
+          test -s build/stage2_mission3_final_cinematic_source.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_type \
+            -of csv=p=0 build/stage2_mission3_final_cinematic_source.mp4 | grep -Fx video
+          ffmpeg -hide_banner -y -i build/stage2_mission3_final_cinematic_source.mp4 \
+            -map 0:v:0 -map 0:a? \
+            -vf "scale=1920:-2:flags=lanczos,fps=30" \
+            -r 30 -c:v libtheora -q:v 7 -g 60 -pix_fmt yuv420p \
+            -c:a libvorbis -q:a 5 -ar 48000 -ac 2 -threads 2 \
+            -f ogv videos/stage2_mission3_final_cinematic.ogv
+          test -s videos/stage2_mission3_final_cinematic.ogv
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name \
+            -of csv=p=0 videos/stage2_mission3_final_cinematic.ogv | grep -Fx theora
+          OUTPUT_FPS=$(ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of csv=p=0 videos/stage2_mission3_final_cinematic.ogv)
+          test "$OUTPUT_FPS" = "30/1"
+          OUTPUT_SIZE=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 videos/stage2_mission3_final_cinematic.ogv)
+          echo "MISSION3_FINAL_OUTPUT_DIMENSIONS=$OUTPUT_SIZE"
+          echo "MISSION3_FINAL_OUTPUT_FPS=$OUTPUT_FPS"
+          echo "MISSION3_FINAL_CINEMATIC_BYTES=$(stat -c%s videos/stage2_mission3_final_cinematic.ogv)"
+          echo "Verified separate Mission Three cinematic; Mission One source/output remains unchanged."
+
       - name: Generate and verify normalized 14-frame clown walk strip
         run: |
           python3 -m pip install --user opencv-python-headless

@@ -27,6 +27,7 @@ var STAGE2_STREET_1: Texture2D
 var STAGE2_STREET_2: Texture2D
 var STAGE2_STREET_3: Texture2D
 var STAGE2_STREET3_CINEMATIC: VideoStream
+var STAGE2_MISSION3_FINAL_CINEMATIC: VideoStream
 # VideoStreamTheora exposes playback position/finished but no get_length().
 # This is the measured duration of the supplied Street 3 source cinematic.
 const STAGE2_STREET3_CINEMATIC_DURATION := 120.12
@@ -372,6 +373,7 @@ var stage2_driving_start_cue_player: AudioStreamPlayer
 var stage2_driving_music_elapsed := 0.0
 var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
+var stage2_mission3_final_cinematic_layer: CanvasLayer
 var stage2_street3_cinematic_finished := false
 var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
@@ -625,6 +627,9 @@ var player_health := 5
 var player_bonus_heart := false
 var player_lives := 3
 var stage_one_kill_count := 0
+var stage_two_kill_count := 0
+var stage_clear_kill_total := 0
+var stage_clear_stage_number := 1
 var stage_clear_reward_claimed := false
 var stage_clear_layer: CanvasLayer
 var stage_clear_music_player: AudioStreamPlayer
@@ -2795,6 +2800,7 @@ func _run_stage2_pipeline_one_preload() -> void:
 	if stage2_pipeline_one_started:
 		return
 	stage2_pipeline_one_started = true
+	stage_two_kill_count = 0
 	stage2_pipeline_one_ready = false
 	stage2_pipeline_one_failed = false
 	stage2_pipeline_one_golden_textures.clear()
@@ -3219,6 +3225,7 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		var inside_bumper_span := screen_x <= truck_front_x + 34.0 and screen_x >= truck_rear_x - 58.0
 		if same_lane and inside_bumper_span:
 			encounter["hit"] = true
+			stage_two_kill_count += 1
 			encounter["elapsed"] = 0.0
 			encounter["attacking"] = false
 			clown_visual.set("walking", false)
@@ -3572,6 +3579,7 @@ func _stage2_on_lane_shift_complete() -> void:
 
 func _stage2_on_police_exploded() -> void:
 	stage2_police_wrecked = true
+	stage_two_kill_count += 1
 	stage2_truck_ram_intent_active = false
 	stage2_police_ram_hit_applied = false
 	stage2_police_hp = 0
@@ -4365,14 +4373,29 @@ func _finish_stage2_driving_sequence() -> void:
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	stage2_mission_two_briefing_transition_started = false
+	# Mission Three owns a separate final cinematic and completion callback.
+	# Do not enter or alter Mission One's existing Street 3 video path below.
 	if stage2_current_mission == 3 and stage2_south_pelham_segment_active:
+		_clear_stage2_drive_clowns()
+		_clear_stage2_police_encounter(true)
+		stage2_driving_active = false
+		game_started = false
+		_clear_touch_directions()
+		direction_touch_buttons.clear()
+		if is_instance_valid(stage2_drive_hud):
+			stage2_drive_hud.visible = false
+		if is_instance_valid(stage2_truck_layer):
+			stage2_truck_layer.visible = false
+		if is_instance_valid(stage2_menu_layer):
+			stage2_menu_layer.visible = false
+		if is_instance_valid(stage2_drive_clown_layer):
+			stage2_drive_clown_layer.visible = false
 		if is_instance_valid(stage2_mission_two_music_player):
 			stage2_mission_two_music_player.stop()
 			stage2_mission_two_music_player.queue_free()
 			stage2_mission_two_music_player = null
-		stage2_south_pelham_segment_active = false
 		active_stage_id = "stage_two"
-		_show_map_screen()
+		await _play_stage2_mission3_final_cinematic()
 		return
 	# Mission One ends at Golden Variety. Preserve its measured final-bell/video
 	# timing, then continue directly into the supplied parking-lot scene.
@@ -4388,6 +4411,7 @@ func _start_stage2_south_pelham_preload() -> void:
 	stage2_current_mission = 3
 	var resource_paths: Array[String] = [
 		"res://images/South Pelham brief.png", "res://images/South Pelham.png",
+		"res://videos/stage2_mission3_final_cinematic.ogv",
 		"res://images/03 - Rob Zombie - Dragula.mp3",
 		"res://images/Truck animations.png", "res://images/Truck Swirve.png",
 		"res://images/Tire Screech.mp3",
@@ -4404,6 +4428,7 @@ func _start_stage2_south_pelham_preload() -> void:
 		return
 	STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE = load("res://images/South Pelham brief.png") as Texture2D
 	STAGE2_SOUTH_PELHAM_DRIVING_IMAGE = load("res://images/South Pelham.png") as Texture2D
+	STAGE2_MISSION3_FINAL_CINEMATIC = load("res://videos/stage2_mission3_final_cinematic.ogv") as VideoStream
 	STAGE2_MISSION_TWO_MUSIC = load("res://images/03 - Rob Zombie - Dragula.mp3") as AudioStream
 	STAGE2_TRUCK_SPRITE_SHEET = load("res://images/Truck animations.png") as Texture2D
 	STAGE2_TRUCK_SWERVE_SPRITE_SHEET = load("res://images/Truck Swirve.png") as Texture2D
@@ -4413,7 +4438,7 @@ func _start_stage2_south_pelham_preload() -> void:
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_SOUTH_PELHAM_DRIVING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_SOUTH_PELHAM_DRIVING_IMAGE == null or STAGE2_MISSION3_FINAL_CINEMATIC == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_south_pelham_preload_failed = true
 		push_error("Stage 2 Pipeline 3 could not bind every South Pelham driving resource.")
 		return
@@ -4615,6 +4640,70 @@ func _play_stage2_street3_cinematic() -> void:
 		fade.queue_free()
 
 
+
+
+func _play_stage2_mission3_final_cinematic() -> void:
+	# Mirror the proven Mission One VideoStreamPlayer setup, while owning a
+	# separate stream, layer and completion callback. Mission One's video and
+	# its Golden Variety timing/audio cues are not modified by this function.
+	if is_instance_valid(stage2_mission3_final_cinematic_layer):
+		stage2_mission3_final_cinematic_layer.queue_free()
+	stage2_mission3_final_cinematic_layer = CanvasLayer.new()
+	stage2_mission3_final_cinematic_layer.name = "StageTwoMissionThreeFinalCinematic"
+	stage2_mission3_final_cinematic_layer.layer = 50
+	add_child(stage2_mission3_final_cinematic_layer)
+
+	var video := VideoStreamPlayer.new()
+	video.name = "StageTwoMissionThreeFinalVideo"
+	video.stream = STAGE2_MISSION3_FINAL_CINEMATIC
+	video.expand = true
+	video.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	video.finished.connect(_on_stage2_mission3_final_cinematic_finished)
+	stage2_mission3_final_cinematic_layer.add_child(video)
+
+	var fade := ColorRect.new()
+	fade.name = "StageTwoMissionThreeFinalVideoFade"
+	fade.color = Color.BLACK
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage2_mission3_final_cinematic_layer.add_child(fade)
+
+	video.play()
+	for frame_wait in range(30):
+		await get_tree().process_frame
+		var source_texture: Texture2D = video.get_video_texture()
+		if source_texture != null:
+			var source_size := source_texture.get_size()
+			if source_size.x > 0.0 and source_size.y > 0.0:
+				var viewport_size := get_viewport_rect().size
+				var cover_scale := maxf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
+				video.size = source_size * cover_scale
+				video.position = (viewport_size - video.size) * 0.5
+				break
+
+	var fade_tween := create_tween()
+	fade_tween.tween_property(fade, "color:a", 0.0, 1.0)
+	await fade_tween.finished
+	if is_instance_valid(fade):
+		fade.queue_free()
+
+
+func _on_stage2_mission3_final_cinematic_finished() -> void:
+	# The finished signal fires after the complete stream and embedded audio.
+	if is_instance_valid(stage2_mission3_final_cinematic_layer):
+		stage2_mission3_final_cinematic_layer.queue_free()
+	stage2_mission3_final_cinematic_layer = null
+	stage2_south_pelham_segment_active = false
+	stage2_drive_exit_started = false
+	stage_clear_stage_number = 2
+	stage_clear_reward_claimed = false
+	stage_clear_tally_finished = false
+	stage_clear_sequence_complete = false
+	stage_clear_skip_tally = false
+	game_started = true
+	active_stage_id = "stage_two"
+	_show_stage_one_clear_screen()
 
 
 func _play_stage2_street3_cinematic_cue(stream: AudioStream, cue_tag: String) -> AudioStreamPlayer:
@@ -8716,12 +8805,14 @@ func _make_stage_clear_label(caption: String, font_size: int, color: Color = Col
 func _show_stage_one_clear_screen() -> void:
 	if is_instance_valid(stage_clear_layer):
 		return
+	var stage_number := stage_clear_stage_number
+	stage_clear_kill_total = stage_one_kill_count if stage_number == 1 else stage_two_kill_count
 	stage_clear_tally_finished = false
 	stage_clear_sequence_complete = false
 	stage_clear_skip_tally = false
 	stage_clear_transition_started = false
 	stage_clear_layer = CanvasLayer.new()
-	stage_clear_layer.name = "StageOneClearLayer"
+	stage_clear_layer.name = "StageOneClearLayer" if stage_number == 1 else "StageTwoClearLayer"
 	stage_clear_layer.layer = 120
 	stage_clear_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(stage_clear_layer)
@@ -8785,7 +8876,8 @@ void fragment() {
 	tap_surface.pressed.connect(_on_stage_clear_screen_tapped)
 	stage_clear_layer.add_child(tap_surface)
 
-	var heading := _make_stage_clear_label("STAGE ONE CLEARED", clampi(int(viewport_size.y * 0.085), 34, 66))
+	var heading_text := "STAGE ONE CLEARED" if stage_number == 1 else "STAGE TWO CLEARED"
+	var heading := _make_stage_clear_label(heading_text, clampi(int(viewport_size.y * 0.085), 34, 66))
 	heading.name = "StageClearHeading"
 	heading.position = Vector2(0, viewport_size.y * 0.045)
 	heading.size = Vector2(viewport_size.x, viewport_size.y * 0.105)
@@ -8818,7 +8910,7 @@ void fragment() {
 	skull.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_clear_layer.add_child(skull)
 
-	var bosses_heading := _make_stage_clear_label("BOSSES DEFEATED", clampi(int(viewport_size.y * 0.052), 22, 38), Color("#ffd36a"))
+	var bosses_heading := _make_stage_clear_label("BOSSES DEFEATED" if stage_number == 1 else "STAGE TWO COMPLETE", clampi(int(viewport_size.y * 0.052), 22, 38), Color("#ffd36a"))
 	bosses_heading.name = "StageClearBossesHeading"
 	bosses_heading.position = Vector2(0, viewport_size.y * 0.405)
 	bosses_heading.size = Vector2(viewport_size.x, 44.0)
@@ -8911,10 +9003,10 @@ void fragment() {
 	if is_instance_valid(music_player):
 		music_player.stop()
 
-	call_deferred("_run_stage_clear_sequence", tally_label, bosses_heading, davy_line, matt_line, reward_label, brick_glow, brick, continue_button)
+	call_deferred("_run_stage_clear_sequence", tally_label, bosses_heading, davy_line, matt_line, reward_label, brick_glow, brick, continue_button, stage_number)
 
 
-func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick_glow: ColorRect, brick: TextureRect, continue_button: Button) -> void:
+func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick_glow: ColorRect, brick: TextureRect, continue_button: Button, stage_number: int) -> void:
 	if not is_instance_valid(stage_clear_layer):
 		return
 	var count_audio: AudioStreamPlayer
@@ -8936,11 +9028,11 @@ func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_l
 		if not is_instance_valid(stage_clear_layer):
 			return
 		var progress := float(step) / float(steps)
-		tally_label.text = str(roundi(float(stage_one_kill_count) * progress))
+		tally_label.text = str(roundi(float(stage_clear_kill_total) * progress))
 		if stage_clear_skip_tally:
 			break
 		await get_tree().create_timer(duration / float(steps), true).timeout
-	tally_label.text = str(stage_one_kill_count)
+	tally_label.text = str(stage_clear_kill_total)
 	stage_clear_tally_finished = true
 	if is_instance_valid(count_audio):
 		count_audio.stop()
@@ -8952,7 +9044,7 @@ func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_l
 	if not is_instance_valid(stage_clear_layer):
 		return
 
-	if is_instance_valid(bosses_heading):
+	if stage_number == 1 and is_instance_valid(bosses_heading):
 		bosses_heading.visible = true
 		bosses_heading.scale = Vector2(0.78, 0.78)
 		var bosses_pop := create_tween()
@@ -8963,32 +9055,36 @@ func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_l
 	if stage_clear_skip_tally:
 		_finish_stage_clear_reveal()
 		return
-	if is_instance_valid(davy_line):
-		davy_line.visible = true
-		davy_line.scale = Vector2(0.72, 0.72)
-		var davy_pop := create_tween()
-		davy_pop.set_trans(Tween.TRANS_BACK)
-		davy_pop.set_ease(Tween.EASE_OUT)
-		davy_pop.tween_property(davy_line, "scale", Vector2.ONE, 0.22)
-	_play_stage_clear_reward_chime(880.0)
-	await get_tree().create_timer(0.24, true).timeout
-	if stage_clear_skip_tally:
-		_finish_stage_clear_reveal()
-		return
-	await get_tree().create_timer(0.22, true).timeout
-	if is_instance_valid(matt_line):
-		matt_line.visible = true
-		matt_line.scale = Vector2(0.72, 0.72)
-		var matt_pop := create_tween()
-		matt_pop.set_trans(Tween.TRANS_BACK)
-		matt_pop.set_ease(Tween.EASE_OUT)
-		matt_pop.tween_property(matt_line, "scale", Vector2.ONE, 0.22)
-	_play_stage_clear_reward_chime(1046.5)
-	await get_tree().create_timer(0.24, true).timeout
-	if stage_clear_skip_tally:
-		_finish_stage_clear_reveal()
-		return
-	await get_tree().create_timer(0.28, true).timeout
+	if stage_number == 1:
+		if is_instance_valid(davy_line):
+			davy_line.visible = true
+			davy_line.scale = Vector2(0.72, 0.72)
+			var davy_pop := create_tween()
+			davy_pop.set_trans(Tween.TRANS_BACK)
+			davy_pop.set_ease(Tween.EASE_OUT)
+			davy_pop.tween_property(davy_line, "scale", Vector2.ONE, 0.22)
+		_play_stage_clear_reward_chime(880.0)
+		await get_tree().create_timer(0.24, true).timeout
+		if stage_clear_skip_tally:
+			_finish_stage_clear_reveal()
+			return
+		await get_tree().create_timer(0.22, true).timeout
+		if is_instance_valid(matt_line):
+			matt_line.visible = true
+			matt_line.scale = Vector2(0.72, 0.72)
+			var matt_pop := create_tween()
+			matt_pop.set_trans(Tween.TRANS_BACK)
+			matt_pop.set_ease(Tween.EASE_OUT)
+			matt_pop.tween_property(matt_line, "scale", Vector2.ONE, 0.22)
+		_play_stage_clear_reward_chime(1046.5)
+		await get_tree().create_timer(0.24, true).timeout
+		if stage_clear_skip_tally:
+			_finish_stage_clear_reveal()
+			return
+		await get_tree().create_timer(0.28, true).timeout
+	else:
+		# Stage Two has no Stage One boss labels; keep the shared reveal pacing.
+		await get_tree().create_timer(0.45, true).timeout
 
 	if is_instance_valid(reward_label):
 		reward_label.visible = true
@@ -9037,12 +9133,17 @@ func _finish_stage_clear_reveal() -> void:
 	stage_clear_tally_finished = true
 	var tally := stage_clear_layer.get_node_or_null("StageClearKillTally") as Label
 	if is_instance_valid(tally):
-		tally.text = str(stage_one_kill_count)
+		tally.text = str(stage_clear_kill_total)
 	for node_name in ["StageClearBossesHeading", "StageClearDavyJones", "StageClearMattijuana", "StageClearBrickRewardText", "StageClearBrickGlow", "StageClearBrickOneUp", "StageClearContinuePrompt"]:
 		var section := stage_clear_layer.get_node_or_null(node_name) as CanvasItem
 		if is_instance_valid(section):
 			section.visible = true
 			section.modulate = Color.WHITE
+	if stage_clear_stage_number == 2:
+		for node_name in ["StageClearDavyJones", "StageClearMattijuana", "StageClearBossesHeading"]:
+			var stage_one_only := stage_clear_layer.get_node_or_null(node_name) as CanvasItem
+			if is_instance_valid(stage_one_only):
+				stage_one_only.visible = false
 	var brick := stage_clear_layer.get_node_or_null("StageClearBrickOneUp") as Control
 	if is_instance_valid(brick):
 		brick.scale = Vector2.ONE
