@@ -738,7 +738,10 @@ func _ready() -> void:
 	game.call("_update_stage2_drive_clowns", 0.2, 35.0)
 	first_drive_clown_visual.call("_process", 0.016)
 	var clown_stride_frame_after_scroll := int(first_drive_clown_visual.get("clown_walk_frame_index"))
-	if not _check(clown_stride_frame_after_scroll > clown_stride_frame_before_scroll and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:"), "Stage 2 clown stride must advance from its current walk frame when the scrolling street carries it 35 horizontal pixels."): return
+	var stage2_clown_update_start := davy_script_text.find("func _update_stage2_drive_clowns(")
+	var stage2_clown_update_end := davy_script_text.find("\nfunc ", stage2_clown_update_start + 8)
+	var stage2_clown_update_block := davy_script_text.substr(stage2_clown_update_start, stage2_clown_update_end - stage2_clown_update_start)
+	if not _check(stage2_clown_update_block.contains("absf(horizontal_travel)") and clown_stride_frame_after_scroll > clown_stride_frame_before_scroll and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:"), "Stage 2 clown stride must use measured road-scroll distance and advance from its current walk frame when the scrolling street carries it 35 horizontal pixels."): return
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame

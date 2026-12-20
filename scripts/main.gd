@@ -3109,11 +3109,12 @@ func _stage2_clown_forward_world_x(world_x: float, delta: float) -> float:
 func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) -> void:
 	if not is_instance_valid(stage2_drive_clown_layer) or not is_instance_valid(stage2_truck_root):
 		return
-	# Stage One's gait advances from actual enemy displacement, scaled by the
-	# same factor used by _update_rivals(). Stage 2 keeps its original 24px pose
-	# threshold and uses the 34px/s enemy speed for both movement and footfall.
+	# Stage Two's visible gait is driven by the actual road-scroll distance,
+	# because the scrolling panorama carries the clown across the screen. Keep
+	# the independent 34px/s forward pursuit only as a fallback for callers
+	# that do not supply a road-travel measurement.
 	var clown_forward_distance := STAGE2_CLOWN_FORWARD_SPEED * delta
-	var clown_gait_distance := clown_forward_distance * STAGE1_CLOWN_WALK_DISTANCE_SCALE
+	var clown_gait_distance := absf(horizontal_travel) if horizontal_travel >= 0.0 else clown_forward_distance * STAGE1_CLOWN_WALK_DISTANCE_SCALE
 	var viewport := get_viewport_rect().size
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
