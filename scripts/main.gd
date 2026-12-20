@@ -23,48 +23,48 @@ const INTRO_TRANSITION_DURATION := 1.18
 const TITLE_CLICK_VOLUME_DB := -2.0
 const MAP_IMAGE := preload("res://images/stage 1 map.jpeg")
 const STAGE_TWO_MAP_IMAGE := preload("res://images/Stage 2 map.jpg")
-const STAGE2_STREET_1 := preload("res://images/Street 1.jpg")
-const STAGE2_STREET_2 := preload("res://images/Street 2.jpg")
-const STAGE2_STREET_3 := preload("res://images/Street 3.jpg")
-const STAGE2_STREET3_CINEMATIC := preload("res://videos/stage2_street3_cinematic.ogv")
+var STAGE2_STREET_1: Texture2D
+var STAGE2_STREET_2: Texture2D
+var STAGE2_STREET_3: Texture2D
+var STAGE2_STREET3_CINEMATIC: VideoStream
 # VideoStreamTheora exposes playback position/finished but no get_length().
 # This is the measured duration of the supplied Street 3 source cinematic.
 const STAGE2_STREET3_CINEMATIC_DURATION := 120.12
 # Source-video transition onsets measured from the uploaded Street 3 cinematic.
 const STAGE2_GOLDEN_VARIETY_FIRST_BELL_TIME := 50.75
 const STAGE2_CASH_REGISTER_TIME := 81.75
-const STAGE2_GOLDEN_VARIETY_BELL := preload("res://images/Golden Variety bell.mp3")
-const STAGE2_CASH_REGISTER_SOUND := preload("res://images/Cash Register.mp3")
+var STAGE2_GOLDEN_VARIETY_BELL: AudioStream
+var STAGE2_CASH_REGISTER_SOUND: AudioStream
 const STAGE2_GOLDEN_VARIETY_SCENE_PATHS: Array[String] = [
 	"res://images/Golden Variety Cut Scene 1.jpg",
 	"res://images/Golden Variety Cut Scene 2.jpg",
 	"res://images/Golden Variety Cut Scene 3.jpg",
 	"res://images/Golden Variety Cut Scene 4.jpg"
 ]
-const STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT := preload("res://scripts/golden_variety_effects.gd")
-const STAGE2_GOLDEN_VARIETY_DOOR_AUDIO := preload("res://images/car door open and close.mp3")
-const STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO := preload("res://images/Golden Variety Cut Scene.mp3")
-const STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO := preload("res://images/Truck Start.mp3")
-const STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO := preload("res://images/lets roll.mp3")
-const STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO := preload("res://images/pull out screech.mp3")
+var STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT: Script
+var STAGE2_GOLDEN_VARIETY_DOOR_AUDIO: AudioStream
+var STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO: AudioStream
+var STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO: AudioStream
+var STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO: AudioStream
+var STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO: AudioStream
 # The door-close transient lands near the end of the combined open/close cue.
 const STAGE2_GOLDEN_VARIETY_DOOR_CLOSE_LEAD_SECONDS := 1.5
 const STAGE2_GOLDEN_VARIETY_TRUCK_START_TAIL_SECONDS := 2.0
-const STAGE2_MISSION_TWO_BRIEFING_IMAGE := preload("res://images/mission 2 brief.jpg")
-const STAGE2_MISSION_TWO_MUSIC := preload("res://images/03 - Rob Zombie - Dragula.mp3")
-const STAGE2_MISSION_TWO_LEFT_IMAGE := preload("res://images/Woodlawn 1.jpg")
-const STAGE2_MISSION_TWO_RIGHT_IMAGE := preload("res://images/Woodlawn 2.jpg")
-const STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE := preload("res://images/Woodlawn 3.jpg")
-const STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE := preload("res://images/Woodlawn 4.jpg")
-const STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE := preload("res://images/Woodlawn 5.jpg")
-const STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE := preload("res://images/South Pelham brief.png")
-const STAGE2_SOUTH_PELHAM_DRIVING_IMAGE := preload("res://images/South Pelham.png")
-const STAGE2_DRIVING_MUSIC := preload("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3")
-const STAGE2_TRUCK_SPRITE_SHEET := preload("res://images/Truck animations.png")
-const STAGE2_POLICE_CAR_SPRITE_SHEET := preload("res://images/Pig 1.png")
-const STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET := preload("res://images/Pig 3.png")
-const STAGE2_POLICE_EXPLOSION_SPRITE_SHEET := preload("res://images/Pig 2.png")
-const STAGE2_POLICE_EXPLOSION_SOUND := preload("res://images/car crash.mp3")
+var STAGE2_MISSION_TWO_BRIEFING_IMAGE: Texture2D
+var STAGE2_MISSION_TWO_MUSIC: AudioStream
+var STAGE2_MISSION_TWO_LEFT_IMAGE: Texture2D
+var STAGE2_MISSION_TWO_RIGHT_IMAGE: Texture2D
+var STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE: Texture2D
+var STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE: Texture2D
+var STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE: Texture2D
+var STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE: Texture2D
+var STAGE2_SOUTH_PELHAM_DRIVING_IMAGE: Texture2D
+var STAGE2_DRIVING_MUSIC: AudioStream
+var STAGE2_TRUCK_SPRITE_SHEET: Texture2D
+var STAGE2_POLICE_CAR_SPRITE_SHEET: Texture2D
+var STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET: Texture2D
+var STAGE2_POLICE_EXPLOSION_SPRITE_SHEET: Texture2D
+var STAGE2_POLICE_EXPLOSION_SOUND: AudioStream
 # Exact alpha-component crops measured from the two uploaded source sheets.
 # The drive sheet contains 12 independent car frames; no guessed uniform grid is used.
 const STAGE2_POLICE_FRAME_RECTS: Array[Rect2i] = [
@@ -175,14 +175,10 @@ const STAGE2_POLICE_LIGHT_COLORS: Array[Color] = [
 	Color(0.12, 0.42, 1.0),
 	Color(1.0, 0.08, 0.06)
 ]
-const STAGE2_TRUCK_SWERVE_SPRITE_SHEET := preload("res://images/Truck Swirve.png")
-const STAGE2_DRIVING_START_CUE := preload("res://images/Yippee.mp3")
-const STAGE2_TIRE_SCREECH_SOUND := preload("res://images/Tire Screech.mp3")
-const STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = [
-	preload("res://images/universfield-character-fall-impact-352287.mp3"),
-	preload("res://images/universfield-slime-impact-352473.mp3"),
-	preload("res://images/universfield-wet-squelch-impact-352302.mp3")
-]
+var STAGE2_TRUCK_SWERVE_SPRITE_SHEET: Texture2D
+var STAGE2_DRIVING_START_CUE: AudioStream
+var STAGE2_TIRE_SCREECH_SOUND: AudioStream
+var STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = []
 const STAGE2_DRIVING_MUSIC_DURATION := 82.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
@@ -2825,6 +2821,36 @@ func _run_stage2_pipeline_one_preload() -> void:
 	if not resources_ready:
 		stage2_pipeline_one_failed = true
 		return
+	STAGE2_STREET_1 = load("res://images/Street 1.jpg") as Texture2D
+	STAGE2_STREET_2 = load("res://images/Street 2.jpg") as Texture2D
+	STAGE2_STREET_3 = load("res://images/Street 3.jpg") as Texture2D
+	STAGE2_STREET3_CINEMATIC = load("res://videos/stage2_street3_cinematic.ogv") as VideoStream
+	STAGE2_GOLDEN_VARIETY_BELL = load("res://images/Golden Variety bell.mp3") as AudioStream
+	STAGE2_CASH_REGISTER_SOUND = load("res://images/Cash Register.mp3") as AudioStream
+	STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT = load("res://scripts/golden_variety_effects.gd") as Script
+	STAGE2_GOLDEN_VARIETY_DOOR_AUDIO = load("res://images/car door open and close.mp3") as AudioStream
+	STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO = load("res://images/Golden Variety Cut Scene.mp3") as AudioStream
+	STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO = load("res://images/Truck Start.mp3") as AudioStream
+	STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO = load("res://images/lets roll.mp3") as AudioStream
+	STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO = load("res://images/pull out screech.mp3") as AudioStream
+	STAGE2_MISSION_TWO_BRIEFING_IMAGE = load("res://images/mission 2 brief.jpg") as Texture2D
+	STAGE2_DRIVING_MUSIC = load("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3") as AudioStream
+	STAGE2_TRUCK_SPRITE_SHEET = load("res://images/Truck animations.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_SPRITE_SHEET = load("res://images/Truck Swirve.png") as Texture2D
+	STAGE2_DRIVING_START_CUE = load("res://images/Yippee.mp3") as AudioStream
+	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
+	STAGE2_CLOWN_IMPACT_SOUNDS = [
+		load("res://images/universfield-character-fall-impact-352287.mp3") as AudioStream,
+		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
+		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
+	]
+	if STAGE2_STREET_1 == null or STAGE2_STREET_2 == null or STAGE2_STREET_3 == null or STAGE2_STREET3_CINEMATIC == null or STAGE2_GOLDEN_VARIETY_BELL == null or STAGE2_CASH_REGISTER_SOUND == null or STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT == null or STAGE2_GOLDEN_VARIETY_DOOR_AUDIO == null or STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO == null or STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO == null or STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO == null or STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO == null or STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_DRIVING_MUSIC == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_DRIVING_START_CUE == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+		stage2_pipeline_one_failed = true
+		push_error("Stage 2 Pipeline 1 could not bind every Mission One and Golden Variety resource.")
+		return
+	stage2_mission_two_panorama = null
+	stage2_blended_panorama = null
+	await _build_stage2_blended_panorama()
 	for golden_path in STAGE2_GOLDEN_VARIETY_SCENE_PATHS:
 		var golden_texture := ResourceLoader.load(golden_path) as Texture2D
 		if golden_texture != null:
@@ -4370,6 +4396,21 @@ func _start_stage2_south_pelham_preload() -> void:
 	if not resources_ready:
 		stage2_south_pelham_preload_failed = true
 		return
+	STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE = load("res://images/South Pelham brief.png") as Texture2D
+	STAGE2_SOUTH_PELHAM_DRIVING_IMAGE = load("res://images/South Pelham.png") as Texture2D
+	STAGE2_MISSION_TWO_MUSIC = load("res://images/03 - Rob Zombie - Dragula.mp3") as AudioStream
+	STAGE2_TRUCK_SPRITE_SHEET = load("res://images/Truck animations.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_SPRITE_SHEET = load("res://images/Truck Swirve.png") as Texture2D
+	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
+	STAGE2_CLOWN_IMPACT_SOUNDS = [
+		load("res://images/universfield-character-fall-impact-352287.mp3") as AudioStream,
+		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
+		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
+	]
+	if STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_SOUTH_PELHAM_DRIVING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+		stage2_south_pelham_preload_failed = true
+		push_error("Stage 2 Pipeline 3 could not bind every South Pelham driving resource.")
+		return
 	stage2_blended_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
 	stage2_mission_two_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
 	stage2_drive_scroll = 0.0
@@ -4400,6 +4441,13 @@ func _start_stage2_south_pelham_preload() -> void:
 
 
 func _show_stage_two_south_pelham_briefing() -> void:
+	if STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null:
+		STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE = load("res://images/South Pelham brief.png") as Texture2D
+	if STAGE2_MISSION_TWO_MUSIC == null:
+		STAGE2_MISSION_TWO_MUSIC = load("res://images/03 - Rob Zombie - Dragula.mp3") as AudioStream
+	if STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null:
+		push_error("South Pelham briefing image or music could not be loaded.")
+		return
 	stage2_current_mission = 3
 	stage2_south_pelham_preload_started = false
 	stage2_south_pelham_preload_ready = false
@@ -4527,8 +4575,8 @@ func _play_stage2_street3_cinematic() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage2_street3_cinematic_layer.add_child(fade)
 
-	# Start the cinematic first. Lightweight gameplay resources are prepared
-	# in separate frame-spaced stages while the video continues playing.
+	# The complete Mission Two pipeline deliberately waits until its briefing
+	# screen; the Street 3 movie only plays the already-prepared transition cues.
 	stage2_mission_two_preload_started = false
 	stage2_mission_two_lightweight_ready = false
 	stage2_mission_two_preload_ready = false
@@ -4752,6 +4800,30 @@ func _start_stage2_mission_two_preload() -> void:
 	var resources_ready := await _await_stage2_resource_paths(resource_paths, "Stage 2 Pipeline 2")
 	if not resources_ready:
 		stage2_mission_two_preload_failed = true
+		return
+	STAGE2_MISSION_TWO_BRIEFING_IMAGE = load("res://images/mission 2 brief.jpg") as Texture2D
+	STAGE2_MISSION_TWO_MUSIC = load("res://images/03 - Rob Zombie - Dragula.mp3") as AudioStream
+	STAGE2_MISSION_TWO_LEFT_IMAGE = load("res://images/Woodlawn 1.jpg") as Texture2D
+	STAGE2_MISSION_TWO_RIGHT_IMAGE = load("res://images/Woodlawn 2.jpg") as Texture2D
+	STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE = load("res://images/Woodlawn 3.jpg") as Texture2D
+	STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE = load("res://images/Woodlawn 4.jpg") as Texture2D
+	STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE = load("res://images/Woodlawn 5.jpg") as Texture2D
+	STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE = load("res://images/South Pelham brief.png") as Texture2D
+	STAGE2_TRUCK_SPRITE_SHEET = load("res://images/Truck animations.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_SPRITE_SHEET = load("res://images/Truck Swirve.png") as Texture2D
+	STAGE2_POLICE_CAR_SPRITE_SHEET = load("res://images/Pig 1.png") as Texture2D
+	STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET = load("res://images/Pig 3.png") as Texture2D
+	STAGE2_POLICE_EXPLOSION_SPRITE_SHEET = load("res://images/Pig 2.png") as Texture2D
+	STAGE2_POLICE_EXPLOSION_SOUND = load("res://images/car crash.mp3") as AudioStream
+	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
+	STAGE2_CLOWN_IMPACT_SOUNDS = [
+		load("res://images/universfield-character-fall-impact-352287.mp3") as AudioStream,
+		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
+		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
+	]
+	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+		stage2_mission_two_preload_failed = true
+		push_error("Stage 2 Pipeline 2 could not bind every Mission Two driving resource.")
 		return
 	await get_tree().process_frame
 	if not is_inside_tree():
@@ -5068,6 +5140,8 @@ func _build_stage2_blended_panorama() -> void:
 				var blended_color := existing_color.lerp(incoming_color, amount)
 				blended_color.a = 1.0
 				panorama.set_pixel(seam_start + x, y, blended_color)
+			if y % 32 == 0:
+				await get_tree().process_frame
 		var remaining_width := incoming.get_width() - overlap
 		panorama.blit_rect(
 			incoming,
@@ -5187,11 +5261,11 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 
 
 func _show_stage_two_mission_one_briefing() -> void:
-	# Mission One always uses the original Street 1–3 panorama, including when
-	# replayed after Mission Two has been unlocked.
+	# Mission One's panorama is now part of Pipeline One and is built behind
+	# Gil's opening still, not while this earlier briefing is being displayed.
 	stage2_current_mission = 1
-	if stage2_blended_panorama == null or stage2_mission_two_panorama == stage2_blended_panorama:
-		_build_stage2_blended_panorama()
+	stage2_blended_panorama = null
+	stage2_mission_two_panorama = null
 	if music_player != null:
 		music_player.stop()
 	if is_instance_valid(map_layer):
@@ -5244,6 +5318,13 @@ func _start_stage2_mission_two_music() -> void:
 
 
 func _show_stage_two_mission_two_briefing() -> void:
+	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null:
+		STAGE2_MISSION_TWO_BRIEFING_IMAGE = load("res://images/mission 2 brief.jpg") as Texture2D
+	if STAGE2_MISSION_TWO_MUSIC == null:
+		STAGE2_MISSION_TWO_MUSIC = load("res://images/03 - Rob Zombie - Dragula.mp3") as AudioStream
+	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null:
+		push_error("Mission Two briefing image or music could not be loaded.")
+		return
 	stage2_current_mission = 2
 	stage2_mission_two_briefing_transition_started = false
 	stage2_mission_two_preload_started = false
