@@ -43,7 +43,7 @@ func _ready() -> void:
 	if not _check(stage2_cutscene_script.source_code.contains('slide_weights: Array[float]') and stage2_cutscene_script.source_code.contains('func _on_radio_finished()') and stage2_cutscene_script.source_code.contains('music_player.play()') and stage2_cutscene_script.source_code.contains('dialogue_player.play()') and stage2_cutscene_script.source_code.contains('func _on_dialogue_finished()') and stage2_cutscene_script.source_code.contains('slide_textures.size() != 15') and stage2_cutscene_shader.code.contains('uniform float blood_splatter') and stage2_cutscene_shader.code.contains('uniform float cabin_smoke'), "The 15-frame controller must proportionally pace the dialogue, start both tracks together after radio tuning, and expose the required atmospheric shader effects."): return
 	var cutscene_test_layer := CanvasLayer.new()
 	cutscene_test_layer.set_script(stage2_cutscene_script)
-	add_child(cutscene_test_layer)
+	game.add_child(cutscene_test_layer)
 	await get_tree().process_frame
 	var cutscene_finished_seen := false
 	cutscene_test_layer.connect("cutscene_finished", func(): cutscene_finished_seen = true)
