@@ -7635,7 +7635,7 @@ func _begin_mcrae_transition() -> void:
 	_save_slot_progress()
 	# Enter at McRae's far-right playable edge, matching the street boundary,
 	# with the complete character sprite on-screen and facing left toward Newleaf.
-	player.position = Vector2(maxf(220.0, world_end - 220.0), 475.0)
+	player.position = Vector2(world_end - 220.0, 475.0)
 	player.velocity = Vector2.ZERO
 	var mcrae_visual := player.get_child(0) as Sprite2D
 	mcrae_visual.set("facing", -1.0)
@@ -7674,7 +7674,7 @@ func _begin_mcrae_transition() -> void:
 
 	# Reassert the intended right-edge entry after the new camera and enemy
 	# setup have settled, so no transition-side initialization can overwrite it.
-	player.position = Vector2(maxf(220.0, world_end - 220.0), 475.0)
+	player.position = Vector2(world_end - 220.0, 475.0)
 	player.velocity = Vector2.ZERO
 	mcrae_visual.set("facing", -1.0)
 	mcrae_visual.set("depth_direction", 0.0)
@@ -7691,7 +7691,7 @@ func _begin_mcrae_transition() -> void:
 	await reveal_mcrae.finished
 	# Keep the right-edge entry invariant through the final fade frame as well;
 	# the gameplay loop can resume while the transition overlay is fading out.
-	player.position = Vector2(maxf(220.0, world_end - 220.0), 475.0)
+	player.position = Vector2(world_end - 220.0, 475.0)
 	player.velocity = Vector2.ZERO
 	mcrae_visual.set("facing", -1.0)
 	mcrae_visual.set("depth_direction", 0.0)
