@@ -7951,6 +7951,7 @@ func _begin_woodlawn_park_transition() -> void:
 	objective.add_theme_constant_override("shadow_offset_y", 1)
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	briefing_content.add_child(objective)
+	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)
 
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
