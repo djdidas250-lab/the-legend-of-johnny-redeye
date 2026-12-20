@@ -521,8 +521,12 @@ void fragment() {
 	parent_layer.add_child(fill)
 
 	var elapsed := 0.0
-	while elapsed < duration and is_instance_valid(parent_layer):
+	while elapsed < duration and is_instance_valid(parent_layer) and is_instance_valid(fill):
 		await get_tree().process_frame
+		# The screen (and its child fill) can be freed while this coroutine is
+		# suspended. Revalidate both nodes before touching the progress control.
+		if not is_instance_valid(parent_layer) or not is_instance_valid(fill):
+			return
 		elapsed = minf(elapsed + get_process_delta_time(), duration)
 		fill.offset_right = get_viewport_rect().size.x * (elapsed / duration)
 	if is_instance_valid(fill):
