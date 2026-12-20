@@ -990,7 +990,19 @@ func _ready() -> void:
 	map_layer = game.get("map_layer")
 	var mcrae_marker := map_layer.get_node_or_null("McRaeCheckpointMarker") as TextureRect
 	if not _check(map_layer.get_child_count() == 7 and mcrae_marker != null and mcrae_marker.texture != null and mcrae_marker.texture.resource_path == "res://images/map_checkpoint_x.svg" and is_equal_approx(mcrae_marker.anchor_left, 0.528) and is_equal_approx(mcrae_marker.anchor_right, 0.608) and is_equal_approx(mcrae_marker.anchor_top, 0.62) and is_equal_approx(mcrae_marker.anchor_bottom, 0.75), "Reaching McRae must add exactly one red X at the Leeside–McRae intersection."): return
-	if not _check(game.get_script().source_code.contains("mcrae_hitbox.pressed.connect(_show_mcrae_checkpoint_from_map)") and game.get_script().source_code.contains('current_street = "McRAE DRIVE"'), "Selecting the McRae marker must resume the McRae street checkpoint."): return
+	var mcrae_checkpoint_start := davy_script_text.find("func _show_mcrae_checkpoint_from_map()")
+	var mcrae_checkpoint_end := davy_script_text.find("\nfunc ", mcrae_checkpoint_start + 8)
+	var mcrae_checkpoint_block := davy_script_text.substr(mcrae_checkpoint_start, mcrae_checkpoint_end - mcrae_checkpoint_start)
+	var newleaf_checkpoint_start := davy_script_text.find("func _show_newleaf_checkpoint_from_map()")
+	var newleaf_checkpoint_end := davy_script_text.find("\nfunc ", newleaf_checkpoint_start + 8)
+	var newleaf_checkpoint_block := davy_script_text.substr(newleaf_checkpoint_start, newleaf_checkpoint_end - newleaf_checkpoint_start)
+	var woodlawn_checkpoint_start := davy_script_text.find("func _show_woodlawn_checkpoint_from_map()")
+	var woodlawn_checkpoint_end := davy_script_text.find("\nfunc ", woodlawn_checkpoint_start + 8)
+	var woodlawn_checkpoint_block := davy_script_text.substr(woodlawn_checkpoint_start, woodlawn_checkpoint_end - woodlawn_checkpoint_start)
+	var playground_checkpoint_start := davy_script_text.find("func _show_woodlawn_park_checkpoint_from_map()")
+	var playground_checkpoint_end := davy_script_text.find("\nfunc ", playground_checkpoint_start + 8)
+	var playground_checkpoint_block := davy_script_text.substr(playground_checkpoint_start, playground_checkpoint_end - playground_checkpoint_start)
+	if not _check(game.get_script().source_code.contains("mcrae_hitbox.pressed.connect(_show_mcrae_checkpoint_from_map)") and mcrae_checkpoint_block.contains('_start_game(world_end - 45.0, 475.0)') and mcrae_checkpoint_block.contains('player.get_child(0).set("facing", -1.0)') and newleaf_checkpoint_block.contains('_start_game(55.0, 475.0)') and newleaf_checkpoint_block.contains('player.get_child(0).set("facing", 1.0)') and woodlawn_checkpoint_block.contains('_start_game(world_end - 320.0, 475.0)') and woodlawn_checkpoint_block.contains('player.get_child(0).set("facing", -1.0)') and playground_checkpoint_block.contains('_start_game(world_end - 320.0, 475.0)') and playground_checkpoint_block.contains('player.get_child(0).set("facing", -1.0)'), "Direct Mission Select checkpoint loads must preserve the correct entry side and facing for McRae, Newleaf, Woodlawn and the playground."): return
 	var map_music := game.get("music_player") as AudioStreamPlayer
 	if not _check(map_music != null and map_music.stream.resource_path == "res://images/28. Holy Sanctuary.wav", "Sanctuary background music missing."): return
 
