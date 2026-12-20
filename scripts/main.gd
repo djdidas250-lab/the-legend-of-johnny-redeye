@@ -6041,11 +6041,14 @@ func _clear_mattijuana_encounter(reset_progress: bool = false) -> void:
 
 
 func _get_stage_one_safe_spawn_x(requested_x: float) -> float:
-	# Keep Johnny clear of the fixed mobile control clusters on both screen edges.
-	# Stage One's camera is world-based, so use a conservative world-space inset
-	# that remains clear at the supported Android aspect ratios.
+	# Preserve the intended entry side and facing while keeping Johnny clear of
+	# the fixed mobile controls: left entries move inward from the left, and
+	# right entries move inward from the right.
 	var safe_inset := 220.0
-	return clampf(requested_x, safe_inset, maxf(safe_inset, world_end - safe_inset))
+	var right_limit := maxf(safe_inset, world_end - safe_inset)
+	if requested_x <= world_end * 0.5:
+		return maxf(requested_x, safe_inset)
+	return minf(requested_x, right_limit)
 
 
 func _build_game(start_x: float, start_y: float) -> void:
