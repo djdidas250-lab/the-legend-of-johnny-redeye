@@ -2784,7 +2784,7 @@ func _await_stage2_resource_paths(resource_paths: Array[String], pipeline_name: 
 
 
 func _stage2_mission_one_scene_is_prepared() -> bool:
-	return stage2_blended_panorama != null and is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_menu_layer) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(horror_atmosphere) and stage2_drive_clowns.size() >= 12 and stage2_pipeline_one_golden_textures.size() == STAGE2_GOLDEN_VARIETY_SCENE_PATHS.size()
+	return stage2_blended_panorama != null and is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_menu_layer) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(horror_atmosphere) and not is_instance_valid(stage2_police_layer) and stage2_drive_clowns.size() >= 12 and stage2_pipeline_one_golden_textures.size() == STAGE2_GOLDEN_VARIETY_SCENE_PATHS.size()
 
 
 func _run_stage2_pipeline_one_preload() -> void:
@@ -2844,13 +2844,14 @@ func _run_stage2_pipeline_one_preload() -> void:
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_STREET_1 == null or STAGE2_STREET_2 == null or STAGE2_STREET_3 == null or STAGE2_STREET3_CINEMATIC == null or STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT == null or STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_DRIVING_MUSIC == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_DRIVING_START_CUE == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_STREET_1 == null or STAGE2_STREET_2 == null or STAGE2_STREET_3 == null or STAGE2_STREET3_CINEMATIC == null or STAGE2_GOLDEN_VARIETY_BELL == null or STAGE2_CASH_REGISTER_SOUND == null or STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT == null or STAGE2_GOLDEN_VARIETY_DOOR_AUDIO == null or STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO == null or STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO == null or STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO == null or STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO == null or STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_DRIVING_MUSIC == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_DRIVING_START_CUE == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_pipeline_one_failed = true
 		push_error("Stage 2 Pipeline 1 could not bind every Mission One and Golden Variety resource.")
 		return
 	stage2_mission_two_panorama = null
 	stage2_blended_panorama = null
 	await _build_stage2_blended_panorama()
+	_clear_stage2_police_encounter(true)
 	for golden_path in STAGE2_GOLDEN_VARIETY_SCENE_PATHS:
 		var golden_texture := ResourceLoader.load(golden_path) as Texture2D
 		if golden_texture != null:
@@ -4413,6 +4414,7 @@ func _start_stage2_south_pelham_preload() -> void:
 		return
 	stage2_blended_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
 	stage2_mission_two_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
+	_clear_stage2_police_encounter(true)
 	stage2_drive_scroll = 0.0
 	stage2_drive_scroll_delta = 0.0
 	stage2_drive_lane = 0.0
@@ -4435,7 +4437,7 @@ func _start_stage2_south_pelham_preload() -> void:
 		stage2_drive_clown_layer.visible = false
 	if is_instance_valid(stage2_menu_layer):
 		stage2_menu_layer.visible = false
-	stage2_south_pelham_preload_ready = stage2_blended_panorama == STAGE2_SOUTH_PELHAM_DRIVING_IMAGE and is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_menu_layer) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(horror_atmosphere) and stage2_drive_clowns.size() >= 12
+	stage2_south_pelham_preload_ready = stage2_blended_panorama == STAGE2_SOUTH_PELHAM_DRIVING_IMAGE and is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_menu_layer) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(horror_atmosphere) and not is_instance_valid(stage2_police_layer) and stage2_drive_clowns.size() >= 12
 	stage2_south_pelham_preload_failed = not stage2_south_pelham_preload_ready
 	print("[STAGE 2 PIPELINE 3] ", "READY" if stage2_south_pelham_preload_ready else "FAILED", " clowns=", stage2_drive_clowns.size())
 
