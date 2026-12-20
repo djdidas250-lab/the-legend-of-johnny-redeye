@@ -7689,6 +7689,19 @@ func _begin_mcrae_transition() -> void:
 	var reveal_mcrae := create_tween()
 	reveal_mcrae.tween_property(fade, "color:a", 0.0, 0.65)
 	await reveal_mcrae.finished
+	# Keep the right-edge entry invariant through the final fade frame as well;
+	# the gameplay loop can resume while the transition overlay is fading out.
+	player.position = Vector2(maxf(220.0, world_end - 220.0), 475.0)
+	player.velocity = Vector2.ZERO
+	mcrae_visual.set("facing", -1.0)
+	mcrae_visual.set("depth_direction", 0.0)
+	mcrae_visual.set("walking", false)
+	mcrae_visual.set("action_kind", "")
+	mcrae_visual.set("action_timer", 0.0)
+	mcrae_visual.modulate = Color.WHITE
+	mcrae_visual.show()
+	camera.reset_smoothing()
+	camera.force_update_scroll()
 	transition_layer.queue_free()
 	street_transition_active = false
 
