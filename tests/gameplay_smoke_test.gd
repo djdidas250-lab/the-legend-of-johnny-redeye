@@ -755,11 +755,13 @@ func _ready() -> void:
 	var stage2_clown_update_end := davy_script_text.find("\nfunc ", stage2_clown_update_start + 8)
 	var stage2_clown_update_block := davy_script_text.substr(stage2_clown_update_start, stage2_clown_update_end - stage2_clown_update_start)
 	if not _check(stage2_clown_update_block.contains("absf(horizontal_travel)") and stage2_clown_update_block.contains('clown_visual.call("advance_clown_walk_distance", clown_gait_distance)') and is_equal_approx(clown_stride_distance_after_scroll, 35.0) and clown_stride_frame_before_scroll == 0 and clown_stride_frame_after_scroll == 1 and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:"), "Stage 2 clown stride must pass measured road-scroll distance into the visual gait and advance from a known walk phase by 35 pixels."): return
-	# Freeze the driving controller while checking CharacterVisual's own
-	# next-frame transform. Without this isolation, the live road simulation
-	# can advance the truck into the test clown and queue its death/cleanup
-	# during the awaited frame, invalidating the visual before this assertion.
+	# Freeze the driving controller and detach the visual from the live
+	# encounter layer before awaiting a frame. Other smoke-test transitions can
+	# tear down that layer independently of the driving flag; keeping the visual
+	# under this test node makes the transform assertion genuinely isolated.
 	game.set("stage2_driving_active", false)
+	if not _check(is_instance_valid(first_drive_clown_visual) and first_drive_clown_visual.get_parent() != null, "The Stage 2 clown visual must exist before its isolated transform regression check."): return
+	first_drive_clown_visual.reparent(self, true)
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
