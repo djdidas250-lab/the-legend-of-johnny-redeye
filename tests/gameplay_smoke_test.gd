@@ -736,8 +736,11 @@ func _ready() -> void:
 	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.texture != null and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:") and bool(first_drive_clown_visual.get("walking")) and first_drive_clown_visual.position.x > driving_truck.position.x + 300.0 and first_drive_clown_visual.position.x < get_viewport().get_visible_rect().size.x and first_drive_clown_visual.position.y < get_viewport().get_visible_rect().size.y - 48.0 and absf((first_drive_clown_visual.position.y + float(first_drive_clown_visual.call("get_ground_contact_offset"))) - (road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])))) < 1.0, "Stage 2 must visibly spawn an actual clown walk animation cell ahead of the truck on the road."): return
 	# Start from a known gait phase. Earlier setup ticks may have advanced
 	# the visual before the measured-scroll assertion begins.
+	first_drive_clown_visual.set("is_rival", true)
 	first_drive_clown_visual.set("clown_walk_distance", 0.0)
 	first_drive_clown_visual.set("clown_walk_frame_index", 0)
+	first_drive_clown_visual.set("walking", true)
+	first_drive_clown_visual.set("action_kind", "")
 	first_drive_clown_visual.call("_update_pose")
 	var clown_stride_frame_before_scroll := int(first_drive_clown_visual.get("clown_walk_frame_index"))
 	# Exercise the visual's distance-driven gait directly. The gameplay update
