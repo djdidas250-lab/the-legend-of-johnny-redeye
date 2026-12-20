@@ -60,6 +60,13 @@ func _ready() -> void:
 	var process_end := davy_script_text.find("\nfunc ", process_start + 8)
 	var process_block := davy_script_text.substr(process_start, process_end - process_start)
 	if not _check(davy_entrance_block.contains('current_street != "NEWLEAF CRESCENT"') and davy_entrance_block.contains('davy_boss_state != "inactive"') and davy_entrance_block.contains("if not rivals.is_empty():") and davy_entrance_block.contains("_begin_davy_boss_encounter()") and rival_defeat_block.contains("_maybe_begin_davy_entrance()") and not process_block.contains("player.position.x >= world_end - 360.0"), "Davy Jones must begin immediately when the final Newleaf regular enemy is defeated, using the same enemy-clear event pattern as Matt-ijuana, with no location-based player trigger."): return
+	var davy_update_start := davy_script_text.find("func _update_davy_boss(delta: float)")
+	var davy_update_end := davy_script_text.find("\nfunc ", davy_update_start + 8)
+	var davy_update_block := davy_script_text.substr(davy_update_start, davy_update_end - davy_update_start)
+	var davy_clear_start := davy_script_text.find("func _get_davy_entrance_clear_world_x(")
+	var davy_clear_end := davy_script_text.find("\nfunc ", davy_clear_start + 8)
+	var davy_clear_block := davy_script_text.substr(davy_clear_start, davy_clear_end - davy_clear_start)
+	if not _check(davy_update_block.contains('davy_boss_state == "entrance_horizontal"') and davy_update_block.contains("var street_y := player.position.y") and davy_update_block.contains('visual.call("play_animation", "side_walk", 7.0, true)') and davy_update_block.contains("_get_davy_entrance_clear_world_x(visual)") and davy_update_block.contains('davy_boss_state = "dialogue" if is_instance_valid(davy_voice_player) and davy_voice_player.playing else "fight"') and davy_clear_block.contains('for action in ["attack", "fire_slingshot"]') and davy_clear_block.contains("button.get_global_rect().position.x") and davy_clear_block.contains("visual.get_global_transform_with_canvas().get_scale().x") and davy_clear_block.contains("get_viewport().get_canvas_transform().affine_inverse()"), "Davy must descend to Johnny's live street depth, then walk left only far enough for his full sprite to clear the visible right-side touch controls using the live camera and viewport transforms; spoken dialogue must continue uninterrupted."): return
 	var matt_clear_start := davy_script_text.find("func _finish_mattijuana_encounter()")
 	var matt_clear_end := davy_script_text.find("func _show_stage_one_clear_screen()", matt_clear_start)
 	var matt_clear_block := davy_script_text.substr(matt_clear_start, matt_clear_end - matt_clear_start)
