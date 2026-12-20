@@ -506,6 +506,12 @@ func _ready() -> void:
 
 	var saved_mission_for_police_test := int(game.get("stage2_current_mission"))
 	game.set("stage2_current_mission", 2)
+	game.call("_start_stage2_mission_two_preload")
+	var police_pipeline_wait_frames := 0
+	while not bool(game.get("stage2_mission_two_preload_ready")) and not bool(game.get("stage2_mission_two_preload_failed")) and police_pipeline_wait_frames < 1800:
+		await get_tree().process_frame
+		police_pipeline_wait_frames += 1
+	if not _check(bool(game.get("stage2_mission_two_preload_ready")) and not bool(game.get("stage2_mission_two_preload_failed")), "Pipeline Two must load Mission Two police sprite assets before police encounter tests run."): return
 	game.set("stage2_drive_lane", middle_lane)
 	game.set("stage2_drive_lane_target", middle_lane)
 	game.set("stage2_drive_lane_shift_active", false)
