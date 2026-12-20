@@ -365,6 +365,7 @@ var stage2_police_scale := 1.05
 var stage2_drive_base_y := 0.0
 var stage2_drive_exit_started := false
 var stage2_driving_music_player: AudioStreamPlayer
+var stage2_driving_start_cue_player: AudioStreamPlayer
 var stage2_driving_music_elapsed := 0.0
 var stage2_driving_music_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
@@ -2683,7 +2684,7 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = true
 	if not mission_two:
 		_start_stage2_driving_music()
-		_play_stage2_one_shot(STAGE2_DRIVING_START_CUE, "Stage2DrivingStartCue")
+		stage2_driving_start_cue_player = _play_stage2_one_shot(STAGE2_DRIVING_START_CUE, "Stage2DrivingStartCue")
 	# Mission Two's Dragula player is deliberately left running from the
 	# briefing; do not create, restart, or replace it at this handoff.
 
@@ -2843,6 +2844,7 @@ func _create_stage2_driving_menu() -> void:
 
 func _clear_stage2_driving_layers() -> void:
 	stage2_driving_active = false
+	_stop_stage2_driving_start_cue()
 	if is_instance_valid(stage2_driving_music_player):
 		stage2_driving_music_player.stop()
 		stage2_driving_music_player.queue_free()
@@ -7021,6 +7023,13 @@ func _play_stage2_one_shot(stream: AudioStream, player_name: String) -> AudioStr
 	add_child(one_shot)
 	one_shot.play()
 	return one_shot
+
+
+func _stop_stage2_driving_start_cue() -> void:
+	if is_instance_valid(stage2_driving_start_cue_player):
+		stage2_driving_start_cue_player.stop()
+		stage2_driving_start_cue_player.queue_free()
+	stage2_driving_start_cue_player = null
 
 
 func _play_stage2_clown_impact_sound() -> void:
