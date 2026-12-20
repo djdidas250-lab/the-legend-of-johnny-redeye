@@ -7672,6 +7672,18 @@ func _begin_mcrae_transition() -> void:
 	camera.reset_smoothing()
 	camera.force_update_scroll()
 
+	# Reassert the intended right-edge entry after the new camera and enemy
+	# setup have settled, so no transition-side initialization can overwrite it.
+	player.position = Vector2(maxf(220.0, world_end - 220.0), 475.0)
+	player.velocity = Vector2.ZERO
+	mcrae_visual.set("facing", -1.0)
+	mcrae_visual.set("depth_direction", 0.0)
+	mcrae_visual.set("walking", false)
+	mcrae_visual.modulate = Color.WHITE
+	mcrae_visual.show()
+	camera.reset_smoothing()
+	camera.force_update_scroll()
+
 	_update_location()
 	queue_redraw()
 	var reveal_mcrae := create_tween()
