@@ -50,12 +50,12 @@ func _ready() -> void:
 	cutscene_test_layer.call("start_cutscene")
 	var cutscene_radio := cutscene_test_layer.get_node("RadioPlayer") as AudioStreamPlayer
 	var cutscene_music := cutscene_test_layer.get_node("MusicPlayer") as AudioStreamPlayer
-	var cutscene_dialogue := cutscene_test_layer.get_node("DialoguePlayer") as AudioStreamPlayer
-	if not _check(cutscene_radio.playing and not cutscene_music.playing and not cutscene_dialogue.playing and (cutscene_test_layer.get_node("SlideRect") as TextureRect).texture != null, "Stage Two cinematic must begin with only the radio tune playing over the first frame."): return
+	var stage2_montage_dialogue := cutscene_test_layer.get_node("DialoguePlayer") as AudioStreamPlayer
+	if not _check(cutscene_radio.playing and not cutscene_music.playing and not stage2_montage_dialogue.playing and (cutscene_test_layer.get_node("SlideRect") as TextureRect).texture != null, "Stage Two cinematic must begin with only the radio tune playing over the first frame."): return
 	cutscene_test_layer.call("_on_radio_finished")
-	if not _check(cutscene_music.playing and cutscene_dialogue.playing and is_equal_approx(cutscene_music.volume_db, -11.0), "Radio completion must start dialogue and music together with the music ducked."): return
+	if not _check(cutscene_music.playing and stage2_montage_dialogue.playing and is_equal_approx(cutscene_music.volume_db, -11.0), "Radio completion must start dialogue and music together with the music ducked."): return
 	cutscene_test_layer.call("_on_dialogue_finished")
-	if not _check(cutscene_finished_seen and not cutscene_radio.playing and not cutscene_music.playing and not cutscene_dialogue.playing and not cutscene_test_layer.visible, "Dialogue completion must stop every cinematic audio stream, hide the layer, and emit cutscene_finished."): return
+	if not _check(cutscene_finished_seen and not cutscene_radio.playing and not cutscene_music.playing and not stage2_montage_dialogue.playing and not cutscene_test_layer.visible, "Dialogue completion must stop every cinematic audio stream, hide the layer, and emit cutscene_finished."): return
 	cutscene_test_layer.queue_free()
 	await get_tree().process_frame
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
