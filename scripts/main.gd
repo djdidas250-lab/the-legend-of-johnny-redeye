@@ -4762,6 +4762,8 @@ func _start_stage2_mission_two_preload() -> void:
 	stage2_drive_lane = 0.0
 	stage2_drive_lane_target = 0.0
 	stage2_truck_lane_index = 1
+	stage2_mission_two_panorama = null
+	stage2_blended_panorama = null
 	_prepare_stage2_driving_scene(false, false)
 	_prepare_stage2_driving_truck()
 	_prepare_stage2_police_sprite_assets()
