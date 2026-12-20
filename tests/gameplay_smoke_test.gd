@@ -755,12 +755,18 @@ func _ready() -> void:
 	var stage2_clown_update_end := davy_script_text.find("\nfunc ", stage2_clown_update_start + 8)
 	var stage2_clown_update_block := davy_script_text.substr(stage2_clown_update_start, stage2_clown_update_end - stage2_clown_update_start)
 	if not _check(stage2_clown_update_block.contains("absf(horizontal_travel)") and stage2_clown_update_block.contains('clown_visual.call("advance_clown_walk_distance", clown_gait_distance)') and is_equal_approx(clown_stride_distance_after_scroll, 35.0) and clown_stride_frame_before_scroll == 0 and clown_stride_frame_after_scroll == 1 and str(first_drive_clown_visual.get("current_frame_key")).begins_with("clown_walk:"), "Stage 2 clown stride must pass measured road-scroll distance into the visual gait and advance from a known walk phase by 35 pixels."): return
+	# Freeze the driving controller while checking CharacterVisual's own
+	# next-frame transform. Without this isolation, the live road simulation
+	# can advance the truck into the test clown and queue its death/cleanup
+	# during the awaited frame, invalidating the visual before this assertion.
+	game.set("stage2_driving_active", false)
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
+	if not _check(is_instance_valid(first_drive_clown_visual), "The isolated Stage 2 clown visual must remain alive during its transform regression check."): return
 	var expected_clown_x := float(first_drive_clown["world_x"]) - float(game.get("stage2_drive_scroll"))
 	var expected_clown_y := road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])) - float(first_drive_clown_visual.call("get_ground_contact_offset"))
-	if not _check(first_drive_clown_visual != null and first_drive_clown_visual.visible and first_drive_clown_visual.position.distance_to(Vector2(expected_clown_x, expected_clown_y)) < 1.0, "Stage 2 clown sprites must remain visible on the road after CharacterVisual processes its next frame."): return
+	if not _check(first_drive_clown_visual.visible and first_drive_clown_visual.position.distance_to(Vector2(expected_clown_x, expected_clown_y)) < 1.0, "Stage 2 clown sprites must remain visible on the road after CharacterVisual processes its next frame."): return
 	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll")) + 50.0
 	first_drive_clown["lane_offset"] = float(game.get("stage2_drive_lane"))
 	first_drive_clown["current_lane_offset"] = float(game.get("stage2_drive_lane"))
