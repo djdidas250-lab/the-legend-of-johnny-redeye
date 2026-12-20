@@ -515,9 +515,12 @@ func _ready() -> void:
 		await get_tree().process_frame
 		police_pipeline_wait_frames += 1
 	if not _check(bool(game.get("stage2_mission_two_preload_ready")) and not bool(game.get("stage2_mission_two_preload_failed")), "Pipeline Two must load Mission Two police sprite assets before police encounter tests run."): return
+	game.call("_start_stage2_driving", true)
+	if not _check(bool(game.get("stage2_driving_active")), "Mission Two driving must begin only after Pipeline Two has completed."): return
 	game.set("stage2_drive_lane", middle_lane)
 	game.set("stage2_drive_lane_target", middle_lane)
 	game.set("stage2_drive_lane_shift_active", false)
+	game.set("stage2_truck_lane_index", 1)
 	game.call("_create_stage2_police_encounter")
 	var police_root := game.get("stage2_police_root") as Node2D
 	var police_sprite := game.get("stage2_police_sprite") as AnimatedSprite2D
