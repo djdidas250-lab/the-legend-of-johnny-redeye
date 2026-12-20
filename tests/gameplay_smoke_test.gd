@@ -517,6 +517,15 @@ func _ready() -> void:
 	if not _check(bool(game.get("stage2_mission_two_preload_ready")) and not bool(game.get("stage2_mission_two_preload_failed")), "Pipeline Two must load Mission Two police sprite assets before police encounter tests run."): return
 	game.call("_start_stage2_driving", true)
 	if not _check(bool(game.get("stage2_driving_active")), "Mission Two driving must begin only after Pipeline Two has completed."): return
+	# Pipeline Two replaces the Mission One clown layer and clears/repopulates
+	# the shared encounter array. The dictionary captured above belongs to the
+	# retired Mission One wave, so reacquire both the live array entry and its
+	# visual after the preload handoff before running any clown assertions.
+	stage_two_clowns = game.get("stage2_drive_clowns")
+	if not _check(stage_two_clowns.size() >= 20 and stage_two_clowns.size() <= 34, "Mission Two must expose its complete preloaded clown wave after the Pipeline Two handoff."): return
+	first_drive_clown = stage_two_clowns[0]
+	first_drive_clown_visual = first_drive_clown.get("visual") as Sprite2D
+	if not _check(is_instance_valid(first_drive_clown_visual) and first_drive_clown_visual.get_parent() == game.get("stage2_drive_clown_layer"), "Mission Two clown regression checks must use a live visual from the replacement clown layer."): return
 	game.set("stage2_drive_lane", middle_lane)
 	game.set("stage2_drive_lane_target", middle_lane)
 	game.set("stage2_drive_lane_shift_active", false)
