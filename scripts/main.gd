@@ -6368,6 +6368,7 @@ func _defeat_regular_rival(rival: CharacterBody2D) -> void:
 	else:
 		# Defensive fallback for a malformed enemy with no visual child.
 		rival.queue_free()
+	_maybe_begin_davy_entrance()
 	_maybe_begin_mattijuana_entrance()
 
 
@@ -6377,6 +6378,18 @@ func _on_regular_rival_death_animation_finished(rival: CharacterBody2D) -> void:
 	# without leaving a detached timer or callback behind at scene shutdown.
 	if is_instance_valid(rival):
 		rival.queue_free()
+
+
+func _maybe_begin_davy_entrance() -> void:
+	# Match Woodlawn Park: the final regular enemy's defeat, not player
+	# position along the street, starts the boss entrance sequence.
+	if current_street != "NEWLEAF CRESCENT":
+		return
+	if davy_boss_state != "inactive" or davy_boss_active or davy_boss_defeated:
+		return
+	if not rivals.is_empty():
+		return
+	_begin_davy_boss_encounter()
 
 
 func _begin_davy_boss_encounter() -> void:
@@ -7146,8 +7159,6 @@ func _physics_process(delta: float) -> void:
 	if current_street == "McRAE DRIVE" and player.position.x <= 42.0:
 		_begin_newleaf_transition()
 		return
-	if current_street == "NEWLEAF CRESCENT" and not davy_boss_defeated and not davy_boss_active and rivals.is_empty() and player.position.x >= world_end - 360.0:
-		_begin_davy_boss_encounter()
 		return
 	if current_street == "NEWLEAF CRESCENT" and player.position.x >= world_end - 45.0:
 		if not davy_boss_defeated:
