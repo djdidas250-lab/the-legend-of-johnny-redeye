@@ -991,9 +991,35 @@ func _ready() -> void:
 	if is_instance_valid(stage_two_return_map) and not stage_two_return_map.is_queued_for_deletion():
 		stage_two_return_map.queue_free()
 	game.set("map_layer", null)
+	# Both real briefing methods above are asynchronous: Pipeline Two's briefing
+	# can finish its display timer and enter driving, while Pipeline Three's
+	# briefing is still waiting on its own display timer. Removing the briefing
+	# layer makes the latter return safely; drain that timer before changing the
+	# shared game instance to Stage One/save-slot tests.
+	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS + 0.75).timeout
+	# Use the game's normal driving teardown to release its live actors, police,
+	# music players and invalidate all three pipeline readiness states. The
+	# preload-only warmup and atmosphere nodes are separate from that teardown.
+	game.call("_clear_stage2_driving_layers")
+	for stage_two_node_property in ["stage2_enemy_sprite_warmup_layer", "horror_atmosphere"]:
+		var stage_two_node := game.get(stage_two_node_property) as Node
+		if is_instance_valid(stage_two_node):
+			stage_two_node.queue_free()
+		game.set(stage_two_node_property, null)
+	game.set("stage2_driving_active", false)
+	game.set("game_started", false)
+	game.set("stage2_current_mission", saved_mission_for_police_test)
+	game.set("stage2_street3_cinematic_finished", false)
+	# Mission Two/Three briefings save unlocks as soon as they appear. Restore
+	# and persist the Stage One baseline before the independent-slot assertions;
+	# changing only the in-memory flags left slot_1 marked as a Stage Two save.
 	game.set("active_stage_id", "woodlawn_suburbs")
 	game.set("active_slot_unlocked_stage2", false)
 	game.set("active_slot_unlocked_stage2_mission_two", false)
+	game.set("active_slot_unlocked_stage2_mission_three", false)
+	game.set("active_slot_progress_label", "Stage 1 — Newleaf Crescent")
+	game.set("active_slot_area", "Newleaf Crescent")
+	if not _check(bool(game.call("_save_slot_progress")), "Stage Two smoke-test teardown must persist the restored Stage One save-slot baseline."): return
 	game.call("_show_stage_select_screen")
 	await get_tree().process_frame
 	stage_select = game.get("stage_select_layer")
