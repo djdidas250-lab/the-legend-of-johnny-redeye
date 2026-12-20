@@ -5608,8 +5608,8 @@ func _create_road_transition_briefing_panel(
 	objective.add_theme_constant_override("shadow_offset_y", 1)
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(objective)
-	return panel
 	_fit_briefing_panel_to_text(panel, heading, objective, 0.60)
+	return panel
 
 
 func _fit_briefing_panel_to_text(panel: PanelContainer, heading: Label, objective: Label, top_ratio: float = 0.62) -> void:
