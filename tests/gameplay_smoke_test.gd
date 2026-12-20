@@ -51,7 +51,7 @@ func _ready() -> void:
 	var cutscene_radio := cutscene_test_layer.get_node("RadioPlayer") as AudioStreamPlayer
 	var cutscene_music := cutscene_test_layer.get_node("MusicPlayer") as AudioStreamPlayer
 	var cutscene_dialogue := cutscene_test_layer.get_node("DialoguePlayer") as AudioStreamPlayer
-	if not _check(cutscene_radio.playing and not cutscene_music.playing and not cutscene_dialogue.playing and cutscene_test_layer.get_node("SlideRect").texture != null, "Stage Two cinematic must begin with only the radio tune playing over the first frame."): return
+	if not _check(cutscene_radio.playing and not cutscene_music.playing and not cutscene_dialogue.playing and (cutscene_test_layer.get_node("SlideRect") as TextureRect).texture != null, "Stage Two cinematic must begin with only the radio tune playing over the first frame."): return
 	cutscene_test_layer.call("_on_radio_finished")
 	if not _check(cutscene_music.playing and cutscene_dialogue.playing and is_equal_approx(cutscene_music.volume_db, -11.0), "Radio completion must start dialogue and music together with the music ducked."): return
 	cutscene_test_layer.call("_on_dialogue_finished")
