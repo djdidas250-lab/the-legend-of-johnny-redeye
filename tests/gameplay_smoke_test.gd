@@ -761,16 +761,17 @@ func _ready() -> void:
 	# under this test node makes the transform assertion genuinely isolated.
 	game.set("stage2_driving_active", false)
 	if not _check(is_instance_valid(first_drive_clown_visual) and first_drive_clown_visual.get_parent() != null, "The Stage 2 clown visual must exist before its isolated transform regression check."): return
+	var expected_clown_x := float(first_drive_clown["world_x"]) - float(game.get("stage2_drive_scroll"))
+	var expected_clown_y := road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])) - float(first_drive_clown_visual.call("get_ground_contact_offset"))
 	first_drive_clown_visual.reparent(self, true)
-	# CharacterVisual restores its local base_position each frame. Rebase that
-	# value after reparenting so the isolated visual stays at the same road point.
+	# The isolated test node uses viewport road coordinates. Rebase the visual
+	# to the expected road point in that new parent's local coordinate space.
+	first_drive_clown_visual.position = Vector2(expected_clown_x, expected_clown_y)
 	first_drive_clown_visual.set("base_position", first_drive_clown_visual.position)
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
 	if not _check(is_instance_valid(first_drive_clown_visual), "The isolated Stage 2 clown visual must remain alive during its transform regression check."): return
-	var expected_clown_x := float(first_drive_clown["world_x"]) - float(game.get("stage2_drive_scroll"))
-	var expected_clown_y := road_contact_y + float(first_drive_clown.get("current_lane_offset", first_drive_clown["lane_offset"])) - float(first_drive_clown_visual.call("get_ground_contact_offset"))
 	if not _check(first_drive_clown_visual.visible and first_drive_clown_visual.position.distance_to(Vector2(expected_clown_x, expected_clown_y)) < 1.0, "Stage 2 clown sprites must remain visible on the road after CharacterVisual processes its next frame."): return
 	first_drive_clown["world_x"] = driving_truck.position.x + 304.0 + float(game.get("stage2_drive_scroll")) + 50.0
 	first_drive_clown["lane_offset"] = float(game.get("stage2_drive_lane"))
