@@ -6505,6 +6505,35 @@ func _show_davy_boss_intro() -> void:
 		davy_voice_player.play()
 
 
+func _get_davy_entrance_clear_world_x(visual: Sprite2D) -> float:
+	# The punch/shoot buttons are bottom-right anchored CanvasLayer controls.
+	# Use their live screen rectangles rather than a fixed world coordinate.
+	var controls_left := get_viewport_rect().size.x
+	for action in ["attack", "fire_slingshot"]:
+		var button := combat_touch_buttons.get(action) as Button
+		if is_instance_valid(button) and button.visible:
+			controls_left = minf(controls_left, button.get_global_rect().position.x)
+	# Include the current camera zoom and sprite scale when reserving Davy's
+	# half-width, then convert the safe screen coordinate back into world space.
+	var visual_screen_width := visual.get_rect().size.x * absf(visual.get_global_transform_with_canvas().get_scale().x)
+	var safe_screen_x := controls_left - visual_screen_width * 0.5 - 12.0
+	var boss_screen_position := davy_boss.get_global_transform_with_canvas().origin
+	var safe_world_position := get_viewport().get_canvas_transform().affine_inverse() * Vector2(safe_screen_x, boss_screen_position.y)
+	return safe_world_position.x
+
+
+func _set_davy_boss_boss_intro_finished(visual: Node2D) -> void:
+	# The voice may finish before Davy has cleared the controls. Only reveal
+	# the fight HUD once both the spoken line and entrance movement are done.
+	if is_instance_valid(davy_voice_player) and davy_voice_player.playing:
+		davy_boss_state = "dialogue"
+		visual.call("play_animation", "human_idle", 2.4, true)
+	else:
+		davy_boss_state = "fight"
+		visual.call("play_animation", "side_walk", 7.0, true)
+		_set_davy_boss_hud_visible(true)
+
+
 func _on_davy_voice_finished() -> void:
 	if davy_boss_active and not davy_boss_defeated:
 		if is_instance_valid(music_player):
@@ -6532,21 +6561,32 @@ func _update_davy_boss(delta: float) -> void:
 		return
 	var visual := davy_boss.get_child(0)
 	if davy_boss_state == "entrance":
-		davy_boss.position.y = move_toward(davy_boss.position.y, 475.0, 58.0 * delta)
-		# Keep Davy's draw order synchronized with his feet while he walks down.
+		# First reach Johnny's street-depth line while the spoken introduction
+		# continues. The horizontal approach is a separate, screen-space phase.
+		var street_y := player.position.y if is_instance_valid(player) else 475.0
+		davy_boss.position.y = move_toward(davy_boss.position.y, street_y, 58.0 * delta)
 		davy_boss.z_index = clampi(roundi(davy_boss.position.y), 0, 1024)
-		var entrance_progress := clampf(inverse_lerp(330.0, 475.0, davy_boss.position.y), 0.0, 1.0)
+		var entrance_progress := clampf(inverse_lerp(330.0, street_y, davy_boss.position.y), 0.0, 1.0)
 		visual.call("set_entrance_depth", entrance_progress)
-		if davy_boss.position.y >= 474.0:
-			davy_boss.position.y = 475.0
+		if davy_boss.position.y >= street_y - 0.5:
+			davy_boss.position.y = street_y
 			visual.set("flip_h", true)
-			# Davy has reached Johnny and is speaking in place: use a restrained
-			# ready-stance idle instead of cycling the human walking feet.
-			visual.call("play_animation", "human_idle", 2.4, true)
+			visual.call("play_animation", "side_walk", 7.0, true)
+			davy_boss_state = "entrance_horizontal"
+		return
+	if davy_boss_state == "entrance_horizontal":
+		# Stop just left of the right-side touch controls. Resolve the target
+		# through the live camera transform so different viewport sizes and
+		# camera offsets produce the same visible clearance.
+		var safe_x := _get_davy_entrance_clear_world_x(visual)
+		davy_boss.position.x = move_toward(davy_boss.position.x, safe_x, 150.0 * delta)
+		davy_boss.z_index = clampi(roundi(davy_boss.position.y), 0, 1024)
+		if absf(davy_boss.position.x - safe_x) <= 0.5:
+			davy_boss.position.x = safe_x
+			davy_boss.velocity = Vector2.ZERO
 			davy_boss_state = "dialogue" if is_instance_valid(davy_voice_player) and davy_voice_player.playing else "fight"
 			if davy_boss_state == "fight":
-				visual.call("play_animation", "side_walk", 7.0, true)
-				_set_davy_boss_hud_visible(true)
+				_set_davy_boss_boss_intro_finished(visual)
 		return
 	if davy_boss_state == "dialogue":
 		# Dialogue completion is driven by the voice player's finished signal,
