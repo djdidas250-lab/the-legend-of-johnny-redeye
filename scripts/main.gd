@@ -5315,7 +5315,7 @@ func _show_mcrae_checkpoint_from_map() -> void:
 	_save_slot_progress()
 	_start_game(world_end - 45.0, 475.0)
 	if is_instance_valid(player):
-		player.get_child(0).set("facing", -1.0)
+		player.get_child(0).set("facing", 1.0)
 		var camera := player.get_node_or_null("Camera2D") as Camera2D
 		if camera != null:
 			camera.position.x = 0.0
