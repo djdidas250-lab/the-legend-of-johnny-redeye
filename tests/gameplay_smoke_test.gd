@@ -46,7 +46,7 @@ func _ready() -> void:
 	add_child(cutscene_test_layer)
 	await get_tree().process_frame
 	var cutscene_finished_seen := false
-	cutscene_test_layer.cutscene_finished.connect(func(): cutscene_finished_seen = true)
+	cutscene_test_layer.connect("cutscene_finished", func(): cutscene_finished_seen = true)
 	cutscene_test_layer.call("start_cutscene")
 	var cutscene_radio := cutscene_test_layer.get_node("RadioPlayer") as AudioStreamPlayer
 	var cutscene_music := cutscene_test_layer.get_node("MusicPlayer") as AudioStreamPlayer
