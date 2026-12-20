@@ -35,8 +35,11 @@ func _ready() -> void:
 	var davy_script_text := (game.get_script() as GDScript).source_code
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	if not _check(davy_script_text.contains('active_stage_id = "stage_two" if bool(cfg.get_value(_slot_section(slot_index), "unlocked_stage2", false)) else "woodlawn_suburbs"') and davy_script_text.contains("map_art.texture = STAGE_TWO_MAP_IMAGE if active_stage_id == \"stage_two\" else MAP_IMAGE"), "Continue must restore the Stage Two map when the selected save slot has unlocked Stage Two."): return
-	if not _check(davy_script_text.contains("func _fit_briefing_panel_to_text(") and davy_script_text.count("_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)") == 3 and davy_script_text.contains("panel.anchor_left = 0.5") and davy_script_text.contains("panel_width := clampf(text_width + 44.0"), "Stage One street briefing panels must fit their text, remain centred, and sit above the loading bar."): return
-	if not _check(davy_script_text.contains("func _get_stage_one_safe_spawn_x(") and davy_script_text.contains("var safe_spawn_x := _get_stage_one_safe_spawn_x(start_x)") and davy_script_text.contains("if requested_x <= world_end * 0.5:") and davy_script_text.contains("return minf(requested_x, right_limit)") and davy_script_text.contains("player.position = Vector2(220.0, 475.0)") and davy_script_text.contains("player.position = Vector2(maxf(220.0, world_end - 220.0), 475.0)"), "Johnny must spawn clear of both mobile control clusters while preserving the intended entry side."): return
+	var road_panel_start := davy_script_text.find("func _create_road_transition_briefing_panel(")
+	var road_panel_end := davy_script_text.find("\nfunc ", road_panel_start + 8)
+	var road_panel_block := davy_script_text.substr(road_panel_start, road_panel_end - road_panel_start)
+	if not _check(davy_script_text.contains("func _fit_briefing_panel_to_text(") and davy_script_text.count("_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)") == 3 and davy_script_text.contains("panel.anchor_left = 0.5") and davy_script_text.contains("panel_width := clampf(text_width + 44.0") and road_panel_block.find("_fit_briefing_panel_to_text(panel, heading, objective, 0.60)") >= 0 and road_panel_block.find("_fit_briefing_panel_to_text(panel, heading, objective, 0.60)") < road_panel_block.find("return panel"), "Stage One street briefing panels must fit their text, remain centred, and sit above the loading bar; the shared road panel must apply fitting before returning."): return
+	if not _check(davy_script_text.contains("func _get_stage_one_safe_spawn_x(") and davy_script_text.contains("var safe_spawn_x := _get_stage_one_safe_spawn_x(start_x)") and davy_script_text.contains("if requested_x <= world_end * 0.5:") and davy_script_text.contains("return minf(requested_x, right_limit)") and davy_script_text.contains("player.position = Vector2(220.0, 475.0)") and davy_script_text.contains("player.position = Vector2(world_end - 220.0, 475.0)") and davy_script_text.contains("player.position = Vector2(world_end - 320.0, 475.0)"), "Johnny must spawn clear of both mobile control clusters on initial, transition, and Woodlawn entry paths while preserving direction."): return
 	if not _check(davy_script_text.contains("func _run_stage_one_briefing_loading_timer(") and davy_script_text.count("_run_stage_one_briefing_loading_timer(transition_layer, BRIEFING_DISPLAY_SECONDS)") == 4 and davy_script_text.contains('spinner.name = "LoadingFlameSpinner"') and davy_script_text.contains('track.name = "IntroProgressTrack"') and davy_script_text.contains('fill.name = "IntroProgressFill"') and not davy_script_text.contains("_run_stage_one_briefing_loading_timer(transition_layer, BRIEFING_DISPLAY_SECONDS)" + " in _show_stage_one_clear_screen"), "Stage One briefing loading UI must reuse the flame spinner and orange progress track, follow the existing timer, and stay off the Stage Clear screen."): return
 	for stage_clear_asset in ["Stage Cleared.jpeg", "Stage Clear Theme.ogg", "Skull_crosshair.png", "Brick_1up.png"]:
 		if not _check(ResourceLoader.exists("res://images/" + stage_clear_asset), "Stage One Clear asset missing: " + stage_clear_asset): return
@@ -947,6 +950,22 @@ func _ready() -> void:
 	await get_tree().process_frame
 	map_layer = game.get("map_layer")
 	if not _check(int(game.get("active_save_slot")) == 0 and not bool(game.get("active_slot_unlocked_leaside")) and not bool(game.get("has_slingshot")) and map_layer != null and map_layer.get_child_count() == 5, "Selecting another slot must load its independent progress without leaking another slot's unlocks or inventory."): return
+	# Continue must restore the stage map from the selected slot without rewriting its saved progress.
+	game.set("active_slot_unlocked_stage2", true)
+	game.set("active_slot_progress_label", "Stage 2 — Mission 2: Woodlawn to South Pelham")
+	if not _check(bool(game.call("_save_slot_progress")), "Stage Two unlock must save to the selected slot before the Continue regression."): return
+	game.call("_on_save_slot_selected", 0, false)
+	await get_tree().process_frame
+	map_layer = game.get("map_layer")
+	map_art = map_layer.get_child(0) as TextureRect if map_layer != null else null
+	if not _check(str(game.get("active_stage_id")) == "stage_two" and map_art != null and map_art.texture.resource_path == "res://images/Stage 2 map.jpg" and str(game.get("active_slot_progress_label")) == "Stage 2 — Mission 2: Woodlawn to South Pelham", "Continue must reopen the Stage Two map and preserve the selected slot progress label."): return
+	game.set("active_slot_unlocked_stage2", false)
+	if not _check(bool(game.call("_save_slot_progress")), "Restoring the Stage One test slot must save successfully."): return
+	game.call("_on_save_slot_selected", 0, false)
+	await get_tree().process_frame
+	map_layer = game.get("map_layer")
+	map_art = map_layer.get_child(0) as TextureRect if map_layer != null else null
+	if not _check(str(game.get("active_stage_id")) == "woodlawn_suburbs" and map_art != null and map_art.texture.resource_path == "res://images/stage 1 map.jpeg", "Continue must keep a Stage One save on the Stage One map."): return
 	game.set("active_slot_unlocked_leaside", true)
 	game.call("_show_map_screen")
 	await get_tree().process_frame
