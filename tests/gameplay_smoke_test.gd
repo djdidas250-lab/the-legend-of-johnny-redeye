@@ -385,7 +385,10 @@ func _ready() -> void:
 	var mission_one_briefing_start := davy_script_text.find("func _show_stage_two_mission_one_briefing()")
 	var mission_one_briefing_end := davy_script_text.find("\nfunc ", mission_one_briefing_start + 8)
 	var mission_one_briefing_block := davy_script_text.substr(mission_one_briefing_start, mission_one_briefing_end - mission_one_briefing_start)
-	if not _check(game.get("stage2_blended_panorama") == null and mission_one_briefing_block.contains("stage2_blended_panorama = null") and not mission_one_briefing_block.contains("_build_stage2_blended_panorama()") and davy_script_text.contains("# Reuse the panorama and atmosphere prepared behind the opening cinematic."), "Mission One panorama must be deferred until Gil's cinematic so Pipeline One performs the actual load and build."): return
+	var stage_two_draw_start := davy_script_text.find("func _draw_stage2_driving() -> void:")
+	var stage_two_draw_end := davy_script_text.find("\nfunc ", stage_two_draw_start + 8)
+	var stage_two_draw_block := davy_script_text.substr(stage_two_draw_start, stage_two_draw_end - stage_two_draw_start)
+	if not _check(game.get("stage2_blended_panorama") == null and mission_one_briefing_block.contains("stage2_blended_panorama = null") and not mission_one_briefing_block.contains("_build_stage2_blended_panorama()") and not stage_two_draw_block.contains("_build_stage2_blended_panorama()") and davy_script_text.contains("# Reuse the panorama and atmosphere prepared behind the opening cinematic."), "Mission One panorama must be built only by Pipeline One; the briefing and draw callback must not launch an unawaited fallback build."): return
 	var stage_two_briefing := game.get("splash_layer") as CanvasLayer
 	var stage_two_objective := stage_two_briefing.find_child("StageObjective", true, false) as Label if stage_two_briefing != null else null
 	var stage_two_start_button := stage_two_briefing.find_child("StageBeginButton", true, false) as Button if stage_two_briefing != null else null
@@ -527,8 +530,10 @@ func _ready() -> void:
 	var police_start_x := float(game.get("stage2_police_screen_x"))
 	game.call("_update_stage2_police_encounter", 0.5)
 	if not _check(float(game.get("stage2_police_screen_x")) > police_start_x and float(game.get("stage2_police_screen_x")) < (game.get("stage2_truck_root") as Control).position.x - 100.0, "The police car must approach from behind and remain behind the truck."): return
-	game.call("_request_stage2_truck_lane_shift", "move_down")
-	if not _check(bool(game.get("stage2_drive_lane_shift_active")), "Police presence must not block ordinary lane steering."): return
+	var police_lane_for_steering := int(game.get("stage2_police_lane_index"))
+	var safe_lane_direction := "move_down" if police_lane_for_steering == 0 else "move_up"
+	game.call("_request_stage2_truck_lane_shift", safe_lane_direction)
+	if not _check(police_lane_for_steering != middle_lane and bool(game.get("stage2_drive_lane_shift_active")), "Police presence must allow ordinary steering into the other unoccupied lane without steering the truck into the police lane."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_police_encounter", 0.016)
 	game.call("_stage2_enforce_police_lane_invariant")

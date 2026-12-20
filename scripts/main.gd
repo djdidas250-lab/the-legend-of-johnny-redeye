@@ -5156,9 +5156,8 @@ func _build_stage2_blended_panorama() -> void:
 
 
 func _draw_stage2_driving() -> void:
-	# Draw one finite panorama; Street 3 never wraps back to Street 1.
-	if stage2_blended_panorama == null:
-		_build_stage2_blended_panorama()
+	# Draw only the panorama prepared by the active loading pipeline. Never
+	# launch a fallback build from _draw(), where it would be unawaited.
 	if stage2_blended_panorama == null:
 		return
 	var viewport := get_viewport_rect().size
