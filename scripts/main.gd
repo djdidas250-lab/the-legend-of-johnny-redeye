@@ -5546,6 +5546,7 @@ func _create_transition_briefing_panel(
 	)
 	content.add_child(prompt)
 	return panel
+	_fit_briefing_panel_to_text(panel, heading, objective, 0.60)
 
 
 func _create_road_transition_briefing_panel(
@@ -5608,6 +5609,27 @@ func _create_road_transition_briefing_panel(
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(objective)
 	return panel
+	_fit_briefing_panel_to_text(panel, heading, objective, 0.60)
+
+
+func _fit_briefing_panel_to_text(panel: PanelContainer, heading: Label, objective: Label, top_ratio: float = 0.62) -> void:
+	# Size the frame around the longer line, capped to the viewport so long
+	# objectives wrap cleanly. Keep it centred and safely above the loading bar.
+	var viewport_size := get_viewport_rect().size
+	var horizontal_limit := viewport_size.x * 0.84
+	var text_width := maxf(heading.get_combined_minimum_size().x, objective.get_combined_minimum_size().x)
+	var panel_width := clampf(text_width + 44.0, minf(300.0, horizontal_limit), horizontal_limit)
+	objective.custom_minimum_size.x = maxf(220.0, panel_width - 44.0)
+	objective.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = top_ratio
+	panel.anchor_bottom = top_ratio
+	panel.offset_left = -panel_width * 0.5
+	panel.offset_right = panel_width * 0.5
+	panel.offset_top = 0.0
+	panel.offset_bottom = 0.0
+	panel.custom_minimum_size = Vector2(panel_width, maxf(112.0, panel.get_combined_minimum_size().y))
 
 
 func _start_stage_one_cutscene() -> void:
@@ -7588,6 +7610,7 @@ func _begin_mcrae_transition() -> void:
 	objective.add_theme_constant_override("shadow_offset_y", 1)
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	briefing_content.add_child(objective)
+	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)
 
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
@@ -7772,6 +7795,7 @@ func _begin_newleaf_transition() -> void:
 	objective.add_theme_constant_override("shadow_offset_y", 1)
 	objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	briefing_content.add_child(objective)
+	_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)
 
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
