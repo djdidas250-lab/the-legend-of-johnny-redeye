@@ -996,7 +996,7 @@ func _ready() -> void:
 	# briefing is still waiting on its own display timer. Removing the briefing
 	# layer makes the latter return safely; drain that timer before changing the
 	# shared game instance to Stage One/save-slot tests.
-	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS + 0.75).timeout
+	await get_tree().create_timer(3.75).timeout
 	# Use the game's normal driving teardown to release its live actors, police,
 	# music players and invalidate all three pipeline readiness states. The
 	# preload-only warmup and atmosphere nodes are separate from that teardown.
