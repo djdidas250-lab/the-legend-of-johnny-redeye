@@ -33,6 +33,31 @@ func _ready() -> void:
 	var title_layer: CanvasLayer = game.get("title_layer")
 	if not _check(title_layer != null, "Title screen missing."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
+	var stage2_cutscene_script := load("res://scripts/cutscene_controller.gd") as GDScript
+	var stage2_cutscene_shader := load("res://shaders/cutscene_fx.gdshader") as Shader
+	if not _check(stage2_cutscene_script != null and stage2_cutscene_shader != null and davy_script_text.contains('stage_two_cutscene_layer.set_script(load("res://scripts/cutscene_controller.gd") as Script)') and davy_script_text.contains('stage_two_cutscene_layer.layer = 100'), "Stage Two driving cinematic controller and atmospheric shader must be loaded and wired at CanvasLayer 100."): return
+	for riding_index in range(1, 16):
+		if not _check(ResourceLoader.exists("res://images/Riding %d.jpg" % riding_index), "Stage Two cinematic frame missing: Riding %d.jpg" % riding_index): return
+	for cinematic_audio in ["tune radio.mp3", "John and Gill rollin.mp3", "Ridin Dirty - Chamillionaire.mp3"]:
+		if not _check(ResourceLoader.exists("res://images/" + cinematic_audio), "Stage Two cinematic audio missing: " + cinematic_audio): return
+	if not _check(stage2_cutscene_script.source_code.contains('slide_weights: Array[float]') and stage2_cutscene_script.source_code.contains('func _on_radio_finished()') and stage2_cutscene_script.source_code.contains('music_player.play()') and stage2_cutscene_script.source_code.contains('dialogue_player.play()') and stage2_cutscene_script.source_code.contains('func _on_dialogue_finished()') and stage2_cutscene_script.source_code.contains('slide_textures.size() != 15') and stage2_cutscene_shader.code.contains('uniform float blood_splatter') and stage2_cutscene_shader.code.contains('uniform float cabin_smoke'), "The 15-frame controller must proportionally pace the dialogue, start both tracks together after radio tuning, and expose the required atmospheric shader effects."): return
+	var cutscene_test_layer := CanvasLayer.new()
+	cutscene_test_layer.set_script(stage2_cutscene_script)
+	add_child(cutscene_test_layer)
+	await get_tree().process_frame
+	var cutscene_finished_seen := false
+	cutscene_test_layer.cutscene_finished.connect(func(): cutscene_finished_seen = true)
+	cutscene_test_layer.call("start_cutscene")
+	var cutscene_radio := cutscene_test_layer.get_node("RadioPlayer") as AudioStreamPlayer
+	var cutscene_music := cutscene_test_layer.get_node("MusicPlayer") as AudioStreamPlayer
+	var cutscene_dialogue := cutscene_test_layer.get_node("DialoguePlayer") as AudioStreamPlayer
+	if not _check(cutscene_radio.playing and not cutscene_music.playing and not cutscene_dialogue.playing and cutscene_test_layer.get_node("SlideRect").texture != null, "Stage Two cinematic must begin with only the radio tune playing over the first frame."): return
+	cutscene_test_layer.call("_on_radio_finished")
+	if not _check(cutscene_music.playing and cutscene_dialogue.playing and is_equal_approx(cutscene_music.volume_db, -11.0), "Radio completion must start dialogue and music together with the music ducked."): return
+	cutscene_test_layer.call("_on_dialogue_finished")
+	if not _check(cutscene_finished_seen and not cutscene_radio.playing and not cutscene_music.playing and not cutscene_dialogue.playing and not cutscene_test_layer.visible, "Dialogue completion must stop every cinematic audio stream, hide the layer, and emit cutscene_finished."): return
+	cutscene_test_layer.queue_free()
+	await get_tree().process_frame
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	if not _check(davy_script_text.contains('active_stage_id = "stage_two" if bool(cfg.get_value(_slot_section(slot_index), "unlocked_stage2", false)) else "woodlawn_suburbs"') and davy_script_text.contains("map_art.texture = STAGE_TWO_MAP_IMAGE if active_stage_id == \"stage_two\" else MAP_IMAGE"), "Continue must restore the Stage Two map when the selected save slot has unlocked Stage Two."): return
 	var road_panel_start := davy_script_text.find("func _create_road_transition_briefing_panel(")

@@ -2818,7 +2818,27 @@ func _run_stage2_pipeline_one_preload() -> void:
 		"res://images/universfield-slime-impact-352473.mp3",
 		"res://images/universfield-wet-squelch-impact-352302.mp3",
 		"res://images/clown_1_new.png", "res://images/sprites/clown_enemy/clown_walk_14.png",
-		"res://scripts/environmental_atmosphere.gd"
+		"res://scripts/environmental_atmosphere.gd",
+		"res://images/Riding 1.jpg",
+		"res://images/Riding 2.jpg",
+		"res://images/Riding 3.jpg",
+		"res://images/Riding 4.jpg",
+		"res://images/Riding 5.jpg",
+		"res://images/Riding 6.jpg",
+		"res://images/Riding 7.jpg",
+		"res://images/Riding 8.jpg",
+		"res://images/Riding 9.jpg",
+		"res://images/Riding 10.jpg",
+		"res://images/Riding 11.jpg",
+		"res://images/Riding 12.jpg",
+		"res://images/Riding 13.jpg",
+		"res://images/Riding 14.jpg",
+		"res://images/Riding 15.jpg",
+		"res://images/tune radio.mp3",
+		"res://images/John and Gill rollin.mp3",
+		"res://images/Ridin Dirty - Chamillionaire.mp3",
+		"res://scripts/cutscene_controller.gd",
+		"res://shaders/cutscene_fx.gdshader"
 	]
 	print("[STAGE 2 PIPELINE 1] RESOURCE_BATCH_BEGIN count=", resource_paths.size())
 	var resources_ready := await _await_stage2_resource_paths(resource_paths, "Stage 2 Pipeline 1")
@@ -3009,6 +3029,10 @@ func _clear_stage2_driving_layers() -> void:
 		stage2_drive_clown_layer.queue_free()
 	stage2_drive_clown_layer = null
 	_clear_stage2_police_encounter()
+	if is_instance_valid(stage_two_cutscene_layer):
+		stage_two_cutscene_layer.queue_free()
+	stage_two_cutscene_layer = null
+	stage_two_cutscene_audio_player = null
 	if is_instance_valid(stage2_street3_cinematic_layer):
 		stage2_street3_cinematic_layer.queue_free()
 	stage2_street3_cinematic_layer = null
@@ -5174,8 +5198,7 @@ func _draw_stage2_driving() -> void:
 	draw_texture_rect(stage2_blended_panorama, Rect2(-stage2_drive_scroll, 0.0, draw_width, viewport.y), false)
 
 func _start_stage_two_opening_cinematic() -> void:
-	# The briefing is the screen immediately before this cinematic; remove it
-	# before showing the existing cutscene artwork and dialogue.
+	# Replace the former single-still opening with the fifteen-frame radio-to-drive montage.
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 		splash_layer = null
@@ -5187,70 +5210,14 @@ func _start_stage_two_opening_cinematic() -> void:
 	if is_instance_valid(stage_two_cutscene_layer):
 		stage_two_cutscene_layer.queue_free()
 	stage_two_cutscene_layer = CanvasLayer.new()
-	stage_two_cutscene_layer.name = "StageTwoOpeningCinematic"
-	stage_two_cutscene_layer.layer = 30
+	stage_two_cutscene_layer.name = "StageTwoDrivingCinematic"
+	stage_two_cutscene_layer.layer = 100
+	stage_two_cutscene_layer.set_script(load("res://scripts/cutscene_controller.gd") as Script)
+	stage_two_cutscene_layer.connect("cutscene_finished", Callable(self, "_on_stage_two_cinematic_audio_finished"))
 	add_child(stage_two_cutscene_layer)
-	var art := TextureRect.new()
-	art.name = "StageTwoCinematicArtwork"
-	art.texture = load("res://images/stage2_mission1_assets/Stage 2 cinematic cutscene.jpg") as Texture2D
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_two_cutscene_layer.add_child(art)
-
-	# Restore Gil's approved top-of-screen dialogue panel for the Stage Two opening.
-	var dialogue_panel := PanelContainer.new()
-	dialogue_panel.visible = false
-	dialogue_panel.name = "StageTwoCutsceneDialoguePanel"
-	dialogue_panel.anchor_left = 0.06
-	dialogue_panel.anchor_right = 0.94
-	dialogue_panel.anchor_top = 0.025
-	dialogue_panel.anchor_bottom = 0.225
-	var dialogue_style := StyleBoxFlat.new()
-	dialogue_style.bg_color = Color("#07060b")
-	dialogue_style.border_color = Color("#b10e2d")
-	dialogue_style.set_border_width_all(3)
-	dialogue_style.set_corner_radius_all(4)
-	dialogue_style.shadow_color = Color(0.82, 0.0, 0.12, 0.72)
-	dialogue_style.shadow_size = 16
-	dialogue_panel.add_theme_stylebox_override("panel", dialogue_style)
-	stage_two_cutscene_layer.add_child(dialogue_panel)
-
-	var dialogue_margin := MarginContainer.new()
-	dialogue_margin.add_theme_constant_override("margin_left", 14)
-	dialogue_margin.add_theme_constant_override("margin_right", 14)
-	dialogue_margin.add_theme_constant_override("margin_top", 8)
-	dialogue_margin.add_theme_constant_override("margin_bottom", 8)
-	dialogue_panel.add_child(dialogue_margin)
-
-	var dialogue_content := VBoxContainer.new()
-	dialogue_content.add_theme_constant_override("separation", 5)
-	dialogue_margin.add_child(dialogue_content)
-
-	var dialogue_heading := _make_hud_label("STAGE 2 — OPENING SCENE | GIL", Vector2.ZERO, 17)
-	dialogue_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dialogue_heading.add_theme_color_override("font_color", Color("#ffffff"))
-	dialogue_content.add_child(dialogue_heading)
-
-	var dialogue_text := _make_hud_label(STAGE_TWO_OPENING_CUTSCENE_DIALOGUE, Vector2.ZERO, 13)
-	dialogue_text.name = "StageTwoCutsceneDialogue"
-	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dialogue_content.add_child(dialogue_text)
-
-	stage_two_cutscene_audio_player = AudioStreamPlayer.new()
-	stage_two_cutscene_audio_player.stream = load("res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3") as AudioStream
-	stage_two_cutscene_audio_player.finished.connect(_on_stage_two_cinematic_audio_finished)
-	add_child(stage_two_cutscene_audio_player)
-	# Match Stage One: the visible loading bar runs for the exact duration of
-	# Gil's spoken dialogue while Pipeline One prepares the complete drive.
-	var dialogue_duration := maxf(stage_two_cutscene_audio_player.stream.get_length(), 0.1)
-	call_deferred("_run_stage_one_briefing_loading_timer", stage_two_cutscene_layer, dialogue_duration)
-	stage_two_cutscene_audio_player.play()
-	# Pipeline One prepares the complete Mission One drive, Golden Variety
-	# sequence, Street 3 movie and next briefing behind Gil's dialogue.
+	stage_two_cutscene_audio_player = null
+	stage_two_cutscene_layer.call_deferred("start_cutscene")
+	# Prepare the driving scene and subsequent Golden Variety sequence in parallel.
 	_run_stage2_pipeline_one_preload()
 
 
@@ -5260,13 +5227,9 @@ func _on_stage_two_cinematic_audio_finished() -> void:
 		await get_tree().process_frame
 		pipeline_wait_frames += 1
 	if not stage2_pipeline_one_ready:
-		push_error("Stage 2 Pipeline 1 was not ready when Gil's dialogue finished; keeping the cinematic visible.")
+		push_error("Stage 2 Pipeline 1 was not ready when the driving cinematic finished; keeping the cinematic visible.")
 		return
-	if is_instance_valid(stage_two_cutscene_audio_player):
-		stage_two_cutscene_audio_player.queue_free()
-	stage_two_cutscene_audio_player = null
 	if is_instance_valid(stage_two_cutscene_layer):
-		stage_two_cutscene_layer.hide()
 		stage_two_cutscene_layer.queue_free()
 	stage_two_cutscene_layer = null
 	_start_stage2_driving()
