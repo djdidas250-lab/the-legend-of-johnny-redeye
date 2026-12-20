@@ -536,7 +536,7 @@ func _ready() -> void:
 	var police_lane_for_steering := int(game.get("stage2_police_lane_index"))
 	var safe_lane_direction := "move_down" if police_lane_for_steering == 0 else "move_up"
 	game.call("_request_stage2_truck_lane_shift", safe_lane_direction)
-	if not _check(police_lane_for_steering != middle_lane and bool(game.get("stage2_drive_lane_shift_active")), "Police presence must allow ordinary steering into the other unoccupied lane without steering the truck into the police lane."): return
+	if not _check(police_lane_for_steering != 1 and bool(game.get("stage2_drive_lane_shift_active")), "Police presence must allow ordinary steering into the other unoccupied lane without steering the truck into the police lane."): return
 	game.call("_complete_stage2_truck_lane_shift")
 	game.call("_update_stage2_police_encounter", 0.016)
 	game.call("_stage2_enforce_police_lane_invariant")
