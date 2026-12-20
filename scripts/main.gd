@@ -307,6 +307,13 @@ var stage2_mission_two_preload_started := false
 var stage2_mission_two_lightweight_ready := false
 var stage2_mission_two_preload_ready := false
 var stage2_mission_two_preload_failed := false
+var stage2_pipeline_one_started := false
+var stage2_pipeline_one_ready := false
+var stage2_pipeline_one_failed := false
+var stage2_pipeline_one_golden_textures: Dictionary = {}
+var stage2_south_pelham_preload_started := false
+var stage2_south_pelham_preload_ready := false
+var stage2_south_pelham_preload_failed := false
 var stage2_enemy_sprite_warmup_layer: CanvasLayer
 var stage2_golden_variety_exit_layer: CanvasLayer
 var stage2_drive_hud: CanvasLayer
@@ -2644,15 +2651,14 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	if is_instance_valid(map_layer):
 		map_layer.queue_free()
 		map_layer = null
-	if is_instance_valid(horror_atmosphere):
-		remove_child(horror_atmosphere)
-		horror_atmosphere.free()
-	horror_atmosphere = null
-	material = null
-	# The Street 1–3 panorama is prepared during the Mission 1 briefing,
-	# before the cinematic begins, so this handoff stays frame-immediate.
+	# Preserve the atmosphere controller prepared by the active loading pipeline.
+	# Rebuilding it here would create avoidable work during the handoff.
+	# Reuse the panorama and atmosphere prepared behind the opening cinematic.
 	stage2_current_mission = 2 if mission_two else 1
-	_setup_stage2_driving_atmosphere()
+	if not is_instance_valid(horror_atmosphere):
+		_setup_stage2_driving_atmosphere()
+	else:
+		horror_atmosphere.visible = true
 	stage2_driving_active = true
 	# Match Mission One's left-to-right travel exactly: begin at panorama x=0,
 	# keep the truck on the left side of the screen, and advance the positive
@@ -2678,7 +2684,10 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = true
 	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = true
 	if mission_two:
-		_create_stage2_police_encounter()
+		if not is_instance_valid(stage2_police_layer):
+			_create_stage2_police_encounter()
+		if is_instance_valid(stage2_police_layer):
+			stage2_police_layer.visible = true
 	else:
 		_clear_stage2_police_encounter(true)
 	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = true
@@ -2706,7 +2715,7 @@ func _setup_stage2_driving_atmosphere() -> void:
 		return
 	var viewport := get_viewport_rect().size
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
-	var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else "WOODLAWN PARK"
+	var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else ("SOUTH PELHAM ROAD" if stage2_current_mission == 3 else "WOODLAWN PARK")
 	light_mask = 2
 	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.40)
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
@@ -2740,6 +2749,98 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: b
 	if is_instance_valid(stage2_truck_layer): stage2_truck_layer.visible = false
 	if is_instance_valid(stage2_drive_clown_layer): stage2_drive_clown_layer.visible = false
 	if is_instance_valid(stage2_menu_layer): stage2_menu_layer.visible = false
+
+
+func _await_stage2_resource_paths(resource_paths: Array[String], pipeline_name: String) -> bool:
+	for resource_path in resource_paths:
+		if not ResourceLoader.exists(resource_path):
+			push_error("%s is missing required resource: %s" % [pipeline_name, resource_path])
+			return false
+		if ResourceLoader.has_cached(resource_path):
+			if resource_path.begins_with("res://images/Golden Variety Cut Scene "):
+				stage2_pipeline_one_golden_textures[resource_path] = ResourceLoader.load(resource_path)
+			continue
+		var request_error := ResourceLoader.load_threaded_request(resource_path, "", true)
+		if request_error != OK and request_error != ERR_BUSY:
+			push_error("%s could not queue resource %s (error %d)." % [pipeline_name, resource_path, request_error])
+			return false
+	for resource_path in resource_paths:
+		if ResourceLoader.has_cached(resource_path):
+			if resource_path.begins_with("res://images/Golden Variety Cut Scene "):
+				stage2_pipeline_one_golden_textures[resource_path] = ResourceLoader.load(resource_path)
+			continue
+		var wait_frames := 0
+		var load_status := ResourceLoader.load_threaded_get_status(resource_path)
+		while load_status == ResourceLoader.THREAD_LOAD_IN_PROGRESS and wait_frames < 1800:
+			await get_tree().process_frame
+			wait_frames += 1
+			load_status = ResourceLoader.load_threaded_get_status(resource_path)
+		if load_status != ResourceLoader.THREAD_LOAD_LOADED:
+			push_error("%s resource did not finish loading: %s (status %d)." % [pipeline_name, resource_path, load_status])
+			return false
+		var loaded_resource := ResourceLoader.load_threaded_get(resource_path)
+		if loaded_resource == null:
+			push_error("%s returned a null resource: %s" % [pipeline_name, resource_path])
+			return false
+		if resource_path.begins_with("res://images/Golden Variety Cut Scene "):
+			stage2_pipeline_one_golden_textures[resource_path] = loaded_resource
+	return true
+
+
+func _stage2_mission_one_scene_is_prepared() -> bool:
+	return stage2_blended_panorama != null and is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_menu_layer) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(horror_atmosphere) and stage2_drive_clowns.size() >= 12 and stage2_pipeline_one_golden_textures.size() == STAGE2_GOLDEN_VARIETY_SCENE_PATHS.size()
+
+
+func _run_stage2_pipeline_one_preload() -> void:
+	if stage2_pipeline_one_started:
+		return
+	stage2_pipeline_one_started = true
+	stage2_pipeline_one_ready = false
+	stage2_pipeline_one_failed = false
+	stage2_pipeline_one_golden_textures.clear()
+	stage2_current_mission = 1
+	var resource_paths: Array[String] = [
+		"res://images/Street 1.jpg", "res://images/Street 2.jpg", "res://images/Street 3.jpg",
+		"res://videos/stage2_street3_cinematic.ogv",
+		"res://images/stage2_mission1_assets/Stage 2 cinematic cutscene.jpg",
+		"res://images/stage2_mission1_assets/stage 2 cutscene cinematic.mp3",
+		"res://images/Golden Variety Cut Scene 1.jpg", "res://images/Golden Variety Cut Scene 2.jpg",
+		"res://images/Golden Variety Cut Scene 3.jpg", "res://images/Golden Variety Cut Scene 4.jpg",
+		"res://scripts/golden_variety_effects.gd",
+		"res://images/Golden Variety bell.mp3", "res://images/Cash Register.mp3",
+		"res://images/car door open and close.mp3", "res://images/Golden Variety Cut Scene.mp3",
+		"res://images/Truck Start.mp3", "res://images/lets roll.mp3", "res://images/pull out screech.mp3",
+		"res://images/mission 2 brief.jpg",
+		"res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3",
+		"res://images/Truck animations.png", "res://images/Truck Swirve.png",
+		"res://images/Yippee.mp3", "res://images/Tire Screech.mp3",
+		"res://images/universfield-character-fall-impact-352287.mp3",
+		"res://images/universfield-slime-impact-352473.mp3",
+		"res://images/universfield-wet-squelch-impact-352302.mp3",
+		"res://images/clown_1_new.png", "res://images/sprites/clown_enemy/clown_walk_14.png",
+		"res://scripts/environmental_atmosphere.gd"
+	]
+	print("[STAGE 2 PIPELINE 1] RESOURCE_BATCH_BEGIN count=", resource_paths.size())
+	var resources_ready := await _await_stage2_resource_paths(resource_paths, "Stage 2 Pipeline 1")
+	if not resources_ready:
+		stage2_pipeline_one_failed = true
+		return
+	for golden_path in STAGE2_GOLDEN_VARIETY_SCENE_PATHS:
+		var golden_texture := ResourceLoader.load(golden_path) as Texture2D
+		if golden_texture != null:
+			stage2_pipeline_one_golden_textures[golden_path] = golden_texture
+	stage2_drive_scroll = 0.0
+	stage2_drive_scroll_delta = 0.0
+	stage2_drive_lane = 0.0
+	stage2_drive_lane_target = 0.0
+	stage2_truck_lane_index = 1
+	_prepare_stage2_driving_scene()
+	_setup_stage2_driving_atmosphere()
+	if is_instance_valid(horror_atmosphere):
+		horror_atmosphere.visible = false
+	stage2_pipeline_one_ready = _stage2_mission_one_scene_is_prepared()
+	stage2_pipeline_one_failed = not stage2_pipeline_one_ready
+	print("[STAGE 2 PIPELINE 1] ", "READY" if stage2_pipeline_one_ready else "FAILED", " clowns=", stage2_drive_clowns.size(), " golden_textures=", stage2_pipeline_one_golden_textures.size(), " police_layer=", is_instance_valid(stage2_police_layer))
 
 
 func _prepare_stage2_driving_truck() -> void:
@@ -2891,6 +2992,13 @@ func _clear_stage2_driving_layers() -> void:
 	stage2_mission_two_preload_failed = false
 	stage2_mission_two_briefing_transition_started = false
 	stage2_south_pelham_segment_active = false
+	stage2_pipeline_one_started = false
+	stage2_pipeline_one_ready = false
+	stage2_pipeline_one_failed = false
+	stage2_pipeline_one_golden_textures.clear()
+	stage2_south_pelham_preload_started = false
+	stage2_south_pelham_preload_ready = false
+	stage2_south_pelham_preload_failed = false
 
 
 
@@ -4239,11 +4347,63 @@ func _finish_stage2_driving_sequence() -> void:
 	await _play_stage2_street3_cinematic()
 
 
-func _show_stage_two_south_pelham_briefing() -> void:
-	# Automatic road-to-road handoff after Mission Two, and the briefing
-	# shown when Mission Three is selected from the map. Dragula continues
-	# uninterrupted through this briefing and into the next road.
+func _start_stage2_south_pelham_preload() -> void:
+	if stage2_south_pelham_preload_started:
+		return
+	stage2_south_pelham_preload_started = true
+	stage2_south_pelham_preload_ready = false
+	stage2_south_pelham_preload_failed = false
 	stage2_current_mission = 3
+	var resource_paths: Array[String] = [
+		"res://images/South Pelham brief.png", "res://images/South Pelham.png",
+		"res://images/03 - Rob Zombie - Dragula.mp3",
+		"res://images/Truck animations.png", "res://images/Truck Swirve.png",
+		"res://images/Tire Screech.mp3",
+		"res://images/universfield-character-fall-impact-352287.mp3",
+		"res://images/universfield-slime-impact-352473.mp3",
+		"res://images/universfield-wet-squelch-impact-352302.mp3",
+		"res://images/clown_1_new.png", "res://images/sprites/clown_enemy/clown_walk_14.png",
+		"res://scripts/environmental_atmosphere.gd"
+	]
+	print("[STAGE 2 PIPELINE 3] RESOURCE_BATCH_BEGIN count=", resource_paths.size())
+	var resources_ready := await _await_stage2_resource_paths(resource_paths, "Stage 2 Pipeline 3")
+	if not resources_ready:
+		stage2_south_pelham_preload_failed = true
+		return
+	stage2_blended_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
+	stage2_mission_two_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
+	stage2_drive_scroll = 0.0
+	stage2_drive_scroll_delta = 0.0
+	stage2_drive_lane = 0.0
+	stage2_drive_lane_target = 0.0
+	stage2_truck_lane_index = 1
+	if not is_instance_valid(stage2_drive_hud) or not is_instance_valid(stage2_menu_layer):
+		_prepare_stage2_driving_scene(false, false)
+	if not is_instance_valid(stage2_truck_root):
+		_prepare_stage2_driving_truck()
+	_clear_stage2_drive_clowns()
+	_create_stage2_drive_clowns()
+	_setup_stage2_driving_atmosphere()
+	if is_instance_valid(horror_atmosphere):
+		horror_atmosphere.visible = false
+	if is_instance_valid(stage2_drive_hud):
+		stage2_drive_hud.visible = false
+	if is_instance_valid(stage2_truck_layer):
+		stage2_truck_layer.visible = false
+	if is_instance_valid(stage2_drive_clown_layer):
+		stage2_drive_clown_layer.visible = false
+	if is_instance_valid(stage2_menu_layer):
+		stage2_menu_layer.visible = false
+	stage2_south_pelham_preload_ready = stage2_blended_panorama == STAGE2_SOUTH_PELHAM_DRIVING_IMAGE and is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_menu_layer) and is_instance_valid(stage2_drive_clown_layer) and is_instance_valid(horror_atmosphere) and stage2_drive_clowns.size() >= 12
+	stage2_south_pelham_preload_failed = not stage2_south_pelham_preload_ready
+	print("[STAGE 2 PIPELINE 3] ", "READY" if stage2_south_pelham_preload_ready else "FAILED", " clowns=", stage2_drive_clowns.size())
+
+
+func _show_stage_two_south_pelham_briefing() -> void:
+	stage2_current_mission = 3
+	stage2_south_pelham_preload_started = false
+	stage2_south_pelham_preload_ready = false
+	stage2_south_pelham_preload_failed = false
 	if is_instance_valid(map_layer):
 		map_layer.queue_free()
 		map_layer = null
@@ -4257,7 +4417,6 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	splash_layer.name = "StageTwoSouthPelhamBriefing"
 	splash_layer.layer = 40
 	add_child(splash_layer)
-
 	var art := TextureRect.new()
 	art.name = "StageTwoSouthPelhamBriefingArtwork"
 	art.texture = STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE
@@ -4268,29 +4427,31 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(art)
-
-	_create_road_transition_briefing_panel(
-		splash_layer,
-		"South Pelham Road",
-		"Final stretch. Make your way down South Pelham and link up with Al at Toke Cannabis."
-	)
-
+	_create_road_transition_briefing_panel(splash_layer, "South Pelham Road", "Final stretch. Make your way down South Pelham and link up with Al at Toke Cannabis.")
 	var fade := ColorRect.new()
 	fade.name = "StageTwoSouthPelhamBriefingFade"
 	fade.color = Color.BLACK
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(fade)
-
-	# Unlock only after the supplied Mission Three briefing has actually appeared.
 	active_slot_unlocked_stage2_mission_three = true
 	active_slot_progress_label = "Stage 2 — Mission 3: South Pelham — Make your way to Toke Cannabis"
 	_save_slot_progress()
-
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
+	# Pipeline Three starts once the South Pelham briefing is visible.
+	_start_stage2_south_pelham_preload()
 	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	var pipeline_wait_frames := 0
+	while not stage2_south_pelham_preload_ready and not stage2_south_pelham_preload_failed and pipeline_wait_frames < 1200:
+		await get_tree().process_frame
+		pipeline_wait_frames += 1
+	if not stage2_south_pelham_preload_ready:
+		push_error("Stage 2 Pipeline 3 failed or exceeded its readiness budget; keeping the briefing visible.")
+		return
+	if not is_instance_valid(splash_layer) or splash_layer.name != "StageTwoSouthPelhamBriefing":
+		return
 	var cover := create_tween()
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
 	await cover.finished
@@ -4301,13 +4462,10 @@ func _show_stage_two_south_pelham_briefing() -> void:
 
 
 func _begin_stage2_south_pelham_driving() -> void:
-	if stage2_south_pelham_segment_active or not is_instance_valid(stage2_truck_root):
+	if stage2_south_pelham_segment_active or not stage2_south_pelham_preload_ready or not is_instance_valid(stage2_truck_root):
 		return
 	stage2_south_pelham_segment_active = true
 	stage2_current_mission = 3
-	# Reuse the existing truck, controls, menu, clown and police systems.
-	_clear_stage2_drive_clowns()
-	_clear_stage2_police_encounter(true)
 	stage2_blended_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
 	stage2_mission_two_panorama = STAGE2_SOUTH_PELHAM_DRIVING_IMAGE
 	stage2_drive_scroll = 0.0
@@ -4324,9 +4482,10 @@ func _begin_stage2_south_pelham_driving() -> void:
 	stage2_truck_root.position.x = get_viewport_rect().size.x * 0.24
 	stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 	stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
-	_setup_stage2_driving_atmosphere()
-	_create_stage2_drive_clowns()
-	_create_stage2_police_encounter()
+	if is_instance_valid(horror_atmosphere):
+		horror_atmosphere.visible = true
+	if is_instance_valid(stage2_drive_clown_layer):
+		stage2_drive_clown_layer.visible = true
 	stage2_driving_active = true
 	game_started = true
 	_clear_touch_directions()
@@ -4334,8 +4493,6 @@ func _begin_stage2_south_pelham_driving() -> void:
 		stage2_drive_hud.visible = true
 	if is_instance_valid(stage2_truck_layer):
 		stage2_truck_layer.visible = true
-	if is_instance_valid(stage2_drive_clown_layer):
-		stage2_drive_clown_layer.visible = true
 	if is_instance_valid(stage2_menu_layer):
 		stage2_menu_layer.visible = true
 	# Keep the existing Dragula player and playback position untouched.
@@ -4377,7 +4534,6 @@ func _play_stage2_street3_cinematic() -> void:
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	video.play()
-	_start_stage2_mission_two_preload()
 	# Sound cues are clocked from the video stream position and use independent
 	# players, so neither cue pauses, replaces, nor alters the cinematic audio.
 	_run_stage2_street3_cinematic_sound_cues(video)
@@ -4578,53 +4734,69 @@ func _start_stage2_mission_two_preload() -> void:
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	stage2_current_mission = 2
-	# Phase 1: create controls, menu and truck only. No Woodlawn images are
-	# decoded, stitched or uploaded during the cinematic.
-	await get_tree().process_frame
-	if not is_inside_tree() or stage2_street3_cinematic_finished:
+	var resource_paths: Array[String] = [
+		"res://images/mission 2 brief.jpg", "res://images/03 - Rob Zombie - Dragula.mp3",
+		"res://images/Woodlawn 1.jpg", "res://images/Woodlawn 2.jpg",
+		"res://images/Woodlawn 3.jpg", "res://images/Woodlawn 4.jpg",
+		"res://images/Woodlawn 5.jpg", "res://images/South Pelham brief.png",
+		"res://images/Truck animations.png", "res://images/Truck Swirve.png",
+		"res://images/Pig 1.png", "res://images/Pig 2.png", "res://images/Pig 3.png",
+		"res://images/car crash.mp3", "res://images/Tire Screech.mp3",
+		"res://images/universfield-character-fall-impact-352287.mp3",
+		"res://images/universfield-slime-impact-352473.mp3",
+		"res://images/universfield-wet-squelch-impact-352302.mp3",
+		"res://images/clown_1_new.png", "res://images/sprites/clown_enemy/clown_walk_14.png",
+		"res://scripts/environmental_atmosphere.gd"
+	]
+	print("[STAGE 2 PIPELINE 2] RESOURCE_BATCH_BEGIN count=", resource_paths.size())
+	var resources_ready := await _await_stage2_resource_paths(resource_paths, "Stage 2 Pipeline 2")
+	if not resources_ready:
 		stage2_mission_two_preload_failed = true
 		return
-	print("[MISSION 2 PRELOAD] LIGHTWEIGHT_CONTROLS_TRUCK_BEGIN")
-	stage2_mission_two_panorama = null
-	stage2_blended_panorama = null
+	await get_tree().process_frame
+	if not is_inside_tree():
+		stage2_mission_two_preload_failed = true
+		return
+	stage2_drive_scroll = 0.0
+	stage2_drive_scroll_delta = 0.0
+	stage2_drive_lane = 0.0
+	stage2_drive_lane_target = 0.0
+	stage2_truck_lane_index = 1
 	_prepare_stage2_driving_scene(false, false)
-	await get_tree().process_frame
-	if not is_inside_tree() or stage2_street3_cinematic_finished:
-		stage2_mission_two_preload_failed = true
-		return
-	# Phase 2: prepare the truck and its animation atlases separately from the
-	# touch controls/menu so the video gets a frame between each work group.
-	print("[MISSION 2 PRELOAD] TRUCK_SPRITES_BEGIN")
 	_prepare_stage2_driving_truck()
-	await get_tree().process_frame
-	if not is_inside_tree() or stage2_street3_cinematic_finished:
-		stage2_mission_two_preload_failed = true
-		return
-	# Phase 2b: decode and crop the police-car animation sheets once behind
-	# the cinematic. Runtime driving only advances prebuilt frame textures.
 	_prepare_stage2_police_sprite_assets()
-	await get_tree().process_frame
-	if not is_inside_tree() or stage2_street3_cinematic_finished:
-		stage2_mission_two_preload_failed = true
-		return
-	# Phase 3: warm the authored clown walk sheet behind the video before the
-	# panorama-dependent enemy wave is constructed during briefing.
 	_prewarm_stage2_enemy_sprites()
 	await get_tree().process_frame
 	var clown_warmup_visual := stage2_enemy_sprite_warmup_layer.get_node_or_null("Stage2ClownSpriteWarmup") as Sprite2D if is_instance_valid(stage2_enemy_sprite_warmup_layer) else null
-	stage2_mission_two_lightweight_ready = (
-		is_instance_valid(stage2_drive_hud)
-		and is_instance_valid(stage2_truck_layer)
-		and is_instance_valid(stage2_truck_root)
-		and is_instance_valid(stage2_truck_art)
-		and is_instance_valid(stage2_menu_layer)
-		and is_instance_valid(stage2_enemy_sprite_warmup_layer)
-		and is_instance_valid(clown_warmup_visual)
-		and clown_warmup_visual.texture != null
-	)
-	stage2_mission_two_preload_failed = not stage2_mission_two_lightweight_ready
-	print("[MISSION 2 PRELOAD] LIGHTWEIGHT_READY=", stage2_mission_two_lightweight_ready,
-		" panorama_deferred=true enemy_wave_deferred=true")
+	stage2_mission_two_lightweight_ready = is_instance_valid(stage2_drive_hud) and is_instance_valid(stage2_truck_layer) and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_menu_layer) and not stage2_police_sprite_frames_cache.is_empty() and is_instance_valid(clown_warmup_visual) and clown_warmup_visual.texture != null
+	if not stage2_mission_two_lightweight_ready:
+		stage2_mission_two_preload_failed = true
+		push_error("Stage 2 Pipeline 2 lightweight assets failed to prepare.")
+		return
+	await _build_stage2_mission_two_panorama()
+	if not is_inside_tree() or stage2_mission_two_panorama == null:
+		stage2_mission_two_preload_failed = true
+		push_error("Stage 2 Pipeline 2 could not build the complete Woodlawn panorama.")
+		return
+	stage2_blended_panorama = stage2_mission_two_panorama
+	_create_stage2_drive_clowns()
+	_setup_stage2_driving_atmosphere()
+	if is_instance_valid(horror_atmosphere):
+		horror_atmosphere.visible = false
+	_create_stage2_police_encounter()
+	if is_instance_valid(stage2_police_layer):
+		stage2_police_layer.visible = false
+	if is_instance_valid(stage2_drive_hud):
+		stage2_drive_hud.visible = false
+	if is_instance_valid(stage2_truck_layer):
+		stage2_truck_layer.visible = false
+	if is_instance_valid(stage2_drive_clown_layer):
+		stage2_drive_clown_layer.visible = false
+	if is_instance_valid(stage2_menu_layer):
+		stage2_menu_layer.visible = false
+	stage2_mission_two_preload_ready = _stage2_mission_two_scene_is_prepared()
+	stage2_mission_two_preload_failed = not stage2_mission_two_preload_ready
+	print("[STAGE 2 PIPELINE 2] ", "READY" if stage2_mission_two_preload_ready else "FAILED", " panorama=", stage2_mission_two_panorama.get_width() if stage2_mission_two_panorama != null else 0, " clowns=", stage2_drive_clowns.size(), " police=", is_instance_valid(stage2_police_layer))
 
 
 func _prewarm_stage2_enemy_sprites() -> void:
@@ -4682,7 +4854,7 @@ func _build_stage2_mission_two_panorama_async() -> void:
 
 
 func _stage2_mission_two_scene_is_prepared() -> bool:
-	return stage2_mission_two_panorama != null and stage2_blended_panorama == stage2_mission_two_panorama and is_instance_valid(stage2_drive_hud) and not stage2_drive_hud.is_queued_for_deletion() and is_instance_valid(stage2_truck_layer) and not stage2_truck_layer.is_queued_for_deletion() and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_menu_layer) and not stage2_menu_layer.is_queued_for_deletion() and is_instance_valid(stage2_drive_clown_layer) and not stage2_drive_clown_layer.is_queued_for_deletion() and stage2_drive_clowns.size() >= 16
+	return stage2_mission_two_panorama != null and stage2_blended_panorama == stage2_mission_two_panorama and is_instance_valid(stage2_drive_hud) and not stage2_drive_hud.is_queued_for_deletion() and is_instance_valid(stage2_truck_layer) and not stage2_truck_layer.is_queued_for_deletion() and is_instance_valid(stage2_truck_root) and is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_menu_layer) and not stage2_menu_layer.is_queued_for_deletion() and is_instance_valid(stage2_drive_clown_layer) and not stage2_drive_clown_layer.is_queued_for_deletion() and stage2_drive_clowns.size() >= 20 and is_instance_valid(stage2_police_layer) and not stage2_police_layer.is_queued_for_deletion() and is_instance_valid(horror_atmosphere)
 
 
 func _ensure_stage2_mission_two_driving_scene() -> bool:
@@ -4716,7 +4888,9 @@ func _set_stage2_golden_variety_scene(art: TextureRect, effects: Control, scene_
 	# Ignore the global resource cache so only the currently displayed JPEG
 	# remains referenced by the cutscene layer. Replacing this texture releases
 	# the previous scene's decoded image instead of retaining all four at once.
-	var next_texture := ResourceLoader.load(image_path, "", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
+	var next_texture := stage2_pipeline_one_golden_textures.get(image_path) as Texture2D
+	if next_texture == null:
+		next_texture = ResourceLoader.load(image_path) as Texture2D
 	if next_texture == null:
 		push_error("Could not load Golden Variety cutscene image: " + image_path)
 		return false
@@ -4726,28 +4900,19 @@ func _set_stage2_golden_variety_scene(art: TextureRect, effects: Control, scene_
 
 
 func _run_stage2_golden_variety_exit_sequence() -> void:
-	# Only lightweight resources may be prepared during the movie. The large
-	# Woodlawn panorama and panorama-dependent clown wave wait until briefing.
-	if stage2_mission_two_preload_started and not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
-		var lightweight_wait_frames := 0
-		while not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed and lightweight_wait_frames < 600:
-			await get_tree().process_frame
-			lightweight_wait_frames += 1
-	if not stage2_mission_two_lightweight_ready:
-		push_error("Mission Two lightweight preparation failed during the cinematic.")
+	if not stage2_pipeline_one_ready:
+		push_error("Stage 2 Pipeline 1 was not ready for the Golden Variety exit sequence.")
 		return
 	if is_instance_valid(stage2_street3_final_bell_player) and stage2_street3_final_bell_player.playing:
 		await stage2_street3_final_bell_player.finished
 	if is_instance_valid(stage2_street3_cinematic_layer):
 		stage2_street3_cinematic_layer.queue_free()
 	stage2_street3_cinematic_layer = null
-
 	var exit_layer := CanvasLayer.new()
 	exit_layer.name = "StageTwoGoldenVarietyExitScene"
 	exit_layer.layer = 50
 	stage2_golden_variety_exit_layer = exit_layer
 	add_child(exit_layer)
-
 	var art := TextureRect.new()
 	art.name = "GoldenVarietyCutSceneArtwork"
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -4756,18 +4921,15 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	exit_layer.add_child(art)
-
 	var effects := STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT.new() as Control
 	effects.name = "GoldenVarietyEnvironmentalEffects"
 	effects.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	exit_layer.add_child(effects)
-
 	if not _set_stage2_golden_variety_scene(art, effects, 1):
 		exit_layer.queue_free()
 		stage2_golden_variety_exit_layer = null
 		return
-
 	var fade := ColorRect.new()
 	fade.name = "GoldenVarietyExitFade"
 	fade.color = Color.BLACK
@@ -4778,28 +4940,25 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
 	fade.queue_free()
-
-	# Scene 1: keep the door-open artwork until the closing transient in the door cue.
 	await _play_stage2_door_close_transition(art, effects)
-	# Scene 2: the closed-door artwork remains while Gil's dialogue plays.
 	await _play_stage2_sequence_audio_and_wait(STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO)
-	# Scene 3: headlights illuminate as the engine-start bed and Gil's line begin together.
 	if not _set_stage2_golden_variety_scene(art, effects, 3):
 		return
 	await _play_stage2_truck_start_with_lets_roll()
-	# Scene 4 and the tire-screech cue start together; smoke and hubcap motion begin here.
 	var pull_out_audio_completed := await _play_stage2_golden_variety_scene_with_audio(art, effects, 4, STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO)
 	if not pull_out_audio_completed:
 		return
-
-	# The screech is the final cue. Hide and remove the outgoing layer
-	# synchronously so it cannot sit above the new Mission Two briefing.
 	if is_instance_valid(exit_layer):
 		exit_layer.hide()
 		exit_layer.queue_free()
 	if stage2_golden_variety_exit_layer == exit_layer:
 		stage2_golden_variety_exit_layer = null
 	_show_stage_two_mission_two_briefing()
+	stage2_pipeline_one_golden_textures.clear()
+	stage2_pipeline_one_started = false
+	stage2_pipeline_one_ready = false
+	stage2_pipeline_one_failed = false
+
 
 func _build_stage2_mission_two_panorama() -> void:
 	# Stitch the five approved Woodlawn captures left-to-right. Woodlawn 6
@@ -5002,19 +5161,23 @@ func _start_stage_two_opening_cinematic() -> void:
 	stage_two_cutscene_audio_player.finished.connect(_on_stage_two_cinematic_audio_finished)
 	add_child(stage_two_cutscene_audio_player)
 	stage_two_cutscene_audio_player.play()
-	# Let the cinematic render before doing the one-time gameplay prebuild.
-	# The truck, controls and clown wave are then ready behind it well before audio ends.
-	await get_tree().process_frame
-	_prepare_stage2_driving_scene()
+	# Pipeline One prepares the complete Mission One drive, Golden Variety
+	# sequence, Street 3 movie and next briefing behind Gil's dialogue.
+	_run_stage2_pipeline_one_preload()
 
 
 func _on_stage_two_cinematic_audio_finished() -> void:
+	var pipeline_wait_frames := 0
+	while not stage2_pipeline_one_ready and not stage2_pipeline_one_failed and pipeline_wait_frames < 1800:
+		await get_tree().process_frame
+		pipeline_wait_frames += 1
+	if not stage2_pipeline_one_ready:
+		push_error("Stage 2 Pipeline 1 was not ready when Gil's dialogue finished; keeping the cinematic visible.")
+		return
 	if is_instance_valid(stage_two_cutscene_audio_player):
 		stage_two_cutscene_audio_player.queue_free()
 	stage_two_cutscene_audio_player = null
 	if is_instance_valid(stage_two_cutscene_layer):
-		# Hide synchronously; queue_free alone leaves the cinematic visible until
-		# the scene tree reaches its deletion pass.
 		stage_two_cutscene_layer.hide()
 		stage_two_cutscene_layer.queue_free()
 	stage_two_cutscene_layer = null
@@ -5081,38 +5244,10 @@ func _start_stage2_mission_two_music() -> void:
 func _show_stage_two_mission_two_briefing() -> void:
 	stage2_current_mission = 2
 	stage2_mission_two_briefing_transition_started = false
-	# Trust readiness only while the actual lightweight nodes still exist.
-	# Completion/menu teardown can free them while old flags remain set.
-	var lightweight_scene_alive := (
-		is_instance_valid(stage2_drive_hud)
-		and is_instance_valid(stage2_truck_layer)
-		and is_instance_valid(stage2_truck_root)
-		and is_instance_valid(stage2_truck_art)
-		and is_instance_valid(stage2_menu_layer)
-		and is_instance_valid(stage2_enemy_sprite_warmup_layer)
-	)
-	if not lightweight_scene_alive:
-		stage2_mission_two_preload_started = false
-		stage2_mission_two_lightweight_ready = false
-		stage2_mission_two_preload_ready = false
-		stage2_mission_two_preload_failed = false
-	# Direct Mission Select replays do not have a cinematic preload phase.
-	# Prepare the same lightweight assets before revealing their briefing.
-	if not stage2_mission_two_lightweight_ready:
-		stage2_street3_cinematic_finished = false
-		stage2_mission_two_preload_started = false
-		stage2_mission_two_preload_failed = false
-		_start_stage2_mission_two_preload()
-		var lightweight_wait_frames := 0
-		while not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed and lightweight_wait_frames < 600:
-			await get_tree().process_frame
-			lightweight_wait_frames += 1
-		if not stage2_mission_two_lightweight_ready and not stage2_mission_two_preload_failed:
-			stage2_mission_two_preload_failed = true
-			push_error("Mission Two lightweight preparation exceeded its 600-frame budget.")
-	if not stage2_mission_two_lightweight_ready:
-		push_error("Mission Two lightweight resources could not be prepared for briefing.")
-		return
+	stage2_mission_two_preload_started = false
+	stage2_mission_two_lightweight_ready = false
+	stage2_mission_two_preload_ready = false
+	stage2_mission_two_preload_failed = false
 	if music_player != null:
 		music_player.stop()
 	if is_instance_valid(map_layer):
@@ -5121,11 +5256,6 @@ func _show_stage_two_mission_two_briefing() -> void:
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
 		splash_layer = null
-	# Show the supplied briefing immediately. The large Woodlawn images and
-	# panorama-dependent enemy wave are deliberately deferred until it is visible.
-	if not stage2_mission_two_lightweight_ready:
-		push_error("Mission Two lightweight resources were not ready before briefing.")
-		return
 	splash_layer = CanvasLayer.new()
 	splash_layer.name = "StageTwoMissionTwoBriefing"
 	splash_layer.layer = 40
@@ -5144,18 +5274,8 @@ func _show_stage_two_mission_two_briefing() -> void:
 	fade.color = Color.BLACK
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Match the established road-to-road transition box used for
-	# Leaside-to-McCrae; this is an automatic timed handoff, not a button prompt.
-	_create_road_transition_briefing_panel(
-		splash_layer,
-		"Woodlawn Road to South Pelham",
-		"Continue down Woodlawn Road and make your way to South Pelham. Al is still waiting for you at Toke Cannabis."
-	)
-	# Keep the fade above both the supplied artwork and the briefing panel so
-	# the entire screen reveals and fades as one composition.
+	_create_road_transition_briefing_panel(splash_layer, "Woodlawn Road to South Pelham", "Continue down Woodlawn Road and make your way to South Pelham. Al is still waiting for you at Toke Cannabis.")
 	splash_layer.add_child(fade)
-	# The checkpoint becomes available at the instant this supplied briefing
-	# image appears. Save it now, before the timed fade into gameplay.
 	active_slot_unlocked_stage2_mission_two = true
 	active_slot_progress_label = "Stage 2 — Mission 2: Woodlawn to South Pelham"
 	_save_slot_progress()
@@ -5163,18 +5283,16 @@ func _show_stage_two_mission_two_briefing() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	# Begin the remaining large-image work only after the briefing is visible.
-	_start_stage2_mission_two_panorama_preload()
+	_start_stage2_mission_two_preload()
 	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
-	var panorama_wait_frames := 0
-	while not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed and panorama_wait_frames < 1800:
+	var pipeline_wait_frames := 0
+	while not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed and pipeline_wait_frames < 1800:
 		await get_tree().process_frame
-		panorama_wait_frames += 1
-	if not stage2_mission_two_preload_ready and not stage2_mission_two_preload_failed:
-		stage2_mission_two_preload_failed = true
-		push_error("Mission Two panorama preparation exceeded its 1800-frame budget.")
+		pipeline_wait_frames += 1
 	if not stage2_mission_two_preload_ready:
-		push_error("Mission Two panorama/scene preparation failed; keeping the briefing visible.")
+		push_error("Stage 2 Pipeline 2 failed or exceeded its readiness budget; keeping the briefing visible.")
+		return
+	if not is_instance_valid(splash_layer) or splash_layer.name != "StageTwoMissionTwoBriefing":
 		return
 	await _complete_stage2_mission_two_briefing()
 
