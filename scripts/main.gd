@@ -2230,7 +2230,7 @@ func _on_save_slot_selected(slot_index: int, for_new_game: bool) -> void:
 	if cfg.load(SAVE_PATH) != OK or not _slot_exists(cfg, slot_index):
 		return
 	active_save_slot = slot_index
-	active_stage_id = "woodlawn_suburbs"
+	active_stage_id = "stage_two" if bool(cfg.get_value(_slot_section(slot_index), "unlocked_stage2", false)) else "woodlawn_suburbs"
 	var section := _slot_section(slot_index)
 	active_slot_unlocked_leaside = bool(cfg.get_value(section, "unlocked_leaside", false))
 	active_slot_unlocked_mcrae = bool(cfg.get_value(section, "unlocked_mcrae", false))
@@ -6018,8 +6018,17 @@ func _clear_mattijuana_encounter(reset_progress: bool = false) -> void:
 		mattijuana_defeated = false
 
 
+func _get_stage_one_safe_spawn_x(requested_x: float) -> float:
+	# Keep Johnny clear of the fixed mobile control clusters on both screen edges.
+	# Stage One's camera is world-based, so use a conservative world-space inset
+	# that remains clear at the supported Android aspect ratios.
+	var safe_inset := 220.0
+	return clampf(requested_x, safe_inset, maxf(safe_inset, world_end - safe_inset))
+
+
 func _build_game(start_x: float, start_y: float) -> void:
-	player = _make_character(Vector2(start_x, start_y), Color("#287caa"), false)
+	var safe_spawn_x := _get_stage_one_safe_spawn_x(start_x)
+	player = _make_character(Vector2(safe_spawn_x, start_y), Color("#287caa"), false)
 	# Establish depth before the first rendered frame so fog never covers David.
 	player.z_index = clampi(roundi(player.position.y), 0, 1024)
 	add_child(player)
@@ -7600,7 +7609,7 @@ func _begin_mcrae_transition() -> void:
 	_save_slot_progress()
 	# Enter at McRae's far-right playable edge, matching the street boundary,
 	# with the complete character sprite on-screen and facing left toward Newleaf.
-	player.position = Vector2(world_end - 45.0, 475.0)
+	player.position = Vector2(maxf(220.0, world_end - 220.0), 475.0)
 	player.velocity = Vector2.ZERO
 	var mcrae_visual := player.get_child(0) as Sprite2D
 	mcrae_visual.set("facing", -1.0)
@@ -7787,7 +7796,7 @@ func _begin_newleaf_transition() -> void:
 	active_slot_unlocked_newleaf_checkpoint = true
 	_save_slot_progress()
 	# Newleaf begins at the far left; David continues right down the street.
-	player.position = Vector2(55.0, 475.0)
+	player.position = Vector2(220.0, 475.0)
 	player.velocity = Vector2.ZERO
 	player.get_child(0).set("facing", 1.0)
 	player.get_child(0).set("depth_direction", 0.0)
