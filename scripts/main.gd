@@ -628,6 +628,8 @@ var player_bonus_heart := false
 var player_lives := 3
 var stage_one_kill_count := 0
 var stage_two_kill_count := 0
+var stage_two_clown_kill_count := 0
+var stage_two_pig_kill_count := 0
 var stage_clear_kill_total := 0
 var stage_clear_stage_number := 1
 var stage_clear_reward_claimed := false
@@ -2801,6 +2803,8 @@ func _run_stage2_pipeline_one_preload() -> void:
 		return
 	stage2_pipeline_one_started = true
 	stage_two_kill_count = 0
+	stage_two_clown_kill_count = 0
+	stage_two_pig_kill_count = 0
 	stage2_pipeline_one_ready = false
 	stage2_pipeline_one_failed = false
 	stage2_pipeline_one_golden_textures.clear()
@@ -3226,6 +3230,7 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		if same_lane and inside_bumper_span:
 			encounter["hit"] = true
 			stage_two_kill_count += 1
+			stage_two_clown_kill_count += 1
 			encounter["elapsed"] = 0.0
 			encounter["attacking"] = false
 			clown_visual.set("walking", false)
@@ -3580,6 +3585,7 @@ func _stage2_on_lane_shift_complete() -> void:
 func _stage2_on_police_exploded() -> void:
 	stage2_police_wrecked = true
 	stage_two_kill_count += 1
+	stage_two_pig_kill_count += 1
 	stage2_truck_ram_intent_active = false
 	stage2_police_ram_hit_applied = false
 	stage2_police_hp = 0
@@ -4639,6 +4645,42 @@ func _play_stage2_street3_cinematic() -> void:
 	if is_instance_valid(fade):
 		fade.queue_free()
 
+	# Subtle additive emergency-light spill around the frame. The quick paired
+	# bursts and soft falloff mimic a real lightbar without washing out footage.
+	var police_border_glow := ColorRect.new()
+	police_border_glow.name = "MissionThreePoliceLightPerimeter"
+	police_border_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	police_border_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var police_border_shader := Shader.new()
+	police_border_shader.code = """
+shader_type canvas_item;
+render_mode unshaded, blend_add;
+void fragment() {
+	float t = mod(TIME, 1.12);
+	float red_burst = max(step(0.02, t) * (1.0 - smoothstep(0.105, 0.19, t)),
+		step(0.235, t) * (1.0 - smoothstep(0.285, 0.36, t)));
+	float blue_time = mod(t + 0.34, 1.12);
+	float blue_burst = max(step(0.02, blue_time) * (1.0 - smoothstep(0.105, 0.19, blue_time)),
+		step(0.235, blue_time) * (1.0 - smoothstep(0.285, 0.36, blue_time)));
+	float edge_x = min(UV.x, 1.0 - UV.x);
+	float edge_y = min(UV.y, 1.0 - UV.y);
+	float side_glow = exp(-edge_x * 27.0) * 0.72;
+	float top_bottom_glow = exp(-edge_y * 34.0) * 0.30;
+	float left_weight = 1.0 - smoothstep(0.12, 0.48, UV.x);
+	float right_weight = smoothstep(0.52, 0.88, UV.x);
+	float red_edge = side_glow * (0.62 + 0.38 * left_weight) + top_bottom_glow * left_weight;
+	float blue_edge = side_glow * (0.62 + 0.38 * right_weight) + top_bottom_glow * right_weight;
+	float red = red_burst * red_edge * 0.16;
+	float blue = blue_burst * blue_edge * 0.17;
+	float center_falloff = 1.0 - smoothstep(0.0, 0.42, min(edge_x, edge_y));
+	vec3 glow = vec3(red * (1.0 - center_falloff * 0.82), 0.0, blue * (1.0 - center_falloff * 0.82));
+	COLOR = vec4(glow, max(red, blue));
+}
+"""
+	var police_border_material := ShaderMaterial.new()
+	police_border_material.shader = police_border_shader
+	police_border_glow.material = police_border_material
+	stage2_mission3_final_cinematic_layer.add_child(police_border_glow)
 
 
 
@@ -8806,7 +8848,7 @@ func _show_stage_one_clear_screen() -> void:
 	if is_instance_valid(stage_clear_layer):
 		return
 	var stage_number := stage_clear_stage_number
-	stage_clear_kill_total = stage_one_kill_count if stage_number == 1 else stage_two_kill_count
+	stage_clear_kill_total = stage_one_kill_count if stage_number == 1 else stage_two_clown_kill_count
 	stage_clear_tally_finished = false
 	stage_clear_sequence_complete = false
 	stage_clear_skip_tally = false
@@ -8899,6 +8941,30 @@ void fragment() {
 	tally_label.position = Vector2(center_x + 15.0, viewport_size.y * 0.235)
 	tally_label.size = Vector2(100.0, 56.0)
 	stage_clear_layer.add_child(tally_label)
+	var pig_caption := _make_stage_clear_label("PIGS", clampi(int(viewport_size.y * 0.052), 22, 38))
+	pig_caption.name = "StageClearPigCountCaption"
+	pig_caption.position = Vector2(center_x - 230.0, viewport_size.y * 0.315)
+	pig_caption.size = Vector2(250.0, 56.0)
+	pig_caption.visible = stage_number == 2
+	stage_clear_layer.add_child(pig_caption)
+	var pig_tally_label := _make_stage_clear_label("0", clampi(int(viewport_size.y * 0.065), 28, 46))
+	pig_tally_label.name = "StageClearPigTally"
+	pig_tally_label.position = Vector2(center_x + 15.0, viewport_size.y * 0.315)
+	pig_tally_label.size = Vector2(100.0, 56.0)
+	pig_tally_label.visible = stage_number == 2
+	stage_clear_layer.add_child(pig_tally_label)
+	var pig_skull := TextureRect.new()
+	pig_skull.name = "StageClearPigSkullCrosshair"
+	pig_skull.texture = STAGE_CLEAR_SKULL
+	pig_skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pig_skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	pig_skull.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pig_skull.position = Vector2(center_x + 118.0, viewport_size.y * 0.315 + 2.0)
+	pig_skull.size = Vector2(54.0, 54.0)
+	pig_skull.visible = stage_number == 2
+	pig_skull.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_clear_layer.add_child(pig_skull)
+
 	var skull := TextureRect.new()
 	skull.name = "StageClearSkullCrosshair"
 	skull.texture = STAGE_CLEAR_SKULL
@@ -9003,10 +9069,10 @@ void fragment() {
 	if is_instance_valid(music_player):
 		music_player.stop()
 
-	call_deferred("_run_stage_clear_sequence", tally_label, bosses_heading, davy_line, matt_line, reward_label, brick_glow, brick, continue_button, stage_number)
+	call_deferred("_run_stage_clear_sequence", tally_label, pig_tally_label, bosses_heading, davy_line, matt_line, reward_label, brick_glow, brick, continue_button, stage_number)
 
 
-func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick_glow: ColorRect, brick: TextureRect, continue_button: Button, stage_number: int) -> void:
+func _run_stage_clear_sequence(tally_label: Label, pig_tally_label: Label, bosses_heading: Label, davy_line: Label, matt_line: Label, reward_label: Label, brick_glow: ColorRect, brick: TextureRect, continue_button: Button, stage_number: int) -> void:
 	if not is_instance_valid(stage_clear_layer):
 		return
 	var count_audio: AudioStreamPlayer
@@ -9029,10 +9095,14 @@ func _run_stage_clear_sequence(tally_label: Label, bosses_heading: Label, davy_l
 			return
 		var progress := float(step) / float(steps)
 		tally_label.text = str(roundi(float(stage_clear_kill_total) * progress))
+		if stage_number == 2 and is_instance_valid(pig_tally_label):
+			pig_tally_label.text = str(roundi(float(stage_two_pig_kill_count) * progress))
 		if stage_clear_skip_tally:
 			break
 		await get_tree().create_timer(duration / float(steps), true).timeout
 	tally_label.text = str(stage_clear_kill_total)
+	if stage_number == 2 and is_instance_valid(pig_tally_label):
+		pig_tally_label.text = str(stage_two_pig_kill_count)
 	stage_clear_tally_finished = true
 	if is_instance_valid(count_audio):
 		count_audio.stop()
@@ -9134,6 +9204,9 @@ func _finish_stage_clear_reveal() -> void:
 	var tally := stage_clear_layer.get_node_or_null("StageClearKillTally") as Label
 	if is_instance_valid(tally):
 		tally.text = str(stage_clear_kill_total)
+	var pig_tally := stage_clear_layer.get_node_or_null("StageClearPigTally") as Label
+	if is_instance_valid(pig_tally):
+		pig_tally.text = str(stage_two_pig_kill_count)
 	for node_name in ["StageClearBossesHeading", "StageClearDavyJones", "StageClearMattijuana", "StageClearBrickRewardText", "StageClearBrickGlow", "StageClearBrickOneUp", "StageClearContinuePrompt"]:
 		var section := stage_clear_layer.get_node_or_null(node_name) as CanvasItem
 		if is_instance_valid(section):
@@ -9170,6 +9243,7 @@ func _continue_from_stage_clear() -> void:
 	if not stage_clear_sequence_complete or not game_started or stage_clear_transition_started:
 		return
 	stage_clear_transition_started = true
+	_play_title_click()
 	if is_instance_valid(stage_clear_music_player) and stage_clear_music_player.playing:
 		var fade_music := create_tween()
 		fade_music.tween_property(stage_clear_music_player, "volume_db", -48.0, 0.85)
