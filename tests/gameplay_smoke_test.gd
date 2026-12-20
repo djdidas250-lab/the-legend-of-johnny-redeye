@@ -738,6 +738,7 @@ func _ready() -> void:
 	game.call("_update_stage2_drive_clowns", 0.2, 35.0)
 	first_drive_clown_visual.call("_process", 0.016)
 	var clown_stride_frame_after_scroll := int(first_drive_clown_visual.get("clown_walk_frame_index"))
+	print("Stage 2 clown stride diagnostics: before=", clown_stride_frame_before_scroll, " after=", clown_stride_frame_after_scroll, " distance=", first_drive_clown_visual.get("clown_walk_distance"), " walking=", first_drive_clown_visual.get("walking"), " action=", first_drive_clown_visual.get("action_kind"), " key=", first_drive_clown_visual.get("current_frame_key"), " hit=", first_drive_clown.get("hit"), " scroll=", game.get("stage2_drive_scroll"))
 	var stage2_clown_update_start := davy_script_text.find("func _update_stage2_drive_clowns(")
 	var stage2_clown_update_end := davy_script_text.find("\nfunc ", stage2_clown_update_start + 8)
 	var stage2_clown_update_block := davy_script_text.substr(stage2_clown_update_start, stage2_clown_update_end - stage2_clown_update_start)
