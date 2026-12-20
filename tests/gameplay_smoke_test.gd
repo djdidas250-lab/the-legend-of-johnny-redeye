@@ -32,6 +32,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var title_layer: CanvasLayer = game.get("title_layer")
 	if not _check(title_layer != null, "Title screen missing."): return
+	var davy_script_text := (game.get_script() as GDScript).source_code
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	if not _check(davy_script_text.contains('active_stage_id = "stage_two" if bool(cfg.get_value(_slot_section(slot_index), "unlocked_stage2", false)) else "woodlawn_suburbs"') and davy_script_text.contains("map_art.texture = STAGE_TWO_MAP_IMAGE if active_stage_id == \"stage_two\" else MAP_IMAGE"), "Continue must restore the Stage Two map when the selected save slot has unlocked Stage Two."): return
 	if not _check(davy_script_text.contains("func _fit_briefing_panel_to_text(") and davy_script_text.count("_fit_briefing_panel_to_text(briefing_panel, street_title, objective, 0.60)") == 3 and davy_script_text.contains("panel.anchor_left = 0.5") and davy_script_text.contains("panel_width := clampf(text_width + 44.0"), "Stage One street briefing panels must fit their text, remain centred, and sit above the loading bar."): return
