@@ -1112,6 +1112,7 @@ func _ready() -> void:
 	map_art = map_layer.get_child(0) as TextureRect if map_layer != null else null
 	if not _check(str(game.get("active_stage_id")) == "stage_two" and map_art != null and map_art.texture.resource_path == "res://images/Stage 2 map.jpg" and str(game.get("active_slot_progress_label")) == "Stage 2 — Mission 2: Woodlawn to South Pelham", "Continue must reopen the Stage Two map and preserve the selected slot progress label."): return
 	game.set("active_slot_unlocked_stage2", false)
+	game.set("active_slot_progress_label", "Stage 1 — Newleaf Crescent")
 	if not _check(bool(game.call("_save_slot_progress")), "Restoring the Stage One test slot must save successfully."): return
 	game.call("_on_save_slot_selected", 0, false)
 	await get_tree().process_frame
