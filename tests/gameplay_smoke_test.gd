@@ -762,6 +762,9 @@ func _ready() -> void:
 	game.set("stage2_driving_active", false)
 	if not _check(is_instance_valid(first_drive_clown_visual) and first_drive_clown_visual.get_parent() != null, "The Stage 2 clown visual must exist before its isolated transform regression check."): return
 	first_drive_clown_visual.reparent(self, true)
+	# CharacterVisual restores its local base_position each frame. Rebase that
+	# value after reparenting so the isolated visual stays at the same road point.
+	first_drive_clown_visual.set("base_position", first_drive_clown_visual.position)
 	# CharacterVisual updates its own transform every frame; this catches a
 	# regression where a driving clown briefly appears, then snaps to (0, 0).
 	await get_tree().process_frame
