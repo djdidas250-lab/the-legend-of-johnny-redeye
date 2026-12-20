@@ -837,16 +837,15 @@ func _ready() -> void:
 	# _finish_stage2_driving_sequence() correctly ignores calls outside driving.
 	game.set("stage2_driving_active", true)
 	# Pipeline Two was deliberately exercised earlier by the police smoke tests.
-	# Capture its existing state so this transition verifies that Street 3 does
-	# not start or replace that pipeline, rather than assuming it was never run.
-	var mission_two_preload_started_before_street3 := bool(game.get("stage2_mission_two_preload_started"))
+	# Street 3 explicitly resets its readiness flags so the real Mission Two
+	# briefing can start a fresh preload; it must not replace the cached panorama.
 	var mission_two_panorama_before_street3: Variant = game.get("stage2_mission_two_panorama")
 	game.call("_finish_stage2_driving_sequence")
 	await get_tree().create_timer(1.2).timeout
 	var street_three_cinematic := game.get("stage2_street3_cinematic_layer") as CanvasLayer
 	var street_three_video := street_three_cinematic.find_child("StageTwoStreetThreeVideo", true, false) as VideoStreamPlayer if street_three_cinematic != null else null
 	if not _check(not bool(game.get("stage2_driving_active")) and street_three_cinematic != null and street_three_cinematic.name == "StageTwoStreetThreeCinematic" and street_three_video != null and street_three_video.stream != null and street_three_video.stream.resource_path == "res://videos/stage2_street3_cinematic.ogv" and game.get("map_layer") == null, "Reaching Golden Variety at the end of Street 3 must play the uploaded cinematic before returning to Mission Select."): return
-	if not _check(bool(game.get("stage2_mission_two_preload_started")) == mission_two_preload_started_before_street3 and game.get("stage2_mission_two_panorama") == mission_two_panorama_before_street3 and davy_script_text.contains("func _start_stage2_mission_two_preload()"), "The Street 3 movie and Golden Variety exit sequence must not start or replace Pipeline Two."): return
+	if not _check(not bool(game.get("stage2_mission_two_preload_started")) and not bool(game.get("stage2_mission_two_lightweight_ready")) and not bool(game.get("stage2_mission_two_preload_ready")) and not bool(game.get("stage2_mission_two_preload_failed")) and game.get("stage2_mission_two_panorama") == mission_two_panorama_before_street3 and davy_script_text.contains("func _start_stage2_mission_two_preload()"), "Street 3 must leave Pipeline Two reset for its real briefing trigger without replacing the cached panorama."): return
 	if not _check(davy_script_text.contains("func _run_stage2_pipeline_one_preload()") and davy_script_text.contains("func _start_stage2_mission_two_preload()") and davy_script_text.contains("func _start_stage2_south_pelham_preload()"), "All three Stage Two loading pipelines must have dedicated readiness-driven entry points."): return
 	if is_instance_valid(street_three_cinematic):
 		street_three_cinematic.queue_free()
