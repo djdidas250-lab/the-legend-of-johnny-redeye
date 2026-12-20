@@ -6581,14 +6581,13 @@ func _update_davy_boss(delta: float) -> void:
 		# through the live camera transform so different viewport sizes and
 		# camera offsets produce the same visible clearance.
 		var safe_x := _get_davy_entrance_clear_world_x(visual)
-		davy_boss.position.x = move_toward(davy_boss.position.x, safe_x, 150.0 * delta)
+		davy_boss.position.x = move_toward(davy_boss.position.x, safe_x, 58.0 * delta)
 		davy_boss.z_index = clampi(roundi(davy_boss.position.y), 0, 1024)
 		if absf(davy_boss.position.x - safe_x) <= 0.5:
 			davy_boss.position.x = safe_x
 			davy_boss.velocity = Vector2.ZERO
 			davy_boss_state = "dialogue" if is_instance_valid(davy_voice_player) and davy_voice_player.playing else "fight"
-			if davy_boss_state == "fight":
-				_set_davy_boss_boss_intro_finished(visual)
+			_set_davy_boss_boss_intro_finished(visual)
 		return
 	if davy_boss_state == "dialogue":
 		# Dialogue completion is driven by the voice player's finished signal,
