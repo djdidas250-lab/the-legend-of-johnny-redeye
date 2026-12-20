@@ -1054,6 +1054,12 @@ func _ready() -> void:
 	var cutscene_material := cutscene_artwork.material as ShaderMaterial if cutscene_artwork != null else null
 	var cutscene_dialogue := cutscene_layer.find_child("StageOneCutsceneDialogue", true, false) as Label if is_instance_valid(cutscene_layer) else null
 	if not _check(bool(game.get("stage_one_cutscene_active")) and not bool(game.get("game_started")) and is_instance_valid(cutscene_audio) and cutscene_audio.playing, "Start Mission must show the opening cutscene and play its voice track before gameplay begins."): return
+	for _frame in range(3):
+		await get_tree().process_frame
+	var cutscene_loading_indicator := cutscene_layer.get_node_or_null("BriefingLoadingIndicator") as HBoxContainer
+	var cutscene_progress_track := cutscene_layer.get_node_or_null("IntroProgressTrack") as ColorRect
+	var cutscene_progress_fill := cutscene_layer.get_node_or_null("IntroProgressFill") as ColorRect
+	if not _check(cutscene_loading_indicator != null and cutscene_loading_indicator.find_child("LoadingText", true, false) != null and cutscene_progress_track != null and cutscene_progress_fill != null and game.get_script().source_code.contains('var dialogue_duration := maxf(stage_one_cutscene_audio_player.stream.get_length(), 0.1)') and game.get_script().source_code.contains('call_deferred("_run_stage_one_briefing_loading_timer", stage_one_cutscene_layer, dialogue_duration)'), "The Stage One opening cutscene must show the standard LOADING indicator and bottom progress bar, timed to the spoken dialogue audio duration."): return
 	if not _check(cutscene_artwork != null and cutscene_artwork.texture.resource_path == "res://images/stage1_cutscene/cutscene stage 1.jpeg" and cutscene_material != null and bool(cutscene_material.get_shader_parameter("sword_glow_enabled")), "The original Stage One cutscene image must use the atmospheric treatment with its localized sword glow."): return
 	if not _check(cutscene_dialogue != null and cutscene_dialogue.text == "Welland's a sweaty demon orgy and the big top's burning—so clench up, cocksuckers, because I'm turning this whole circus into a fucking bloodbath.", "The Stage One dialogue popup must display the user's exact spoken line."): return
 	var cutscene_panel := cutscene_layer.get_node_or_null("StageOneCutsceneDialoguePanel") as PanelContainer
