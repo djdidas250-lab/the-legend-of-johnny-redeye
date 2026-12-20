@@ -5706,6 +5706,12 @@ func _start_stage_one_cutscene() -> void:
 	stage_one_cutscene_layer.add_child(stage_one_cutscene_audio_player)
 	stage_one_cutscene_audio_player.finished.connect(_on_stage_one_cutscene_audio_finished, CONNECT_ONE_SHOT)
 
+	# Reuse the established Stage One LOADING indicator and progress bar.
+	# Its duration is measured from the exact voice track that carries the
+	# dialogue, so the bar completes as the spoken line ends.
+	var dialogue_duration := maxf(stage_one_cutscene_audio_player.stream.get_length(), 0.1)
+	call_deferred("_run_stage_one_briefing_loading_timer", stage_one_cutscene_layer, dialogue_duration)
+
 	# Defer audio start until the image and dialogue nodes have entered the
 	# scene tree. This also works in the headless gameplay test renderer.
 	call_deferred("_play_stage_one_cutscene_audio")
