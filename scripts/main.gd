@@ -5743,7 +5743,7 @@ func _begin_stage_one_mission() -> void:
 	player.get_child(0).set("facing", 1.0)
 	var camera := player.get_node_or_null("Camera2D") as Camera2D
 	if camera != null:
-		camera.position.x = 180.0
+		camera.position.x = _get_stage_one_camera_lookahead_x(get_viewport_rect().size.x, camera.zoom.x)
 		camera.reset_smoothing()
 
 func _start_leaside_checkpoint_game() -> void:
@@ -5765,7 +5765,7 @@ func _start_leaside_checkpoint_game() -> void:
 	player.get_child(0).set("facing", 1.0)
 	var camera := player.get_node_or_null("Camera2D") as Camera2D
 	if camera != null:
-		camera.position.x = 180.0
+		camera.position.x = _get_stage_one_camera_lookahead_x(get_viewport_rect().size.x, camera.zoom.x)
 		camera.reset_smoothing()
 
 
@@ -7873,7 +7873,7 @@ func _begin_newleaf_transition() -> void:
 			camera = child as Camera2D
 			break
 	if camera != null:
-		camera.position.x = 180.0
+		camera.position.x = _get_stage_one_camera_lookahead_x(get_viewport_rect().size.x, camera.zoom.x)
 		camera.limit_left = 0
 		camera.limit_right = int(world_end)
 		print("Newleaf camera immediately after bounds assignment: ", camera.limit_right, " expected=", int(world_end))
