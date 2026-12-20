@@ -5727,6 +5727,16 @@ func _play_stage_one_cutscene_audio() -> void:
 func _on_stage_one_cutscene_audio_finished() -> void:
 	if not stage_one_cutscene_active:
 		return
+	# Guarantee the progress bar visibly reaches 100% before gameplay replaces
+	# the cutscene, even if the audio stream's finish signal arrives a frame
+	# ahead of the duration-based progress coroutine.
+	if is_instance_valid(stage_one_cutscene_layer):
+		var progress_fill := stage_one_cutscene_layer.get_node_or_null("IntroProgressFill") as ColorRect
+		if progress_fill != null:
+			progress_fill.offset_right = get_viewport_rect().size.x
+			await get_tree().process_frame
+			if not stage_one_cutscene_active:
+				return
 	stage_one_cutscene_active = false
 	if is_instance_valid(stage_one_cutscene_layer):
 		stage_one_cutscene_layer.queue_free()
