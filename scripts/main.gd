@@ -4672,7 +4672,7 @@ void fragment() {
 	float blue_edge = side_glow * (0.62 + 0.38 * right_weight) + top_bottom_glow * right_weight;
 	float red = red_burst * red_edge * 0.16;
 	float blue = blue_burst * blue_edge * 0.17;
-	float center_falloff = 1.0 - smoothstep(0.0, 0.42, min(edge_x, edge_y));
+	float center_falloff = smoothstep(0.0, 0.42, min(edge_x, edge_y));
 	vec3 glow = vec3(red * (1.0 - center_falloff * 0.82), 0.0, blue * (1.0 - center_falloff * 0.82));
 	COLOR = vec4(glow, max(red, blue));
 }
