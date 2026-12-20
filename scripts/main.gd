@@ -437,6 +437,94 @@ class IntroFlameSpinner extends Control:
 		draw_arc(center, 9.0, spin_angle, spin_angle + TAU * 0.72, 32, Color(1.0, 0.31, 0.035, 0.72), 2.0, true)
 
 
+func _run_stage_one_briefing_loading_timer(parent_layer: CanvasLayer, duration: float) -> void:
+	# Stage One keeps its established briefing duration and transition timing.
+	# This UI is a visual timer only; it does not alter scene loading or handoff.
+	if not is_instance_valid(parent_layer) or duration <= 0.0:
+		await get_tree().create_timer(maxf(duration, 0.0)).timeout
+		return
+
+	var indicator := HBoxContainer.new()
+	indicator.name = "BriefingLoadingIndicator"
+	indicator.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	indicator.offset_left = -202.0
+	indicator.offset_top = -66.0
+	indicator.offset_right = -14.0
+	indicator.offset_bottom = -14.0
+	indicator.alignment = BoxContainer.ALIGNMENT_END
+	indicator.add_theme_constant_override("separation", 8)
+	indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	indicator.z_index = 30
+	parent_layer.add_child(indicator)
+
+	var loading_text := Label.new()
+	loading_text.name = "LoadingText"
+	loading_text.text = "LOADING"
+	loading_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	loading_text.add_theme_font_size_override("font_size", 17)
+	loading_text.add_theme_color_override("font_color", Color("#ffb04a"))
+	loading_text.add_theme_color_override("font_shadow_color", Color("#6d1d08"))
+	loading_text.add_theme_constant_override("shadow_offset_x", 2)
+	loading_text.add_theme_constant_override("shadow_offset_y", 2)
+	indicator.add_child(loading_text)
+
+	var spinner := IntroFlameSpinner.new()
+	spinner.name = "LoadingFlameSpinner"
+	spinner.custom_minimum_size = Vector2(44.0, 44.0)
+	indicator.add_child(spinner)
+
+	var glow := ColorRect.new()
+	glow.name = "IntroProgressGlow"
+	glow.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	glow.offset_top = -19.0
+	glow.offset_bottom = 5.0
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.z_index = 39
+	var glow_shader := Shader.new()
+	glow_shader.code = """
+shader_type canvas_item;
+render_mode unshaded, blend_add;
+void fragment() {
+	float vertical = exp(-pow((UV.y - 0.5) * 2.6, 2.0));
+	float flicker = 0.92 + 0.08 * sin(TIME * 7.0 + UV.x * 19.0);
+	COLOR = vec4(vec3(1.0, 0.19, 0.012), vertical * flicker * 0.82);
+}
+"""
+	var glow_material := ShaderMaterial.new()
+	glow_material.shader = glow_shader
+	glow.material = glow_material
+	parent_layer.add_child(glow)
+
+	var track := ColorRect.new()
+	track.name = "IntroProgressTrack"
+	track.color = Color(0.035, 0.018, 0.012, 0.92)
+	track.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	track.offset_top = -8.0
+	track.offset_bottom = -2.0
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.z_index = 40
+	parent_layer.add_child(track)
+
+	var fill := ColorRect.new()
+	fill.name = "IntroProgressFill"
+	fill.color = Color("#ff6a18")
+	fill.anchor_top = 1.0
+	fill.anchor_bottom = 1.0
+	fill.offset_top = -8.0
+	fill.offset_bottom = -2.0
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.z_index = 41
+	parent_layer.add_child(fill)
+
+	var elapsed := 0.0
+	while elapsed < duration and is_instance_valid(parent_layer):
+		await get_tree().process_frame
+		elapsed = minf(elapsed + get_process_delta_time(), duration)
+		fill.offset_right = get_viewport_rect().size.x * (elapsed / duration)
+	if is_instance_valid(fill):
+		fill.offset_right = get_viewport_rect().size.x
+
+
 class TrashCanIcon extends Control:
 	func _draw() -> void:
 		var ink := Color("#f4f1f2")
@@ -7495,7 +7583,7 @@ func _begin_mcrae_transition() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	await _run_stage_one_briefing_loading_timer(transition_layer, BRIEFING_DISPLAY_SECONDS)
 
 	var cover := create_tween()
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
@@ -7679,7 +7767,7 @@ func _begin_newleaf_transition() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	await _run_stage_one_briefing_loading_timer(transition_layer, BRIEFING_DISPLAY_SECONDS)
 
 	var cover := create_tween()
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
@@ -7834,7 +7922,7 @@ func _begin_woodlawn_park_transition() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	await _run_stage_one_briefing_loading_timer(transition_layer, BRIEFING_DISPLAY_SECONDS)
 
 	var cover := create_tween()
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
@@ -9127,7 +9215,7 @@ func _begin_woodlawn_playground_transition() -> void:
 	var reveal := create_tween()
 	reveal.tween_property(fade, "color:a", 0.0, 0.55)
 	await reveal.finished
-	await get_tree().create_timer(BRIEFING_DISPLAY_SECONDS).timeout
+	await _run_stage_one_briefing_loading_timer(transition_layer, BRIEFING_DISPLAY_SECONDS)
 
 	var cover := create_tween()
 	cover.tween_property(fade, "color:a", 1.0, 0.45)
