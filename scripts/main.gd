@@ -331,7 +331,8 @@ var stage2_truck_frame_vertical_offsets: Dictionary = {}
 var stage2_truck_chassis_baseline_bottom := 0.0
 var stage2_truck_art_home_y := 0.0
 var stage2_truck_wheel_spin := 0.0
-var stage2_truck_wheel_radius := 17.5
+var stage2_truck_wheel_radius := 143.0
+var stage2_truck_wheel_spin_floor := 260.0
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_wheel_scale := 1.0
 var stage2_truck_front_wheel_scale := 1.0
@@ -2943,11 +2944,11 @@ func _prepare_stage2_driving_truck() -> void:
 		_stage2_set_truck_animation("drive")
 		stage2_truck_rear_axle = Marker2D.new()
 		stage2_truck_rear_axle.name = "RearAxlePivot"
-		stage2_truck_rear_axle.position = Vector2(-366.0, 212.0)
+		stage2_truck_rear_axle.position = Vector2(-350.0, 232.0)
 		truck_art.add_child(stage2_truck_rear_axle)
 		stage2_truck_front_axle = Marker2D.new()
 		stage2_truck_front_axle.name = "FrontAxlePivot"
-		stage2_truck_front_axle.position = Vector2(381.0, 212.0)
+		stage2_truck_front_axle.position = Vector2(408.0, 232.0)
 		truck_art.add_child(stage2_truck_front_axle)
 		stage2_truck_rear_wheel = Sprite2D.new()
 		stage2_truck_rear_wheel.name = "RearWheel"
@@ -4211,7 +4212,7 @@ func _stage2_prepare_truck_frames() -> bool:
 	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	if wheel_bounds.size.x <= 0.0:
 		return false
-	stage2_truck_wheel_radius = 110.0
+	stage2_truck_wheel_radius = 143.0
 	stage2_truck_wheel_scale = (stage2_truck_wheel_radius * 2.0) / wheel_bounds.size.x
 	# Both tires use the same measured diameter so neither axle renders larger.
 	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale
@@ -4253,9 +4254,9 @@ func _stage2_apply_truck_animation_frame() -> void:
 	# children. Move both axle pivots by the identical per-frame compensation
 	# so the spinning wheels stay centred over the baked swerve-wheel locations.
 	if is_instance_valid(stage2_truck_rear_axle):
-		stage2_truck_rear_axle.position = Vector2(-366.0, 212.0)
+		stage2_truck_rear_axle.position = Vector2(-350.0, 232.0)
 	if is_instance_valid(stage2_truck_front_axle):
-		stage2_truck_front_axle.position = Vector2(381.0, 212.0)
+		stage2_truck_front_axle.position = Vector2(408.0, 232.0)
 	# The chassis node itself never idles/bobs vertically. Lane transitions
 	# move the truck root and both axle pivots together; this offset only
 	# compensates transparent-padding/pivot drift inside the active sheet cell.
@@ -4305,7 +4306,11 @@ func _stage2_update_truck_visual(delta: float) -> void:
 	var lane_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0) if stage2_drive_lane_shift_active else 1.0
 	var lane_direction := signf(stage2_drive_lane_target - stage2_drive_lane)
 	stage2_truck_art.rotation = deg_to_rad(-lane_direction * 3.5 * sin(PI * lane_progress)) if stage2_drive_lane_shift_active else 0.0
-	stage2_truck_wheel_spin = fposmod(stage2_truck_wheel_spin + stage2_drive_speed * delta / maxf(stage2_truck_wheel_radius, 1.0), TAU)
+	var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
+	var spin_speed := maxf(road_speed, stage2_truck_wheel_spin_floor)
+	var wheel_visible_diameter := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x * stage2_truck_wheel_scale * stage2_truck_drive_scale
+	var wheel_radius_world := maxf(wheel_visible_diameter * 0.5, 1.0)
+	stage2_truck_wheel_spin = fposmod(stage2_truck_wheel_spin + (spin_speed * delta) / wheel_radius_world, TAU)
 	if is_instance_valid(stage2_truck_front_wheel):
 		stage2_truck_front_wheel.rotation = stage2_truck_wheel_spin
 	if is_instance_valid(stage2_truck_rear_wheel):
