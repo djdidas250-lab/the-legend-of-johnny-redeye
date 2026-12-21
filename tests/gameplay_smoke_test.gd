@@ -456,6 +456,8 @@ func _ready() -> void:
 	var front_axle := truck_animation.get_node_or_null("FrontAxlePivot") as Marker2D if truck_animation != null else null
 	var rear_wheel := rear_axle.get_node_or_null("RearWheel") as Sprite2D if rear_axle != null else null
 	var front_wheel := front_axle.get_node_or_null("FrontWheel") as Sprite2D if front_axle != null else null
+	# Reset the looping drive animation before asserting its initial frame; the live scene may already have advanced it.
+	game.call("_stage2_set_truck_animation", "drive")
 	if not _check(truck_animation != null and truck_animation.texture != null and truck_animation.name == "Stage2TruckChassis" and game.get("stage2_truck_animation_frames").get("drive").size() == 8, "The new truck chassis Sprite2D must use all eight cells from the 4x2 truck chassis sheet."): return
 	if not _check(game.get("stage2_truck_animation_frames").get("swerve_up").size() == 8 and game.get("stage2_truck_animation_frames").get("swerve_down").size() == 8 and game.get("stage2_truck_animation_frames").get("drive").size() == 8, "Drive, swerve-up and swerve-down must each use all eight cells from their separate 4x2 sheets."): return
 	if not _check(truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.texture.resource_path == "res://images/truck chassis.png", "The drive chassis must use a clean 4x2 source sheet with frame zero and no stale region clipping."): return
