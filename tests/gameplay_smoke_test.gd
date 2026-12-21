@@ -52,7 +52,7 @@ func _ready() -> void:
 	var mission_three_video_start := davy_script_text.find("func _play_stage2_mission3_final_cinematic()")
 	var mission_three_video_end := davy_script_text.find("\nfunc ", mission_three_video_start + 8)
 	var mission_three_video_block := davy_script_text.substr(mission_three_video_start, mission_three_video_end - mission_three_video_start)
-	if not _check(mission_three_video_block.contains("MissionThreePoliceLightPerimeter") and mission_three_video_block.contains("render_mode unshaded, blend_add") and mission_three_video_block.contains("red_burst") and mission_three_video_block.contains("blue_burst") and mission_three_video_block.contains("smoothstep(0.0, 0.42, min(edge_x, edge_y))"), "Mission Three cinematic must retain a subtle alternating red/blue emergency-light perimeter glow with soft inward falloff."): return
+	if not _check(mission_three_video_block.contains("MissionThreePoliceLightPerimeter") and mission_three_video_block.contains("render_mode unshaded, blend_add") and mission_three_video_block.contains("red_burst") and mission_three_video_block.contains("blue_burst") and mission_three_video_block.contains("smoothstep(0.0, 0.58, min(edge_x, edge_y))"), "Mission Three cinematic must retain a subtle alternating red/blue emergency-light perimeter glow with soft inward falloff."): return
 	var clear_sequence_start := davy_script_text.find("func _run_stage_clear_sequence(")
 	var clear_sequence_end := davy_script_text.find("func _finish_stage_clear_reveal()", clear_sequence_start)
 	var clear_sequence_block := davy_script_text.substr(clear_sequence_start, clear_sequence_end - clear_sequence_start)
