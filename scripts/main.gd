@@ -61,7 +61,10 @@ var STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE: Texture2D
 var STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE: Texture2D
 var STAGE2_SOUTH_PELHAM_DRIVING_IMAGE: Texture2D
 var STAGE2_DRIVING_MUSIC: AudioStream
-var STAGE2_TRUCK_SPRITE_SHEET: Texture2D
+var STAGE2_TRUCK_CHASSIS_TEXTURE: Texture2D
+var STAGE2_TRUCK_SWERVE_UP_TEXTURE: Texture2D
+var STAGE2_TRUCK_SWERVE_DOWN_TEXTURE: Texture2D
+var STAGE2_TRUCK_WHEEL_TEXTURE: Texture2D
 var STAGE2_POLICE_CAR_SPRITE_SHEET: Texture2D
 var STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET: Texture2D
 var STAGE2_POLICE_EXPLOSION_SPRITE_SHEET: Texture2D
@@ -176,7 +179,7 @@ const STAGE2_POLICE_LIGHT_COLORS: Array[Color] = [
 	Color(0.12, 0.42, 1.0),
 	Color(1.0, 0.08, 0.06)
 ]
-var STAGE2_TRUCK_SWERVE_SPRITE_SHEET: Texture2D
+var STAGE2_TRUCK_SWERVE_UP_TEXTURE: Texture2D
 var STAGE2_DRIVING_START_CUE: AudioStream
 var STAGE2_TIRE_SCREECH_SOUND: AudioStream
 var STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = []
@@ -317,7 +320,17 @@ var stage2_drive_hud: CanvasLayer
 var stage2_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
-var stage2_truck_art: AnimatedSprite2D
+var stage2_truck_art: Sprite2D
+var stage2_truck_front_wheel: Sprite2D
+var stage2_truck_rear_wheel: Sprite2D
+var stage2_truck_front_axle: Marker2D
+var stage2_truck_rear_axle: Marker2D
+var stage2_truck_animation_name := "drive"
+var stage2_truck_animation_frame := 0
+var stage2_truck_animation_elapsed := 0.0
+var stage2_truck_animation_frames: Dictionary = {}
+var stage2_truck_wheel_spin := 0.0
+var stage2_truck_wheel_radius := 22.5
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: Node2D
@@ -2822,7 +2835,7 @@ func _run_stage2_pipeline_one_preload() -> void:
 		"res://images/Truck Start.mp3", "res://images/lets roll.mp3", "res://images/pull out screech.mp3",
 		"res://images/mission 2 brief.jpg",
 		"res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3",
-		"res://images/Truck animations.png", "res://images/Truck Swirve.png",
+		"res://images/truck chassis.png", "res://images/swerve up.png", "res://images/swerve down.png", "res://images/wheel.png",
 		"res://images/Yippee.mp3", "res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
 		"res://images/universfield-slime-impact-352473.mp3",
@@ -2849,8 +2862,10 @@ func _run_stage2_pipeline_one_preload() -> void:
 	STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO = load("res://images/pull out screech.mp3") as AudioStream
 	STAGE2_MISSION_TWO_BRIEFING_IMAGE = load("res://images/mission 2 brief.jpg") as Texture2D
 	STAGE2_DRIVING_MUSIC = load("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3") as AudioStream
-	STAGE2_TRUCK_SPRITE_SHEET = load("res://images/Truck animations.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_SPRITE_SHEET = load("res://images/Truck Swirve.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/truck chassis.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/swerve up.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/swerve down.png") as Texture2D
+	STAGE2_TRUCK_WHEEL_TEXTURE = load("res://images/wheel.png") as Texture2D
 	STAGE2_DRIVING_START_CUE = load("res://images/Yippee.mp3") as AudioStream
 	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
 	STAGE2_CLOWN_IMPACT_SOUNDS = [
@@ -2858,7 +2873,7 @@ func _run_stage2_pipeline_one_preload() -> void:
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_STREET_1 == null or STAGE2_STREET_2 == null or STAGE2_STREET_3 == null or STAGE2_STREET3_CINEMATIC == null or STAGE2_GOLDEN_VARIETY_BELL == null or STAGE2_CASH_REGISTER_SOUND == null or STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT == null or STAGE2_GOLDEN_VARIETY_DOOR_AUDIO == null or STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO == null or STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO == null or STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO == null or STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO == null or STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_DRIVING_MUSIC == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_DRIVING_START_CUE == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_STREET_1 == null or STAGE2_STREET_2 == null or STAGE2_STREET_3 == null or STAGE2_STREET3_CINEMATIC == null or STAGE2_GOLDEN_VARIETY_BELL == null or STAGE2_CASH_REGISTER_SOUND == null or STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT == null or STAGE2_GOLDEN_VARIETY_DOOR_AUDIO == null or STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO == null or STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO == null or STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO == null or STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO == null or STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_DRIVING_MUSIC == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_SWERVE_UP_TEXTURE == null or STAGE2_TRUCK_SWERVE_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_DRIVING_START_CUE == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_pipeline_one_failed = true
 		push_error("Stage 2 Pipeline 1 could not bind every Mission One and Golden Variety resource.")
 		return
@@ -2907,21 +2922,35 @@ func _prepare_stage2_driving_truck() -> void:
 	stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
 	stage2_truck_root.position = Vector2(viewport.x * 0.24, stage2_drive_base_y)
 	stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
-	var truck_frames := _make_stage2_truck_frames()
-	if truck_frames != null:
-		_add_stage2_truck_swerve_animations(truck_frames)
-		var truck_art := AnimatedSprite2D.new()
-		truck_art.name = "Stage2TruckAnimatedSprite"
-		truck_art.sprite_frames = truck_frames
-		truck_art.animation = "drive"
+	if _stage2_prepare_truck_frames():
+		var truck_art := Sprite2D.new()
+		truck_art.name = "Stage2TruckChassis"
 		truck_art.centered = true
 		truck_art.position = Vector2(165.0, 69.5 + 18.5 * stage2_truck_drive_scale)
 		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		truck_art.animation_finished.connect(_on_stage2_truck_animation_finished)
-		truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
 		stage2_truck_art = truck_art
 		stage2_truck_root.add_child(truck_art)
-		truck_art.play("drive")
+		_stage2_set_truck_animation("drive")
+		stage2_truck_rear_axle = Marker2D.new()
+		stage2_truck_rear_axle.name = "RearAxlePivot"
+		stage2_truck_rear_axle.position = truck_art.position + Vector2(-81.0, 0.0)
+		stage2_truck_root.add_child(stage2_truck_rear_axle)
+		stage2_truck_front_axle = Marker2D.new()
+		stage2_truck_front_axle.name = "FrontAxlePivot"
+		stage2_truck_front_axle.position = truck_art.position + Vector2(98.0, 0.0)
+		stage2_truck_root.add_child(stage2_truck_front_axle)
+		stage2_truck_rear_wheel = Sprite2D.new()
+		stage2_truck_rear_wheel.name = "RearWheel"
+		stage2_truck_rear_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
+		stage2_truck_rear_wheel.centered = true
+		stage2_truck_rear_wheel.scale = Vector2.ONE * stage2_truck_drive_scale
+		stage2_truck_rear_axle.add_child(stage2_truck_rear_wheel)
+		stage2_truck_front_wheel = Sprite2D.new()
+		stage2_truck_front_wheel.name = "FrontWheel"
+		stage2_truck_front_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
+		stage2_truck_front_wheel.centered = true
+		stage2_truck_front_wheel.scale = Vector2.ONE * stage2_truck_drive_scale
+		stage2_truck_front_axle.add_child(stage2_truck_front_wheel)
 
 
 func _create_stage2_driving_menu() -> void:
@@ -3793,7 +3822,7 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
 	if truck_lane != police_lane:
 		return false
-	var truck_texture := stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
+	var truck_texture := stage2_truck_art.texture
 	var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
 	var truck_visible := _stage2_texture_visible_bounds(truck_texture)
 	var police_visible := _stage2_texture_visible_bounds(police_texture)
@@ -3813,7 +3842,7 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var truck_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_visible)
 	var police_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_visible)
 	var bumper_vertical_overlap := minf(truck_visible_canvas.end.y, police_visible_canvas.end.y) - maxf(truck_visible_canvas.position.y, police_visible_canvas.position.y)
-	print("[STAGE2 RAM BUMPER CONTACT] lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_art.animation, "/", stage2_truck_art.frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas, " bumper_overlap=", bumper_overlap, " vertical_overlap=", bumper_vertical_overlap)
+	print("[STAGE2 RAM BUMPER CONTACT] lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_animation_name, "/", stage2_truck_animation_frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas, " bumper_overlap=", bumper_overlap, " vertical_overlap=", bumper_vertical_overlap)
 	return bumper_overlap >= STAGE2_RAM_BUMPER_MIN_OVERLAP and bumper_overlap <= STAGE2_RAM_BUMPER_MAX_OVERLAP and bumper_vertical_overlap >= 3.0
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
@@ -3963,7 +3992,7 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 	# the hit window is only four pixels wide around that measured contact edge.
 	var engage_x := stage2_police_screen_x
 	if is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_police_sprite):
-		var truck_texture := stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
+		var truck_texture := stage2_truck_art.texture
 		var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
 		var truck_alpha_bounds := _stage2_texture_visible_bounds(truck_texture)
 		var police_alpha_bounds := _stage2_texture_visible_bounds(police_texture)
@@ -4112,163 +4141,102 @@ func _rotate_stage2_truck_wheel_in_frame(frame_image: Image, wheel_center: Vecto
 			frame_image.set_pixel(x, y, _sample_bilinear_rgba(source_image, sx, sy))
 
 
-func _make_stage2_truck_frames() -> SpriteFrames:
-	var source_texture := STAGE2_TRUCK_SPRITE_SHEET
-	if source_texture == null:
-		push_error("The supplied Stage 2 truck animation sheet could not be loaded.")
-		return null
-	var truck_image := source_texture.get_image()
-	if truck_image == null:
-		return null
-	if truck_image.is_compressed() and truck_image.decompress() != OK:
-		return null
-	truck_image.convert(Image.FORMAT_RGBA8)
-	if truck_image.get_width() % 4 != 0 or truck_image.get_height() % 2 != 0:
-		push_error("Truck animation sheet must use a 4x2 cell grid.")
-		return null
-	var cell_width := int(truck_image.get_width() / 4)
-	var cell_height := int(truck_image.get_height() / 2)
-	stage2_truck_swerve_scales.clear()
-	var frames := SpriteFrames.new()
-	frames.add_animation("drive")
-	frames.set_animation_speed("drive", 8.0)
-	frames.set_animation_loop("drive", true)
-	var rear_x := [84.0, 84.0, 84.0, 84.0]
-	var front_x := [263.0, 263.0, 263.0, 263.0]
-	var wheel_y := [276.0, 276.0, 276.0, 276.0]
-	var hubcap_radius := 22.5
-	# Find one shared opaque-content crop across all eight source cells.
-	# Cropping each cell independently changes texture dimensions and makes the
-	# truck visibly jump/wobble as the animation advances.
-	var min_x := cell_width
-	var min_y := cell_height
-	var max_x := -1
-	var max_y := -1
+func _stage2_build_truck_sheet_frames(sheet: Texture2D, sheet_name: String) -> Array[Texture2D]:
+	var frames: Array[Texture2D] = []
+	if sheet == null:
+		push_error("Stage 2 truck sheet is missing: " + sheet_name)
+		return frames
+	var image := sheet.get_image()
+	if image == null or image.is_empty() or image.get_width() % 4 != 0 or image.get_height() % 2 != 0:
+		push_error("Stage 2 truck sheet must be a valid 4x2 grid: " + sheet_name)
+		return frames
+	var cell_size := Vector2(image.get_width() / 4.0, image.get_height() / 2.0)
 	for row in range(2):
 		for column in range(4):
-			var cell_left := column * cell_width
-			var cell_top := row * cell_height
-			for y in range(cell_height):
-				for x in range(cell_width):
-					if truck_image.get_pixel(cell_left + x, cell_top + y).a > 0.01:
-						min_x = mini(min_x, x)
-						min_y = mini(min_y, y)
-						max_x = maxi(max_x, x)
-						max_y = maxi(max_y, y)
-	if max_x < min_x or max_y < min_y:
-		push_error("Truck animation sheet contains no visible frame content.")
-		return null
-	var frame_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
-	var crop_origin := Vector2(float(min_x), float(min_y))
-	stage2_truck_drive_scale = minf(278.0 / frame_size.x, 139.0 / frame_size.y)
-	var baked_drive_frame_number := 0
-	for row in range(2):
-		for column in range(4):
-			var cell_left := column * cell_width
-			var cell_top := row * cell_height
-			var source_y: float = wheel_y[column] if row == 0 else 239.0
-			var rear_frame_center := Vector2(rear_x[column], source_y) - crop_origin
-			var front_frame_center := Vector2(front_x[column], source_y) - crop_origin
-			var source_frame := truck_image.get_region(Rect2i(cell_left + min_x, cell_top + min_y, int(frame_size.x), int(frame_size.y)))
-			# The source sheet places the lower row 37 px higher inside its cells.
-			# Re-anchor those frames to the same wheel-contact baseline as row zero.
-			var frame_alignment_y := 37 if row == 1 else 0
-			var frame_image := Image.create(int(frame_size.x), int(frame_size.y) + 37, false, Image.FORMAT_RGBA8)
-			frame_image.fill(Color.TRANSPARENT)
-			frame_image.blit_rect(source_frame, Rect2i(Vector2i.ZERO, source_frame.get_size()), Vector2i(0, frame_alignment_y))
-			rear_frame_center.y += float(frame_alignment_y)
-			front_frame_center.y += float(frame_alignment_y)
-			var frame_rotation := TAU * float(baked_drive_frame_number) / 8.0
-			_rotate_stage2_truck_wheel_in_frame(frame_image, rear_frame_center, frame_rotation, hubcap_radius)
-			_rotate_stage2_truck_wheel_in_frame(frame_image, front_frame_center, frame_rotation, hubcap_radius)
-			frames.add_frame("drive", ImageTexture.create_from_image(frame_image))
-			baked_drive_frame_number += 1
-	if frames.get_frame_count("drive") != 8:
-		push_error("Truck animation sheet did not produce all eight frames.")
-		return null
+			var atlas := AtlasTexture.new()
+			atlas.atlas = sheet
+			atlas.region = Rect2(Vector2(column, row) * cell_size, cell_size)
+			frames.append(atlas)
 	return frames
 
 
-func _add_stage2_truck_swerve_animations(frames: SpriteFrames) -> void:
-	if STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null:
-		push_error("The supplied Stage 2 truck swerve sheet could not be loaded.")
-		return
-	var source_image := STAGE2_TRUCK_SWERVE_SPRITE_SHEET.get_image()
-	if source_image == null:
-		return
-	if source_image.is_compressed() and source_image.decompress() != OK:
-		return
-	source_image.convert(Image.FORMAT_RGBA8)
-	if source_image.get_width() % 4 != 0 or source_image.get_height() % 2 != 0:
-		push_error("Truck swerve sheet must use a 4x2 cell grid.")
-		return
-	_append_stage2_truck_swerve_row(frames, source_image, 0, "swerve_up")
-	_append_stage2_truck_swerve_row(frames, source_image, 1, "swerve_down")
+func _stage2_prepare_truck_frames() -> bool:
+	stage2_truck_animation_frames.clear()
+	var drive_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_CHASSIS_TEXTURE, "truck chassis.png")
+	var up_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_SWERVE_UP_TEXTURE, "swerve up.png")
+	var down_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_SWERVE_DOWN_TEXTURE, "swerve down.png")
+	if drive_frames.size() != 8 or up_frames.size() != 8 or down_frames.size() != 8 or STAGE2_TRUCK_WHEEL_TEXTURE == null:
+		push_error("Stage 2 truck requires three 4x2 chassis sheets and the independent wheel texture.")
+		return false
+	stage2_truck_animation_frames = {"drive": drive_frames, "swerve_up": up_frames, "swerve_down": down_frames}
+	var drive_image := drive_frames[0].get_image()
+	if drive_image == null:
+		return false
+	var opaque := Rect2i()
+	var found := false
+	for y in range(drive_image.get_height()):
+		for x in range(drive_image.get_width()):
+			if drive_image.get_pixel(x, y).a > 0.01:
+				if not found:
+					opaque = Rect2i(x, y, 1, 1)
+					found = true
+				else:
+					var right := maxi(opaque.position.x + opaque.size.x, x + 1)
+					var bottom := maxi(opaque.position.y + opaque.size.y, y + 1)
+					opaque.position.x = mini(opaque.position.x, x)
+					opaque.position.y = mini(opaque.position.y, y)
+					opaque.size = Vector2i(right - opaque.position.x, bottom - opaque.position.y)
+	if not found:
+		return false
+	stage2_truck_drive_scale = minf(278.0 / float(opaque.size.x), 139.0 / float(opaque.size.y))
+	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
+	return true
 
 
-func _append_stage2_truck_swerve_row(frames: SpriteFrames, source_image: Image, row: int, animation_name: String) -> void:
-	var cell_width := int(source_image.get_width() / 4)
-	var cell_height := int(source_image.get_height() / 2)
-	# Both steering directions use one shared crop and one shared display scale.
-	# Independent row/frame crops made the truck visibly resize between swerves.
-	var min_x := cell_width
-	var min_y := cell_height
-	var max_x := -1
-	var max_y := -1
-	for scan_row in range(2):
-		for column in range(4):
-			var cell_left := column * cell_width
-			var cell_top := scan_row * cell_height
-			for y in range(cell_height):
-				for x in range(cell_width):
-					if source_image.get_pixel(cell_left + x, cell_top + y).a > 0.01:
-						min_x = mini(min_x, x)
-						min_y = mini(min_y, y)
-						max_x = maxi(max_x, x)
-						max_y = maxi(max_y, y)
-	if max_x < min_x or max_y < min_y:
-		push_error("Truck swerve sheet contains an empty row or no visible artwork.")
+func _stage2_set_truck_animation(animation_name: String, reset_frame: bool = true) -> void:
+	if not stage2_truck_animation_frames.has(animation_name) or not is_instance_valid(stage2_truck_art):
 		return
-	var shared_size := Vector2(max_x - min_x + 1, max_y - min_y + 1)
-	# Steering poses must retain the exact normal-drive display scale.
-	# A separate crop-derived scale made the truck visibly grow/shrink on lane changes.
-	frames.add_animation(animation_name)
-	frames.set_animation_speed(animation_name, STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL / STAGE2_TRUCK_LANE_SHIFT_SECONDS)
-	frames.set_animation_loop(animation_name, false)
-	var weights := [0.85, 1.475, 1.475, 0.85]
-	for column in range(4):
-		var cell_left := column * cell_width
-		var cell_top := row * cell_height
-		var frame := AtlasTexture.new()
-		frame.atlas = STAGE2_TRUCK_SWERVE_SPRITE_SHEET
-		frame.region = Rect2(cell_left + min_x, cell_top + min_y, shared_size.x, shared_size.y)
-		frames.add_frame(animation_name, frame, float(weights[column]))
-	stage2_truck_swerve_scales[animation_name] = stage2_truck_drive_scale
+	if stage2_truck_animation_name != animation_name or reset_frame:
+		stage2_truck_animation_name = animation_name
+		stage2_truck_animation_frame = 0
+		stage2_truck_animation_elapsed = 0.0
+	stage2_truck_art.texture = stage2_truck_animation_frames[animation_name][stage2_truck_animation_frame]
+	
+
+
+func _stage2_update_truck_visual(delta: float) -> void:
+	if not is_instance_valid(stage2_truck_art):
+		return
+	var frame_count := 8
+	var frame_duration := 0.065 if stage2_truck_animation_name == "drive" else STAGE2_TRUCK_LANE_SHIFT_SECONDS / 8.0
+	stage2_truck_animation_elapsed += maxf(delta, 0.0)
+	while stage2_truck_animation_elapsed >= frame_duration:
+		stage2_truck_animation_elapsed -= frame_duration
+		if stage2_truck_animation_name == "drive":
+			stage2_truck_animation_frame = (stage2_truck_animation_frame + 1) % frame_count
+		else:
+			stage2_truck_animation_frame = mini(stage2_truck_animation_frame + 1, frame_count - 1)
+			if stage2_truck_animation_frame == frame_count - 1 and not stage2_drive_lane_shift_active:
+				_stage2_set_truck_animation("drive")
+				break
+	stage2_truck_art.texture = stage2_truck_animation_frames[stage2_truck_animation_name][stage2_truck_animation_frame]
+	stage2_truck_wheel_spin = fposmod(stage2_truck_wheel_spin + stage2_drive_speed * delta / maxf(stage2_truck_wheel_radius, 1.0), TAU)
+	if is_instance_valid(stage2_truck_front_wheel):
+		stage2_truck_front_wheel.rotation = stage2_truck_wheel_spin
+	if is_instance_valid(stage2_truck_rear_wheel):
+		stage2_truck_rear_wheel.rotation = stage2_truck_wheel_spin
 
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
-	if not is_instance_valid(stage2_truck_art) or stage2_truck_art.sprite_frames == null:
-		return
-	var desired_animation := ""
-	if up > 0.01 and down <= 0.01 and stage2_truck_art.sprite_frames.has_animation("swerve_up"):
-		desired_animation = "swerve_up"
-	elif down > 0.01 and up <= 0.01 and stage2_truck_art.sprite_frames.has_animation("swerve_down"):
-		desired_animation = "swerve_down"
-	if desired_animation.is_empty():
-		return
-	stage2_truck_art.play(desired_animation)
-	stage2_truck_art.speed_scale = 1.0
-	stage2_truck_art.scale = Vector2.ONE * float(stage2_truck_swerve_scales.get(desired_animation, 1.0))
+	if up > 0.01 and down <= 0.01:
+		_stage2_set_truck_animation("swerve_up")
+	elif down > 0.01 and up <= 0.01:
+		_stage2_set_truck_animation("swerve_down")
 
 
 func _on_stage2_truck_animation_finished() -> void:
-	if stage2_drive_lane_shift_active:
-		return
-	if not is_instance_valid(stage2_truck_art) or String(stage2_truck_art.animation) == "drive":
-		return
-	stage2_truck_art.play("drive")
-	stage2_truck_art.speed_scale = 1.0
-	stage2_truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
+	if not stage2_drive_lane_shift_active:
+		_stage2_set_truck_animation("drive")
 
 
 func _complete_stage2_truck_lane_shift() -> void:
@@ -4419,7 +4387,7 @@ func _start_stage2_south_pelham_preload() -> void:
 		"res://images/South Pelham brief.png", "res://images/South Pelham.png",
 		"res://videos/stage2_mission3_final_cinematic.ogv",
 		"res://images/03 - Rob Zombie - Dragula.mp3",
-		"res://images/Truck animations.png", "res://images/Truck Swirve.png",
+		"res://images/truck chassis.png", "res://images/swerve up.png", "res://images/swerve down.png", "res://images/wheel.png",
 		"res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
 		"res://images/universfield-slime-impact-352473.mp3",
@@ -4436,15 +4404,17 @@ func _start_stage2_south_pelham_preload() -> void:
 	STAGE2_SOUTH_PELHAM_DRIVING_IMAGE = load("res://images/South Pelham.png") as Texture2D
 	STAGE2_MISSION3_FINAL_CINEMATIC = load("res://videos/stage2_mission3_final_cinematic.ogv") as VideoStream
 	STAGE2_MISSION_TWO_MUSIC = load("res://images/03 - Rob Zombie - Dragula.mp3") as AudioStream
-	STAGE2_TRUCK_SPRITE_SHEET = load("res://images/Truck animations.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_SPRITE_SHEET = load("res://images/Truck Swirve.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/truck chassis.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/swerve up.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/swerve down.png") as Texture2D
+	STAGE2_TRUCK_WHEEL_TEXTURE = load("res://images/wheel.png") as Texture2D
 	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
 	STAGE2_CLOWN_IMPACT_SOUNDS = [
 		load("res://images/universfield-character-fall-impact-352287.mp3") as AudioStream,
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_SOUTH_PELHAM_DRIVING_IMAGE == null or STAGE2_MISSION3_FINAL_CINEMATIC == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_SOUTH_PELHAM_DRIVING_IMAGE == null or STAGE2_MISSION3_FINAL_CINEMATIC == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_SWERVE_UP_TEXTURE == null or STAGE2_TRUCK_SWERVE_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_south_pelham_preload_failed = true
 		push_error("Stage 2 Pipeline 3 could not bind every South Pelham driving resource.")
 		return
@@ -4928,7 +4898,7 @@ func _start_stage2_mission_two_preload() -> void:
 		"res://images/Woodlawn 1.jpg", "res://images/Woodlawn 2.jpg",
 		"res://images/Woodlawn 3.jpg", "res://images/Woodlawn 4.jpg",
 		"res://images/Woodlawn 5.jpg", "res://images/South Pelham brief.png",
-		"res://images/Truck animations.png", "res://images/Truck Swirve.png",
+		"res://images/truck chassis.png", "res://images/swerve up.png", "res://images/swerve down.png", "res://images/wheel.png",
 		"res://images/Pig 1.png", "res://images/Pig 2.png", "res://images/Pig 3.png",
 		"res://images/car crash.mp3", "res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
@@ -4950,8 +4920,10 @@ func _start_stage2_mission_two_preload() -> void:
 	STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE = load("res://images/Woodlawn 4.jpg") as Texture2D
 	STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE = load("res://images/Woodlawn 5.jpg") as Texture2D
 	STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE = load("res://images/South Pelham brief.png") as Texture2D
-	STAGE2_TRUCK_SPRITE_SHEET = load("res://images/Truck animations.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_SPRITE_SHEET = load("res://images/Truck Swirve.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/truck chassis.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/swerve up.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/swerve down.png") as Texture2D
+	STAGE2_TRUCK_WHEEL_TEXTURE = load("res://images/wheel.png") as Texture2D
 	STAGE2_POLICE_CAR_SPRITE_SHEET = load("res://images/Pig 1.png") as Texture2D
 	STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET = load("res://images/Pig 3.png") as Texture2D
 	STAGE2_POLICE_EXPLOSION_SPRITE_SHEET = load("res://images/Pig 2.png") as Texture2D
@@ -4962,7 +4934,7 @@ func _start_stage2_mission_two_preload() -> void:
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_SPRITE_SHEET == null or STAGE2_TRUCK_SWERVE_SPRITE_SHEET == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_SWERVE_UP_TEXTURE == null or STAGE2_TRUCK_SWERVE_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_mission_two_preload_failed = true
 		push_error("Stage 2 Pipeline 2 could not bind every Mission Two driving resource.")
 		return
@@ -7444,7 +7416,7 @@ func _is_stage2_truck_fully_offscreen(viewport_width: float) -> bool:
 		return false
 	# SpriteFrames exposes the actual cropped AtlasTexture used by the
 	# currently displayed animation frame. AnimatedSprite2D has no get_rect().
-	var frame_texture: Texture2D = stage2_truck_art.sprite_frames.get_frame_texture(stage2_truck_art.animation, stage2_truck_art.frame)
+	var frame_texture: Texture2D = stage2_truck_art.texture
 	if frame_texture == null:
 		return false
 	var frame_size: Vector2 = frame_texture.get_size()
@@ -7468,7 +7440,7 @@ func _physics_process(delta: float) -> void:
 				_stage2_enforce_police_lane_invariant()
 				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
-				# Hubcaps inherit truck movement through the sprite hierarchy.
+				# Both axle wheels inherit the truck root transform.
 				if _is_stage2_truck_fully_offscreen(viewport.x):
 					# Do not cut off a final collision's authored death animation.
 					var clown_death_still_playing := false
@@ -7499,7 +7471,7 @@ func _physics_process(delta: float) -> void:
 				_stage2_enforce_police_lane_invariant()
 				stage2_truck_root.position.y = _stage2_ground_contact_y(stage2_truck_lane_index, stage2_drive_lane) - STAGE2_TRUCK_WHEEL_CONTACT_Y
 				stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
-				# Baked wheel pixels remain aligned within the truck sprite during movement.
+				# Independent axle-pivot wheels inherit the chassis/root lane transform.
 				var previous_drive_scroll := stage2_drive_scroll
 				var frame_drive_speed := _get_stage2_drive_speed_for_frame(delta)
 				stage2_drive_scroll += frame_drive_speed * delta
