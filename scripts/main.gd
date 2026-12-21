@@ -331,6 +331,7 @@ var stage2_truck_animation_frames: Dictionary = {}
 var stage2_truck_wheel_spin := 0.0
 var stage2_truck_wheel_radius := 22.5
 var stage2_truck_drive_scale := 1.0
+var stage2_truck_wheel_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: Node2D
 var stage2_drive_clowns: Array[Dictionary] = []
@@ -2925,6 +2926,7 @@ func _prepare_stage2_driving_truck() -> void:
 		var truck_art := Sprite2D.new()
 		truck_art.name = "Stage2TruckChassis"
 		truck_art.centered = true
+		truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
 		truck_art.position = Vector2(165.0, 69.5 + 18.5 * stage2_truck_drive_scale)
 		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		stage2_truck_art = truck_art
@@ -2932,23 +2934,23 @@ func _prepare_stage2_driving_truck() -> void:
 		_stage2_set_truck_animation("drive")
 		stage2_truck_rear_axle = Marker2D.new()
 		stage2_truck_rear_axle.name = "RearAxlePivot"
-		stage2_truck_rear_axle.position = Vector2(-81.0, 54.0)
+		stage2_truck_rear_axle.position = Vector2(-81.0, 54.0) / maxf(stage2_truck_drive_scale, 0.001)
 		truck_art.add_child(stage2_truck_rear_axle)
 		stage2_truck_front_axle = Marker2D.new()
 		stage2_truck_front_axle.name = "FrontAxlePivot"
-		stage2_truck_front_axle.position = Vector2(98.0, 54.0)
+		stage2_truck_front_axle.position = Vector2(98.0, 54.0) / maxf(stage2_truck_drive_scale, 0.001)
 		truck_art.add_child(stage2_truck_front_axle)
 		stage2_truck_rear_wheel = Sprite2D.new()
 		stage2_truck_rear_wheel.name = "RearWheel"
 		stage2_truck_rear_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		stage2_truck_rear_wheel.centered = true
-		stage2_truck_rear_wheel.scale = Vector2.ONE * stage2_truck_drive_scale
+		stage2_truck_rear_wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
 		stage2_truck_rear_axle.add_child(stage2_truck_rear_wheel)
 		stage2_truck_front_wheel = Sprite2D.new()
 		stage2_truck_front_wheel.name = "FrontWheel"
 		stage2_truck_front_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		stage2_truck_front_wheel.centered = true
-		stage2_truck_front_wheel.scale = Vector2.ONE * stage2_truck_drive_scale
+		stage2_truck_front_wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
 		stage2_truck_front_axle.add_child(stage2_truck_front_wheel)
 
 
@@ -4193,6 +4195,10 @@ func _stage2_prepare_truck_frames() -> bool:
 	if not found:
 		return false
 	stage2_truck_drive_scale = minf(278.0 / float(opaque.size.x), 139.0 / float(opaque.size.y))
+	# The wheel is a separate 1024px texture. Convert its intended 45px on-screen
+	# diameter into the chassis-local scale so the parent's chassis scale is not
+	# applied twice (or mistaken for the wheel's own scale).
+	stage2_truck_wheel_scale = (stage2_truck_wheel_radius * 2.0) / float(STAGE2_TRUCK_WHEEL_TEXTURE.get_width()) / maxf(stage2_truck_drive_scale, 0.001)
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	return true
 
