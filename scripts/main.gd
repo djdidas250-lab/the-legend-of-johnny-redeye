@@ -2933,11 +2933,11 @@ func _prepare_stage2_driving_truck() -> void:
 		_stage2_set_truck_animation("drive")
 		stage2_truck_rear_axle = Marker2D.new()
 		stage2_truck_rear_axle.name = "RearAxlePivot"
-		stage2_truck_rear_axle.position = Vector2(-81.0, 0.0)
+		stage2_truck_rear_axle.position = Vector2(-81.0, 54.0)
 		truck_art.add_child(stage2_truck_rear_axle)
 		stage2_truck_front_axle = Marker2D.new()
 		stage2_truck_front_axle.name = "FrontAxlePivot"
-		stage2_truck_front_axle.position = Vector2(98.0, 0.0)
+		stage2_truck_front_axle.position = Vector2(98.0, 54.0)
 		truck_art.add_child(stage2_truck_front_axle)
 		stage2_truck_rear_wheel = Sprite2D.new()
 		stage2_truck_rear_wheel.name = "RearWheel"
@@ -4220,6 +4220,9 @@ func _stage2_update_truck_visual(delta: float) -> void:
 				_stage2_set_truck_animation("drive")
 				break
 	stage2_truck_art.texture = stage2_truck_animation_frames[stage2_truck_animation_name][stage2_truck_animation_frame]
+	var pitch_direction := -1.0 if stage2_truck_animation_name == "swerve_up" else (1.0 if stage2_truck_animation_name == "swerve_down" else 0.0)
+	var pitch_progress := float(stage2_truck_animation_frame) / 7.0 if pitch_direction != 0.0 else 0.0
+	stage2_truck_art.rotation = pitch_direction * 0.035 * sin(pitch_progress * PI)
 	stage2_truck_wheel_spin = fposmod(stage2_truck_wheel_spin + stage2_drive_speed * delta / maxf(stage2_truck_wheel_radius, 1.0), TAU)
 	if is_instance_valid(stage2_truck_front_wheel):
 		stage2_truck_front_wheel.rotation = stage2_truck_wheel_spin
