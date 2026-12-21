@@ -333,7 +333,7 @@ var stage2_truck_frame_vertical_offsets: Dictionary = {}
 var stage2_truck_chassis_baseline_bottom := 0.0
 var stage2_truck_art_home_y := 0.0
 var stage2_truck_wheel_spin := 0.0
-var stage2_truck_wheel_radius := 31.0
+var stage2_truck_wheel_radius := 25.5
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_wheel_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
@@ -4302,10 +4302,10 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 		if not is_instance_valid(wheel):
 			continue
 		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
-		# The drive sheet has empty wheel wells, so the independent wheel nodes
-		# must be visible in this state. Both swerve sheets already contain fully
-		# baked wheels; hide the independent nodes there to prevent duplicates.
-		wheel.visible = stage2_truck_animation_name == "drive"
+		# The independent wheel sprites remain visible through every chassis state.
+		# Their measured 51px diameter overlays the smaller baked swerve wheels,
+		# preserving one continuous spinning wheel presentation during lane shifts.
+		wheel.visible = true
 		wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
 		# The wheel sprites must render over the chassis Sprite2D in every
 		# state. Relative z keeps them one draw step above the chassis within
