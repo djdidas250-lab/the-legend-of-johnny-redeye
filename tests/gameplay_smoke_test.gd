@@ -465,6 +465,22 @@ func _ready() -> void:
 	if not _check(truck_animation.texture.resource_path == "res://images/swerve up.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-up texture swaps must reset the 4x2 frame grid and clear stale region state."): return
 	game.call("_stage2_set_truck_animation", "swerve_down")
 	if not _check(truck_animation.texture.resource_path == "res://images/swerve down.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-down texture swaps must reset the 4x2 frame grid and clear stale region state."): return
+	# Verify every authored cell keeps the chassis' visible lower edge on one
+	# fixed baseline while the two axle markers and wheels remain on one plane.
+	var frame_offset_map: Dictionary = game.get("stage2_truck_frame_vertical_offsets")
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		var frame_textures: Array = game.get("stage2_truck_animation_frames")[animation_name]
+		var frame_offsets: Array = frame_offset_map[animation_name]
+		if not _check(frame_textures.size() == 8 and frame_offsets.size() == 8, "Each chassis animation must have eight precomputed axle-baseline offsets."): return
+		for frame_index in range(8):
+			game.set("stage2_truck_animation_name", animation_name)
+			game.set("stage2_truck_animation_frame", frame_index)
+			game.call("_stage2_apply_truck_animation_frame")
+			var visible_frame_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", frame_textures[frame_index])
+			var aligned_bottom := visible_frame_bounds.end.y + float(frame_offsets[frame_index])
+			if not _check(is_equal_approx(aligned_bottom, float(game.get("stage2_truck_chassis_baseline_bottom"))) and is_equal_approx(truck_animation.position.y, float(game.get("stage2_truck_art_home_y"))) and is_equal_approx(front_wheel.global_position.y, rear_wheel.global_position.y), "Every drive/swerve frame must hold a fixed chassis baseline without idle Y bob or wheel-plane separation."): return
+	game.call("_stage2_set_truck_animation", "drive")
+	if not _check(truck_animation.clip_children == CanvasItem.CLIP_CHILDREN_DISABLED and truck_animation.modulate.is_equal_approx(Color.WHITE) and truck_animation.self_modulate.is_equal_approx(Color.WHITE), "Chassis texture swaps must clear clipping and modulation overrides."): return
 	# Simulate a hit/RAM state trying to hide, dim or rescale a wheel; the
 	# shared presentation lock must restore both wheels independently.
 	front_wheel.visible = false
@@ -474,7 +490,7 @@ func _ready() -> void:
 	front_wheel.modulate = Color(0.3, 0.3, 0.3, 0.3)
 	rear_wheel.modulate = Color(0.3, 0.3, 0.3, 0.3)
 	game.call("_stage2_lock_truck_wheel_visuals")
-	if not _check(front_wheel.visible and rear_wheel.visible and front_wheel.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_wheel_scale"))) and rear_wheel.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_wheel_scale"))) and front_wheel.z_index == -1 and rear_wheel.z_index == -1 and front_wheel.z_as_relative and rear_wheel.z_as_relative and front_wheel.modulate.is_equal_approx(Color.WHITE) and rear_wheel.modulate.is_equal_approx(Color.WHITE), "Both independent wheels must retain visibility, display scale, bright modulation and behind-chassis draw order through RAM/hit state changes."): return
+	if not _check(front_wheel.visible and rear_wheel.visible and front_wheel.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_wheel_scale"))) and rear_wheel.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_wheel_scale"))) and front_wheel.z_index == -1 and rear_wheel.z_index == -1 and front_wheel.z_as_relative and rear_wheel.z_as_relative and front_wheel.modulate.is_equal_approx(Color.WHITE) and rear_wheel.modulate.is_equal_approx(Color.WHITE) and front_wheel.self_modulate.is_equal_approx(Color.WHITE) and rear_wheel.self_modulate.is_equal_approx(Color.WHITE), "Both independent wheels must retain visibility, display scale, bright modulation and behind-chassis draw order through RAM/hit state changes."): return
 	game.call("_stage2_set_truck_animation", "drive")
 	var active_truck_frame := game.call("_stage2_get_truck_current_frame_texture") as Texture2D
 	if not _check(active_truck_frame != null and active_truck_frame.get_width() * 4 == truck_animation.texture.get_width() and active_truck_frame.get_height() * 2 == truck_animation.texture.get_height(), "RAM collision and hit-flash bounds must use only the currently displayed 4x2 truck cell, never the full sprite sheet."): return
