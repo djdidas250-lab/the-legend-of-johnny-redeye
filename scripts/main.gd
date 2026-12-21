@@ -4251,8 +4251,6 @@ func _stage2_update_truck_visual(delta: float) -> void:
 				_stage2_set_truck_animation("drive")
 				break
 	_stage2_apply_truck_animation_frame()
-	var pitch_direction := -1.0 if stage2_truck_animation_name == "swerve_up" else (1.0 if stage2_truck_animation_name == "swerve_down" else 0.0)
-	var pitch_progress := float(stage2_truck_animation_frame) / 7.0 if pitch_direction != 0.0 else 0.0
 	# Lane interpolation moves the wheel-contact anchor along the road.
 	# Rotating around the chassis centre lifts one axle during swerve frames.
 	# Keep the chassis level and let the authored swerve sheet provide the pose.
