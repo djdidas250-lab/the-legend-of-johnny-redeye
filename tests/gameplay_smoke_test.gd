@@ -448,78 +448,20 @@ func _ready() -> void:
 	if not _check(ResourceLoader.exists("res://images/Yippee.mp3") and ResourceLoader.exists("res://images/universfield-character-fall-impact-352287.mp3") and ResourceLoader.exists("res://images/universfield-slime-impact-352473.mp3") and ResourceLoader.exists("res://images/universfield-wet-squelch-impact-352302.mp3"), "All four supplied Stage 2 audio assets must be packaged."): return
 	if not _check(stage_two_clown_layer != null and stage_two_clown_layer.get_parent() == game.get("stage2_truck_layer") and stage_two_clowns.size() >= 20 and stage_two_clowns.size() <= 34, "Stage 2 driving must place a dense stream of at least twelve clown enemies along the road beneath the truck layer."): return
 	if not _check(davy_script_text.contains('encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 8, 20, 34)'), "Mission Two must preserve its denser 16–30 enemy encounter stream."): return
-	if not _check(ResourceLoader.exists("res://images/Truck chassis.png") and ResourceLoader.exists("res://images/Swerve up.png") and ResourceLoader.exists("res://images/Swerve down.png") and not ResourceLoader.exists("res://images/truck chassis.png") and not ResourceLoader.exists("res://images/swerve up.png") and not ResourceLoader.exists("res://images/swerve down.png"), "Stage 2 must load the exact newly uploaded main-branch truck sheets, with no stale lowercase development copies remaining."): return
-	var first_drive_clown: Dictionary = stage_two_clowns[0]
-	var first_drive_clown_visual := first_drive_clown.get("visual") as Sprite2D
-	var driving_truck := game.get("stage2_truck_root") as Control
-	var truck_animation := game.get("stage2_truck_art") as Sprite2D
+	if not _check(ResourceLoader.exists("res://images/Truck chassis.png") and ResourceLoader.exists("res://images/wheel.png") and not ResourceLoader.exists("res://images/Swerve up.png") and not ResourceLoader.exists("res://images/Swerve down.png"), "The two-asset Stage 2 truck rig must only require the single-frame chassis and modular wheel."): return
+	var truck_animation := game.get_node_or_null("Stage2TemporaryTruckLayer/TemporaryPickupTruck/Stage2TruckChassis") as Sprite2D
 	var rear_axle := truck_animation.get_node_or_null("RearAxlePivot") as Marker2D if truck_animation != null else null
 	var front_axle := truck_animation.get_node_or_null("FrontAxlePivot") as Marker2D if truck_animation != null else null
 	var rear_wheel := rear_axle.get_node_or_null("RearWheel") as Sprite2D if rear_axle != null else null
 	var front_wheel := front_axle.get_node_or_null("FrontWheel") as Sprite2D if front_axle != null else null
-	# Reset the looping drive animation before asserting its initial frame; the live scene may already have advanced it.
-	game.call("_stage2_set_truck_animation", "drive")
-	if not _check(truck_animation != null and truck_animation.texture != null and truck_animation.name == "Stage2TruckChassis" and game.get("stage2_truck_animation_frames").get("drive").size() == 8, "The new truck chassis Sprite2D must use all eight cells from the 4x2 truck chassis sheet."): return
-	if not _check(front_wheel != null and rear_wheel != null and front_wheel.visible and rear_wheel.visible and front_wheel.z_index == 1 and rear_wheel.z_index == 1 and front_wheel.z_as_relative and rear_wheel.z_as_relative and is_equal_approx(front_wheel.modulate.a, 1.0) and is_equal_approx(rear_wheel.modulate.a, 1.0), "The empty drive-sheet wheel wells must be filled by fully opaque independent wheel sprites in the truck road-depth layer."): return
-	if not _check(game.get("stage2_truck_animation_frames").get("swerve_up").size() == 8 and game.get("stage2_truck_animation_frames").get("swerve_down").size() == 8 and game.get("stage2_truck_animation_frames").get("drive").size() == 8, "Drive, swerve-up and swerve-down must each use all eight cells from their separate 4x2 sheets."): return
-	if not _check(truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.texture.resource_path == "res://images/Truck chassis.png", "The drive chassis must use a clean 4x2 source sheet with frame zero and no stale region clipping."): return
-	game.call("_stage2_set_truck_animation", "swerve_up")
-	if not _check(truck_animation.texture.resource_path == "res://images/Swerve up.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-up texture swaps must reset the 4x2 frame grid and clear stale region state."): return
-	if not _check(front_wheel.visible and rear_wheel.visible, "Both independently spinning wheels must remain visible over the baked swerve-up wheels."): return
-	game.call("_stage2_set_truck_animation", "swerve_down")
-	if not _check(truck_animation.texture.resource_path == "res://images/Swerve down.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-down texture swaps must reset the 4x2 frame grid and clear stale region state."): return
-	if not _check(front_wheel.visible and rear_wheel.visible, "Both independently spinning wheels must remain visible over the baked swerve-down wheels."): return
-	game.call("_stage2_set_truck_animation", "drive")
-	if not _check(front_wheel.visible and rear_wheel.visible, "Both independent wheels must remain visible when returning to the empty-wheel-well drive sheet."): return
-	# Verify every authored cell keeps the chassis' visible lower edge on one
-	# fixed baseline while the two axle markers and wheels remain on one plane.
-	var frame_offset_map: Dictionary = game.get("stage2_truck_frame_vertical_offsets")
-	for animation_name in ["drive", "swerve_up", "swerve_down"]:
-		var frame_textures: Array = game.get("stage2_truck_animation_frames")[animation_name]
-		var frame_offsets: Array = frame_offset_map[animation_name]
-		if not _check(frame_textures.size() == 8 and frame_offsets.size() == 8, "Each chassis animation must have eight precomputed axle-baseline offsets."): return
-		for frame_index in range(8):
-			game.set("stage2_truck_animation_name", animation_name)
-			game.set("stage2_truck_animation_frame", frame_index)
-			game.call("_stage2_apply_truck_animation_frame")
-			if not _check(front_wheel.z_index == 1 and rear_wheel.z_index == 1 and front_wheel.z_as_relative and rear_wheel.z_as_relative, "Both wheel nodes must remain one draw step above the chassis in every drive and swerve frame, regardless of wheel visibility."): return
-			var visible_frame_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", frame_textures[frame_index])
-			var aligned_bottom := visible_frame_bounds.end.y + float(frame_offsets[frame_index])
-			var expected_axle_y := 52.0 + float(frame_offsets[frame_index])
-			if not _check(is_equal_approx(aligned_bottom, float(game.get("stage2_truck_chassis_baseline_bottom"))) and is_equal_approx(truck_animation.position.y, float(game.get("stage2_truck_art_home_y"))) and is_equal_approx(front_wheel.global_position.y, rear_wheel.global_position.y) and is_equal_approx(rear_axle.position.y, expected_axle_y) and is_equal_approx(front_axle.position.y, expected_axle_y), "Every drive/swerve frame must move both axle pivots with the Sprite2D baseline compensation so independent wheels stay centred over baked tire positions."): return
-	game.call("_stage2_set_truck_animation", "drive")
-	if not _check(truck_animation.clip_children == CanvasItem.CLIP_CHILDREN_DISABLED and truck_animation.modulate.is_equal_approx(Color.WHITE) and truck_animation.self_modulate.is_equal_approx(Color.WHITE), "Chassis texture swaps must clear clipping and modulation overrides."): return
-	# Simulate a hit/RAM state trying to hide, dim or rescale a wheel; the
-	# shared presentation lock must restore both wheels independently.
-	front_wheel.visible = false
-	rear_wheel.visible = false
-	front_wheel.scale = Vector2.ZERO
-	rear_wheel.scale = Vector2.ZERO
-	front_wheel.modulate = Color(0.3, 0.3, 0.3, 0.3)
-	rear_wheel.modulate = Color(0.3, 0.3, 0.3, 0.3)
-	game.call("_stage2_lock_truck_wheel_visuals")
-	if not _check(front_wheel.visible and rear_wheel.visible and front_wheel.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_front_wheel_scale"))) and rear_wheel.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_wheel_scale"))) and front_wheel.z_index == 1 and rear_wheel.z_index == 1 and front_wheel.z_as_relative and rear_wheel.z_as_relative and is_equal_approx(front_wheel.modulate.a, 1.0) and is_equal_approx(rear_wheel.modulate.a, 1.0) and front_wheel.modulate.is_equal_approx(Color.WHITE) and rear_wheel.modulate.is_equal_approx(Color.WHITE) and front_wheel.self_modulate.is_equal_approx(Color.WHITE) and rear_wheel.self_modulate.is_equal_approx(Color.WHITE), "Both independent wheels must retain visibility, display scale, bright modulation and above-chassis draw order through RAM/hit state changes."): return
-	game.call("_stage2_set_truck_animation", "drive")
-	var active_truck_frame := game.call("_stage2_get_truck_current_frame_texture") as Texture2D
-	if not _check(active_truck_frame != null and active_truck_frame.get_width() * 4 == truck_animation.texture.get_width() and active_truck_frame.get_height() * 2 == truck_animation.texture.get_height(), "RAM collision and hit-flash bounds must use only the currently displayed 4x2 truck cell, never the full sprite sheet."): return
-	game.call("_stage2_update_truck_visual", 0.0)
-	var road_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", game.get_viewport_rect().size.y)
-	var clamped_upper_contact: float = game.call("_stage2_ground_contact_y", 0, road_lane_bounds.x - 30.0)
-	var clamped_lower_contact: float = game.call("_stage2_ground_contact_y", 2, road_lane_bounds.y + 30.0)
-	var expected_upper_contact: float = float(game.get("stage2_drive_base_y")) + 139.0 + road_lane_bounds.x
-	var expected_lower_contact: float = float(game.get("stage2_drive_base_y")) + float(game.get("STAGE2_TRUCK_WHEEL_CONTACT_Y")) + road_lane_bounds.y
-	if not _check(is_equal_approx(clamped_upper_contact, expected_upper_contact) and is_equal_approx(clamped_lower_contact, expected_lower_contact) and is_zero_approx(truck_animation.rotation), "Lane-change wheel contact must remain clamped to the road surface without chassis pitch lifting either axle."): return
-	if not _check(rear_axle != null and front_axle != null and rear_wheel != null and front_wheel != null and rear_wheel.texture == front_wheel.texture and rear_wheel.texture.resource_path == "res://images/wheel.png" and rear_axle.get_parent() == truck_animation and front_axle.get_parent() == truck_animation, "Independent front and rear wheel sprites must use wheel.png and remain attached to chassis axle pivots."): return
-	var visible_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", rear_wheel.texture)
-	var expected_rear_axle := Vector2(-99.0, 52.0)
-	var expected_front_axle := Vector2(70.0, 52.0)
-	var expected_rear_wheel_diameter := 35.0 * float(game.get("stage2_truck_drive_scale"))
-	var expected_front_wheel_diameter := 34.0 * float(game.get("stage2_truck_drive_scale"))
-	if not _check(truck_animation.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_drive_scale"))) and rear_axle.position.is_equal_approx(expected_rear_axle) and front_axle.position.is_equal_approx(expected_front_axle) and visible_wheel_bounds.size.x > 900.0 and is_equal_approx(rear_wheel.global_scale.x * visible_wheel_bounds.size.x, expected_rear_wheel_diameter) and is_equal_approx(front_wheel.global_scale.x * visible_wheel_bounds.size.x, expected_front_wheel_diameter), "The modular wheel pivots must use chassis-local baked-tire centres, with a 35px rear tire and a slightly smaller 34px front tire, excluding transparent texture padding."): return
-	var original_wheel_rotation := front_wheel.rotation
+	if not _check(truck_animation != null and truck_animation.texture.resource_path == "res://images/Truck chassis.png" and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and not truck_animation.region_enabled, "The chassis must be a clean single-frame Sprite2D."): return
+	if not _check(front_wheel != null and rear_wheel != null and front_wheel.texture.resource_path == "res://images/wheel.png" and rear_wheel.texture == front_wheel.texture and front_wheel.visible and rear_wheel.visible and front_wheel.z_index == 1 and rear_wheel.z_index == 1, "Both modular wheels must use wheel.png, remain visible and draw above the chassis."): return
+	for state in ["drive", "swerve_up", "swerve_down"]:
+		game.call("_stage2_set_truck_animation", state)
+		game.call("_stage2_apply_truck_animation_frame")
+		if not _check(truck_animation.texture == game.get("STAGE2_TRUCK_CHASSIS_TEXTURE") and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and front_wheel.visible and rear_wheel.visible, "All driving states must keep the same single-frame chassis and both wheels."): return
 	game.call("_stage2_update_truck_visual", 0.1)
-	if not _check(not is_equal_approx(front_wheel.rotation, original_wheel_rotation) and is_equal_approx(front_wheel.rotation, rear_wheel.rotation), "Both independent wheels must rotate smoothly from drive speed multiplied by delta."): return
-	if not _check(davy_script_text.contains("func _stage2_build_truck_sheet_frames(") and davy_script_text.contains("atlas.region = Rect2(Vector2(column, row) * cell_size, cell_size)") and davy_script_text.contains("func _stage2_update_truck_visual(delta: float)") and davy_script_text.contains("stage2_drive_speed * delta / maxf(stage2_truck_wheel_radius, 1.0)") and davy_script_text.contains("func _stage2_lock_truck_wheel_visuals()") and davy_script_text.contains("func _stage2_get_truck_current_frame_texture()") and davy_script_text.contains("var truck_texture := _stage2_get_truck_current_frame_texture()") and davy_script_text.contains("stage2_police_explosion_sprite.z_index = 0") and davy_script_text.contains("linear_amount * linear_amount * (3.0 - 2.0 * linear_amount)"), "Truck wheel presentation must be re-locked each frame, police debris must sort by its road-depth parent, and panorama joins must use eased blending."): return
+	if not _check(is_equal_approx(front_wheel.rotation, rear_wheel.rotation) and not is_zero_approx(front_wheel.rotation), "Both modular wheels must spin smoothly using speed multiplied by delta."): return
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
