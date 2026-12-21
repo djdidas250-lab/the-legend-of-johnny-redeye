@@ -3833,6 +3833,18 @@ func _stage2_sprite_visible_canvas_bounds(sprite: Node2D, visible: Rect2) -> Rec
 	return Rect2(Vector2(left, top), Vector2(right - left, bottom - top))
 
 
+func _stage2_get_truck_current_frame_texture() -> Texture2D:
+	# Sprite2D.texture is the complete 4x2 sheet; collision and flash bounds
+	# must be measured against the visible cell, not the other seven poses.
+	if not is_instance_valid(stage2_truck_art):
+		return null
+	var frames: Array = stage2_truck_animation_frames.get(stage2_truck_animation_name, [])
+	if frames.is_empty():
+		return null
+	var frame_index := clampi(stage2_truck_animation_frame, 0, frames.size() - 1)
+	return frames[frame_index] as Texture2D
+
+
 func _stage2_ram_contact_is_visually_aligned() -> bool:
 	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
 		return false
@@ -3842,7 +3854,7 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
 	if truck_lane != police_lane:
 		return false
-	var truck_texture := stage2_truck_art.texture
+	var truck_texture := _stage2_get_truck_current_frame_texture()
 	var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
 	var truck_visible := _stage2_texture_visible_bounds(truck_texture)
 	var police_visible := _stage2_texture_visible_bounds(police_texture)
@@ -4012,7 +4024,7 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 	# the hit window is only four pixels wide around that measured contact edge.
 	var engage_x := stage2_police_screen_x
 	if is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_police_sprite):
-		var truck_texture := stage2_truck_art.texture
+		var truck_texture := _stage2_get_truck_current_frame_texture()
 		var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
 		var truck_alpha_bounds := _stage2_texture_visible_bounds(truck_texture)
 		var police_alpha_bounds := _stage2_texture_visible_bounds(police_texture)
