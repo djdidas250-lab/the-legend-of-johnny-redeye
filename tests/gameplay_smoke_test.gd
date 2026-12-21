@@ -454,8 +454,8 @@ func _ready() -> void:
 	var front_axle := truck_animation.get_node_or_null("FrontAxlePivot") as Marker2D if truck_animation != null else null
 	var rear_wheel := rear_axle.get_node_or_null("RearWheel") as Sprite2D if rear_axle != null else null
 	var front_wheel := front_axle.get_node_or_null("FrontWheel") as Sprite2D if front_axle != null else null
-	if not _check(truck_animation != null and truck_animation.texture.resource_path == "res://images/Truck chassis.png" and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and not truck_animation.region_enabled, "The chassis must be a clean single-frame Sprite2D."): return
-	if not _check(front_wheel != null and rear_wheel != null and front_wheel.texture.resource_path == "res://images/wheel.png" and rear_wheel.texture == front_wheel.texture and front_wheel.visible and rear_wheel.visible and front_wheel.z_index == 1 and rear_wheel.z_index == 1, "Both modular wheels must use wheel.png, remain visible and draw above the chassis."): return
+	if not _check(truck_animation != null and truck_animation.texture.resource_path == "res://images/Truck chassis.png" and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.z_index == 1 and truck_animation.z_as_relative, "The chassis must be a clean single-frame Sprite2D above same-depth enemies."): return
+	if not _check(front_wheel != null and rear_wheel != null and front_wheel.texture.resource_path == "res://images/wheel.png" and rear_wheel.texture == front_wheel.texture and front_wheel.visible and rear_wheel.visible and front_wheel.z_index == 1 and rear_wheel.z_index == 1 and is_equal_approx(front_wheel.scale.x / rear_wheel.scale.x, 0.96), "Both modular wheels must use wheel.png, remain visible, use the corrected front/rear sizing, and draw above the chassis."): return
 	for state in ["drive", "swerve_up", "swerve_down"]:
 		game.call("_stage2_set_truck_animation", state)
 		game.call("_stage2_apply_truck_animation_frame")
