@@ -465,6 +465,16 @@ func _ready() -> void:
 	if not _check(truck_animation.texture.resource_path == "res://images/swerve up.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-up texture swaps must reset the 4x2 frame grid and clear stale region state."): return
 	game.call("_stage2_set_truck_animation", "swerve_down")
 	if not _check(truck_animation.texture.resource_path == "res://images/swerve down.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-down texture swaps must reset the 4x2 frame grid and clear stale region state."): return
+	# Simulate a hit/RAM state trying to hide, dim or rescale a wheel; the
+	# shared presentation lock must restore both wheels independently.
+	front_wheel.visible = false
+	rear_wheel.visible = false
+	front_wheel.scale = Vector2.ZERO
+	rear_wheel.scale = Vector2.ZERO
+	front_wheel.modulate = Color(0.3, 0.3, 0.3, 0.3)
+	rear_wheel.modulate = Color(0.3, 0.3, 0.3, 0.3)
+	game.call("_stage2_lock_truck_wheel_visuals")
+	if not _check(front_wheel.visible and rear_wheel.visible and front_wheel.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_wheel_scale"))) and rear_wheel.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_wheel_scale"))) and front_wheel.z_index == -1 and rear_wheel.z_index == -1 and front_wheel.z_as_relative and rear_wheel.z_as_relative and front_wheel.modulate.is_equal_approx(Color.WHITE) and rear_wheel.modulate.is_equal_approx(Color.WHITE), "Both independent wheels must retain visibility, display scale, bright modulation and behind-chassis draw order through RAM/hit state changes."): return
 	game.call("_stage2_set_truck_animation", "drive")
 	game.call("_stage2_update_truck_visual", 0.0)
 	var road_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", game.get_viewport_rect().size.y)
@@ -478,7 +488,7 @@ func _ready() -> void:
 	var original_wheel_rotation := front_wheel.rotation
 	game.call("_stage2_update_truck_visual", 0.1)
 	if not _check(not is_equal_approx(front_wheel.rotation, original_wheel_rotation) and is_equal_approx(front_wheel.rotation, rear_wheel.rotation), "Both independent wheels must rotate smoothly from drive speed multiplied by delta."): return
-	if not _check(davy_script_text.contains("func _stage2_build_truck_sheet_frames(") and davy_script_text.contains("atlas.region = Rect2(Vector2(column, row) * cell_size, cell_size)") and davy_script_text.contains("func _stage2_update_truck_visual(delta: float)") and davy_script_text.contains("stage2_drive_speed * delta / maxf(stage2_truck_wheel_radius, 1.0)"), "Truck sprite swapping must use clean 4x2 atlas regions and wheel spin must be frame-rate independent."): return
+	if not _check(davy_script_text.contains("func _stage2_build_truck_sheet_frames(") and davy_script_text.contains("atlas.region = Rect2(Vector2(column, row) * cell_size, cell_size)") and davy_script_text.contains("func _stage2_update_truck_visual(delta: float)") and davy_script_text.contains("stage2_drive_speed * delta / maxf(stage2_truck_wheel_radius, 1.0)") and davy_script_text.contains("func _stage2_lock_truck_wheel_visuals()") and davy_script_text.contains("stage2_police_explosion_sprite.z_index = 0") and davy_script_text.contains("linear_amount * linear_amount * (3.0 - 2.0 * linear_amount)"), "Truck wheel presentation must be re-locked each frame, police debris must sort by its road-depth parent, and panorama joins must use eased blending."): return
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
