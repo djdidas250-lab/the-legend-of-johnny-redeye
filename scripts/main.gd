@@ -2946,13 +2946,20 @@ func _prepare_stage2_driving_truck() -> void:
 		stage2_truck_rear_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		stage2_truck_rear_wheel.centered = true
 		stage2_truck_rear_wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
+		stage2_truck_rear_wheel.z_index = -1
+		stage2_truck_rear_wheel.z_as_relative = true
+		stage2_truck_rear_wheel.modulate = Color.WHITE
 		stage2_truck_rear_axle.add_child(stage2_truck_rear_wheel)
 		stage2_truck_front_wheel = Sprite2D.new()
 		stage2_truck_front_wheel.name = "FrontWheel"
 		stage2_truck_front_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		stage2_truck_front_wheel.centered = true
 		stage2_truck_front_wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
+		stage2_truck_front_wheel.z_index = -1
+		stage2_truck_front_wheel.z_as_relative = true
+		stage2_truck_front_wheel.modulate = Color.WHITE
 		stage2_truck_front_axle.add_child(stage2_truck_front_wheel)
+		_stage2_lock_truck_wheel_visuals()
 
 
 func _create_stage2_driving_menu() -> void:
@@ -3717,7 +3724,10 @@ func _stage2_trigger_police_explosion() -> void:
 	stage2_police_explosion_sprite.centered = true
 	stage2_police_explosion_sprite.scale = Vector2.ONE * stage2_police_scale
 	stage2_police_explosion_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	stage2_police_explosion_sprite.z_index = 4
+	# Keep debris in the police car's road-depth band. A positive child z-index
+	# let explosion fragments draw over the truck cab regardless of lane depth.
+	stage2_police_explosion_sprite.z_index = 0
+	stage2_police_explosion_sprite.z_as_relative = true
 	stage2_police_explosion_sprite.frame_changed.connect(_update_stage2_police_explosion_frame_alignment)
 	stage2_police_explosion_sprite.animation_finished.connect(_on_stage2_police_explosion_animation_finished)
 	stage2_police_root.add_child(stage2_police_explosion_sprite)
@@ -4233,6 +4243,22 @@ func _stage2_apply_truck_animation_frame() -> void:
 	stage2_truck_art.frame = clampi(stage2_truck_animation_frame, 0, 7)
 	stage2_truck_art.region_enabled = false
 	stage2_truck_art.region_rect = Rect2()
+	_stage2_lock_truck_wheel_visuals()
+
+
+func _stage2_lock_truck_wheel_visuals() -> void:
+	# Wheel rendering is independent of chassis-sheet frames and RAM poses.
+	# Reassert the authored wheel presentation after every chassis state update.
+	for wheel in [stage2_truck_front_wheel, stage2_truck_rear_wheel]:
+		if not is_instance_valid(wheel):
+			continue
+		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
+		wheel.visible = true
+		wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
+		wheel.z_index = -1
+		wheel.z_as_relative = true
+		wheel.modulate = Color.WHITE
+		wheel.self_modulate = Color.WHITE
 
 
 func _stage2_update_truck_visual(delta: float) -> void:
@@ -4260,6 +4286,7 @@ func _stage2_update_truck_visual(delta: float) -> void:
 		stage2_truck_front_wheel.rotation = stage2_truck_wheel_spin
 	if is_instance_valid(stage2_truck_rear_wheel):
 		stage2_truck_rear_wheel.rotation = stage2_truck_wheel_spin
+	_stage2_lock_truck_wheel_visuals()
 
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
@@ -5282,7 +5309,10 @@ func _build_stage2_blended_panorama() -> void:
 		# and overhead wires all transition over the same smooth horizontal span.
 		for y in range(target_height):
 			for x in range(overlap):
-				var amount := float(x + 1) / float(overlap + 1)
+				var linear_amount := float(x + 1) / float(overlap + 1)
+				# Ease both ends of the panorama handoff so the sky/horizon does
+				# not reveal a hard scroll seam as the join crosses the viewport.
+				var amount := linear_amount * linear_amount * (3.0 - 2.0 * linear_amount)
 				var existing_color := panorama.get_pixel(seam_start + x, y)
 				var incoming_color := incoming.get_pixel(x, y)
 				var blended_color := existing_color.lerp(incoming_color, amount)
