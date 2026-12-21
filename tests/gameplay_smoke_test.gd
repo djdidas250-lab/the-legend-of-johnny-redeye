@@ -458,6 +458,19 @@ func _ready() -> void:
 	var front_wheel := front_axle.get_node_or_null("FrontWheel") as Sprite2D if front_axle != null else null
 	if not _check(truck_animation != null and truck_animation.texture != null and truck_animation.name == "Stage2TruckChassis" and game.get("stage2_truck_animation_frames").get("drive").size() == 8, "The new truck chassis Sprite2D must use all eight cells from the 4x2 truck chassis sheet."): return
 	if not _check(game.get("stage2_truck_animation_frames").get("swerve_up").size() == 8 and game.get("stage2_truck_animation_frames").get("swerve_down").size() == 8 and game.get("stage2_truck_animation_frames").get("drive").size() == 8, "Drive, swerve-up and swerve-down must each use all eight cells from their separate 4x2 sheets."): return
+	if not _check(truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.texture.resource_path == "res://images/truck chassis.png", "The drive chassis must use a clean 4x2 source sheet with frame zero and no stale region clipping."): return
+	game.call("_stage2_set_truck_animation", "swerve_up")
+	if not _check(truck_animation.texture.resource_path == "res://images/swerve up.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-up texture swaps must reset the 4x2 frame grid and clear stale region state."): return
+	game.call("_stage2_set_truck_animation", "swerve_down")
+	if not _check(truck_animation.texture.resource_path == "res://images/swerve down.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-down texture swaps must reset the 4x2 frame grid and clear stale region state."): return
+	game.call("_stage2_set_truck_animation", "drive")
+	game.call("_stage2_update_truck_visual", 0.0)
+	var road_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", game.get_viewport_rect().size.y)
+	var clamped_upper_contact: float = game.call("_stage2_ground_contact_y", 0, road_lane_bounds.x - 30.0)
+	var clamped_lower_contact: float = game.call("_stage2_ground_contact_y", 2, road_lane_bounds.y + 30.0)
+	var expected_upper_contact: float = float(game.get("stage2_drive_base_y")) + float(game.get("STAGE2_TRUCK_WHEEL_CONTACT_Y")) + road_lane_bounds.x
+	var expected_lower_contact: float = float(game.get("stage2_drive_base_y")) + float(game.get("STAGE2_TRUCK_WHEEL_CONTACT_Y")) + road_lane_bounds.y
+	if not _check(is_equal_approx(clamped_upper_contact, expected_upper_contact) and is_equal_approx(clamped_lower_contact, expected_lower_contact) and is_zero_approx(truck_animation.rotation), "Lane-change wheel contact must remain clamped to the road surface without chassis pitch lifting either axle."): return
 	if not _check(rear_axle != null and front_axle != null and rear_wheel != null and front_wheel != null and rear_wheel.texture == front_wheel.texture and rear_wheel.texture.resource_path == "res://images/wheel.png" and rear_axle.get_parent() == truck_animation and front_axle.get_parent() == truck_animation, "Independent front and rear wheel sprites must use wheel.png and remain attached to chassis axle pivots."): return
 	if not _check(truck_animation.scale.is_equal_approx(Vector2.ONE * float(game.get("stage2_truck_drive_scale"))) and is_equal_approx(front_wheel.global_scale.x * front_wheel.texture.get_width(), 45.0) and is_equal_approx(rear_wheel.global_scale.x * rear_wheel.texture.get_width(), 45.0), "The chassis must use its calculated display scale and each 1024px wheel must render at the intended 45px diameter."): return
 	var original_wheel_rotation := front_wheel.rotation
