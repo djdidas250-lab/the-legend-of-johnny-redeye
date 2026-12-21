@@ -333,7 +333,7 @@ var stage2_truck_frame_vertical_offsets: Dictionary = {}
 var stage2_truck_chassis_baseline_bottom := 0.0
 var stage2_truck_art_home_y := 0.0
 var stage2_truck_wheel_spin := 0.0
-var stage2_truck_wheel_radius := 22.5
+var stage2_truck_wheel_radius := 31.0
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_wheel_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
@@ -2939,11 +2939,11 @@ func _prepare_stage2_driving_truck() -> void:
 		_stage2_set_truck_animation("drive")
 		stage2_truck_rear_axle = Marker2D.new()
 		stage2_truck_rear_axle.name = "RearAxlePivot"
-		stage2_truck_rear_axle.position = Vector2(-81.0, 54.0) / maxf(stage2_truck_drive_scale, 0.001)
+		stage2_truck_rear_axle.position = Vector2(-81.0, 74.0) / maxf(stage2_truck_drive_scale, 0.001)
 		truck_art.add_child(stage2_truck_rear_axle)
 		stage2_truck_front_axle = Marker2D.new()
 		stage2_truck_front_axle.name = "FrontAxlePivot"
-		stage2_truck_front_axle.position = Vector2(98.0, 54.0) / maxf(stage2_truck_drive_scale, 0.001)
+		stage2_truck_front_axle.position = Vector2(96.0, 74.0) / maxf(stage2_truck_drive_scale, 0.001)
 		truck_art.add_child(stage2_truck_front_axle)
 		stage2_truck_rear_wheel = Sprite2D.new()
 		stage2_truck_rear_wheel.name = "RearWheel"
@@ -4249,10 +4249,14 @@ func _stage2_prepare_truck_frames() -> bool:
 	if not found:
 		return false
 	stage2_truck_drive_scale = minf(278.0 / float(opaque.size.x), 139.0 / float(opaque.size.y))
-	# The wheel is a separate 1024px texture. Convert its intended 45px on-screen
-	# diameter into the chassis-local scale so the parent's chassis scale is not
-	# applied twice (or mistaken for the wheel's own scale).
-	stage2_truck_wheel_scale = (stage2_truck_wheel_radius * 2.0) / float(STAGE2_TRUCK_WHEEL_TEXTURE.get_width()) / maxf(stage2_truck_drive_scale, 0.001)
+	# Scale from the visible tire artwork, not the 1024px texture canvas:
+	# wheel.png has transparent padding, so using its full width makes the tire
+	# materially smaller than the tires baked into the swerve sheets.
+	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
+	if wheel_bounds.size.x <= 0.0:
+		push_error("Stage 2 independent wheel texture has no visible tire pixels.")
+		return false
+	stage2_truck_wheel_scale = (stage2_truck_wheel_radius * 2.0) / wheel_bounds.size.x / maxf(stage2_truck_drive_scale, 0.001)
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	return true
 
