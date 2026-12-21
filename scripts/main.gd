@@ -4636,10 +4636,9 @@ func _play_stage2_street3_cinematic() -> void:
 				var viewport_size := get_viewport_rect().size
 				var cover_scale := maxf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
 				# The source cinematic contains thin black bands inside the video frame.
-				# Keep the existing 4.5% overall zoom and increase only the vertical
-				# stretch slightly to cover the remaining bands in the wider scenes.
-				video.size = source_size * cover_scale * 1.045
-				video.size.y *= 1.10
+				# Enlarge uniformly so the bands are cropped from the top and bottom
+				# without stretching the image or changing its proportions.
+				video.size = source_size * cover_scale * 1.12
 				video.position = (viewport_size - video.size) * 0.5
 				break
 
