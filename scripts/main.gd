@@ -4211,10 +4211,10 @@ func _stage2_prepare_truck_frames() -> bool:
 	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	if wheel_bounds.size.x <= 0.0:
 		return false
-	stage2_truck_wheel_radius = 145.0
+	stage2_truck_wheel_radius = 110.0
 	stage2_truck_wheel_scale = (stage2_truck_wheel_radius * 2.0) / wheel_bounds.size.x
-	# The front arch is slightly tighter than the rear; keep its tire 4% smaller.
-	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale * 0.96
+	# Both tires use the same measured diameter so neither axle renders larger.
+	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	stage2_truck_chassis_baseline_bottom = float(opaque.position.y + opaque.size.y)
 	return true
@@ -4271,8 +4271,7 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 			continue
 		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		# The independent wheel sprites remain visible through every chassis state.
-		# Rear wheel matches the 62px source tire; front wheel is 59px to fit
-		# the slightly tighter front arch without spilling beyond its fender.
+		# Both wheels share one scale, matched to the chassis wheel openings.
 		wheel.visible = true
 		wheel.scale = Vector2.ONE * (stage2_truck_front_wheel_scale if wheel == stage2_truck_front_wheel else stage2_truck_wheel_scale)
 		# The wheel sprites must render over the chassis Sprite2D in every
