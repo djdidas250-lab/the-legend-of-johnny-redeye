@@ -179,7 +179,6 @@ const STAGE2_POLICE_LIGHT_COLORS: Array[Color] = [
 	Color(0.12, 0.42, 1.0),
 	Color(1.0, 0.08, 0.06)
 ]
-var STAGE2_TRUCK_SWERVE_UP_TEXTURE: Texture2D
 var STAGE2_DRIVING_START_CUE: AudioStream
 var STAGE2_TIRE_SCREECH_SOUND: AudioStream
 var STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = []
