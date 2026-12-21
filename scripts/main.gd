@@ -329,6 +329,9 @@ var stage2_truck_animation_frame := 0
 var stage2_truck_animation_elapsed := 0.0
 var stage2_truck_animation_frames: Dictionary = {}
 var stage2_truck_animation_sheets: Dictionary = {}
+var stage2_truck_frame_vertical_offsets: Dictionary = {}
+var stage2_truck_chassis_baseline_bottom := 0.0
+var stage2_truck_art_home_y := 0.0
 var stage2_truck_wheel_spin := 0.0
 var stage2_truck_wheel_radius := 22.5
 var stage2_truck_drive_scale := 1.0
@@ -2929,6 +2932,7 @@ func _prepare_stage2_driving_truck() -> void:
 		truck_art.centered = true
 		truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
 		truck_art.position = Vector2(165.0, 69.5 + 18.5 * stage2_truck_drive_scale)
+		stage2_truck_art_home_y = truck_art.position.y
 		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		stage2_truck_art = truck_art
 		stage2_truck_root.add_child(truck_art)
@@ -4206,6 +4210,25 @@ func _stage2_prepare_truck_frames() -> bool:
 		"swerve_up": STAGE2_TRUCK_SWERVE_UP_TEXTURE,
 		"swerve_down": STAGE2_TRUCK_SWERVE_DOWN_TEXTURE
 	}
+	# Use the first drive frame as the authored chassis-to-axle baseline.
+	# Every cell is vertically compensated to the same visible-alpha bottom
+	# edge, preventing transparent padding differences from moving the body
+	# relative to the two fixed wheel pivots.
+	var drive_reference_bounds := _stage2_texture_visible_bounds(drive_frames[0])
+	if drive_reference_bounds.size == Vector2.ZERO:
+		push_error("Stage 2 truck drive frame has no visible chassis pixels.")
+		return false
+	stage2_truck_chassis_baseline_bottom = drive_reference_bounds.end.y
+	stage2_truck_frame_vertical_offsets.clear()
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		var frame_offsets: Array[float] = []
+		for frame_texture in stage2_truck_animation_frames[animation_name]:
+			var frame_bounds := _stage2_texture_visible_bounds(frame_texture)
+			if frame_bounds.size == Vector2.ZERO:
+				push_error("Stage 2 truck frame has no visible chassis pixels: " + animation_name)
+				return false
+			frame_offsets.append(stage2_truck_chassis_baseline_bottom - frame_bounds.end.y)
+		stage2_truck_frame_vertical_offsets[animation_name] = frame_offsets
 	var drive_image := drive_frames[0].get_image()
 	if drive_image == null:
 		return false
@@ -4255,6 +4278,16 @@ func _stage2_apply_truck_animation_frame() -> void:
 	stage2_truck_art.frame = clampi(stage2_truck_animation_frame, 0, 7)
 	stage2_truck_art.region_enabled = false
 	stage2_truck_art.region_rect = Rect2()
+	stage2_truck_art.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
+	stage2_truck_art.modulate = Color.WHITE
+	stage2_truck_art.self_modulate = Color.WHITE
+	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
+	if not frame_offsets.is_empty():
+		stage2_truck_art.offset = Vector2(0.0, float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)]))
+	# The chassis node itself never idles/bobs vertically. Lane transitions
+	# move the truck root and both axle pivots together; this offset only
+	# compensates transparent-padding/pivot drift inside the active sheet cell.
+	stage2_truck_art.position.y = stage2_truck_art_home_y
 	_stage2_lock_truck_wheel_visuals()
 
 
