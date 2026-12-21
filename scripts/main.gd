@@ -4215,23 +4215,6 @@ func _stage2_prepare_truck_frames() -> bool:
 	return true
 
 
-func _stage2_apply_truck_animation_frame() -> void:
-	if not is_instance_valid(stage2_truck_art):
-		return
-	stage2_truck_art.texture = STAGE2_TRUCK_CHASSIS_TEXTURE
-	stage2_truck_art.hframes = 1
-	stage2_truck_art.vframes = 1
-	stage2_truck_art.frame = 0
-	stage2_truck_art.region_enabled = false
-	stage2_truck_art.region_rect = Rect2()
-	stage2_truck_art.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
-	stage2_truck_art.modulate = Color.WHITE
-	stage2_truck_art.self_modulate = Color.WHITE
-	stage2_truck_art.offset = Vector2.ZERO
-	stage2_truck_art.position.y = stage2_truck_art_home_y
-	_stage2_lock_truck_wheel_visuals()
-
-
 func _stage2_set_truck_animation(animation_name: String, reset_frame: bool = true) -> void:
 	if not stage2_truck_animation_frames.has(animation_name) or not is_instance_valid(stage2_truck_art):
 		return
