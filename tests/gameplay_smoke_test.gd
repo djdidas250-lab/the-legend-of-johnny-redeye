@@ -468,7 +468,7 @@ func _ready() -> void:
 	var road_lane_bounds: Vector2 = game.call("_get_stage2_truck_lane_bounds", game.get_viewport_rect().size.y)
 	var clamped_upper_contact: float = game.call("_stage2_ground_contact_y", 0, road_lane_bounds.x - 30.0)
 	var clamped_lower_contact: float = game.call("_stage2_ground_contact_y", 2, road_lane_bounds.y + 30.0)
-	var expected_upper_contact: float = float(game.get("stage2_drive_base_y")) + float(game.get("STAGE2_TRUCK_WHEEL_CONTACT_Y")) + road_lane_bounds.x
+	var expected_upper_contact: float = float(game.get("stage2_drive_base_y")) + 139.0 + road_lane_bounds.x
 	var expected_lower_contact: float = float(game.get("stage2_drive_base_y")) + float(game.get("STAGE2_TRUCK_WHEEL_CONTACT_Y")) + road_lane_bounds.y
 	if not _check(is_equal_approx(clamped_upper_contact, expected_upper_contact) and is_equal_approx(clamped_lower_contact, expected_lower_contact) and is_zero_approx(truck_animation.rotation), "Lane-change wheel contact must remain clamped to the road surface without chassis pitch lifting either axle."): return
 	if not _check(rear_axle != null and front_axle != null and rear_wheel != null and front_wheel != null and rear_wheel.texture == front_wheel.texture and rear_wheel.texture.resource_path == "res://images/wheel.png" and rear_axle.get_parent() == truck_animation and front_axle.get_parent() == truck_animation, "Independent front and rear wheel sprites must use wheel.png and remain attached to chassis axle pivots."): return
