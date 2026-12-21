@@ -3794,7 +3794,7 @@ func _stage2_texture_horizontal_contact_edge(texture: Texture2D, use_right_edge:
 	stage2_texture_contact_edge_cache[cache_key] = edge
 	return edge
 
-func _stage2_sprite_visible_canvas_bounds(sprite: CanvasItem, visible: Rect2) -> Rect2:
+func _stage2_sprite_visible_canvas_bounds(sprite: Node2D, visible: Rect2) -> Rect2:
 	if visible.size == Vector2.ZERO:
 		return Rect2()
 	var sprite_offset := Vector2.ZERO
@@ -3806,10 +3806,10 @@ func _stage2_sprite_visible_canvas_bounds(sprite: CanvasItem, visible: Rect2) ->
 	var local_top_right := local_top_left + Vector2(visible.size.x, 0.0)
 	var local_bottom_left := local_top_left + Vector2(0.0, visible.size.y)
 	var local_bottom_right := local_top_left + visible.size
-	var p0 := sprite.to_global(local_top_left)
-	var p1 := sprite.to_global(local_top_right)
-	var p2 := sprite.to_global(local_bottom_left)
-	var p3 := sprite.to_global(local_bottom_right)
+	var p0: Vector2 = sprite.to_global(local_top_left)
+	var p1: Vector2 = sprite.to_global(local_top_right)
+	var p2: Vector2 = sprite.to_global(local_bottom_left)
+	var p3: Vector2 = sprite.to_global(local_bottom_right)
 	var left := minf(minf(p0.x, p1.x), minf(p2.x, p3.x))
 	var right := maxf(maxf(p0.x, p1.x), maxf(p2.x, p3.x))
 	var top := minf(minf(p0.y, p1.y), minf(p2.y, p3.y))
