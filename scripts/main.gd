@@ -4303,9 +4303,10 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 		# baked wheels; hide the independent nodes there to prevent duplicates.
 		wheel.visible = stage2_truck_animation_name == "drive"
 		wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
-		# Keep the tire behind the chassis artwork but in the truck's road-depth
-		# CanvasLayer (24), which is above the scrolling road/background layers.
-		wheel.z_index = -1
+		# The wheel sprites must render over the chassis Sprite2D in every
+		# state. Relative z keeps them one draw step above the chassis within
+		# this truck hierarchy; the whole truck remains in road-depth CanvasLayer 24.
+		wheel.z_index = 1
 		wheel.z_as_relative = true
 		wheel.modulate = Color.WHITE
 		wheel.self_modulate = Color.WHITE
