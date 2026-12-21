@@ -336,6 +336,7 @@ var stage2_truck_wheel_spin := 0.0
 var stage2_truck_wheel_radius := 31.0
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_wheel_scale := 1.0
+var stage2_truck_front_wheel_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: Node2D
 var stage2_drive_clowns: Array[Dictionary] = []
@@ -4257,6 +4258,9 @@ func _stage2_prepare_truck_frames() -> bool:
 		push_error("Stage 2 independent wheel texture has no visible tire pixels.")
 		return false
 	stage2_truck_wheel_scale = (stage2_truck_wheel_radius * 2.0) / wheel_bounds.size.x
+	# The front arch is slightly tighter than the rear arch in the authored
+	# swerve artwork; give its independent wheel a 59px source-art diameter.
+	stage2_truck_front_wheel_scale = 59.0 / wheel_bounds.size.x
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	return true
 
@@ -4286,8 +4290,17 @@ func _stage2_apply_truck_animation_frame() -> void:
 	stage2_truck_art.modulate = Color.WHITE
 	stage2_truck_art.self_modulate = Color.WHITE
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
+	var frame_offset_y := 0.0
 	if not frame_offsets.is_empty():
-		stage2_truck_art.offset = Vector2(0.0, float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)]))
+		frame_offset_y = float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)])
+	stage2_truck_art.offset = Vector2(0.0, frame_offset_y)
+	# Sprite2D.offset shifts the rendered chassis but does not transform its
+	# children. Move both axle pivots by the identical per-frame compensation
+	# so the spinning wheels stay centred over the baked swerve-wheel locations.
+	if is_instance_valid(stage2_truck_rear_axle):
+		stage2_truck_rear_axle.position = Vector2(-81.0, 74.0 + frame_offset_y)
+	if is_instance_valid(stage2_truck_front_axle):
+		stage2_truck_front_axle.position = Vector2(96.0, 74.0 + frame_offset_y)
 	# The chassis node itself never idles/bobs vertically. Lane transitions
 	# move the truck root and both axle pivots together; this offset only
 	# compensates transparent-padding/pivot drift inside the active sheet cell.
@@ -4303,10 +4316,10 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 			continue
 		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		# The independent wheel sprites remain visible through every chassis state.
-		# Their 62px source-art diameter is scaled with the chassis to match the baked tires,
-		# preserving one continuous spinning wheel presentation during lane shifts.
+		# Rear wheel matches the 62px source tire; front wheel is 59px to fit
+		# the slightly tighter front arch without spilling beyond its fender.
 		wheel.visible = true
-		wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
+		wheel.scale = Vector2.ONE * (stage2_truck_front_wheel_scale if wheel == stage2_truck_front_wheel else stage2_truck_wheel_scale)
 		# The wheel sprites must render over the chassis Sprite2D in every
 		# state. Relative z keeps them one draw step above the chassis within
 		# this truck hierarchy; the whole truck remains in road-depth CanvasLayer 24.
