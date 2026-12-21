@@ -4635,10 +4635,7 @@ func _play_stage2_street3_cinematic() -> void:
 			if source_size.x > 0.0 and source_size.y > 0.0:
 				var viewport_size := get_viewport_rect().size
 				var cover_scale := maxf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
-				# The source cinematic contains thin black bands inside the video frame.
-				# Enlarge uniformly so the bands are cropped from the top and bottom
-				# without stretching the image or changing its proportions.
-				video.size = source_size * cover_scale * 1.12
+				video.size = source_size * cover_scale
 				video.position = (viewport_size - video.size) * 0.5
 				break
 
@@ -4684,7 +4681,9 @@ func _play_stage2_mission3_final_cinematic() -> void:
 			if source_size.x > 0.0 and source_size.y > 0.0:
 				var viewport_size := get_viewport_rect().size
 				var cover_scale := maxf(viewport_size.x / source_size.x, viewport_size.y / source_size.y)
-				video.size = source_size * cover_scale
+				# Uniformly enlarge the Mission Three image to crop the embedded
+				# top and bottom black bands without distorting its proportions.
+				video.size = source_size * cover_scale * 1.12
 				video.position = (viewport_size - video.size) * 0.5
 				break
 
