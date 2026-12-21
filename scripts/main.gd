@@ -328,6 +328,7 @@ var stage2_truck_animation_name := "drive"
 var stage2_truck_animation_frame := 0
 var stage2_truck_animation_elapsed := 0.0
 var stage2_truck_animation_frames: Dictionary = {}
+var stage2_truck_animation_sheets: Dictionary = {}
 var stage2_truck_wheel_spin := 0.0
 var stage2_truck_wheel_radius := 22.5
 var stage2_truck_drive_scale := 1.0
@@ -3538,7 +3539,10 @@ func _stage2_lane_offset_for_index(lane_index: int) -> float:
 
 func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.0e20) -> float:
 	# Shared road-depth anchor for both vehicles; preserve smooth lane interpolation.
+	var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_offset := _stage2_lane_offset_for_index(lane_index) if lane_offset_override < -1.0e19 else lane_offset_override
+	# Keep interpolated wheel contact inside the asphalt bounds.
+	lane_offset = clampf(lane_offset, lane_bounds.x, lane_bounds.y)
 	return stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset
 
 
@@ -4175,6 +4179,11 @@ func _stage2_prepare_truck_frames() -> bool:
 		push_error("Stage 2 truck requires three 4x2 chassis sheets and the independent wheel texture.")
 		return false
 	stage2_truck_animation_frames = {"drive": drive_frames, "swerve_up": up_frames, "swerve_down": down_frames}
+	stage2_truck_animation_sheets = {
+		"drive": STAGE2_TRUCK_CHASSIS_TEXTURE,
+		"swerve_up": STAGE2_TRUCK_SWERVE_UP_TEXTURE,
+		"swerve_down": STAGE2_TRUCK_SWERVE_DOWN_TEXTURE
+	}
 	var drive_image := drive_frames[0].get_image()
 	if drive_image == null:
 		return false
@@ -4210,8 +4219,20 @@ func _stage2_set_truck_animation(animation_name: String, reset_frame: bool = tru
 		stage2_truck_animation_name = animation_name
 		stage2_truck_animation_frame = 0
 		stage2_truck_animation_elapsed = 0.0
-	stage2_truck_art.texture = stage2_truck_animation_frames[animation_name][stage2_truck_animation_frame]
+	_stage2_apply_truck_animation_frame()
 	
+
+
+func _stage2_apply_truck_animation_frame() -> void:
+	if not is_instance_valid(stage2_truck_art) or not stage2_truck_animation_sheets.has(stage2_truck_animation_name):
+		return
+	# Use the source 4x2 sheet directly and reset slicing/clipping on every swap.
+	stage2_truck_art.texture = stage2_truck_animation_sheets[stage2_truck_animation_name]
+	stage2_truck_art.hframes = 4
+	stage2_truck_art.vframes = 2
+	stage2_truck_art.frame = clampi(stage2_truck_animation_frame, 0, 7)
+	stage2_truck_art.region_enabled = false
+	stage2_truck_art.region_rect = Rect2()
 
 
 func _stage2_update_truck_visual(delta: float) -> void:
@@ -4229,10 +4250,13 @@ func _stage2_update_truck_visual(delta: float) -> void:
 			if stage2_truck_animation_frame == frame_count - 1 and not stage2_drive_lane_shift_active:
 				_stage2_set_truck_animation("drive")
 				break
-	stage2_truck_art.texture = stage2_truck_animation_frames[stage2_truck_animation_name][stage2_truck_animation_frame]
+	_stage2_apply_truck_animation_frame()
 	var pitch_direction := -1.0 if stage2_truck_animation_name == "swerve_up" else (1.0 if stage2_truck_animation_name == "swerve_down" else 0.0)
 	var pitch_progress := float(stage2_truck_animation_frame) / 7.0 if pitch_direction != 0.0 else 0.0
-	stage2_truck_art.rotation = pitch_direction * 0.035 * sin(pitch_progress * PI)
+	# Lane interpolation moves the wheel-contact anchor along the road.
+	# Rotating around the chassis centre lifts one axle during swerve frames.
+	# Keep the chassis level and let the authored swerve sheet provide the pose.
+	stage2_truck_art.rotation = 0.0
 	stage2_truck_wheel_spin = fposmod(stage2_truck_wheel_spin + stage2_drive_speed * delta / maxf(stage2_truck_wheel_radius, 1.0), TAU)
 	if is_instance_valid(stage2_truck_front_wheel):
 		stage2_truck_front_wheel.rotation = stage2_truck_wheel_spin
