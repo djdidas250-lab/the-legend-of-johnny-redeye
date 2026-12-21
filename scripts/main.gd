@@ -3794,10 +3794,15 @@ func _stage2_texture_horizontal_contact_edge(texture: Texture2D, use_right_edge:
 	stage2_texture_contact_edge_cache[cache_key] = edge
 	return edge
 
-func _stage2_sprite_visible_canvas_bounds(sprite: AnimatedSprite2D, visible: Rect2) -> Rect2:
+func _stage2_sprite_visible_canvas_bounds(sprite: CanvasItem, visible: Rect2) -> Rect2:
 	if visible.size == Vector2.ZERO:
 		return Rect2()
-	var local_top_left := sprite.offset + visible.position
+	var sprite_offset := Vector2.ZERO
+	if sprite is Sprite2D:
+		sprite_offset = (sprite as Sprite2D).offset
+	elif sprite is AnimatedSprite2D:
+		sprite_offset = (sprite as AnimatedSprite2D).offset
+	var local_top_left := sprite_offset + visible.position
 	var local_top_right := local_top_left + Vector2(visible.size.x, 0.0)
 	var local_bottom_left := local_top_left + Vector2(0.0, visible.size.y)
 	var local_bottom_right := local_top_left + visible.size
