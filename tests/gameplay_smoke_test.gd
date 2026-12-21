@@ -463,6 +463,9 @@ func _ready() -> void:
 	game.call("_stage2_update_truck_visual", 0.1)
 	if not _check(not is_equal_approx(front_wheel.rotation, original_wheel_rotation) and is_equal_approx(front_wheel.rotation, rear_wheel.rotation), "Both independent wheels must rotate smoothly from drive speed multiplied by delta."): return
 	if not _check(davy_script_text.contains("func _stage2_build_truck_sheet_frames(") and davy_script_text.contains("atlas.region = Rect2(Vector2(column, row) * cell_size, cell_size)") and davy_script_text.contains("func _stage2_update_truck_visual(delta: float)") and davy_script_text.contains("stage2_drive_speed * delta / maxf(stage2_truck_wheel_radius, 1.0)"), "Truck sprite swapping must use clean 4x2 atlas regions and wheel spin must be frame-rate independent."): return
+	print("Gameplay smoke test passed.")
+	_cleanup_game_under_test()
+	get_tree().quit(0)
 
 
 
