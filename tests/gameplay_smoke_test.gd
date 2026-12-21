@@ -464,12 +464,12 @@ func _ready() -> void:
 	if not _check(truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.texture.resource_path == "res://images/truck chassis.png", "The drive chassis must use a clean 4x2 source sheet with frame zero and no stale region clipping."): return
 	game.call("_stage2_set_truck_animation", "swerve_up")
 	if not _check(truck_animation.texture.resource_path == "res://images/swerve up.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-up texture swaps must reset the 4x2 frame grid and clear stale region state."): return
-	if not _check(not front_wheel.visible and not rear_wheel.visible, "Swerve-up uses wheels baked into its PNG, so independent wheel nodes must be hidden to prevent double wheels."): return
+	if not _check(front_wheel.visible and rear_wheel.visible, "Both independently spinning wheels must remain visible over the baked swerve-up wheels."): return
 	game.call("_stage2_set_truck_animation", "swerve_down")
 	if not _check(truck_animation.texture.resource_path == "res://images/swerve down.png" and truck_animation.hframes == 4 and truck_animation.vframes == 2 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.region_rect == Rect2(), "Swerve-down texture swaps must reset the 4x2 frame grid and clear stale region state."): return
-	if not _check(not front_wheel.visible and not rear_wheel.visible, "Swerve-down uses wheels baked into its PNG, so independent wheel nodes must be hidden to prevent double wheels."): return
+	if not _check(front_wheel.visible and rear_wheel.visible, "Both independently spinning wheels must remain visible over the baked swerve-down wheels."): return
 	game.call("_stage2_set_truck_animation", "drive")
-	if not _check(front_wheel.visible and rear_wheel.visible, "Returning to the empty-wheel-well drive sheet must immediately restore both independent wheels."): return
+	if not _check(front_wheel.visible and rear_wheel.visible, "Both independent wheels must remain visible when returning to the empty-wheel-well drive sheet."): return
 	# Verify every authored cell keeps the chassis' visible lower edge on one
 	# fixed baseline while the two axle markers and wheels remain on one plane.
 	var frame_offset_map: Dictionary = game.get("stage2_truck_frame_vertical_offsets")
