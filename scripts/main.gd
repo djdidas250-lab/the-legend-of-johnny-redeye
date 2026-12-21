@@ -333,7 +333,7 @@ var stage2_truck_frame_vertical_offsets: Dictionary = {}
 var stage2_truck_chassis_baseline_bottom := 0.0
 var stage2_truck_art_home_y := 0.0
 var stage2_truck_wheel_spin := 0.0
-var stage2_truck_wheel_radius := 31.0
+var stage2_truck_wheel_radius := 17.5
 var stage2_truck_drive_scale := 1.0
 var stage2_truck_wheel_scale := 1.0
 var stage2_truck_front_wheel_scale := 1.0
@@ -2840,7 +2840,7 @@ func _run_stage2_pipeline_one_preload() -> void:
 		"res://images/Truck Start.mp3", "res://images/lets roll.mp3", "res://images/pull out screech.mp3",
 		"res://images/mission 2 brief.jpg",
 		"res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3",
-		"res://images/truck chassis.png", "res://images/swerve up.png", "res://images/swerve down.png", "res://images/wheel.png",
+		"res://images/Truck chassis.png", "res://images/Swerve up.png", "res://images/Swerve down.png", "res://images/wheel.png",
 		"res://images/Yippee.mp3", "res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
 		"res://images/universfield-slime-impact-352473.mp3",
@@ -2867,9 +2867,9 @@ func _run_stage2_pipeline_one_preload() -> void:
 	STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO = load("res://images/pull out screech.mp3") as AudioStream
 	STAGE2_MISSION_TWO_BRIEFING_IMAGE = load("res://images/mission 2 brief.jpg") as Texture2D
 	STAGE2_DRIVING_MUSIC = load("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3") as AudioStream
-	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/truck chassis.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/swerve up.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/swerve down.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/Truck chassis.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/Swerve up.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/Swerve down.png") as Texture2D
 	STAGE2_TRUCK_WHEEL_TEXTURE = load("res://images/wheel.png") as Texture2D
 	STAGE2_DRIVING_START_CUE = load("res://images/Yippee.mp3") as AudioStream
 	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
@@ -2940,11 +2940,11 @@ func _prepare_stage2_driving_truck() -> void:
 		_stage2_set_truck_animation("drive")
 		stage2_truck_rear_axle = Marker2D.new()
 		stage2_truck_rear_axle.name = "RearAxlePivot"
-		stage2_truck_rear_axle.position = Vector2(-81.0, 74.0)
+		stage2_truck_rear_axle.position = Vector2(-99.0, 52.0)
 		truck_art.add_child(stage2_truck_rear_axle)
 		stage2_truck_front_axle = Marker2D.new()
 		stage2_truck_front_axle.name = "FrontAxlePivot"
-		stage2_truck_front_axle.position = Vector2(96.0, 74.0)
+		stage2_truck_front_axle.position = Vector2(70.0, 52.0)
 		truck_art.add_child(stage2_truck_front_axle)
 		stage2_truck_rear_wheel = Sprite2D.new()
 		stage2_truck_rear_wheel.name = "RearWheel"
@@ -4199,9 +4199,9 @@ func _stage2_build_truck_sheet_frames(sheet: Texture2D, sheet_name: String) -> A
 
 func _stage2_prepare_truck_frames() -> bool:
 	stage2_truck_animation_frames.clear()
-	var drive_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_CHASSIS_TEXTURE, "truck chassis.png")
-	var up_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_SWERVE_UP_TEXTURE, "swerve up.png")
-	var down_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_SWERVE_DOWN_TEXTURE, "swerve down.png")
+	var drive_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_CHASSIS_TEXTURE, "Truck chassis.png")
+	var up_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_SWERVE_UP_TEXTURE, "Swerve up.png")
+	var down_frames := _stage2_build_truck_sheet_frames(STAGE2_TRUCK_SWERVE_DOWN_TEXTURE, "Swerve down.png")
 	if drive_frames.size() != 8 or up_frames.size() != 8 or down_frames.size() != 8 or STAGE2_TRUCK_WHEEL_TEXTURE == null:
 		push_error("Stage 2 truck requires three 4x2 chassis sheets and the independent wheel texture.")
 		return false
@@ -4260,7 +4260,7 @@ func _stage2_prepare_truck_frames() -> bool:
 	stage2_truck_wheel_scale = (stage2_truck_wheel_radius * 2.0) / wheel_bounds.size.x
 	# The front arch is slightly tighter than the rear arch in the authored
 	# swerve artwork; give its independent wheel a 59px source-art diameter.
-	stage2_truck_front_wheel_scale = 59.0 / wheel_bounds.size.x
+	stage2_truck_front_wheel_scale = 34.0 / wheel_bounds.size.x
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	return true
 
@@ -4298,9 +4298,9 @@ func _stage2_apply_truck_animation_frame() -> void:
 	# children. Move both axle pivots by the identical per-frame compensation
 	# so the spinning wheels stay centred over the baked swerve-wheel locations.
 	if is_instance_valid(stage2_truck_rear_axle):
-		stage2_truck_rear_axle.position = Vector2(-81.0, 74.0 + frame_offset_y)
+		stage2_truck_rear_axle.position = Vector2(-99.0, 52.0 + frame_offset_y)
 	if is_instance_valid(stage2_truck_front_axle):
-		stage2_truck_front_axle.position = Vector2(96.0, 74.0 + frame_offset_y)
+		stage2_truck_front_axle.position = Vector2(70.0, 52.0 + frame_offset_y)
 	# The chassis node itself never idles/bobs vertically. Lane transitions
 	# move the truck root and both axle pivots together; this offset only
 	# compensates transparent-padding/pivot drift inside the active sheet cell.
@@ -4517,7 +4517,7 @@ func _start_stage2_south_pelham_preload() -> void:
 		"res://images/South Pelham brief.png", "res://images/South Pelham.png",
 		"res://videos/stage2_mission3_final_cinematic.ogv",
 		"res://images/03 - Rob Zombie - Dragula.mp3",
-		"res://images/truck chassis.png", "res://images/swerve up.png", "res://images/swerve down.png", "res://images/wheel.png",
+		"res://images/Truck chassis.png", "res://images/Swerve up.png", "res://images/Swerve down.png", "res://images/wheel.png",
 		"res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
 		"res://images/universfield-slime-impact-352473.mp3",
@@ -4534,9 +4534,9 @@ func _start_stage2_south_pelham_preload() -> void:
 	STAGE2_SOUTH_PELHAM_DRIVING_IMAGE = load("res://images/South Pelham.png") as Texture2D
 	STAGE2_MISSION3_FINAL_CINEMATIC = load("res://videos/stage2_mission3_final_cinematic.ogv") as VideoStream
 	STAGE2_MISSION_TWO_MUSIC = load("res://images/03 - Rob Zombie - Dragula.mp3") as AudioStream
-	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/truck chassis.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/swerve up.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/swerve down.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/Truck chassis.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/Swerve up.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/Swerve down.png") as Texture2D
 	STAGE2_TRUCK_WHEEL_TEXTURE = load("res://images/wheel.png") as Texture2D
 	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
 	STAGE2_CLOWN_IMPACT_SOUNDS = [
@@ -5028,7 +5028,7 @@ func _start_stage2_mission_two_preload() -> void:
 		"res://images/Woodlawn 1.jpg", "res://images/Woodlawn 2.jpg",
 		"res://images/Woodlawn 3.jpg", "res://images/Woodlawn 4.jpg",
 		"res://images/Woodlawn 5.jpg", "res://images/South Pelham brief.png",
-		"res://images/truck chassis.png", "res://images/swerve up.png", "res://images/swerve down.png", "res://images/wheel.png",
+		"res://images/Truck chassis.png", "res://images/Swerve up.png", "res://images/Swerve down.png", "res://images/wheel.png",
 		"res://images/Pig 1.png", "res://images/Pig 2.png", "res://images/Pig 3.png",
 		"res://images/car crash.mp3", "res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
@@ -5050,9 +5050,9 @@ func _start_stage2_mission_two_preload() -> void:
 	STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE = load("res://images/Woodlawn 4.jpg") as Texture2D
 	STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE = load("res://images/Woodlawn 5.jpg") as Texture2D
 	STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE = load("res://images/South Pelham brief.png") as Texture2D
-	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/truck chassis.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/swerve up.png") as Texture2D
-	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/swerve down.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/Truck chassis.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_UP_TEXTURE = load("res://images/Swerve up.png") as Texture2D
+	STAGE2_TRUCK_SWERVE_DOWN_TEXTURE = load("res://images/Swerve down.png") as Texture2D
 	STAGE2_TRUCK_WHEEL_TEXTURE = load("res://images/wheel.png") as Texture2D
 	STAGE2_POLICE_CAR_SPRITE_SHEET = load("res://images/Pig 1.png") as Texture2D
 	STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET = load("res://images/Pig 3.png") as Texture2D
