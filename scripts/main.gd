@@ -4298,8 +4298,13 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 		if not is_instance_valid(wheel):
 			continue
 		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
-		wheel.visible = true
+		# The drive sheet has empty wheel wells, so the independent wheel nodes
+		# must be visible in this state. Both swerve sheets already contain fully
+		# baked wheels; hide the independent nodes there to prevent duplicates.
+		wheel.visible = stage2_truck_animation_name == "drive"
 		wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
+		# Keep the tire behind the chassis artwork but in the truck's road-depth
+		# CanvasLayer (24), which is above the scrolling road/background layers.
 		wheel.z_index = -1
 		wheel.z_as_relative = true
 		wheel.modulate = Color.WHITE
