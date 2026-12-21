@@ -4299,8 +4299,8 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 func _stage2_update_truck_visual(delta: float) -> void:
 	if not is_instance_valid(stage2_truck_art):
 		return
-	var frame_count := 8
-	var frame_duration := 0.065 if stage2_truck_animation_name == "drive" else STAGE2_TRUCK_LANE_SHIFT_SECONDS / 8.0
+	var frame_count := 1
+	var frame_duration := 999999.0
 	stage2_truck_animation_elapsed += maxf(delta, 0.0)
 	while stage2_truck_animation_elapsed >= frame_duration:
 		stage2_truck_animation_elapsed -= frame_duration
