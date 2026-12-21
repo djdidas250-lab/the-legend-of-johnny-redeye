@@ -2933,12 +2933,12 @@ func _prepare_stage2_driving_truck() -> void:
 		_stage2_set_truck_animation("drive")
 		stage2_truck_rear_axle = Marker2D.new()
 		stage2_truck_rear_axle.name = "RearAxlePivot"
-		stage2_truck_rear_axle.position = truck_art.position + Vector2(-81.0, 0.0)
-		stage2_truck_root.add_child(stage2_truck_rear_axle)
+		stage2_truck_rear_axle.position = Vector2(-81.0, 0.0)
+		truck_art.add_child(stage2_truck_rear_axle)
 		stage2_truck_front_axle = Marker2D.new()
 		stage2_truck_front_axle.name = "FrontAxlePivot"
-		stage2_truck_front_axle.position = truck_art.position + Vector2(98.0, 0.0)
-		stage2_truck_root.add_child(stage2_truck_front_axle)
+		stage2_truck_front_axle.position = Vector2(98.0, 0.0)
+		truck_art.add_child(stage2_truck_front_axle)
 		stage2_truck_rear_wheel = Sprite2D.new()
 		stage2_truck_rear_wheel.name = "RearWheel"
 		stage2_truck_rear_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
@@ -7429,6 +7429,7 @@ func _is_stage2_truck_fully_offscreen(viewport_width: float) -> bool:
 
 func _physics_process(delta: float) -> void:
 	if stage2_driving_active:
+		_stage2_update_truck_visual(delta)
 		var viewport := get_viewport_rect().size
 		stage2_drive_scroll_delta = 0.0
 		if is_instance_valid(stage2_truck_root):
