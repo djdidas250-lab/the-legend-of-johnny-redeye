@@ -2934,6 +2934,10 @@ func _prepare_stage2_driving_truck() -> void:
 		truck_art.position = Vector2(165.0, 69.5 + 18.5 * stage2_truck_drive_scale)
 		stage2_truck_art_home_y = truck_art.position.y
 		truck_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		# Keep the complete truck above same-depth enemies. Wheels remain one
+		# relative draw step above this chassis, so enemies cannot show between them.
+		truck_art.z_index = 1
+		truck_art.z_as_relative = true
 		stage2_truck_art = truck_art
 		stage2_truck_root.add_child(truck_art)
 		_stage2_set_truck_animation("drive")
@@ -4207,9 +4211,10 @@ func _stage2_prepare_truck_frames() -> bool:
 	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	if wheel_bounds.size.x <= 0.0:
 		return false
-	stage2_truck_wheel_radius = 160.0
+	stage2_truck_wheel_radius = 145.0
 	stage2_truck_wheel_scale = (stage2_truck_wheel_radius * 2.0) / wheel_bounds.size.x
-	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale
+	# The front arch is slightly tighter than the rear; keep its tire 4% smaller.
+	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale * 0.96
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	stage2_truck_chassis_baseline_bottom = float(opaque.position.y + opaque.size.y)
 	return true
