@@ -4261,13 +4261,17 @@ func _stage2_prepare_truck_frames() -> bool:
 	# changes during a swerve. Drive values remain the straight-driving baseline.
 	stage2_truck_rear_axle_offsets = {
 		"drive": Vector2(-357.0, 291.571984704),
-		"swerve_up": Vector2(-364.0, 272.0),
-		"swerve_down": Vector2(-337.0, 282.0)
+		# Up: move right by 20% of the current horizontal offset and down by 15% of the current vertical offset.
+		"swerve_up": Vector2(-291.2, 312.8),
+		# Down: move left by 20% of the current horizontal offset and down by 15% vertically.
+		"swerve_down": Vector2(-404.4, 324.3)
 	}
 	stage2_truck_front_axle_offsets = {
 		"drive": Vector2(416.16, 291.571984704),
-		"swerve_up": Vector2(370.0, 272.0),
-		"swerve_down": Vector2(398.0, 282.0)
+		# Up: move right by 20% of the current horizontal offset; vertical position unchanged.
+		"swerve_up": Vector2(444.0, 272.0),
+		# Down: move left by 20% of the current horizontal offset and down by 15% vertically.
+		"swerve_down": Vector2(318.4, 324.3)
 	}
 	return true
 
