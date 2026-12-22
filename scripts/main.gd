@@ -4337,9 +4337,10 @@ func _stage2_apply_truck_animation_frame() -> void:
 
 func _stage2_wheel_scale_for_texture(texture: Texture2D) -> float:
 	var visible_bounds := _stage2_texture_visible_bounds(texture)
-	if visible_bounds.size.x <= 0.0:
+	var visible_diameter := maxf(visible_bounds.size.x, visible_bounds.size.y)
+	if visible_diameter <= 0.0:
 		return stage2_truck_wheel_scale
-	return (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / visible_bounds.size.x
+	return (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / visible_diameter
 
 
 func _stage2_lock_truck_wheel_visuals() -> void:
@@ -4354,14 +4355,26 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 			wheel_texture = STAGE2_TRUCK_WHEEL_DOWN_TEXTURE
 		_:
 			wheel_texture = STAGE2_TRUCK_WHEEL_TEXTURE
+	var visible_bounds := _stage2_texture_visible_bounds(wheel_texture)
 	var wheel_scale := _stage2_wheel_scale_for_texture(wheel_texture)
+	# The authored angled wheels have asymmetric transparent padding. Center
+	# their visible alpha bounds on each axle pivot before applying the scale.
+	var alpha_center_offset := -visible_bounds.get_center()
+	var is_directional_pose := stage2_truck_animation_name in ["swerve_up", "swerve_down"]
 	for wheel in [stage2_truck_front_wheel, stage2_truck_rear_wheel]:
 		if not is_instance_valid(wheel):
 			continue
 		wheel.texture = wheel_texture
 		wheel.visible = true
 		wheel.position = Vector2.ZERO
+		wheel.offset = alpha_center_offset
 		wheel.scale = Vector2.ONE * wheel_scale
+		# The perspective-angled art is a fixed steering pose, not a rolling
+		# circle. Only the straight wheel accumulates continuous road spin.
+		if is_directional_pose:
+			wheel.rotation = 0.0
+		else:
+			wheel.rotation = stage2_truck_front_wheel_spin if wheel == stage2_truck_front_wheel else stage2_truck_rear_wheel_spin
 		wheel.z_index = 1
 		wheel.z_as_relative = true
 		wheel.modulate = Color.WHITE
@@ -4389,20 +4402,21 @@ func _stage2_update_truck_visual(delta: float) -> void:
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
 	var frame_offset_y := float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)]) if not frame_offsets.is_empty() else 0.0
 	stage2_truck_art.offset = Vector2(0.0, frame_offset_y)
-	# Advance the same circular wheel through every steering pose. Radius uses
-	# the flat texture and horizontal scale only; vertical squash is excluded.
-	var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
-	var local_road_speed := road_speed / maxf(stage2_truck_drive_scale, 0.001)
-	if is_instance_valid(stage2_truck_front_wheel):
-		var front_wheel_width := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x
-		var front_wheel_radius_px := maxf(front_wheel_width * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
-		stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_wheel_radius_px, TAU)
-		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin
-	if is_instance_valid(stage2_truck_rear_wheel):
-		var rear_wheel_width := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x
-		var rear_wheel_radius_px := maxf(rear_wheel_width * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
-		stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_wheel_radius_px, TAU)
-		stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin
+	# Only the straight circular wheel rolls. The up/down wheel images are
+	# perspective-skewed steering artwork and remain at a fixed authored angle.
+	if stage2_truck_animation_name == "drive":
+		var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
+		var local_road_speed := road_speed / maxf(stage2_truck_drive_scale, 0.001)
+		if is_instance_valid(stage2_truck_front_wheel):
+			var front_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
+			var front_radius := maxf(maxf(front_bounds.size.x, front_bounds.size.y) * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
+			stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)
+			stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin
+		if is_instance_valid(stage2_truck_rear_wheel):
+			var rear_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
+			var rear_radius := maxf(maxf(rear_bounds.size.x, rear_bounds.size.y) * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
+			stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)
+			stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin
 	stage2_truck_wheel_spin = stage2_truck_rear_wheel_spin
 
 
