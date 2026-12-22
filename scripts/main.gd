@@ -62,7 +62,11 @@ var STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE: Texture2D
 var STAGE2_SOUTH_PELHAM_DRIVING_IMAGE: Texture2D
 var STAGE2_DRIVING_MUSIC: AudioStream
 var STAGE2_TRUCK_CHASSIS_TEXTURE: Texture2D
+var STAGE2_TRUCK_CHASSIS_UP_TEXTURE: Texture2D
+var STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE: Texture2D
 var STAGE2_TRUCK_WHEEL_TEXTURE: Texture2D
+var STAGE2_TRUCK_WHEEL_UP_TEXTURE: Texture2D
+var STAGE2_TRUCK_WHEEL_DOWN_TEXTURE: Texture2D
 var STAGE2_POLICE_CAR_SPRITE_SHEET: Texture2D
 var STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET: Texture2D
 var STAGE2_POLICE_EXPLOSION_SPRITE_SHEET: Texture2D
@@ -2840,7 +2844,8 @@ func _run_stage2_pipeline_one_preload() -> void:
 		"res://images/Truck Start.mp3", "res://images/lets roll.mp3", "res://images/pull out screech.mp3",
 		"res://images/mission 2 brief.jpg",
 		"res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3",
-		"res://images/Truck chassis.png", "res://images/wheel.png",
+		"res://images/Truck chassis.png", "res://images/Chassis up.png", "res://images/Chassis down.png",
+		"res://images/wheel.png", "res://images/Wheel up.png", "res://images/Wheel down.png",
 		"res://images/Yippee.mp3", "res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
 		"res://images/universfield-slime-impact-352473.mp3",
@@ -2868,7 +2873,11 @@ func _run_stage2_pipeline_one_preload() -> void:
 	STAGE2_MISSION_TWO_BRIEFING_IMAGE = load("res://images/mission 2 brief.jpg") as Texture2D
 	STAGE2_DRIVING_MUSIC = load("res://images/The Offspring - Smash - The Offspring - Bad Habit.mp3") as AudioStream
 	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/Truck chassis.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_UP_TEXTURE = load("res://images/Chassis up.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE = load("res://images/Chassis down.png") as Texture2D
 	STAGE2_TRUCK_WHEEL_TEXTURE = load("res://images/wheel.png") as Texture2D
+	STAGE2_TRUCK_WHEEL_UP_TEXTURE = load("res://images/Wheel up.png") as Texture2D
+	STAGE2_TRUCK_WHEEL_DOWN_TEXTURE = load("res://images/Wheel down.png") as Texture2D
 	STAGE2_DRIVING_START_CUE = load("res://images/Yippee.mp3") as AudioStream
 	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
 	STAGE2_CLOWN_IMPACT_SOUNDS = [
@@ -2876,7 +2885,7 @@ func _run_stage2_pipeline_one_preload() -> void:
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_STREET_1 == null or STAGE2_STREET_2 == null or STAGE2_STREET_3 == null or STAGE2_STREET3_CINEMATIC == null or STAGE2_GOLDEN_VARIETY_BELL == null or STAGE2_CASH_REGISTER_SOUND == null or STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT == null or STAGE2_GOLDEN_VARIETY_DOOR_AUDIO == null or STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO == null or STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO == null or STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO == null or STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO == null or STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_DRIVING_MUSIC == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_DRIVING_START_CUE == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_STREET_1 == null or STAGE2_STREET_2 == null or STAGE2_STREET_3 == null or STAGE2_STREET3_CINEMATIC == null or STAGE2_GOLDEN_VARIETY_BELL == null or STAGE2_CASH_REGISTER_SOUND == null or STAGE2_GOLDEN_VARIETY_EFFECTS_SCRIPT == null or STAGE2_GOLDEN_VARIETY_DOOR_AUDIO == null or STAGE2_GOLDEN_VARIETY_DIALOGUE_AUDIO == null or STAGE2_GOLDEN_VARIETY_TRUCK_START_AUDIO == null or STAGE2_GOLDEN_VARIETY_LETS_ROLL_AUDIO == null or STAGE2_GOLDEN_VARIETY_PULL_OUT_AUDIO == null or STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_DRIVING_MUSIC == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_CHASSIS_UP_TEXTURE == null or STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TRUCK_WHEEL_UP_TEXTURE == null or STAGE2_TRUCK_WHEEL_DOWN_TEXTURE == null or STAGE2_DRIVING_START_CUE == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_pipeline_one_failed = true
 		push_error("Stage 2 Pipeline 1 could not bind every Mission One and Golden Variety resource.")
 		return
@@ -4184,11 +4193,11 @@ func _rotate_stage2_truck_wheel_in_frame(frame_image: Image, wheel_center: Vecto
 
 
 func _stage2_prepare_truck_frames() -> bool:
-	stage2_truck_animation_frames = {"drive": [STAGE2_TRUCK_CHASSIS_TEXTURE], "swerve_up": [STAGE2_TRUCK_CHASSIS_TEXTURE], "swerve_down": [STAGE2_TRUCK_CHASSIS_TEXTURE]}
-	stage2_truck_animation_sheets = {"drive": STAGE2_TRUCK_CHASSIS_TEXTURE, "swerve_up": STAGE2_TRUCK_CHASSIS_TEXTURE, "swerve_down": STAGE2_TRUCK_CHASSIS_TEXTURE}
+	stage2_truck_animation_frames = {"drive": [STAGE2_TRUCK_CHASSIS_TEXTURE], "swerve_up": [STAGE2_TRUCK_CHASSIS_UP_TEXTURE], "swerve_down": [STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE]}
+	stage2_truck_animation_sheets = {"drive": STAGE2_TRUCK_CHASSIS_TEXTURE, "swerve_up": STAGE2_TRUCK_CHASSIS_UP_TEXTURE, "swerve_down": STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE}
 	stage2_truck_frame_vertical_offsets = {"drive": [0.0], "swerve_up": [0.0], "swerve_down": [0.0]}
-	if STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null:
-		push_error("Stage 2 two-asset truck rig requires Truck chassis.png and wheel.png.")
+	if STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_CHASSIS_UP_TEXTURE == null or STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TRUCK_WHEEL_UP_TEXTURE == null or STAGE2_TRUCK_WHEEL_DOWN_TEXTURE == null:
+		push_error("Stage 2 directional truck rig requires all three chassis and all three wheel textures.")
 		return false
 	var image := STAGE2_TRUCK_CHASSIS_TEXTURE.get_image()
 	if image == null or image.is_empty():
@@ -4266,20 +4275,27 @@ func _stage2_apply_truck_animation_frame() -> void:
 	_stage2_lock_truck_wheel_visuals()
 
 
+func _stage2_wheel_scale_for_texture(texture: Texture2D) -> float:
+	var visible_bounds := _stage2_texture_visible_bounds(texture)
+	if visible_bounds.size.x <= 0.0:
+		return stage2_truck_wheel_scale
+	return (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / visible_bounds.size.x
+
+
 func _stage2_lock_truck_wheel_visuals() -> void:
-	# Wheel rendering is independent of chassis-sheet frames and RAM poses.
-	# Reassert the authored wheel presentation after every chassis state update.
+	var wheel_texture: Texture2D = STAGE2_TRUCK_WHEEL_TEXTURE
+	match stage2_truck_animation_name:
+		"swerve_up":
+			wheel_texture = STAGE2_TRUCK_WHEEL_UP_TEXTURE
+		"swerve_down":
+			wheel_texture = STAGE2_TRUCK_WHEEL_DOWN_TEXTURE
 	for wheel in [stage2_truck_front_wheel, stage2_truck_rear_wheel]:
 		if not is_instance_valid(wheel):
 			continue
-		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
-		# The independent wheel sprites remain visible through every chassis state.
-		# Both wheels share one scale, matched to the chassis wheel openings.
+		wheel.texture = wheel_texture
 		wheel.visible = true
-		wheel.scale = Vector2.ONE * (stage2_truck_front_wheel_scale if wheel == stage2_truck_front_wheel else stage2_truck_wheel_scale)
-		# The wheel sprites must render over the chassis Sprite2D in every
-		# state. Relative z keeps them one draw step above the chassis within
-		# this truck hierarchy; the whole truck remains in road-depth CanvasLayer 24.
+		var matched_wheel_scale := stage2_truck_wheel_scale if stage2_truck_animation_name == "drive" else _stage2_wheel_scale_for_texture(wheel_texture)
+		wheel.scale = Vector2.ONE * matched_wheel_scale
 		wheel.z_index = 1
 		wheel.z_as_relative = true
 		wheel.modulate = Color.WHITE
@@ -4302,29 +4318,26 @@ func _stage2_update_truck_visual(delta: float) -> void:
 				_stage2_set_truck_animation("drive")
 				break
 	_stage2_apply_truck_animation_frame()
-	# Lane interpolation moves the wheel-contact anchor along the road. The
-	# chassis lean and small suspension pulse affect only the painted body;
-	# Sprite2D.offset leaves both axle pivots and tire contact geometry fixed.
-	var lane_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0) if stage2_drive_lane_shift_active else 1.0
-	var lane_direction := signf(stage2_drive_lane_target - stage2_drive_lane)
-	var lane_swerve_weight := sin(PI * lane_progress) if stage2_drive_lane_shift_active else 0.0
-	stage2_truck_art.rotation = deg_to_rad(-lane_direction * 5.0 * lane_swerve_weight)
+	# Directional chassis and wheel artwork supplies the lane-change perspective.
+	# Keep the straight-driving pose free of added lean or suspension.
+	stage2_truck_art.rotation = 0.0
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
 	var frame_offset_y := float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)]) if not frame_offsets.is_empty() else 0.0
-	stage2_truck_art.offset = Vector2(0.0, frame_offset_y - 8.0 * lane_swerve_weight)
+	stage2_truck_art.offset = Vector2(0.0, frame_offset_y)
 	var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
 	# road_speed is viewport px/sec; convert to chassis-local px/sec to match
 	# the wheel radius calculated from wheel texture width and Sprite2D scale.
 	var local_road_speed := road_speed / maxf(stage2_truck_drive_scale, 0.001)
-	var wheel_tex_width := float(_stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x)
 	if is_instance_valid(stage2_truck_front_wheel):
-		var front_wheel_radius_px := maxf(wheel_tex_width * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
+		var front_wheel_width := _stage2_texture_visible_bounds(stage2_truck_front_wheel.texture).size.x
+		var front_wheel_radius_px := maxf(front_wheel_width * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
 		stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta * 1.02 * 1.03) / front_wheel_radius_px, TAU)
-		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin - deg_to_rad(20.0) * lane_direction * lane_swerve_weight
+		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin
 	if is_instance_valid(stage2_truck_rear_wheel):
-		var rear_wheel_radius_px := maxf(wheel_tex_width * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
+		var rear_wheel_width := _stage2_texture_visible_bounds(stage2_truck_rear_wheel.texture).size.x
+		var rear_wheel_radius_px := maxf(rear_wheel_width * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
 		stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta * 1.02 * 1.03) / rear_wheel_radius_px, TAU)
-		stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin - deg_to_rad(7.0) * lane_direction * lane_swerve_weight
+		stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin
 	stage2_truck_wheel_spin = stage2_truck_rear_wheel_spin
 	_stage2_lock_truck_wheel_visuals()
 

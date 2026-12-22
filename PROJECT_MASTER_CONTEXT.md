@@ -2491,3 +2491,12 @@ The user approved a staged implementation of the police-car attack redesign. The
 - User feedback on Build #1997: lane changes were somewhat quicker, but the road/background speed increase was not perceptible enough; the wheel steering pivot and chassis suspension movement were not noticeable.
 - Follow-up tuning on top of Build #1995's preserved alignment baseline: increase Stage 2 road speed from 210 to **260 px/s** at both default and driving-start initialization; increase temporary wheel steering pivot from 7° to **20°**; increase chassis-only suspension offset from 2.5 to **8 px** and chassis lean from 3.5° to **5°**. Keep lane-change duration at **0.38 seconds**.
 - These are visual tuning values for the next test APK, not a new preserved build. Preserve wheel axle coordinates, wheel scale, tire contact geometry and continuous wheel-spin accumulation. Verify scenery, police and road objects still share the same road-scroll timing.
+
+
+## 2026-12-21 — Stage 2 directional truck art implementation
+
+- Transferred the four user-authored PNGs from the main branch into development/stage2-driving: Chassis up.png, Chassis down.png, Wheel up.png, and Wheel down.png. The original Truck chassis.png and wheel.png remain the straight-driving art.
+- Stage 2 lane changes now switch the chassis and both independent wheel sprites together: straight, up-lane, and down-lane states. Each wheel texture is scaled by its visible alpha bounds to match the accepted straight-driving visible diameter (222 px target and existing scale multipliers), rather than assuming identical transparent padding.
+- Preserved the exact rear axle pivot (-357.0, 291.571984704) and front axle pivot (416.16, 291.571984704). Continuous road-spin remains active and uses the visible width of whichever wheel texture is currently displayed.
+- Removed the added chassis lean, 8 px suspension/bob offset, and 20°/7° temporary wheel steering pivots. The lane-change appearance now comes from the supplied directional chassis/wheel artwork. The 0.38 s lane-shift duration and 260 px/s road speed remain unchanged.
+- Updated the gameplay smoke test to require all four directional assets, their state mappings, exact axle coordinates, wheel-size matching, and absence of the superseded artificial lean/suspension/pivot effects. Build and runtime verification are required before accepting this as a new checkpoint.
