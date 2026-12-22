@@ -4264,12 +4264,12 @@ func _stage2_prepare_truck_frames() -> bool:
 		# Up: move right by 20% of the current horizontal offset and down by 15% of the current vertical offset.
 		"swerve_up": Vector2(-291.2, 312.8),
 		# Down: move left by 20% of the current horizontal offset and down by 15% vertically.
-		"swerve_down": Vector2(-404.4, 272.412)
+		"swerve_down": Vector2(-396.312, 283.30848)
 	}
 	stage2_truck_front_axle_offsets = {
 		"drive": Vector2(416.16, 291.571984704),
 		# Up: move right by 20% of the current horizontal offset; vertical position unchanged.
-		"swerve_up": Vector2(485.07, 272.0),
+		"swerve_up": Vector2(475.3686, 261.12),
 		# Down: move left by 20% of the current horizontal offset and down by 15% vertically.
 		"swerve_down": Vector2(312.032, 308.085)
 	}
