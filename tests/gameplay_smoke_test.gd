@@ -468,6 +468,9 @@ func _ready() -> void:
 	var drive_rear: Vector2 = drive_rear_offsets.get("drive", Vector2.INF)
 	var drive_front: Vector2 = drive_front_offsets.get("drive", Vector2.INF)
 	if not _check(drive_rear_offsets.size() == 3 and drive_front_offsets.size() == 3 and drive_rear.is_finite() and drive_front.is_finite() and rear_axle.get_parent() == truck_animation and front_axle.get_parent() == truck_animation and rear_axle.position.distance_to(drive_rear) < 0.01 and front_axle.position.distance_to(drive_front) < 0.01, "Both axle pivots must be attached directly to the chassis and initialized at the calibrated drive-pose positions immediately after creation."): return
+	var rear_debug_marker := rear_axle.get_node_or_null("RearAxleDebugMarker")
+	var front_debug_marker := front_axle.get_node_or_null("FrontAxleDebugMarker")
+	if not _check(rear_debug_marker != null and front_debug_marker != null and rear_debug_marker.visible and front_debug_marker.visible and rear_debug_marker.get_node_or_null("Crosshair") != null and rear_debug_marker.get_node_or_null("WheelCenterCircle") != null and front_debug_marker.get_node_or_null("Crosshair") != null and front_debug_marker.get_node_or_null("WheelCenterCircle") != null and bool(game.get("STAGE2_TRUCK_CALIBRATION_DEBUG")), "Both axle calibration crosshairs and rings must remain visible for the next Android verification build."): return
 	var prepare_truck_start := davy_script_text.find("func _prepare_stage2_driving_truck() -> void:")
 	var rear_create_index := davy_script_text.find('stage2_truck_rear_axle.name = "RearAxlePivot"', prepare_truck_start)
 	var front_create_index := davy_script_text.find('stage2_truck_front_axle.name = "FrontAxlePivot"', prepare_truck_start)
@@ -477,8 +480,12 @@ func _ready() -> void:
 	var lock_init_index := davy_script_text.find("_stage2_lock_truck_wheel_visuals()", prepare_truck_start)
 	if not _check(rear_create_index < drive_init_index and front_create_index < drive_init_index and rear_wheel_attach_index < drive_init_index and front_wheel_attach_index < drive_init_index and drive_init_index < lock_init_index, "Both axle pivots and both wheel children must exist before drive-pose initialization and wheel locking."): return
 	var measured_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", front_wheel.texture)
-	var expected_midpoint_scale := (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / measured_wheel_bounds.size.x
-	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale), "Both wheels must retain their existing identical fitted tire scale."): return
+	var expected_midpoint_scale: float = game.call("_stage2_wheel_scale_for_texture", front_wheel.texture)
+	var normalized_wheel_diameter := maxf(measured_wheel_bounds.size.x, measured_wheel_bounds.size.y) * front_wheel.scale.x
+	var front_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", front_wheel.texture)
+	var rear_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", rear_wheel.texture)
+	var alpha_centers_aligned := front_wheel.offset.is_equal_approx(-front_bounds.get_center()) and rear_wheel.offset.is_equal_approx(-rear_bounds.get_center())
+	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale) and is_equal_approx(normalized_wheel_diameter, 202.4045, 0.1) and alpha_centers_aligned, "Both wheel textures must normalize to a 202.4 px visible diameter and align their visible alpha centers on the axle pivots."): return
 	var spin_formula_preserved := davy_script_text.contains('if stage2_truck_animation_name == "drive":') and davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)") and davy_script_text.contains("wheel.offset = alpha_center_offset") and davy_script_text.contains("wheel.rotation = 0.0")
 	var tire_scale_formula_preserved := davy_script_text.contains("wheel.scale = Vector2.ONE * wheel_scale") and davy_script_text.contains("wheel_scale := _stage2_wheel_scale_for_texture(wheel_texture)") and davy_script_text.contains("wheel.position = Vector2.ZERO") and not davy_script_text.contains("directional_squash")
 	var alpha_run_detector_removed := not davy_script_text.contains("func _stage2_measure_chassis_wheel_well_centers(") and not davy_script_text.contains("wells.get(\"rear\"") and not davy_script_text.contains("wells.get(\"front\"")
