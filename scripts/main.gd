@@ -403,6 +403,8 @@ var stage2_street3_cinematic_finished := false
 var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
 const STAGE2_ROAD_TOP_RATIO := 0.86
+# Top wheel-contact target follows the upper guide mark on the supplied road reference image (row 93.5 of 102).
+const STAGE2_TRUCK_TOP_WHEEL_CONTACT_RATIO := 93.5 / 102.0
 # Steering spans the measured asphalt depth while keeping tire contact inside
 # the road-edge margin. The starting lane remains centred.
 const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.38
@@ -7591,14 +7593,16 @@ func _start_stage2_driving_music() -> void:
 
 
 func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
-	# The wheel-contact line begins at the exact midpoint of the asphalt strip.
-	# Allow the full measured road depth in both directions, retaining the same
-	# six-pixel inset at the curb and bottom edge so the tires remain visible.
+	# All three missions share the same wheel-contact boundaries. The upper
+	# boundary matches the upper guide mark on the supplied road reference;
+	# the lower boundary leaves the tires just inside the bottom of the screen.
+	# Return offsets from the existing road-centre anchor so truck/police depth
+	# ordering and the calibrated wheel-contact rig remain unchanged.
 	var road_top_y := viewport_height * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport_height * STAGE2_ROAD_BOTTOM_RATIO
 	var road_center_y := (road_top_y + road_bottom_y) * 0.5
-	var upper_wheel_stop_y := road_top_y + STAGE2_ROAD_EDGE_MARGIN
-	var lower_wheel_stop_y := road_bottom_y - STAGE2_ROAD_EDGE_MARGIN
+	var upper_wheel_stop_y := viewport_height * STAGE2_TRUCK_TOP_WHEEL_CONTACT_RATIO
+	var lower_wheel_stop_y := viewport_height - STAGE2_ROAD_EDGE_MARGIN
 	return Vector2(upper_wheel_stop_y - road_center_y, lower_wheel_stop_y - road_center_y)
 
 
