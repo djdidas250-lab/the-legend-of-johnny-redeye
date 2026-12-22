@@ -450,7 +450,7 @@ func _ready() -> void:
 	if not _check(ResourceLoader.exists("res://images/Yippee.mp3") and ResourceLoader.exists("res://images/universfield-character-fall-impact-352287.mp3") and ResourceLoader.exists("res://images/universfield-slime-impact-352473.mp3") and ResourceLoader.exists("res://images/universfield-wet-squelch-impact-352302.mp3"), "All four supplied Stage 2 audio assets must be packaged."): return
 	if not _check(stage_two_clown_layer != null and stage_two_clown_layer.get_parent() == game.get("stage2_truck_layer") and stage_two_clowns.size() >= 20 and stage_two_clowns.size() <= 34, "Stage 2 driving must place a dense stream of at least twelve clown enemies along the road beneath the truck layer."): return
 	if not _check(davy_script_text.contains('encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 8, 20, 34)'), "Mission Two must preserve its denser 16–30 enemy encounter stream."): return
-	if not _check(ResourceLoader.exists("res://images/Truck chassis.png") and ResourceLoader.exists("res://images/wheel.png") and not ResourceLoader.exists("res://images/Swerve up.png") and not ResourceLoader.exists("res://images/Swerve down.png") and not davy_script_text.contains("Swerve up.png") and not davy_script_text.contains("Swerve down.png"), "The two-asset Stage 2 truck rig must only require the single-frame chassis and modular wheel, with no legacy swerve texture dependencies."): return
+	if not _check(ResourceLoader.exists("res://images/Truck chassis.png") and ResourceLoader.exists("res://images/Chassis up.png") and ResourceLoader.exists("res://images/Chassis down.png") and ResourceLoader.exists("res://images/wheel.png") and ResourceLoader.exists("res://images/Wheel up.png") and ResourceLoader.exists("res://images/Wheel down.png") and davy_script_text.contains("STAGE2_TRUCK_CHASSIS_UP_TEXTURE") and davy_script_text.contains("STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE") and davy_script_text.contains("STAGE2_TRUCK_WHEEL_UP_TEXTURE") and davy_script_text.contains("STAGE2_TRUCK_WHEEL_DOWN_TEXTURE"), "The Stage 2 truck rig must load the straight, upward, and downward chassis and wheel artwork."): return
 	var truck_animation := game.get_node_or_null("Stage2TemporaryTruckLayer/TemporaryPickupTruck/Stage2TruckChassis") as Sprite2D
 	var rear_axle := truck_animation.get_node_or_null("RearAxlePivot") as Marker2D if truck_animation != null else null
 	var front_axle := truck_animation.get_node_or_null("FrontAxlePivot") as Marker2D if truck_animation != null else null
@@ -463,11 +463,24 @@ func _ready() -> void:
 	var measured_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", front_wheel.texture)
 	var expected_midpoint_scale := (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / measured_wheel_bounds.size.x
 	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale), "Both wheels must use the same scale, reduced by three percent from the previous fit, derived from the measured visible tire width."): return
-	if not _check(davy_script_text.contains("var front_wheel_radius_px := maxf(wheel_tex_width * stage2_truck_front_wheel.scale.x * 0.5, 1.0)") and davy_script_text.contains("var rear_wheel_radius_px := maxf(wheel_tex_width * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)") and davy_script_text.contains("(local_road_speed * delta * 1.02 * 1.03) / front_wheel_radius_px") and davy_script_text.contains("(local_road_speed * delta * 1.02 * 1.03) / rear_wheel_radius_px") and not davy_script_text.contains("stage2_truck_wheel_spin_floor"), "Each wheel must calculate angular travel from its own measured radius and road speed without a minimum-speed clamp."): return
+	if not _check(davy_script_text.contains("var front_wheel_width := _stage2_texture_visible_bounds(stage2_truck_front_wheel.texture).size.x") and davy_script_text.contains("var rear_wheel_width := _stage2_texture_visible_bounds(stage2_truck_rear_wheel.texture).size.x") and davy_script_text.contains("(local_road_speed * delta * 1.02 * 1.03) / front_wheel_radius_px") and davy_script_text.contains("(local_road_speed * delta * 1.02 * 1.03) / rear_wheel_radius_px") and not davy_script_text.contains("stage2_truck_wheel_spin_floor"), "Each wheel must calculate angular travel from its own currently displayed texture's measured radius and road speed without a minimum-speed clamp."): return
 	for state in ["drive", "swerve_up", "swerve_down"]:
 		game.call("_stage2_set_truck_animation", state)
 		game.call("_stage2_apply_truck_animation_frame")
-		if not _check(truck_animation.texture == game.get("STAGE2_TRUCK_CHASSIS_TEXTURE") and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and front_wheel.visible and rear_wheel.visible, "All driving states must keep the same single-frame chassis and both wheels."): return
+		var expected_chassis: Texture2D
+		var expected_wheel: Texture2D
+		match state:
+			"drive":
+				expected_chassis = game.get("STAGE2_TRUCK_CHASSIS_TEXTURE")
+				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_TEXTURE")
+			"swerve_up":
+				expected_chassis = game.get("STAGE2_TRUCK_CHASSIS_UP_TEXTURE")
+				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_UP_TEXTURE")
+			"swerve_down":
+				expected_chassis = game.get("STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE")
+				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_DOWN_TEXTURE")
+		var expected_state_scale := float(game.get("stage2_truck_wheel_scale")) if state == "drive" else float(game.call("_stage2_wheel_scale_for_texture", expected_wheel))
+		if not _check(truck_animation.texture == expected_chassis and front_wheel.texture == expected_wheel and rear_wheel.texture == expected_wheel and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and front_wheel.visible and rear_wheel.visible and is_equal_approx(front_wheel.scale.x, expected_state_scale) and is_equal_approx(rear_wheel.scale.x, expected_state_scale) and is_equal_approx(front_axle.position.x, 416.16) and is_equal_approx(rear_axle.position.x, -357.0) and is_equal_approx(front_axle.position.y, 291.571984704) and is_equal_approx(rear_axle.position.y, 291.571984704), "Each driving state must show its matching chassis and wheel artwork, retain matched visible tire size, and preserve both exact axle pivots."): return
 	game.call("_stage2_update_truck_visual", 1.0)
 	if not _check(not is_zero_approx(front_wheel.rotation) and not is_zero_approx(rear_wheel.rotation), "Both independently scaled modular wheels must advance by a visible non-trivial angle during one second of driving."): return
 	print("Gameplay smoke test passed.")

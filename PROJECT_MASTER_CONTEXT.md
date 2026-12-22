@@ -2500,3 +2500,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Preserved the exact rear axle pivot (-357.0, 291.571984704) and front axle pivot (416.16, 291.571984704). Continuous road-spin remains active and uses the visible width of whichever wheel texture is currently displayed.
 - Removed the added chassis lean, 8 px suspension/bob offset, and 20°/7° temporary wheel steering pivots. The lane-change appearance now comes from the supplied directional chassis/wheel artwork. The 0.38 s lane-shift duration and 260 px/s road speed remain unchanged.
 - Updated the gameplay smoke test to require all four directional assets, their state mappings, exact axle coordinates, wheel-size matching, and absence of the superseded artificial lean/suspension/pivot effects. Build and runtime verification are required before accepting this as a new checkpoint.
+
+
+## 2026-12-22 — Directional truck smoke-test correction
+
+- Build #2001 imported the new assets, passed project-script validation, and passed the startup smoke test. The gameplay smoke test then failed because its older two-asset assertions still expected the straight-driving chassis/wheels in every state and expected a shared wheel-width variable.
+- Updated the test to require all six textures, verify the correct chassis and wheel texture pair for drive/up/down, verify directional wheel scaling from each texture's visible bounds, preserve both exact axle pivots in all three states, and check angular travel against each currently displayed wheel texture.
+- This corrects the test to match the implemented directional rig; it does not relax the gameplay checks.
