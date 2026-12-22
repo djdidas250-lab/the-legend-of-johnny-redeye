@@ -491,8 +491,8 @@ func _ready() -> void:
 	var front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
 	var exact_axle_calibration := (rear_offsets["drive"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["drive"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(-364.0, 272.0)) and (front_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(370.0, 272.0)) and (rear_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(-337.0, 282.0)) and (front_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(398.0, 282.0))
 	if not _check(exact_axle_calibration, "Drive, swerve_up, and swerve_down must match the exact calibrated front/rear axle dictionaries."): return
-	var transition_curve_preserved := davy_script_text.contains("pose_progress = _stage2_smootherstep(clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0))")
-	if not _check(transition_curve_preserved, "Axle pose progress must use the same bounded smootherstep curve over STAGE2_TRUCK_LANE_SHIFT_SECONDS."): return
+	var texture_and_axles_swap_together := davy_script_text.contains("stage2_truck_rear_axle.position = rear_target") and davy_script_text.contains("stage2_truck_front_axle.position = front_target") and not davy_script_text.contains(".lerp(rear_target, pose_progress)") and not davy_script_text.contains(".lerp(front_target, pose_progress)")
+	if not _check(texture_and_axles_swap_together, "Axle pivots must snap to the exact active chassis texture's arch centers; interpolating from drive under a swapped swerve texture is forbidden."): return
 	for state in ["swerve_up", "swerve_down"]:
 		game.set("stage2_truck_animation_name", state)
 		game.set("stage2_drive_lane_shift_active", true)
