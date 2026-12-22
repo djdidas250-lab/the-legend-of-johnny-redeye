@@ -321,6 +321,7 @@ var stage2_drive_hud: CanvasLayer
 var stage2_menu_layer: CanvasLayer
 var stage2_truck_layer: CanvasLayer
 var stage2_truck_root: Control
+var stage2_truck_calibration_layer: CanvasLayer
 var stage2_truck_art: Sprite2D
 var stage2_truck_front_wheel: Sprite2D
 var stage2_truck_rear_wheel: Sprite2D
@@ -2982,10 +2983,10 @@ func _prepare_stage2_driving_truck() -> void:
 			_stage2_create_truck_axle_debug_marker(stage2_truck_rear_axle, "RearAxleDebugMarker", Color("#ff4b4b"))
 			_stage2_create_truck_axle_debug_marker(stage2_truck_front_axle, "FrontAxleDebugMarker", Color("#55e6ff"))
 			# Keep the readout fixed to the screen, clear of the truck artwork.
-			var calibration_layer := CanvasLayer.new()
-			calibration_layer.name = "Stage2TruckCalibrationLayer"
-			calibration_layer.layer = 29
-			add_child(calibration_layer)
+			stage2_truck_calibration_layer = CanvasLayer.new()
+			stage2_truck_calibration_layer.name = "Stage2TruckCalibrationLayer"
+			stage2_truck_calibration_layer.layer = 29
+			add_child(stage2_truck_calibration_layer)
 			var calibration_label := Label.new()
 			calibration_label.name = "Stage2TruckCalibrationReadout"
 			calibration_label.position = Vector2(92.0, 10.0)
@@ -2998,7 +2999,7 @@ func _prepare_stage2_driving_truck() -> void:
 			calibration_label.add_theme_constant_override("shadow_offset_y", 2)
 			calibration_label.add_theme_constant_override("outline_size", 3)
 			calibration_label.add_theme_color_override("font_outline_color", Color("#08060d"))
-			calibration_layer.add_child(calibration_label)
+			stage2_truck_calibration_layer.add_child(calibration_label)
 		_stage2_set_truck_animation("drive")
 		_stage2_lock_truck_wheel_visuals()
 
@@ -3091,6 +3092,9 @@ func _clear_stage2_driving_layers() -> void:
 	direction_touch_buttons.erase("move_down")
 	direction_touch_buttons.erase("ram_up")
 	direction_touch_buttons.erase("ram_down")
+	if is_instance_valid(stage2_truck_calibration_layer):
+		stage2_truck_calibration_layer.queue_free()
+	stage2_truck_calibration_layer = null
 	if is_instance_valid(stage2_truck_layer):
 		stage2_truck_layer.queue_free()
 	stage2_truck_layer = null
