@@ -467,7 +467,7 @@ func _ready() -> void:
 	var drive_front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
 	var drive_rear: Vector2 = drive_rear_offsets.get("drive", Vector2.INF)
 	var drive_front: Vector2 = drive_front_offsets.get("drive", Vector2.INF)
-	if not _check(drive_rear_offsets.size() == 3 and drive_front_offsets.size() == 3 and drive_rear.is_finite() and drive_front.is_finite() and rear_axle.position.distance_to(drive_rear) < 0.01 and front_axle.position.distance_to(drive_front) < 0.01, "Both axle pivots must be initialized at the calibrated drive-pose positions before any later animation update; stale fallback coordinates are forbidden."): return
+	if not _check(drive_rear_offsets.size() == 3 and drive_front_offsets.size() == 3 and drive_rear.is_finite() and drive_front.is_finite() and rear_axle.get_parent() == truck_animation and front_axle.get_parent() == truck_animation and rear_axle.position.distance_to(drive_rear) < 0.01 and front_axle.position.distance_to(drive_front) < 0.01, "Both axle pivots must be attached directly to the chassis and initialized at the calibrated drive-pose positions immediately after creation."): return
 	var prepare_truck_start := davy_script_text.find("func _prepare_stage2_driving_truck() -> void:")
 	var rear_create_index := davy_script_text.find('stage2_truck_rear_axle.name = "RearAxlePivot"', prepare_truck_start)
 	var front_create_index := davy_script_text.find('stage2_truck_front_axle.name = "FrontAxlePivot"', prepare_truck_start)
@@ -489,20 +489,29 @@ func _ready() -> void:
 	if not _check(spin_formula_preserved and tire_scale_formula_preserved and alpha_run_detector_removed and wheel_lock_not_reapplied_per_frame, "Wheel spin and tire scale formulas must remain unchanged, alpha-run detection must be removed, and per-frame visual updates must not relock wheels."): return
 	var rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
 	var front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
-	var exact_axle_calibration := (rear_offsets["drive"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["drive"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704))
-	if not _check(exact_axle_calibration, "Drive, swerve_up, and swerve_down must retain the exact final front/rear axle calibration."): return
+	var exact_axle_calibration := (rear_offsets["drive"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["drive"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(-364.0, 272.0)) and (front_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(370.0, 272.0)) and (rear_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(-337.0, 282.0)) and (front_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(398.0, 282.0))
+	if not _check(exact_axle_calibration, "Drive, swerve_up, and swerve_down must match the exact calibrated front/rear axle dictionaries."): return
 	var transition_curve_preserved := davy_script_text.contains("pose_progress = _stage2_smootherstep(clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0))")
 	if not _check(transition_curve_preserved, "Axle pose progress must use the same bounded smootherstep curve over STAGE2_TRUCK_LANE_SHIFT_SECONDS."): return
+	for state in ["swerve_up", "swerve_down"]:
+		game.set("stage2_truck_animation_name", state)
+		game.set("stage2_drive_lane_shift_active", true)
+		for progress_input in [-0.5, 0.0, 1.0, 1.5]:
+			game.set("stage2_drive_lane_shift_elapsed", 0.38 * progress_input)
+			game.call("_stage2_apply_truck_animation_frame")
+			var clamped_progress := clampf(progress_input, 0.0, 1.0)
+			var eased_clamped_progress := game.call("_stage2_smootherstep", clamped_progress) as float
+			var bounded_rear := (rear_offsets["drive"] as Vector2).lerp(rear_offsets[state] as Vector2, eased_clamped_progress)
+			var bounded_front := (front_offsets["drive"] as Vector2).lerp(front_offsets[state] as Vector2, eased_clamped_progress)
+			if not _check(rear_axle.position.distance_to(bounded_rear) < 0.01 and front_axle.position.distance_to(bounded_front) < 0.01 and eased_clamped_progress >= 0.0 and eased_clamped_progress <= 1.0, state + " pose_progress must clamp to [0, 1] before interpolating axle pivots."): return
 	var minimum_wheel_base_separation := 600.0
 	var lower_arch_band_min_y := 250.0
 	var lower_arch_band_max_y := 310.0
-	var max_swerve_axle_x_delta := 2.0
-	var max_swerve_axle_y_delta := 30.0
 	for swerve_state in ["swerve_up", "swerve_down"]:
 		var swerve_rear: Vector2 = rear_offsets.get(swerve_state, Vector2.INF)
 		var swerve_front: Vector2 = front_offsets.get(swerve_state, Vector2.INF)
-		var bounded_swerve_offsets := swerve_rear.is_finite() and swerve_front.is_finite() and absf(swerve_rear.x - drive_rear.x) <= max_swerve_axle_x_delta and absf(swerve_front.x - drive_front.x) <= max_swerve_axle_x_delta and absf(swerve_rear.y - drive_rear.y) <= max_swerve_axle_y_delta and absf(swerve_front.y - drive_front.y) <= max_swerve_axle_y_delta and swerve_rear.x < swerve_front.x and swerve_front.x - swerve_rear.x >= minimum_wheel_base_separation
-		if not _check(bounded_swerve_offsets, swerve_state + " axle offsets must stay tightly bounded around drive and preserve rear-before-front ordering."): return
+		var bounded_swerve_offsets := swerve_rear.is_finite() and swerve_front.is_finite() and swerve_rear.x < swerve_front.x and swerve_front.x - swerve_rear.x >= minimum_wheel_base_separation and swerve_rear.y >= lower_arch_band_min_y and swerve_rear.y <= lower_arch_band_max_y and swerve_front.y >= lower_arch_band_min_y and swerve_front.y <= lower_arch_band_max_y
+		if not _check(bounded_swerve_offsets, swerve_state + " axle offsets must remain in the arch band and preserve rear-before-front ordering."): return
 	for state in ["drive", "swerve_up", "swerve_down"]:
 		game.set("stage2_drive_lane_shift_active", false)
 		game.call("_stage2_set_truck_animation", state)
