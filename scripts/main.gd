@@ -4230,6 +4230,9 @@ func _stage2_prepare_truck_frames() -> bool:
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	stage2_truck_chassis_baseline_bottom = float(opaque.position.y + opaque.size.y)
 	# Calibrated chassis-local wheel-arch centers for each art pose.
+	# Manual chassis-local hub calibration. Keep both wheel centers on the
+	# same longitudinal axle lines in every pose; only the authored arch height
+	# changes during a swerve. Drive values remain the straight-driving baseline.
 	stage2_truck_rear_axle_offsets = {
 		"drive": Vector2(-357.0, 291.571984704),
 		"swerve_up": Vector2(-357.0, 267.4),
@@ -4238,7 +4241,7 @@ func _stage2_prepare_truck_frames() -> bool:
 	stage2_truck_front_axle_offsets = {
 		"drive": Vector2(416.16, 291.571984704),
 		"swerve_up": Vector2(416.16, 267.4),
-		"swerve_down": Vector2(318.0, 279.0)
+		"swerve_down": Vector2(416.16, 279.0)
 	}
 	return true
 
@@ -4299,11 +4302,15 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 	# Keep the same circular wheel texture in every pose. A subtle vertical
 	# squash suggests steering perspective without changing the rotating shape.
 	var directional_squash := 1.0 if stage2_truck_animation_name == "drive" else 0.90
+	# Squashing the tire shortens its vertical radius. Move its center down by
+	# the lost radius so its lower edge stays registered to the same arch band.
+	var squash_center_compensation := stage2_truck_wheel_radius * (1.0 - directional_squash)
 	for wheel in [stage2_truck_front_wheel, stage2_truck_rear_wheel]:
 		if not is_instance_valid(wheel):
 			continue
 		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		wheel.visible = true
+		wheel.position = Vector2(0.0, squash_center_compensation)
 		wheel.scale = Vector2(stage2_truck_wheel_scale, stage2_truck_wheel_scale * directional_squash)
 		wheel.z_index = 1
 		wheel.z_as_relative = true
