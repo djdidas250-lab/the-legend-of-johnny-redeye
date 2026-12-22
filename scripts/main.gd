@@ -292,7 +292,7 @@ var stage2_drive_lane_shift_active := false
 # Directional hold state is reset on every driving-scene entry.
 var stage2_drive_up_was_held := false
 var stage2_drive_down_was_held := false
-var stage2_drive_speed := 210.0
+var stage2_drive_speed := 260.0
 var stage2_blended_panorama: Texture2D
 var stage2_mission_two_panorama: Texture2D
 var stage2_current_mission := 1
@@ -2696,7 +2696,7 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 	stage2_drive_lane_shift_active = false
 	stage2_drive_up_was_held = false
 	stage2_drive_down_was_held = false
-	stage2_drive_speed = 210.0
+	stage2_drive_speed = 260.0
 	stage2_drive_exit_started = false
 	game_started = true
 	player = null
@@ -4308,10 +4308,10 @@ func _stage2_update_truck_visual(delta: float) -> void:
 	var lane_progress := clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0) if stage2_drive_lane_shift_active else 1.0
 	var lane_direction := signf(stage2_drive_lane_target - stage2_drive_lane)
 	var lane_swerve_weight := sin(PI * lane_progress) if stage2_drive_lane_shift_active else 0.0
-	stage2_truck_art.rotation = deg_to_rad(-lane_direction * 3.5 * lane_swerve_weight)
+	stage2_truck_art.rotation = deg_to_rad(-lane_direction * 5.0 * lane_swerve_weight)
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
 	var frame_offset_y := float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)]) if not frame_offsets.is_empty() else 0.0
-	stage2_truck_art.offset = Vector2(0.0, frame_offset_y - 2.5 * lane_swerve_weight)
+	stage2_truck_art.offset = Vector2(0.0, frame_offset_y - 8.0 * lane_swerve_weight)
 	var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
 	# road_speed is viewport px/sec; convert to chassis-local px/sec to match
 	# the wheel radius calculated from wheel texture width and Sprite2D scale.
@@ -4320,7 +4320,7 @@ func _stage2_update_truck_visual(delta: float) -> void:
 	if is_instance_valid(stage2_truck_front_wheel):
 		var front_wheel_radius_px := maxf(wheel_tex_width * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
 		stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta * 1.02 * 1.03) / front_wheel_radius_px, TAU)
-		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin - deg_to_rad(7.0) * lane_direction * lane_swerve_weight
+		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin - deg_to_rad(20.0) * lane_direction * lane_swerve_weight
 	if is_instance_valid(stage2_truck_rear_wheel):
 		var rear_wheel_radius_px := maxf(wheel_tex_width * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
 		stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta * 1.02 * 1.03) / rear_wheel_radius_px, TAU)
