@@ -326,6 +326,8 @@ var stage2_truck_front_wheel: Sprite2D
 var stage2_truck_rear_wheel: Sprite2D
 var stage2_truck_front_axle: Marker2D
 var stage2_truck_rear_axle: Marker2D
+var stage2_truck_rear_axle_offsets: Dictionary = {}
+var stage2_truck_front_axle_offsets: Dictionary = {}
 var stage2_truck_animation_name := "drive"
 var stage2_truck_animation_frame := 0
 var stage2_truck_animation_elapsed := 0.0
@@ -4243,6 +4245,50 @@ func _stage2_set_truck_animation(animation_name: String, reset_frame: bool = tru
 	
 
 
+func _stage2_measure_chassis_wheel_well_centers(texture: Texture2D) -> Dictionary:
+	# Detect paired enclosed transparent wheel-well runs in the lower chassis.
+	# Fall back to the established calibrated anchors if artwork has no cut-outs.
+	var fallback := {"rear": Vector2(-357.0, 291.571984704), "front": Vector2(416.16, 291.571984704)}
+	if texture == null:
+		return fallback
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return fallback
+	if image.is_compressed() and image.decompress() != OK:
+		return fallback
+	var visible := _stage2_texture_visible_bounds(texture)
+	if visible.size.x <= 0.0 or visible.size.y <= 0.0:
+		return fallback
+	var x_min := maxi(1, int(ceil(visible.position.x + image.get_width() * 0.5)))
+	var x_max := mini(image.get_width() - 2, int(floor(visible.end.x + image.get_width() * 0.5)))
+	var y_min := maxi(0, int(floor(image.get_height() * 0.55)))
+	var y_max := mini(image.get_height() - 1, int(ceil(image.get_height() * 0.88)))
+	var rear_sum := Vector2.ZERO
+	var front_sum := Vector2.ZERO
+	var sample_count := 0
+	for y in range(y_min, y_max + 1, 2):
+		var runs: Array[Vector2] = []
+		var x := x_min
+		while x <= x_max:
+			if image.get_pixel(x, y).a > 0.05:
+				x += 1
+				continue
+			var run_start := x
+			while x <= x_max and image.get_pixel(x, y).a <= 0.05:
+				x += 1
+			if run_start > x_min and x <= x_max and x - run_start >= 3:
+				runs.append(Vector2((run_start + x - 1) * 0.5, y))
+		if runs.size() >= 2:
+			runs.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+			rear_sum += runs[0]
+			front_sum += runs[runs.size() - 1]
+			sample_count += 1
+	if sample_count < 2:
+		return fallback
+	var image_center := Vector2(image.get_width(), image.get_height()) * 0.5
+	return {"rear": rear_sum / float(sample_count) - image_center, "front": front_sum / float(sample_count) - image_center}
+
+
 func _stage2_apply_truck_animation_frame() -> void:
 	if not is_instance_valid(stage2_truck_art) or not stage2_truck_animation_sheets.has(stage2_truck_animation_name):
 		return
@@ -4261,23 +4307,22 @@ func _stage2_apply_truck_animation_frame() -> void:
 	if not frame_offsets.is_empty():
 		frame_offset_y = float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)])
 	stage2_truck_art.offset = Vector2(0.0, frame_offset_y)
-	# Each pose owns explicit axle coordinates. Keep the calibrated straight
-	# driving pivots unchanged; the directional poses currently share those
-	# measured anchors until their artwork-specific offsets are calibrated.
-	var rear_axle_offsets := {
-		"drive": Vector2(-357.0, 291.571984704),
-		"swerve_up": Vector2(-357.0, 291.571984704),
-		"swerve_down": Vector2(-357.0, 291.571984704)
-	}
-	var front_axle_offsets := {
-		"drive": Vector2(416.16, 291.571984704),
-		"swerve_up": Vector2(416.16, 291.571984704),
-		"swerve_down": Vector2(416.16, 291.571984704)
-	}
+	# Measure each chassis pose's wheel-well centres once from its own alpha mask.
+	if stage2_truck_rear_axle_offsets.is_empty() or stage2_truck_front_axle_offsets.is_empty():
+		for pose in ["drive", "swerve_up", "swerve_down"]:
+			var pose_texture: Texture2D = stage2_truck_animation_sheets.get(pose) as Texture2D
+			var wells := _stage2_measure_chassis_wheel_well_centers(pose_texture)
+			stage2_truck_rear_axle_offsets[pose] = wells.get("rear", Vector2(-357.0, 291.571984704))
+			stage2_truck_front_axle_offsets[pose] = wells.get("front", Vector2(416.16, 291.571984704))
+	var pose_progress := 1.0
+	if stage2_drive_lane_shift_active:
+		pose_progress = _stage2_smootherstep(clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0))
+	var rear_target: Vector2 = stage2_truck_rear_axle_offsets.get(stage2_truck_animation_name, stage2_truck_rear_axle_offsets["drive"])
+	var front_target: Vector2 = stage2_truck_front_axle_offsets.get(stage2_truck_animation_name, stage2_truck_front_axle_offsets["drive"])
 	if is_instance_valid(stage2_truck_rear_axle):
-		stage2_truck_rear_axle.position = rear_axle_offsets.get(stage2_truck_animation_name, rear_axle_offsets["drive"])
+		stage2_truck_rear_axle.position = (stage2_truck_rear_axle_offsets["drive"] as Vector2).lerp(rear_target, pose_progress)
 	if is_instance_valid(stage2_truck_front_axle):
-		stage2_truck_front_axle.position = front_axle_offsets.get(stage2_truck_animation_name, front_axle_offsets["drive"])
+		stage2_truck_front_axle.position = (stage2_truck_front_axle_offsets["drive"] as Vector2).lerp(front_target, pose_progress)
 	# The chassis node itself never idles/bobs vertically. Lane transitions
 	# move the truck root and both axle pivots together; this offset only
 	# compensates transparent-padding/pivot drift inside the active sheet cell.
@@ -4293,19 +4338,15 @@ func _stage2_wheel_scale_for_texture(texture: Texture2D) -> float:
 
 
 func _stage2_lock_truck_wheel_visuals() -> void:
-	var wheel_texture: Texture2D = STAGE2_TRUCK_WHEEL_TEXTURE
-	match stage2_truck_animation_name:
-		"swerve_up":
-			wheel_texture = STAGE2_TRUCK_WHEEL_UP_TEXTURE
-		"swerve_down":
-			wheel_texture = STAGE2_TRUCK_WHEEL_DOWN_TEXTURE
+	# Keep the same circular wheel texture in every pose. A subtle vertical
+	# squash suggests steering perspective without changing the rotating shape.
+	var directional_squash := 1.0 if stage2_truck_animation_name == "drive" else 0.90
 	for wheel in [stage2_truck_front_wheel, stage2_truck_rear_wheel]:
 		if not is_instance_valid(wheel):
 			continue
-		wheel.texture = wheel_texture
+		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		wheel.visible = true
-		var matched_wheel_scale := stage2_truck_wheel_scale if stage2_truck_animation_name == "drive" else _stage2_wheel_scale_for_texture(wheel_texture)
-		wheel.scale = Vector2.ONE * matched_wheel_scale
+		wheel.scale = Vector2(stage2_truck_wheel_scale, stage2_truck_wheel_scale * directional_squash)
 		wheel.z_index = 1
 		wheel.z_as_relative = true
 		wheel.modulate = Color.WHITE
@@ -4334,28 +4375,21 @@ func _stage2_update_truck_visual(delta: float) -> void:
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
 	var frame_offset_y := float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)]) if not frame_offsets.is_empty() else 0.0
 	stage2_truck_art.offset = Vector2(0.0, frame_offset_y)
-	if stage2_truck_animation_name == "drive":
-		# Spin only the flat circular wheel texture. Convert viewport road speed
-		# to chassis-local speed so it matches each wheel's measured local radius.
-		var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
-		var local_road_speed := road_speed / maxf(stage2_truck_drive_scale, 0.001)
-		if is_instance_valid(stage2_truck_front_wheel):
-			var front_wheel_width := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x
-			var front_wheel_radius_px := maxf(front_wheel_width * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
-			stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_wheel_radius_px, TAU)
-			stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin
-		if is_instance_valid(stage2_truck_rear_wheel):
-			var rear_wheel_width := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x
-			var rear_wheel_radius_px := maxf(rear_wheel_width * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
-			stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_wheel_radius_px, TAU)
-			stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin
-		stage2_truck_wheel_spin = stage2_truck_rear_wheel_spin
-	else:
-		# Perspective-angled swerve wheels are pose artwork, not rotating wheels.
-		if is_instance_valid(stage2_truck_front_wheel):
-			stage2_truck_front_wheel.rotation = 0.0
-		if is_instance_valid(stage2_truck_rear_wheel):
-			stage2_truck_rear_wheel.rotation = 0.0
+	# Advance the same circular wheel through every steering pose. Radius uses
+	# the flat texture and horizontal scale only; vertical squash is excluded.
+	var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
+	var local_road_speed := road_speed / maxf(stage2_truck_drive_scale, 0.001)
+	if is_instance_valid(stage2_truck_front_wheel):
+		var front_wheel_width := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x
+		var front_wheel_radius_px := maxf(front_wheel_width * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
+		stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_wheel_radius_px, TAU)
+		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin
+	if is_instance_valid(stage2_truck_rear_wheel):
+		var rear_wheel_width := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x
+		var rear_wheel_radius_px := maxf(rear_wheel_width * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
+		stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_wheel_radius_px, TAU)
+		stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin
+	stage2_truck_wheel_spin = stage2_truck_rear_wheel_spin
 
 
 func _set_stage2_truck_steering_animation(up: float, down: float) -> void:
