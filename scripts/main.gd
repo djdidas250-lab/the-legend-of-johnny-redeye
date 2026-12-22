@@ -408,6 +408,7 @@ const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.38
 const STAGE2_POLICE_LANE_SWERVE_SECONDS := STAGE2_TRUCK_LANE_SHIFT_SECONDS
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
 const STAGE2_ROAD_BOTTOM_RATIO := 0.995
+const STAGE2_TRUCK_CALIBRATION_DEBUG := true
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_POLICE_RUBBLE_HOLD_SECONDS := 0.18
 const STAGE2_RAM_BUMPER_TARGET_OVERLAP := 8.0
@@ -2977,6 +2978,20 @@ func _prepare_stage2_driving_truck() -> void:
 		stage2_truck_front_wheel.z_as_relative = true
 		stage2_truck_front_wheel.modulate = Color.WHITE
 		stage2_truck_front_axle.add_child(stage2_truck_front_wheel)
+		if STAGE2_TRUCK_CALIBRATION_DEBUG:
+			_stage2_create_truck_axle_debug_marker(stage2_truck_rear_axle, "RearAxleDebugMarker", Color("#ff4b4b"))
+			_stage2_create_truck_axle_debug_marker(stage2_truck_front_axle, "FrontAxleDebugMarker", Color("#55e6ff"))
+			var calibration_label := Label.new()
+			calibration_label.name = "Stage2TruckCalibrationReadout"
+			calibration_label.position = Vector2(8.0, 8.0)
+			calibration_label.size = Vector2(460.0, 48.0)
+			calibration_label.z_index = 100
+			calibration_label.add_theme_font_size_override("font_size", 18)
+			calibration_label.add_theme_color_override("font_color", Color.WHITE)
+			calibration_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+			calibration_label.add_theme_constant_override("shadow_offset_x", 2)
+			calibration_label.add_theme_constant_override("shadow_offset_y", 2)
+			stage2_truck_root.add_child(calibration_label)
 		_stage2_set_truck_animation("drive")
 		_stage2_lock_truck_wheel_visuals()
 
@@ -4257,6 +4272,30 @@ func _stage2_set_truck_animation(animation_name: String, reset_frame: bool = tru
 	
 
 
+func _stage2_create_truck_axle_debug_marker(parent: Node2D, marker_name: String, marker_color: Color) -> void:
+	var marker := Node2D.new()
+	marker.name = marker_name
+	marker.z_index = 50
+	marker.z_as_relative = true
+	parent.add_child(marker)
+	var crosshair := Line2D.new()
+	crosshair.name = "Crosshair"
+	crosshair.width = 3.0
+	crosshair.default_color = marker_color
+	crosshair.points = PackedVector2Array([Vector2(-18.0, 0.0), Vector2(18.0, 0.0), Vector2.ZERO, Vector2(0.0, -18.0), Vector2(0.0, 18.0)])
+	marker.add_child(crosshair)
+	var circle := Line2D.new()
+	circle.name = "WheelCenterCircle"
+	circle.width = 2.0
+	circle.default_color = marker_color
+	var circle_points := PackedVector2Array()
+	for index in range(25):
+		var angle := TAU * float(index) / 24.0
+		circle_points.append(Vector2(cos(angle), sin(angle)) * 12.0)
+	circle.points = circle_points
+	marker.add_child(circle)
+
+
 func _stage2_apply_truck_animation_frame() -> void:
 	if not is_instance_valid(stage2_truck_art) or not stage2_truck_animation_sheets.has(stage2_truck_animation_name):
 		return
@@ -4270,6 +4309,10 @@ func _stage2_apply_truck_animation_frame() -> void:
 	stage2_truck_art.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
 	stage2_truck_art.modulate = Color.WHITE
 	stage2_truck_art.self_modulate = Color.WHITE
+	if STAGE2_TRUCK_CALIBRATION_DEBUG and is_instance_valid(stage2_truck_root):
+		var calibration_label := stage2_truck_root.get_node_or_null("Stage2TruckCalibrationReadout") as Label
+		if is_instance_valid(calibration_label):
+			calibration_label.text = "TRUCK CALIBRATION: " + stage2_truck_animation_name + "  |  rear " + str(stage2_truck_rear_axle.position) + "  front " + str(stage2_truck_front_axle.position)
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
 	var frame_offset_y := 0.0
 	if not frame_offsets.is_empty():
