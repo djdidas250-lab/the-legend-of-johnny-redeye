@@ -2929,7 +2929,7 @@ func _prepare_stage2_driving_truck() -> void:
 		var truck_art := Sprite2D.new()
 		truck_art.name = "Stage2TruckChassis"
 		truck_art.centered = true
-		truck_art.scale = Vector2.ONE * stage2_truck_drive_scale
+		truck_art.scale = Vector2(stage2_truck_drive_scale, stage2_truck_drive_scale * 1.04)
 		truck_art.hframes = 1
 		truck_art.vframes = 1
 		truck_art.frame = 0
@@ -4216,7 +4216,7 @@ func _stage2_prepare_truck_frames() -> bool:
 	# Use the midpoint between the previously oversized 286px target and
 	# undersized 158px target: 222px for BOTH wheels. This keeps them identical.
 	stage2_truck_wheel_radius = 111.0
-	stage2_truck_wheel_scale = (222.0 * 0.97 * 0.95) / float(wheel_bounds.size.x)
+	stage2_truck_wheel_scale = (222.0 * 0.97 * 0.95 * 1.02) / float(wheel_bounds.size.x)
 	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	stage2_truck_chassis_baseline_bottom = float(opaque.position.y + opaque.size.y)
