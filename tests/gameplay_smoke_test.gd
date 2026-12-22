@@ -500,10 +500,8 @@ func _ready() -> void:
 			game.set("stage2_drive_lane_shift_elapsed", 0.38 * progress_input)
 			game.call("_stage2_apply_truck_animation_frame")
 			var clamped_progress := clampf(progress_input, 0.0, 1.0)
-			var eased_clamped_progress: float = float(game.call("_stage2_smootherstep", clamped_progress))
-			var bounded_rear := (rear_offsets["drive"] as Vector2).lerp(rear_offsets[state] as Vector2, eased_clamped_progress)
-			var bounded_front := (front_offsets["drive"] as Vector2).lerp(front_offsets[state] as Vector2, eased_clamped_progress)
-			if not _check(rear_axle.position.distance_to(bounded_rear) < 0.01 and front_axle.position.distance_to(bounded_front) < 0.01 and eased_clamped_progress >= 0.0 and eased_clamped_progress <= 1.0, state + " pose_progress must clamp to [0, 1] before interpolating axle pivots."): return
+			var pose_alignment_is_exact := rear_axle.position.distance_to(rear_offsets[state] as Vector2) < 0.01 and front_axle.position.distance_to(front_offsets[state] as Vector2) < 0.01
+			if not _check(pose_alignment_is_exact and clamped_progress >= 0.0 and clamped_progress <= 1.0, state + " wheels must remain on the active texture's exact arch centers throughout the lane-shift progress range."): return
 	var minimum_wheel_base_separation := 600.0
 	var lower_arch_band_min_y := 250.0
 	var lower_arch_band_max_y := 310.0
@@ -558,13 +556,10 @@ func _ready() -> void:
 				var expected_rear_after_step := fposmod(previous_rear_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
 				var circular_spin_continues := is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_equal_approx(front_wheel.rotation, expected_front_after_step) and is_equal_approx(rear_wheel.rotation, expected_rear_after_step)
 				if not _check(circular_spin_continues, "Wheel spin must advance continuously without changing its circular transform at t=" + str(progress) + " during " + state + "."): return
-				var eased_progress: float = float(progress) * float(progress) * float(progress) * (float(progress) * (float(progress) * 6.0 - 15.0) + 10.0)
-				var expected_rear := (rear_offsets["drive"] as Vector2).lerp(rear_offset, eased_progress)
-				var expected_front := (front_offsets["drive"] as Vector2).lerp(front_offset, eased_progress)
 				var actual_rear: Vector2 = rear_axle.position
 				var actual_front: Vector2 = front_axle.position
-				var between_poses := actual_rear.distance_to(expected_rear) < 0.01 and actual_front.distance_to(expected_front) < 0.01 and actual_rear.x >= minf(drive_rear.x, rear_offset.x) and actual_rear.x <= maxf(drive_rear.x, rear_offset.x) and actual_front.x >= minf(drive_front.x, front_offset.x) and actual_front.x <= maxf(drive_front.x, front_offset.x) and actual_rear.y >= lower_arch_band_min_y and actual_rear.y <= lower_arch_band_max_y and actual_front.y >= lower_arch_band_min_y and actual_front.y <= lower_arch_band_max_y and actual_rear.x < actual_front.x and actual_front.x - actual_rear.x >= minimum_wheel_base_separation
-				if not _check(between_poses, "The " + state + " axle lerp at t=" + str(progress) + " must remain between calibrated poses and inside the lower arch band."): return
+				var pose_arch_alignment := actual_rear.distance_to(rear_offset) < 0.01 and actual_front.distance_to(front_offset) < 0.01 and actual_rear.x < actual_front.x and actual_front.x - actual_rear.x >= minimum_wheel_base_separation
+				if not _check(pose_arch_alignment, "The " + state + " wheels must remain centered on their active chassis arches at mid-transition t=" + str(progress) + "."): return
 			game.set("stage2_drive_lane_shift_active", false)
 			game.call("_stage2_apply_truck_animation_frame")
 			game.set("stage2_drive_lane_shift_active", true)
