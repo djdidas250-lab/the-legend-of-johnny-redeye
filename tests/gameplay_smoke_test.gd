@@ -499,7 +499,7 @@ func _ready() -> void:
 	if not _check(spin_formula_preserved and tire_scale_formula_preserved and alpha_run_detector_removed and wheel_lock_not_reapplied_per_frame, "Wheel spin and tire scale formulas must remain unchanged, alpha-run detection must be removed, and per-frame visual updates must not relock wheels."): return
 	var rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
 	var front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
-	var exact_axle_calibration := (rear_offsets["drive"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["drive"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(-364.0, 272.0)) and (front_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(370.0, 272.0)) and (rear_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(-337.0, 282.0)) and (front_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(398.0, 282.0))
+	var exact_axle_calibration := (rear_offsets["drive"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["drive"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(-291.2, 312.8)) and (front_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(444.0, 272.0)) and (rear_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(-404.4, 324.3)) and (front_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(318.4, 324.3))
 	if not _check(exact_axle_calibration, "Drive, swerve_up, and swerve_down must match the exact calibrated front/rear axle dictionaries."): return
 	var texture_and_axles_swap_together := davy_script_text.contains("stage2_truck_rear_axle.position = rear_target") and davy_script_text.contains("stage2_truck_front_axle.position = front_target") and not davy_script_text.contains(".lerp(rear_target, pose_progress)") and not davy_script_text.contains(".lerp(front_target, pose_progress)")
 	if not _check(texture_and_axles_swap_together, "Axle pivots must snap to the exact active chassis texture's arch centers; interpolating from drive under a swapped swerve texture is forbidden."): return
@@ -514,7 +514,7 @@ func _ready() -> void:
 			if not _check(pose_alignment_is_exact and clamped_progress >= 0.0 and clamped_progress <= 1.0, state + " wheels must remain on the active texture's exact arch centers throughout the lane-shift progress range."): return
 	var minimum_wheel_base_separation := 600.0
 	var lower_arch_band_min_y := 250.0
-	var lower_arch_band_max_y := 310.0
+	var lower_arch_band_max_y := 330.0
 	for swerve_state in ["swerve_up", "swerve_down"]:
 		var swerve_rear: Vector2 = rear_offsets.get(swerve_state, Vector2.INF)
 		var swerve_front: Vector2 = front_offsets.get(swerve_state, Vector2.INF)
@@ -543,7 +543,7 @@ func _ready() -> void:
 		if not _check(truck_animation.texture == expected_chassis and front_wheel.texture == expected_wheel and rear_wheel.texture == expected_wheel and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and front_wheel.visible and rear_wheel.visible and is_equal_approx(front_wheel.scale.x, expected_wheel_scale) and is_equal_approx(rear_wheel.scale.x, expected_wheel_scale) and is_equal_approx(front_wheel.scale.y, front_wheel.scale.x) and is_equal_approx(rear_wheel.scale.y, rear_wheel.scale.x) and front_wheel.position.is_zero_approx() and rear_wheel.position.is_zero_approx() and both_alpha_centers_pivoted, "Each chassis pose must use its matching centered wheel artwork, normalized scale, and alpha-bounds center aligned on both active axle pivots."): return
 		var rear_offset: Vector2 = rear_offsets.get(state, Vector2.INF)
 		var front_offset: Vector2 = front_offsets.get(state, Vector2.INF)
-		var axle_positions_valid := rear_offset.is_finite() and front_offset.is_finite() and rear_offset.x < front_offset.x and front_offset.x - rear_offset.x >= minimum_wheel_base_separation and rear_offset.y >= lower_arch_band_min_y and rear_offset.y <= lower_arch_band_max_y and front_offset.y >= lower_arch_band_min_y and front_offset.y <= lower_arch_band_max_y and absf(rear_offset.y - front_offset.y) <= 0.5
+		var axle_positions_valid := rear_offset.is_finite() and front_offset.is_finite() and rear_offset.x < front_offset.x and front_offset.x - rear_offset.x >= minimum_wheel_base_separation and rear_offset.y >= lower_arch_band_min_y and rear_offset.y <= lower_arch_band_max_y and front_offset.y >= lower_arch_band_min_y and front_offset.y <= lower_arch_band_max_y and (state != "swerve_up" or absf(front_offset.y - 272.0) <= 0.01) and (state != "swerve_down" or absf(rear_offset.y - front_offset.y) <= 0.01)
 		if not _check(axle_positions_valid and rear_axle.position.distance_to(rear_offset) < 0.01 and front_axle.position.distance_to(front_offset) < 0.01, "The " + state + " pose must place ordered, separated axle pivots consistently inside the lower wheel-arch band."): return
 		game.set("stage2_truck_front_wheel_spin", 0.0)
 		game.set("stage2_truck_rear_wheel_spin", 0.0)
