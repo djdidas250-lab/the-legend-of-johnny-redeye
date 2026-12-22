@@ -299,7 +299,6 @@ var stage2_drive_down_was_held := false
 var stage2_drive_speed := 260.0
 var stage2_blended_panorama: Texture2D
 var stage2_mission_two_panorama: Texture2D
-var stage2_road_top_cache: Dictionary = {}
 var stage2_current_mission := 1
 var stage2_mission_two_music_player: AudioStreamPlayer
 var stage2_mission_two_sequence_audio_player: AudioStreamPlayer
@@ -405,7 +404,6 @@ var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
 const STAGE2_ROAD_TOP_RATIO := 0.86
 # Top wheel-contact target follows the upper guide mark on the supplied road reference image (row 93.5 of 102).
-const STAGE2_TRUCK_TOP_WHEEL_CONTACT_RATIO := 93.5 / 102.0
 # Steering spans the measured asphalt depth while keeping tire contact inside
 # the road-edge margin. The starting lane remains centred.
 const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.38
@@ -3594,10 +3592,7 @@ func _stage2_lane_offset_for_index(lane_index: int) -> float:
 
 func _stage2_ground_contact_y(lane_index: int, lane_offset_override: float = -1.0e20) -> float:
 	# Shared road-depth anchor for both vehicles; preserve smooth lane interpolation.
-	var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_offset := _stage2_lane_offset_for_index(lane_index) if lane_offset_override < -1.0e19 else lane_offset_override
-	# Keep interpolated wheel contact inside the asphalt bounds.
-	lane_offset = clampf(lane_offset, lane_bounds.x, lane_bounds.y)
 	return stage2_drive_base_y + STAGE2_TRUCK_WHEEL_CONTACT_Y + lane_offset
 
 
@@ -7601,68 +7596,16 @@ func _stage2_get_active_road_panorama() -> Texture2D:
 	return stage2_blended_panorama
 
 
-func _stage2_detect_road_top_y(texture: Texture2D, viewport_height: float) -> float:
-	# Detect the asphalt's upper edge from the actual active panorama. Sample
-	# across its full width so driveways, shadows, and the panorama joins do not
-	# make a single local patch define the lane.
-	if texture == null or texture.get_height() <= 0 or viewport_height <= 0.0:
-		return viewport_height * STAGE2_ROAD_TOP_RATIO
-	var cache_key := "%d:%d:%d" % [stage2_current_mission, texture.get_width(), texture.get_height()]
-	if stage2_road_top_cache.has(cache_key):
-		return float(stage2_road_top_cache[cache_key]) * viewport_height / float(texture.get_height())
-	var source := texture.get_image()
-	if source == null or source.is_empty():
-		return viewport_height * STAGE2_ROAD_TOP_RATIO
-	if source.is_compressed() and source.decompress() != OK:
-		return viewport_height * STAGE2_ROAD_TOP_RATIO
-	var image_width := source.get_width()
-	var image_height := source.get_height()
-	var first_road_row := -1
-	var sample_count := 64
-	var first_scan_row := int(float(image_height) * 0.58)
-	var last_scan_row := int(float(image_height) * 0.985)
-	for y in range(first_scan_row, last_scan_row):
-		var road_like := 0
-		for sample in range(sample_count):
-			var x := clampi(int((float(sample) + 0.5) * float(image_width) / float(sample_count)), 0, image_width - 1)
-			var color := source.get_pixel(x, y)
-			var darkest := minf(color.r, minf(color.g, color.b))
-			var brightest := maxf(color.r, maxf(color.g, color.b))
-			var luminance := color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
-			var saturation := brightest - darkest
-			if luminance < 0.39 and saturation < 0.24:
-				road_like += 1
-		if float(road_like) / float(sample_count) >= 0.48:
-			first_road_row = y
-			break
-	if first_road_row < 0:
-		return viewport_height * STAGE2_ROAD_TOP_RATIO
-	stage2_road_top_cache[cache_key] = first_road_row
-	# The source panorama is drawn at exactly viewport height with aspect ratio
-	# preserved, so source-row coordinates map directly to screen Y.
-	return float(first_road_row) * viewport_height / float(image_height)
-
-
 func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
-	# Each mission uses its own panorama-derived upper road edge. The lower
-	# limit is always the screen edge, measured against the visible tire bottom.
-	var road_texture := _stage2_get_active_road_panorama()
-	var upper_tire_bottom_y := _stage2_detect_road_top_y(road_texture, viewport_height)
-	if stage2_current_mission == 3:
-		# Preserve the already-approved South Pelham upper lane position.
-		upper_tire_bottom_y = viewport_height * (93.5 / 102.0)
-	var lower_tire_bottom_y := viewport_height - 3.0
-	var tire_bottom_from_root := STAGE2_TRUCK_WHEEL_CONTACT_Y
-	if is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_truck_rear_axle) and is_instance_valid(stage2_truck_front_axle) and STAGE2_TRUCK_WHEEL_TEXTURE != null:
-		var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
-		if wheel_bounds.size.y > 0.0:
-			var wheel_half_height := wheel_bounds.size.y * stage2_truck_wheel_scale * 0.5
-			var rear_bottom := stage2_truck_art.position.y + (stage2_truck_rear_axle.position.y + wheel_bounds.get_center().y * stage2_truck_wheel_scale + wheel_half_height) * stage2_truck_drive_scale
-			var front_bottom := stage2_truck_art.position.y + (stage2_truck_front_axle.position.y + wheel_bounds.get_center().y * stage2_truck_wheel_scale + wheel_half_height) * stage2_truck_drive_scale
-			tire_bottom_from_root = maxf(rear_bottom, front_bottom)
-	var viewport_center_road_anchor := viewport_height * (STAGE2_ROAD_TOP_RATIO + STAGE2_ROAD_BOTTOM_RATIO) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
-	var base_tire_bottom_y := viewport_center_road_anchor + tire_bottom_from_root
-	return Vector2(upper_tire_bottom_y - base_tire_bottom_y, lower_tire_bottom_y - base_tire_bottom_y)
+	# Restore the proven Build 1897 road-depth boundaries for all three missions.
+	# The wheel-contact line starts at the asphalt midpoint; both limits retain
+	# the original six-pixel inset from the road edges.
+	var road_top_y := viewport_height * STAGE2_ROAD_TOP_RATIO
+	var road_bottom_y := viewport_height * STAGE2_ROAD_BOTTOM_RATIO
+	var road_center_y := (road_top_y + road_bottom_y) * 0.5
+	var upper_wheel_stop_y := road_top_y + STAGE2_ROAD_EDGE_MARGIN
+	var lower_wheel_stop_y := road_bottom_y - STAGE2_ROAD_EDGE_MARGIN
+	return Vector2(upper_wheel_stop_y - road_center_y, lower_wheel_stop_y - road_center_y)
 
 
 func _request_stage2_truck_lane_shift(action: String) -> void:
