@@ -467,7 +467,7 @@ func _ready() -> void:
 	var measured_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", front_wheel.texture)
 	var expected_midpoint_scale := (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / measured_wheel_bounds.size.x
 	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale), "Both wheels must use the same scale, reduced by three percent from the previous fit, derived from the measured visible tire width."): return
-	if not _check(davy_script_text.contains("var front_wheel_width := _stage2_texture_visible_bounds(stage2_truck_front_wheel.texture).size.x") and davy_script_text.contains("var rear_wheel_width := _stage2_texture_visible_bounds(stage2_truck_rear_wheel.texture).size.x") and davy_script_text.contains("(local_road_speed * delta * 1.02 * 1.03) / front_wheel_radius_px") and davy_script_text.contains("(local_road_speed * delta * 1.02 * 1.03) / rear_wheel_radius_px") and not davy_script_text.contains("stage2_truck_wheel_spin_floor"), "Each wheel must calculate angular travel from its own currently displayed texture's measured radius and road speed without a minimum-speed clamp."): return
+	if not _check(davy_script_text.contains('if stage2_truck_animation_name == "drive":') and davy_script_text.contains("_stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x") and davy_script_text.contains("(local_road_speed * delta) / front_wheel_radius_px") and davy_script_text.contains("(local_road_speed * delta) / rear_wheel_radius_px") and davy_script_text.contains("stage2_truck_front_wheel.rotation = 0.0") and davy_script_text.contains("stage2_truck_rear_wheel.rotation = 0.0") and davy_script_text.contains('var rear_axle_offsets := {') and davy_script_text.contains('var front_axle_offsets := {') and not davy_script_text.contains("_stage2_lock_truck_wheel_visuals()\\n\\t_stage2_lock_truck_wheel_visuals()"), "Wheel spin must be drive-only using the flat wheel radius and speed*delta/radius, swerve poses must be rotation-locked, and each pose must define axle offsets."): return
 	for state in ["drive", "swerve_up", "swerve_down"]:
 		game.call("_stage2_set_truck_animation", state)
 		game.call("_stage2_apply_truck_animation_frame")
@@ -485,8 +485,18 @@ func _ready() -> void:
 				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_DOWN_TEXTURE")
 		var expected_state_scale := float(game.get("stage2_truck_wheel_scale")) if state == "drive" else float(game.call("_stage2_wheel_scale_for_texture", expected_wheel))
 		if not _check(truck_animation.texture == expected_chassis and front_wheel.texture == expected_wheel and rear_wheel.texture == expected_wheel and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and front_wheel.visible and rear_wheel.visible and is_equal_approx(front_wheel.scale.x, expected_state_scale) and is_equal_approx(rear_wheel.scale.x, expected_state_scale) and is_equal_approx(front_axle.position.x, 416.16) and is_equal_approx(rear_axle.position.x, -357.0) and is_equal_approx(front_axle.position.y, 291.571984704) and is_equal_approx(rear_axle.position.y, 291.571984704), "Each driving state must show its matching chassis and wheel artwork, retain matched visible tire size, and preserve both exact axle pivots."): return
-	game.call("_stage2_update_truck_visual", 1.0)
-	if not _check(not is_zero_approx(front_wheel.rotation) and not is_zero_approx(rear_wheel.rotation), "Both independently scaled modular wheels must advance by a visible non-trivial angle during one second of driving."): return
+		game.set("stage2_truck_front_wheel_spin", 0.0)
+		game.set("stage2_truck_rear_wheel_spin", 0.0)
+		game.call("_stage2_update_truck_visual", 1.0)
+		if state == "drive":
+			var drive_speed := absf(float(game.call("_get_stage2_drive_speed_for_frame", 1.0))) / maxf(float(game.get("stage2_truck_drive_scale")), 0.001)
+			var front_radius := maxf(game.call("_stage2_texture_visible_bounds", expected_wheel).size.x * front_wheel.scale.x * 0.5, 1.0)
+			var rear_radius := maxf(game.call("_stage2_texture_visible_bounds", expected_wheel).size.x * rear_wheel.scale.x * 0.5, 1.0)
+			var expected_front_rotation := fposmod((drive_speed * 1.0) / front_radius, TAU)
+			var expected_rear_rotation := fposmod((drive_speed * 1.0) / rear_radius, TAU)
+			if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Straight driving must advance both flat wheels by positive speed*delta/radius rotation."): return
+		else:
+			if not _check(is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation), "Perspective-angled swerve wheels must remain at exactly zero rotation in " + state + "."): return
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
