@@ -4275,15 +4275,16 @@ func _stage2_apply_truck_animation_frame() -> void:
 	if not frame_offsets.is_empty():
 		frame_offset_y = float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)])
 	stage2_truck_art.offset = Vector2(0.0, frame_offset_y)
-	var pose_progress := 1.0
-	if stage2_drive_lane_shift_active:
-		pose_progress = _stage2_smootherstep(clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0))
+	# The chassis texture swaps to its complete authored swerve pose immediately.
+	# Keep both wheel pivots on that same pose's arch centers for the entire lane
+	# shift; interpolating from drive while showing the swerve texture makes the
+	# tires visibly slide out of the arches during the transition.
 	var rear_target: Vector2 = stage2_truck_rear_axle_offsets.get(stage2_truck_animation_name, stage2_truck_rear_axle_offsets["drive"])
 	var front_target: Vector2 = stage2_truck_front_axle_offsets.get(stage2_truck_animation_name, stage2_truck_front_axle_offsets["drive"])
 	if is_instance_valid(stage2_truck_rear_axle):
-		stage2_truck_rear_axle.position = (stage2_truck_rear_axle_offsets["drive"] as Vector2).lerp(rear_target, pose_progress)
+		stage2_truck_rear_axle.position = rear_target
 	if is_instance_valid(stage2_truck_front_axle):
-		stage2_truck_front_axle.position = (stage2_truck_front_axle_offsets["drive"] as Vector2).lerp(front_target, pose_progress)
+		stage2_truck_front_axle.position = front_target
 	# The chassis node itself never idles/bobs vertically. Lane transitions
 	# move the truck root and both axle pivots together; this offset only
 	# compensates transparent-padding/pivot drift inside the active sheet cell.
