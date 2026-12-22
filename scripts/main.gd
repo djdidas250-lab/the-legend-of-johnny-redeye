@@ -2981,17 +2981,24 @@ func _prepare_stage2_driving_truck() -> void:
 		if STAGE2_TRUCK_CALIBRATION_DEBUG:
 			_stage2_create_truck_axle_debug_marker(stage2_truck_rear_axle, "RearAxleDebugMarker", Color("#ff4b4b"))
 			_stage2_create_truck_axle_debug_marker(stage2_truck_front_axle, "FrontAxleDebugMarker", Color("#55e6ff"))
+			# Keep the readout fixed to the screen, clear of the truck artwork.
+			var calibration_layer := CanvasLayer.new()
+			calibration_layer.name = "Stage2TruckCalibrationLayer"
+			calibration_layer.layer = 29
+			add_child(calibration_layer)
 			var calibration_label := Label.new()
 			calibration_label.name = "Stage2TruckCalibrationReadout"
-			calibration_label.position = Vector2(8.0, 8.0)
-			calibration_label.size = Vector2(460.0, 48.0)
+			calibration_label.position = Vector2(92.0, 10.0)
+			calibration_label.size = Vector2(760.0, 34.0)
 			calibration_label.z_index = 100
-			calibration_label.add_theme_font_size_override("font_size", 18)
-			calibration_label.add_theme_color_override("font_color", Color.WHITE)
-			calibration_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+			calibration_label.add_theme_font_size_override("font_size", 13)
+			calibration_label.add_theme_color_override("font_color", Color("#ffffff"))
+			calibration_label.add_theme_color_override("font_shadow_color", Color("#05030a"))
 			calibration_label.add_theme_constant_override("shadow_offset_x", 2)
 			calibration_label.add_theme_constant_override("shadow_offset_y", 2)
-			stage2_truck_root.add_child(calibration_label)
+			calibration_label.add_theme_constant_override("outline_size", 3)
+			calibration_label.add_theme_color_override("font_outline_color", Color("#08060d"))
+			calibration_layer.add_child(calibration_label)
 		_stage2_set_truck_animation("drive")
 		_stage2_lock_truck_wheel_visuals()
 
@@ -4278,21 +4285,33 @@ func _stage2_create_truck_axle_debug_marker(parent: Node2D, marker_name: String,
 	marker.z_index = 50
 	marker.z_as_relative = true
 	parent.add_child(marker)
+	var crosshair_backing := Line2D.new()
+	crosshair_backing.name = "CrosshairBacking"
+	crosshair_backing.width = 7.0
+	crosshair_backing.default_color = Color("#08060d")
+	crosshair_backing.points = PackedVector2Array([Vector2(-14.0, 0.0), Vector2(14.0, 0.0), Vector2.ZERO, Vector2(0.0, -14.0), Vector2(0.0, 14.0)])
+	marker.add_child(crosshair_backing)
 	var crosshair := Line2D.new()
 	crosshair.name = "Crosshair"
-	crosshair.width = 3.0
+	crosshair.width = 3.5
 	crosshair.default_color = marker_color
-	crosshair.points = PackedVector2Array([Vector2(-18.0, 0.0), Vector2(18.0, 0.0), Vector2.ZERO, Vector2(0.0, -18.0), Vector2(0.0, 18.0)])
+	crosshair.points = crosshair_backing.points
 	marker.add_child(crosshair)
+	var circle_backing := Line2D.new()
+	circle_backing.name = "WheelCenterCircleBacking"
+	circle_backing.width = 6.0
+	circle_backing.default_color = Color("#08060d")
 	var circle := Line2D.new()
 	circle.name = "WheelCenterCircle"
-	circle.width = 2.0
+	circle.width = 2.5
 	circle.default_color = marker_color
 	var circle_points := PackedVector2Array()
 	for index in range(25):
 		var angle := TAU * float(index) / 24.0
 		circle_points.append(Vector2(cos(angle), sin(angle)) * 12.0)
 	circle.points = circle_points
+	circle_backing.points = circle_points
+	marker.add_child(circle_backing)
 	marker.add_child(circle)
 
 
@@ -4309,8 +4328,8 @@ func _stage2_apply_truck_animation_frame() -> void:
 	stage2_truck_art.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
 	stage2_truck_art.modulate = Color.WHITE
 	stage2_truck_art.self_modulate = Color.WHITE
-	if STAGE2_TRUCK_CALIBRATION_DEBUG and is_instance_valid(stage2_truck_root):
-		var calibration_label := stage2_truck_root.get_node_or_null("Stage2TruckCalibrationReadout") as Label
+	if STAGE2_TRUCK_CALIBRATION_DEBUG:
+		var calibration_label := get_node_or_null("Stage2TruckCalibrationLayer/Stage2TruckCalibrationReadout") as Label
 		if is_instance_valid(calibration_label):
 			calibration_label.text = "TRUCK CALIBRATION: " + stage2_truck_animation_name + "  |  rear " + str(stage2_truck_rear_axle.position) + "  front " + str(stage2_truck_front_axle.position)
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
