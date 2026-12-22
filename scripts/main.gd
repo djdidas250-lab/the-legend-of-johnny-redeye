@@ -2929,7 +2929,7 @@ func _prepare_stage2_driving_truck() -> void:
 		var truck_art := Sprite2D.new()
 		truck_art.name = "Stage2TruckChassis"
 		truck_art.centered = true
-		truck_art.scale = Vector2(stage2_truck_drive_scale, stage2_truck_drive_scale * 1.04)
+		truck_art.scale = Vector2(stage2_truck_drive_scale, stage2_truck_drive_scale * 1.04 * 1.05)
 		truck_art.hframes = 1
 		truck_art.vframes = 1
 		truck_art.frame = 0
