@@ -479,7 +479,7 @@ func _ready() -> void:
 	var measured_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", front_wheel.texture)
 	var expected_midpoint_scale := (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / measured_wheel_bounds.size.x
 	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale), "Both wheels must retain their existing identical fitted tire scale."): return
-	var spin_formula_preserved := davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_wheel_radius_px, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_wheel_radius_px, TAU)")
+	var spin_formula_preserved := davy_script_text.contains('if stage2_truck_animation_name == "drive":') and davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)") and davy_script_text.contains("wheel.offset = alpha_center_offset") and davy_script_text.contains("wheel.rotation = 0.0")
 	var tire_scale_formula_preserved := davy_script_text.contains("wheel.scale = Vector2.ONE * wheel_scale") and davy_script_text.contains("wheel_scale := _stage2_wheel_scale_for_texture(wheel_texture)") and davy_script_text.contains("wheel.position = Vector2.ZERO") and not davy_script_text.contains("directional_squash")
 	var alpha_run_detector_removed := not davy_script_text.contains("func _stage2_measure_chassis_wheel_well_centers(") and not davy_script_text.contains("wells.get(\"rear\"") and not davy_script_text.contains("wells.get(\"front\"")
 	var visual_update_start := davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:")
@@ -536,12 +536,15 @@ func _ready() -> void:
 		game.set("stage2_truck_rear_wheel_spin", 0.0)
 		game.call("_stage2_update_truck_visual", 1.0)
 		var drive_speed := absf(float(game.call("_get_stage2_drive_speed_for_frame", 1.0))) / maxf(float(game.get("stage2_truck_drive_scale")), 0.001)
-		var flat_wheel_width: float = (game.call("_stage2_texture_visible_bounds", game.get("STAGE2_TRUCK_WHEEL_TEXTURE")) as Rect2).size.x
-		var front_radius := maxf(flat_wheel_width * front_wheel.scale.x * 0.5, 1.0)
-		var rear_radius := maxf(flat_wheel_width * rear_wheel.scale.x * 0.5, 1.0)
-		var expected_front_rotation := fposmod((drive_speed * 1.0) / front_radius, TAU)
-		var expected_rear_rotation := fposmod((drive_speed * 1.0) / rear_radius, TAU)
-		if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Both wheels must keep advancing by positive speed*delta/radius during " + state + "."): return
+		var wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", expected_wheel)
+		var visible_diameter := maxf(wheel_bounds.size.x, wheel_bounds.size.y)
+		var expected_radius := maxf(visible_diameter * expected_wheel_scale * 0.5, 1.0)
+		var expected_front_rotation := fposmod((drive_speed * 1.0) / expected_radius, TAU)
+		var expected_rear_rotation := fposmod((drive_speed * 1.0) / expected_radius, TAU)
+		if state == "drive":
+			if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Straight wheels must keep advancing by positive speed*delta/radius."): return
+		else:
+			if not _check(is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation), "Perspective-angled " + state + " wheel artwork must hold a fixed angle and never spin."): return
 		if state != "drive":
 			for progress in [0.25, 0.5, 0.75]:
 				game.set("stage2_drive_lane_shift_active", true)
@@ -551,12 +554,12 @@ func _ready() -> void:
 				var previous_rear_rotation: float = rear_wheel.rotation
 				game.call("_stage2_update_truck_visual", 0.016)
 				var spin_delta_speed := absf(float(game.call("_get_stage2_drive_speed_for_frame", 0.016))) / maxf(float(game.get("stage2_truck_drive_scale")), 0.001)
-				var spin_width: float = (game.call("_stage2_texture_visible_bounds", game.get("STAGE2_TRUCK_WHEEL_TEXTURE")) as Rect2).size.x
-				var spin_radius := maxf(spin_width * front_wheel.scale.x * 0.5, 1.0)
+				var spin_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", game.get("STAGE2_TRUCK_WHEEL_TEXTURE"))
+				var spin_radius := maxf(maxf(spin_bounds.size.x, spin_bounds.size.y) * front_wheel.scale.x * 0.5, 1.0)
 				var expected_front_after_step := fposmod(previous_front_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
 				var expected_rear_after_step := fposmod(previous_rear_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
-				var circular_spin_continues := is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_equal_approx(front_wheel.rotation, expected_front_after_step) and is_equal_approx(rear_wheel.rotation, expected_rear_after_step)
-				if not _check(circular_spin_continues, "Wheel spin must advance continuously without changing its circular transform at t=" + str(progress) + " during " + state + "."): return
+				var circular_spin_continues := is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation)
+				if not _check(circular_spin_continues, "Perspective-angled wheel art must remain fixed and circularly scaled during " + state + " at t=" + str(progress) + "."): return
 				var actual_rear: Vector2 = rear_axle.position
 				var actual_front: Vector2 = front_axle.position
 				var pose_arch_alignment := actual_rear.distance_to(rear_offset) < 0.01 and actual_front.distance_to(front_offset) < 0.01 and actual_rear.x < actual_front.x and actual_front.x - actual_rear.x >= minimum_wheel_base_separation
