@@ -402,14 +402,14 @@ var stage2_mission3_final_cinematic_layer: CanvasLayer
 var stage2_street3_cinematic_finished := false
 var stage2_street3_final_bell_player: AudioStreamPlayer
 const STAGE2_CLOWN_FORWARD_SPEED := 34.0
-const STAGE2_ROAD_TOP_RATIO := 0.86
+const STAGE2_ROAD_TOP_RATIO := 0.823
 # Top wheel-contact target follows the upper guide mark on the supplied road reference image (row 93.5 of 102).
 # Steering spans the measured asphalt depth while keeping tire contact inside
 # the road-edge margin. The starting lane remains centred.
 const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.38
 const STAGE2_POLICE_LANE_SWERVE_SECONDS := STAGE2_TRUCK_LANE_SHIFT_SECONDS
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
-const STAGE2_ROAD_BOTTOM_RATIO := 0.995
+const STAGE2_ROAD_BOTTOM_RATIO := 0.9765
 const STAGE2_TRUCK_CALIBRATION_DEBUG := false
 const STAGE2_TRUCK_WHEEL_CONTACT_Y := 139.0
 const STAGE2_POLICE_RUBBLE_HOLD_SECONDS := 0.18
