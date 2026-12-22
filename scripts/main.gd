@@ -4216,7 +4216,7 @@ func _stage2_prepare_truck_frames() -> bool:
 	# Use the midpoint between the previously oversized 286px target and
 	# undersized 158px target: 222px for BOTH wheels. This keeps them identical.
 	stage2_truck_wheel_radius = 111.0
-	stage2_truck_wheel_scale = 222.0 / float(wheel_bounds.size.x)
+	stage2_truck_wheel_scale = (222.0 * 0.97) / float(wheel_bounds.size.x)
 	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	stage2_truck_chassis_baseline_bottom = float(opaque.position.y + opaque.size.y)
@@ -4315,11 +4315,11 @@ func _stage2_update_truck_visual(delta: float) -> void:
 	var wheel_tex_width := float(_stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE).size.x)
 	if is_instance_valid(stage2_truck_front_wheel):
 		var front_wheel_radius_px := maxf(wheel_tex_width * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
-		stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_wheel_radius_px, TAU)
+		stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta * 1.02) / front_wheel_radius_px, TAU)
 		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin
 	if is_instance_valid(stage2_truck_rear_wheel):
 		var rear_wheel_radius_px := maxf(wheel_tex_width * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
-		stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_wheel_radius_px, TAU)
+		stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta * 1.02) / rear_wheel_radius_px, TAU)
 		stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin
 	stage2_truck_wheel_spin = stage2_truck_rear_wheel_spin
 	_stage2_lock_truck_wheel_visuals()
