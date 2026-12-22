@@ -4235,13 +4235,13 @@ func _stage2_prepare_truck_frames() -> bool:
 	# changes during a swerve. Drive values remain the straight-driving baseline.
 	stage2_truck_rear_axle_offsets = {
 		"drive": Vector2(-357.0, 291.571984704),
-		"swerve_up": Vector2(-357.0, 267.4),
-		"swerve_down": Vector2(-357.0, 279.0)
+		"swerve_up": Vector2(-357.0, 291.571984704),
+		"swerve_down": Vector2(-357.0, 291.571984704)
 	}
 	stage2_truck_front_axle_offsets = {
 		"drive": Vector2(416.16, 291.571984704),
-		"swerve_up": Vector2(416.16, 267.4),
-		"swerve_down": Vector2(416.16, 279.0)
+		"swerve_up": Vector2(416.16, 291.571984704),
+		"swerve_down": Vector2(416.16, 291.571984704)
 	}
 	return true
 
@@ -4299,24 +4299,20 @@ func _stage2_wheel_scale_for_texture(texture: Texture2D) -> float:
 
 
 func _stage2_lock_truck_wheel_visuals() -> void:
-	# Keep the same circular wheel texture in every pose. A subtle vertical
-	# squash suggests steering perspective without changing the rotating shape.
-	var directional_squash := 1.0 if stage2_truck_animation_name == "drive" else 0.90
-	# Squashing the tire shortens its vertical radius. Move its center down by
-	# the lost radius so its lower edge stays registered to the same arch band.
-	var squash_center_compensation := stage2_truck_wheel_radius * (1.0 - directional_squash)
+	# Spin the circular wheel isotropically in every pose. Directional squash on
+	# the spinning Sprite2D produces a pinched/elliptical precession artifact.
+	# Perspective is carried by the chassis artwork and calibrated axle pose.
 	for wheel in [stage2_truck_front_wheel, stage2_truck_rear_wheel]:
 		if not is_instance_valid(wheel):
 			continue
 		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
 		wheel.visible = true
-		wheel.position = Vector2(0.0, squash_center_compensation)
-		wheel.scale = Vector2(stage2_truck_wheel_scale, stage2_truck_wheel_scale * directional_squash)
+		wheel.position = Vector2.ZERO
+		wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
 		wheel.z_index = 1
 		wheel.z_as_relative = true
 		wheel.modulate = Color.WHITE
 		wheel.self_modulate = Color.WHITE
-
 
 func _stage2_update_truck_visual(delta: float) -> void:
 	if not is_instance_valid(stage2_truck_art):
