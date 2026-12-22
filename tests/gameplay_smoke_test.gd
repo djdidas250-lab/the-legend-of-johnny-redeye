@@ -497,7 +497,16 @@ func _ready() -> void:
 		if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Both wheels must keep advancing by positive speed*delta/radius during " + state + "."): return
 		var rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
 		var front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
-		if not _check(rear_offsets.has(state) and front_offsets.has(state) and (rear_offsets[state] as Vector2).is_finite() and (front_offsets[state] as Vector2).is_finite(), "Each chassis pose must expose finite measured rear/front wheel-well pivot offsets: " + state + "."): return
+		var chassis_size := expected_chassis.get_size()
+		var rear_offset: Vector2 = rear_offsets.get(state, Vector2.INF)
+		var front_offset: Vector2 = front_offsets.get(state, Vector2.INF)
+		if not _check(rear_offsets.has(state) and front_offsets.has(state) and rear_offset.is_finite() and front_offset.is_finite() and absf(rear_offset.x) <= chassis_size.x * 0.5 and absf(rear_offset.y) <= chassis_size.y * 0.5 and absf(front_offset.x) <= chassis_size.x * 0.5 and absf(front_offset.y) <= chassis_size.y * 0.5, "Each measured axle pivot must remain inside its corresponding chassis texture bounds: " + state + "."): return
+		if state != "drive":
+			game.set("stage2_drive_lane_shift_active", true)
+			game.set("stage2_drive_lane_shift_elapsed", float(game.get("STAGE2_TRUCK_LANE_SHIFT_SECONDS")) * 0.5)
+			game.call("_stage2_update_truck_visual", 0.016)
+			if not _check(front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Wheel rotation must remain continuous at the midpoint of an active lane shift: " + state + "."): return
+			game.set("stage2_drive_lane_shift_active", false)
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
