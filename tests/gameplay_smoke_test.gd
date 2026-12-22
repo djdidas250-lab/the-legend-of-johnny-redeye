@@ -503,7 +503,7 @@ func _ready() -> void:
 		if not _check(rear_offsets.has(state) and front_offsets.has(state) and rear_offset.is_finite() and front_offset.is_finite() and absf(rear_offset.x) <= chassis_size.x * 0.5 and absf(rear_offset.y) <= chassis_size.y * 0.5 and absf(front_offset.x) <= chassis_size.x * 0.5 and absf(front_offset.y) <= chassis_size.y * 0.5, "Each measured axle pivot must remain inside its corresponding chassis texture bounds: " + state + "."): return
 		if state != "drive":
 			game.set("stage2_drive_lane_shift_active", true)
-			game.set("stage2_drive_lane_shift_elapsed", float(game.get("STAGE2_TRUCK_LANE_SHIFT_SECONDS")) * 0.5)
+			game.set("stage2_drive_lane_shift_elapsed", 0.19)
 			game.call("_stage2_update_truck_visual", 0.016)
 			if not _check(front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Wheel rotation must remain continuous at the midpoint of an active lane shift: " + state + "."): return
 			game.set("stage2_drive_lane_shift_active", false)
