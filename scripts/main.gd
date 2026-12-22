@@ -4343,16 +4343,25 @@ func _stage2_wheel_scale_for_texture(texture: Texture2D) -> float:
 
 
 func _stage2_lock_truck_wheel_visuals() -> void:
-	# Spin the circular wheel isotropically in every pose. Directional squash on
-	# the spinning Sprite2D produces a pinched/elliptical precession artifact.
-	# Perspective is carried by the chassis artwork and calibrated axle pose.
+	# Use the authored wheel artwork that matches the active chassis pose.
+	# Keep each asset at the calibrated 202.4 px visible diameter while retaining
+	# the existing continuous spin and axle-pivot positioning.
+	var wheel_texture: Texture2D = STAGE2_TRUCK_WHEEL_TEXTURE
+	match stage2_truck_animation_name:
+		"swerve_up":
+			wheel_texture = STAGE2_TRUCK_WHEEL_UP_TEXTURE
+		"swerve_down":
+			wheel_texture = STAGE2_TRUCK_WHEEL_DOWN_TEXTURE
+		_:
+			wheel_texture = STAGE2_TRUCK_WHEEL_TEXTURE
+	var wheel_scale := _stage2_wheel_scale_for_texture(wheel_texture)
 	for wheel in [stage2_truck_front_wheel, stage2_truck_rear_wheel]:
 		if not is_instance_valid(wheel):
 			continue
-		wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
+		wheel.texture = wheel_texture
 		wheel.visible = true
 		wheel.position = Vector2.ZERO
-		wheel.scale = Vector2.ONE * stage2_truck_wheel_scale
+		wheel.scale = Vector2.ONE * wheel_scale
 		wheel.z_index = 1
 		wheel.z_as_relative = true
 		wheel.modulate = Color.WHITE
