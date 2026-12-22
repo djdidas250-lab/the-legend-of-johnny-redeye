@@ -468,12 +468,8 @@ func _ready() -> void:
 	var drive_rear: Vector2 = drive_rear_offsets.get("drive", Vector2.INF)
 	var drive_front: Vector2 = drive_front_offsets.get("drive", Vector2.INF)
 	if not _check(drive_rear_offsets.size() == 3 and drive_front_offsets.size() == 3 and drive_rear.is_finite() and drive_front.is_finite() and rear_axle.get_parent() == truck_animation and front_axle.get_parent() == truck_animation and rear_axle.position.distance_to(drive_rear) < 0.01 and front_axle.position.distance_to(drive_front) < 0.01, "Both axle pivots must be attached directly to the chassis and initialized at the calibrated drive-pose positions immediately after creation."): return
-	var rear_debug_marker := rear_axle.get_node_or_null("RearAxleDebugMarker")
-	var front_debug_marker := front_axle.get_node_or_null("FrontAxleDebugMarker")
-	var calibration_layer := game.get_node_or_null("Stage2TruckCalibrationLayer") as CanvasLayer
-	var calibration_readout := calibration_layer.get_node_or_null("Stage2TruckCalibrationReadout") as Label if calibration_layer != null else null
-	var markers_follow_axles: bool = rear_debug_marker != null and front_debug_marker != null and rear_debug_marker.position.is_zero_approx() and front_debug_marker.position.is_zero_approx() and rear_debug_marker.global_position.distance_to(rear_axle.global_position) < 0.01 and front_debug_marker.global_position.distance_to(front_axle.global_position) < 0.01
-	if not _check(rear_debug_marker != null and front_debug_marker != null and rear_debug_marker.visible and front_debug_marker.visible and rear_debug_marker.get_node_or_null("Crosshair") != null and rear_debug_marker.get_node_or_null("CrosshairBacking") != null and rear_debug_marker.get_node_or_null("WheelCenterCircle") != null and rear_debug_marker.get_node_or_null("WheelCenterCircleBacking") != null and front_debug_marker.get_node_or_null("Crosshair") != null and front_debug_marker.get_node_or_null("CrosshairBacking") != null and front_debug_marker.get_node_or_null("WheelCenterCircle") != null and front_debug_marker.get_node_or_null("WheelCenterCircleBacking") != null and markers_follow_axles and calibration_layer != null and calibration_layer.layer == 29 and calibration_readout != null and calibration_readout.position.x >= 80.0 and calibration_readout.get_parent() == calibration_layer and bool(game.get("STAGE2_TRUCK_CALIBRATION_DEBUG")), "High-contrast axle markers must be centered on the live pivots and the calibration readout must stay screen-fixed at the upper-left, off the truck."): return
+	var calibration_overlay_absent := game.get_node_or_null("Stage2TruckCalibrationLayer") == null and rear_axle.get_node_or_null("RearAxleDebugMarker") == null and front_axle.get_node_or_null("FrontAxleDebugMarker") == null and not bool(game.get("STAGE2_TRUCK_CALIBRATION_DEBUG"))
+	if not _check(calibration_overlay_absent, "The temporary Stage 2 truck calibration markers and upper-left debug readout must not appear in the shipped game."): return
 	var prepare_truck_start := davy_script_text.find("func _prepare_stage2_driving_truck() -> void:")
 	var rear_create_index := davy_script_text.find('stage2_truck_rear_axle.name = "RearAxlePivot"', prepare_truck_start)
 	var front_create_index := davy_script_text.find('stage2_truck_front_axle.name = "FrontAxlePivot"', prepare_truck_start)
@@ -489,7 +485,7 @@ func _ready() -> void:
 	var rear_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", rear_wheel.texture)
 	var alpha_centers_aligned := front_wheel.offset.is_equal_approx(-front_bounds.get_center()) and rear_wheel.offset.is_equal_approx(-rear_bounds.get_center())
 	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale) and absf(normalized_wheel_diameter - 202.4045) <= 0.1 and alpha_centers_aligned, "Both wheel textures must normalize to a 202.4 px visible diameter and align their visible alpha centers on the axle pivots."): return
-	var spin_formula_preserved := davy_script_text.contains('if stage2_truck_animation_name == "drive":') and davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)") and davy_script_text.contains("wheel.offset = alpha_center_offset") and davy_script_text.contains("wheel.rotation = 0.0")
+	var spin_formula_preserved := not davy_script_text.contains('if stage2_truck_animation_name == "drive":') and davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)") and davy_script_text.contains("wheel.offset = alpha_center_offset") and not davy_script_text.contains("wheel.rotation = 0.0") and davy_script_text.contains("wheel.rotation = stage2_truck_front_wheel_spin if wheel == stage2_truck_front_wheel else stage2_truck_rear_wheel_spin")
 	var tire_scale_formula_preserved := davy_script_text.contains("wheel.scale = Vector2.ONE * wheel_scale") and davy_script_text.contains("wheel_scale := _stage2_wheel_scale_for_texture(wheel_texture)") and davy_script_text.contains("wheel.position = Vector2.ZERO") and not davy_script_text.contains("directional_squash")
 	var alpha_run_detector_removed := not davy_script_text.contains("func _stage2_measure_chassis_wheel_well_centers(") and not davy_script_text.contains("wells.get(\"rear\"") and not davy_script_text.contains("wells.get(\"front\"")
 	var visual_update_start := davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:")
@@ -532,10 +528,10 @@ func _ready() -> void:
 				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_TEXTURE")
 			"swerve_up":
 				expected_chassis = game.get("STAGE2_TRUCK_CHASSIS_UP_TEXTURE")
-				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_UP_TEXTURE")
+				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_TEXTURE")
 			"swerve_down":
 				expected_chassis = game.get("STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE")
-				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_DOWN_TEXTURE")
+				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_TEXTURE")
 		var expected_wheel_scale: float = game.call("_stage2_wheel_scale_for_texture", expected_wheel)
 		var expected_alpha_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", expected_wheel)
 		var expected_alpha_offset := -expected_alpha_bounds.get_center()
@@ -554,10 +550,7 @@ func _ready() -> void:
 		var expected_radius := maxf(visible_diameter * expected_wheel_scale * 0.5, 1.0)
 		var expected_front_rotation := fposmod((drive_speed * 1.0) / expected_radius, TAU)
 		var expected_rear_rotation := fposmod((drive_speed * 1.0) / expected_radius, TAU)
-		if state == "drive":
-			if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Straight wheels must keep advancing by positive speed*delta/radius."): return
-		else:
-			if not _check(is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation), "Perspective-angled " + state + " wheel artwork must hold a fixed angle and never spin."): return
+		if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Both circular tires must keep advancing by road speed*delta/radius during " + state + "."): return
 		if state != "drive":
 			for progress in [0.25, 0.5, 0.75]:
 				game.set("stage2_drive_lane_shift_active", true)
@@ -571,8 +564,8 @@ func _ready() -> void:
 				var spin_radius := maxf(maxf(spin_bounds.size.x, spin_bounds.size.y) * front_wheel.scale.x * 0.5, 1.0)
 				var expected_front_after_step := fposmod(previous_front_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
 				var expected_rear_after_step := fposmod(previous_rear_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
-				var circular_spin_continues := is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation)
-				if not _check(circular_spin_continues, "Perspective-angled wheel art must remain fixed and circularly scaled during " + state + " at t=" + str(progress) + "."): return
+				var circular_spin_continues := front_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and rear_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_equal_approx(front_wheel.rotation, expected_front_after_step) and is_equal_approx(rear_wheel.rotation, expected_rear_after_step)
+				if not _check(circular_spin_continues, "Both circular tires must retain the same wheel texture and continuous road-driven rotation during " + state + " at t=" + str(progress) + "."): return
 				var actual_rear: Vector2 = rear_axle.position
 				var actual_front: Vector2 = front_axle.position
 				var pose_arch_alignment := actual_rear.distance_to(rear_offset) < 0.01 and actual_front.distance_to(front_offset) < 0.01 and actual_rear.x < actual_front.x and actual_front.x - actual_rear.x >= minimum_wheel_base_separation
@@ -582,7 +575,9 @@ func _ready() -> void:
 			game.set("stage2_drive_lane_shift_active", true)
 			game.set("stage2_drive_lane_shift_elapsed", 0.19)
 			game.call("_stage2_update_truck_visual", 0.016)
-			if not _check(is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation), "Perspective-angled wheel artwork must remain fixed-angle at the midpoint of an active lane shift: " + state + "."): return
+			var midpoint_front_rotation := front_wheel.rotation
+			var midpoint_rear_rotation := rear_wheel.rotation
+			if not _check(front_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and rear_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and midpoint_front_rotation > 0.0 and midpoint_rear_rotation > 0.0, "Both tires must remain visibly rotating at the midpoint of an active " + state + " lane shift."): return
 			game.set("stage2_drive_lane_shift_active", false)
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
