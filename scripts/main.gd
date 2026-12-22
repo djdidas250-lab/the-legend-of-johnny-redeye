@@ -4213,12 +4213,11 @@ func _stage2_prepare_truck_frames() -> bool:
 	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	if wheel_bounds.size.x <= 0.0:
 		return false
-	# Pixel measurements from active 1344x756 chassis and 1024x1024 wheel.
-	# Rear clear opening: 158px; front clear opening: 152px. The wheel alpha
-	# bounds are measured from the image (923px wide), excluding transparent padding.
-	stage2_truck_wheel_radius = 79.0
-	stage2_truck_wheel_scale = 158.0 / float(wheel_bounds.size.x)
-	stage2_truck_front_wheel_scale = 152.0 / float(wheel_bounds.size.x)
+	# Use the midpoint between the previously oversized 286px target and
+	# undersized 158px target: 222px for BOTH wheels. This keeps them identical.
+	stage2_truck_wheel_radius = 111.0
+	stage2_truck_wheel_scale = 222.0 / float(wheel_bounds.size.x)
+	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	stage2_truck_chassis_baseline_bottom = float(opaque.position.y + opaque.size.y)
 	return true
