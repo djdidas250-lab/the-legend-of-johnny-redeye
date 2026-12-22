@@ -489,6 +489,10 @@ func _ready() -> void:
 	if not _check(spin_formula_preserved and tire_scale_formula_preserved and alpha_run_detector_removed and wheel_lock_not_reapplied_per_frame, "Wheel spin and tire scale formulas must remain unchanged, alpha-run detection must be removed, and per-frame visual updates must not relock wheels."): return
 	var rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
 	var front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
+	var exact_axle_calibration := (rear_offsets["drive"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["drive"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704))
+	if not _check(exact_axle_calibration, "Drive, swerve_up, and swerve_down must retain the exact final front/rear axle calibration."): return
+	var transition_curve_preserved := davy_script_text.contains("pose_progress = _stage2_smootherstep(clampf(stage2_drive_lane_shift_elapsed / STAGE2_TRUCK_LANE_SHIFT_SECONDS, 0.0, 1.0))")
+	if not _check(transition_curve_preserved, "Axle pose progress must use the same bounded smootherstep curve over STAGE2_TRUCK_LANE_SHIFT_SECONDS."): return
 	var minimum_wheel_base_separation := 600.0
 	var lower_arch_band_min_y := 250.0
 	var lower_arch_band_max_y := 310.0
@@ -535,6 +539,16 @@ func _ready() -> void:
 				game.set("stage2_drive_lane_shift_active", true)
 				game.set("stage2_drive_lane_shift_elapsed", 0.38 * progress)
 				game.call("_stage2_apply_truck_animation_frame")
+				var previous_front_rotation: float = front_wheel.rotation
+				var previous_rear_rotation: float = rear_wheel.rotation
+				game.call("_stage2_update_truck_visual", 0.016)
+				var spin_delta_speed := absf(float(game.call("_get_stage2_drive_speed_for_frame", 0.016))) / maxf(float(game.get("stage2_truck_drive_scale")), 0.001)
+				var spin_width: float = (game.call("_stage2_texture_visible_bounds", game.get("STAGE2_TRUCK_WHEEL_TEXTURE")) as Rect2).size.x
+				var spin_radius := maxf(spin_width * front_wheel.scale.x * 0.5, 1.0)
+				var expected_front_after_step := fposmod(previous_front_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
+				var expected_rear_after_step := fposmod(previous_rear_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
+				var circular_spin_continues := is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_equal_approx(front_wheel.rotation, expected_front_after_step) and is_equal_approx(rear_wheel.rotation, expected_rear_after_step)
+				if not _check(circular_spin_continues, "Wheel spin must advance continuously without changing its circular transform at t=" + str(progress) + " during " + state + "."): return
 				var eased_progress: float = float(progress) * float(progress) * float(progress) * (float(progress) * (float(progress) * 6.0 - 15.0) + 10.0)
 				var expected_rear := (rear_offsets["drive"] as Vector2).lerp(rear_offset, eased_progress)
 				var expected_front := (front_offsets["drive"] as Vector2).lerp(front_offset, eased_progress)
