@@ -4364,7 +4364,6 @@ func _stage2_apply_truck_animation_frame() -> void:
 	# move the truck root and both axle pivots together; this offset only
 	# compensates transparent-padding/pivot drift inside the active sheet cell.
 	stage2_truck_art.position.y = stage2_truck_art_home_y
-	_stage2_lock_truck_wheel_visuals()
 
 
 func _stage2_wheel_scale_for_texture(texture: Texture2D) -> float:
