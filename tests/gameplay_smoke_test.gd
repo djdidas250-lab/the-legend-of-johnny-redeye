@@ -463,17 +463,30 @@ func _ready() -> void:
 	if not _check(truck_animation != null and truck_animation.texture.resource_path == "res://images/Truck chassis.png" and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and not truck_animation.region_enabled and truck_animation.z_index == 1 and truck_animation.z_as_relative, "The chassis must be a clean single-frame Sprite2D above same-depth enemies."): return
 	if not _check(is_equal_approx(truck_animation.scale.y / truck_animation.scale.x, 1.0), "The truck chassis must retain its original undistorted proportions without changing its horizontal scale or z-index layering."): return
 	if not _check(front_wheel != null and rear_wheel != null and front_wheel.texture.resource_path == "res://images/wheel.png" and rear_wheel.texture == front_wheel.texture and front_wheel.visible and rear_wheel.visible and front_wheel.z_index == 1 and rear_wheel.z_index == 1 and front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0, "Both modular wheels must use wheel.png, remain visible with positive independently fitted scales, and draw above the chassis."): return
-	game.call("_stage2_apply_truck_animation_frame")
 	var drive_rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
 	var drive_front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
-	var measured_rear_drive: Vector2 = drive_rear_offsets.get("drive", Vector2.INF)
-	var measured_front_drive: Vector2 = drive_front_offsets.get("drive", Vector2.INF)
-	if not _check(measured_rear_drive.is_finite() and measured_front_drive.is_finite() and rear_axle.position.distance_to(measured_rear_drive) < 0.01 and front_axle.position.distance_to(measured_front_drive) < 0.01, "The initial straight-driving axle markers must use the measured drive-chassis wheel-well centres."): return
+	var drive_rear: Vector2 = drive_rear_offsets.get("drive", Vector2.INF)
+	var drive_front: Vector2 = drive_front_offsets.get("drive", Vector2.INF)
+	if not _check(drive_rear_offsets.size() == 3 and drive_front_offsets.size() == 3 and drive_rear.is_finite() and drive_front.is_finite() and rear_axle.position.distance_to(drive_rear) < 0.01 and front_axle.position.distance_to(drive_front) < 0.01, "Both axle pivots must be initialized at the calibrated drive-pose positions before any later animation update; stale fallback coordinates are forbidden."): return
+	var prepare_truck_start := davy_script_text.find("func _prepare_stage2_driving_truck() -> void:")
+	var rear_create_index := davy_script_text.find('stage2_truck_rear_axle.name = "RearAxlePivot"', prepare_truck_start)
+	var front_create_index := davy_script_text.find('stage2_truck_front_axle.name = "FrontAxlePivot"', prepare_truck_start)
+	var rear_wheel_attach_index := davy_script_text.find("stage2_truck_rear_axle.add_child(stage2_truck_rear_wheel)", prepare_truck_start)
+	var front_wheel_attach_index := davy_script_text.find("stage2_truck_front_axle.add_child(stage2_truck_front_wheel)", prepare_truck_start)
+	var drive_init_index := davy_script_text.find('_stage2_set_truck_animation("drive")', prepare_truck_start)
+	var lock_init_index := davy_script_text.find("_stage2_lock_truck_wheel_visuals()", prepare_truck_start)
+	if not _check(rear_create_index < drive_init_index and front_create_index < drive_init_index and rear_wheel_attach_index < drive_init_index and front_wheel_attach_index < drive_init_index and drive_init_index < lock_init_index, "Both axle pivots and both wheel children must exist before drive-pose initialization and wheel locking."): return
 	var measured_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", front_wheel.texture)
 	var expected_midpoint_scale := (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / measured_wheel_bounds.size.x
-	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale), "Both wheels must use the same scale, reduced by three percent from the previous fit, derived from the measured visible tire width."): return
-	if not _check(davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_wheel_radius_px, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_wheel_radius_px, TAU)") and davy_script_text.contains("wheel.scale = Vector2(stage2_truck_wheel_scale, stage2_truck_wheel_scale * directional_squash)") and davy_script_text.contains("func _stage2_measure_chassis_wheel_well_centers(texture: Texture2D) -> Dictionary:") and davy_script_text.contains('stage2_truck_rear_axle_offsets[pose] = wells.get("rear"') and davy_script_text.contains('stage2_truck_front_axle_offsets[pose] = wells.get("front"') and (davy_script_text.substr(davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:"), davy_script_text.find("\nfunc ", davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:") + 8) - davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:")).count("_stage2_lock_truck_wheel_visuals()") == 0), "Wheel spin must advance continuously using the flat wheel radius and speed*delta/radius through every chassis pose, with per-pose axle offsets."): return
+	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale), "Both wheels must retain their existing identical fitted tire scale."): return
+	if not _check(davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_wheel_radius_px, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_wheel_radius_px, TAU)") and davy_script_text.contains("wheel.scale = Vector2(stage2_truck_wheel_scale, stage2_truck_wheel_scale * directional_squash)") and not davy_script_text.contains("func _stage2_measure_chassis_wheel_well_centers(") and not davy_script_text.contains("wells.get(\"rear\"") and not davy_script_text.contains("wells.get(\"front\"") and (davy_script_text.substr(davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:"), davy_script_text.find("\nfunc ", davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:") + 8) - davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:")).count("_stage2_lock_truck_wheel_visuals()") == 0, "Wheel spin must remain continuous, tire scale unchanged, and live placement must not use alpha-run detection."): return
+	var rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
+	var front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
+	var minimum_wheel_base_separation := 600.0
+	var lower_arch_band_min_y := 250.0
+	var lower_arch_band_max_y := 310.0
 	for state in ["drive", "swerve_up", "swerve_down"]:
+		game.set("stage2_drive_lane_shift_active", false)
 		game.call("_stage2_set_truck_animation", state)
 		game.call("_stage2_apply_truck_animation_frame")
 		var expected_chassis: Texture2D
@@ -488,8 +501,11 @@ func _ready() -> void:
 			"swerve_down":
 				expected_chassis = game.get("STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE")
 				expected_wheel = game.get("STAGE2_TRUCK_WHEEL_DOWN_TEXTURE")
-		var expected_state_scale := float(game.get("stage2_truck_wheel_scale")) if state == "drive" else float(game.call("_stage2_wheel_scale_for_texture", expected_wheel))
-		if not _check(truck_animation.texture == expected_chassis and front_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and rear_wheel.texture == front_wheel.texture and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and front_wheel.visible and rear_wheel.visible and is_equal_approx(front_wheel.scale.x, float(game.get("stage2_truck_wheel_scale"))) and is_equal_approx(rear_wheel.scale.x, float(game.get("stage2_truck_wheel_scale"))) and is_equal_approx(front_wheel.scale.y, float(game.get("stage2_truck_wheel_scale")) * (1.0 if state == "drive" else 0.90)) and is_equal_approx(rear_wheel.scale.y, float(game.get("stage2_truck_wheel_scale")) * (1.0 if state == "drive" else 0.90)), "All chassis poses must keep the same flat spinning wheel texture and apply only the subtle directional vertical squash."): return
+		if not _check(truck_animation.texture == expected_chassis and front_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and rear_wheel.texture == front_wheel.texture and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and front_wheel.visible and rear_wheel.visible and is_equal_approx(front_wheel.scale.x, float(game.get("stage2_truck_wheel_scale"))) and is_equal_approx(rear_wheel.scale.x, float(game.get("stage2_truck_wheel_scale"))) and is_equal_approx(front_wheel.scale.y, float(game.get("stage2_truck_wheel_scale")) * (1.0 if state == "drive" else 0.90)) and is_equal_approx(rear_wheel.scale.y, float(game.get("stage2_truck_wheel_scale")) * (1.0 if state == "drive" else 0.90)), "All chassis poses must keep the same flat spinning wheel texture and preserve the established tire scale/squash behavior."): return
+		var rear_offset: Vector2 = rear_offsets.get(state, Vector2.INF)
+		var front_offset: Vector2 = front_offsets.get(state, Vector2.INF)
+		var axle_positions_valid := rear_offset.is_finite() and front_offset.is_finite() and rear_offset.x < front_offset.x and front_offset.x - rear_offset.x >= minimum_wheel_base_separation and rear_offset.y >= lower_arch_band_min_y and rear_offset.y <= lower_arch_band_max_y and front_offset.y >= lower_arch_band_min_y and front_offset.y <= lower_arch_band_max_y and absf(rear_offset.y - front_offset.y) <= 0.5
+		if not _check(axle_positions_valid and rear_axle.position.distance_to(rear_offset) < 0.01 and front_axle.position.distance_to(front_offset) < 0.01, "The " + state + " pose must place ordered, separated axle pivots consistently inside the lower wheel-arch band."): return
 		game.set("stage2_truck_front_wheel_spin", 0.0)
 		game.set("stage2_truck_rear_wheel_spin", 0.0)
 		game.call("_stage2_update_truck_visual", 1.0)
@@ -500,13 +516,20 @@ func _ready() -> void:
 		var expected_front_rotation := fposmod((drive_speed * 1.0) / front_radius, TAU)
 		var expected_rear_rotation := fposmod((drive_speed * 1.0) / rear_radius, TAU)
 		if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Both wheels must keep advancing by positive speed*delta/radius during " + state + "."): return
-		var rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
-		var front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
-		var chassis_size := expected_chassis.get_size()
-		var rear_offset: Vector2 = rear_offsets.get(state, Vector2.INF)
-		var front_offset: Vector2 = front_offsets.get(state, Vector2.INF)
-		if not _check(rear_offsets.has(state) and front_offsets.has(state) and rear_offset.is_finite() and front_offset.is_finite() and absf(rear_offset.x) <= chassis_size.x * 0.5 and absf(rear_offset.y) <= chassis_size.y * 0.5 and absf(front_offset.x) <= chassis_size.x * 0.5 and absf(front_offset.y) <= chassis_size.y * 0.5, "Each measured axle pivot must remain inside its corresponding chassis texture bounds: " + state + "."): return
 		if state != "drive":
+			for progress in [0.25, 0.5, 0.75]:
+				game.set("stage2_drive_lane_shift_active", true)
+				game.set("stage2_drive_lane_shift_elapsed", 0.38 * progress)
+				game.call("_stage2_apply_truck_animation_frame")
+				var eased_progress := progress * progress * progress * (progress * (progress * 6.0 - 15.0) + 10.0)
+				var expected_rear := (rear_offsets["drive"] as Vector2).lerp(rear_offset, eased_progress)
+				var expected_front := (front_offsets["drive"] as Vector2).lerp(front_offset, eased_progress)
+				var actual_rear: Vector2 = rear_axle.position
+				var actual_front: Vector2 = front_axle.position
+				var between_poses := actual_rear.distance_to(expected_rear) < 0.01 and actual_front.distance_to(expected_front) < 0.01 and actual_rear.x >= minf(drive_rear.x, rear_offset.x) and actual_rear.x <= maxf(drive_rear.x, rear_offset.x) and actual_front.x >= minf(drive_front.x, front_offset.x) and actual_front.x <= maxf(drive_front.x, front_offset.x) and actual_rear.y >= lower_arch_band_min_y and actual_rear.y <= lower_arch_band_max_y and actual_front.y >= lower_arch_band_min_y and actual_front.y <= lower_arch_band_max_y and actual_rear.x < actual_front.x and actual_front.x - actual_rear.x >= minimum_wheel_base_separation
+				if not _check(between_poses, "The " + state + " axle lerp at t=" + str(progress) + " must remain between calibrated poses and inside the lower arch band."): return
+			game.set("stage2_drive_lane_shift_active", false)
+			game.call("_stage2_apply_truck_animation_frame")
 			game.set("stage2_drive_lane_shift_active", true)
 			game.set("stage2_drive_lane_shift_elapsed", 0.19)
 			game.call("_stage2_update_truck_visual", 0.016)
