@@ -464,7 +464,7 @@ func _ready() -> void:
 		game.call("_stage2_apply_truck_animation_frame")
 		if not _check(truck_animation.texture == game.get("STAGE2_TRUCK_CHASSIS_TEXTURE") and truck_animation.hframes == 1 and truck_animation.vframes == 1 and truck_animation.frame == 0 and front_wheel.visible and rear_wheel.visible, "All driving states must keep the same single-frame chassis and both wheels."): return
 	game.call("_stage2_update_truck_visual", 1.0)
-	if not _check(is_equal_approx(front_wheel.rotation, rear_wheel.rotation) and not is_zero_approx(front_wheel.rotation), "Both modular wheels must spin smoothly using speed multiplied by delta."): return
+	if not _check(not is_zero_approx(front_wheel.rotation) and not is_zero_approx(rear_wheel.rotation), "Both independently scaled modular wheels must advance by a visible non-trivial angle during one second of driving."): return
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
