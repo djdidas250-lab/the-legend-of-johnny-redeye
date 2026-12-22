@@ -4216,7 +4216,7 @@ func _stage2_prepare_truck_frames() -> bool:
 	# Use the midpoint between the previously oversized 286px target and
 	# undersized 158px target: 222px for BOTH wheels. This keeps them identical.
 	stage2_truck_wheel_radius = 111.0
-	stage2_truck_wheel_scale = (222.0 * 0.97 * 0.95 * 1.02) / float(wheel_bounds.size.x)
+	stage2_truck_wheel_scale = (222.0 * 0.97 * 0.95 * 1.02 * 0.97) / float(wheel_bounds.size.x)
 	stage2_truck_front_wheel_scale = stage2_truck_wheel_scale
 	stage2_truck_swerve_scales = {"swerve_up": stage2_truck_drive_scale, "swerve_down": stage2_truck_drive_scale}
 	stage2_truck_chassis_baseline_bottom = float(opaque.position.y + opaque.size.y)
