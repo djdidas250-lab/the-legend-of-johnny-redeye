@@ -5011,7 +5011,9 @@ func _start_stage2_mission_two_preload() -> void:
 		"res://images/Woodlawn 1.jpg", "res://images/Woodlawn 2.jpg",
 		"res://images/Woodlawn 3.jpg", "res://images/Woodlawn 4.jpg",
 		"res://images/Woodlawn 5.jpg", "res://images/South Pelham brief.png",
-		"res://images/Truck chassis.png", "res://images/wheel.png",
+		"res://images/Truck chassis.png", "res://images/Chassis up.png",
+		"res://images/Chassis down.png", "res://images/wheel.png",
+		"res://images/Wheel up.png", "res://images/Wheel down.png",
 		"res://images/Pig 1.png", "res://images/Pig 2.png", "res://images/Pig 3.png",
 		"res://images/car crash.mp3", "res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
@@ -5034,7 +5036,11 @@ func _start_stage2_mission_two_preload() -> void:
 	STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE = load("res://images/Woodlawn 5.jpg") as Texture2D
 	STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE = load("res://images/South Pelham brief.png") as Texture2D
 	STAGE2_TRUCK_CHASSIS_TEXTURE = load("res://images/Truck chassis.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_UP_TEXTURE = load("res://images/Chassis up.png") as Texture2D
+	STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE = load("res://images/Chassis down.png") as Texture2D
 	STAGE2_TRUCK_WHEEL_TEXTURE = load("res://images/wheel.png") as Texture2D
+	STAGE2_TRUCK_WHEEL_UP_TEXTURE = load("res://images/Wheel up.png") as Texture2D
+	STAGE2_TRUCK_WHEEL_DOWN_TEXTURE = load("res://images/Wheel down.png") as Texture2D
 	STAGE2_POLICE_CAR_SPRITE_SHEET = load("res://images/Pig 1.png") as Texture2D
 	STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET = load("res://images/Pig 3.png") as Texture2D
 	STAGE2_POLICE_EXPLOSION_SPRITE_SHEET = load("res://images/Pig 2.png") as Texture2D
@@ -5045,7 +5051,7 @@ func _start_stage2_mission_two_preload() -> void:
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_CHASSIS_UP_TEXTURE == null or STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TRUCK_WHEEL_UP_TEXTURE == null or STAGE2_TRUCK_WHEEL_DOWN_TEXTURE == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_mission_two_preload_failed = true
 		push_error("Stage 2 Pipeline 2 could not bind every Mission Two driving resource.")
 		return
