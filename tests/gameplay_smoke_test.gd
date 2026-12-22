@@ -489,7 +489,7 @@ func _ready() -> void:
 		game.set("stage2_truck_rear_wheel_spin", 0.0)
 		game.call("_stage2_update_truck_visual", 1.0)
 		var drive_speed := absf(float(game.call("_get_stage2_drive_speed_for_frame", 1.0))) / maxf(float(game.get("stage2_truck_drive_scale")), 0.001)
-		var flat_wheel_width := game.call("_stage2_texture_visible_bounds", game.get("STAGE2_TRUCK_WHEEL_TEXTURE")).size.x
+		var flat_wheel_width: float = (game.call("_stage2_texture_visible_bounds", game.get("STAGE2_TRUCK_WHEEL_TEXTURE")) as Rect2).size.x
 		var front_radius := maxf(flat_wheel_width * front_wheel.scale.x * 0.5, 1.0)
 		var rear_radius := maxf(flat_wheel_width * rear_wheel.scale.x * 0.5, 1.0)
 		var expected_front_rotation := fposmod((drive_speed * 1.0) / front_radius, TAU)
