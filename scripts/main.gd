@@ -299,6 +299,7 @@ var stage2_drive_down_was_held := false
 var stage2_drive_speed := 260.0
 var stage2_blended_panorama: Texture2D
 var stage2_mission_two_panorama: Texture2D
+var stage2_road_top_cache: Dictionary = {}
 var stage2_current_mission := 1
 var stage2_mission_two_music_player: AudioStreamPlayer
 var stage2_mission_two_sequence_audio_player: AudioStreamPlayer
@@ -7606,6 +7607,9 @@ func _stage2_detect_road_top_y(texture: Texture2D, viewport_height: float) -> fl
 	# make a single local patch define the lane.
 	if texture == null or texture.get_height() <= 0 or viewport_height <= 0.0:
 		return viewport_height * STAGE2_ROAD_TOP_RATIO
+	var cache_key := "%d:%d:%d" % [stage2_current_mission, texture.get_width(), texture.get_height()]
+	if stage2_road_top_cache.has(cache_key):
+		return float(stage2_road_top_cache[cache_key]) * viewport_height / float(texture.get_height())
 	var source := texture.get_image()
 	if source == null or source.is_empty():
 		return viewport_height * STAGE2_ROAD_TOP_RATIO
@@ -7633,6 +7637,7 @@ func _stage2_detect_road_top_y(texture: Texture2D, viewport_height: float) -> fl
 			break
 	if first_road_row < 0:
 		return viewport_height * STAGE2_ROAD_TOP_RATIO
+	stage2_road_top_cache[cache_key] = first_road_row
 	# The source panorama is drawn at exactly viewport height with aspect ratio
 	# preserved, so source-row coordinates map directly to screen Y.
 	return float(first_road_row) * viewport_height / float(image_height)
