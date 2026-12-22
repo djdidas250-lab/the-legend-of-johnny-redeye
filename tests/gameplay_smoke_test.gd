@@ -500,7 +500,7 @@ func _ready() -> void:
 			game.set("stage2_drive_lane_shift_elapsed", 0.38 * progress_input)
 			game.call("_stage2_apply_truck_animation_frame")
 			var clamped_progress := clampf(progress_input, 0.0, 1.0)
-			var eased_clamped_progress := game.call("_stage2_smootherstep", clamped_progress) as float
+			var eased_clamped_progress: float = float(game.call("_stage2_smootherstep", clamped_progress))
 			var bounded_rear := (rear_offsets["drive"] as Vector2).lerp(rear_offsets[state] as Vector2, eased_clamped_progress)
 			var bounded_front := (front_offsets["drive"] as Vector2).lerp(front_offsets[state] as Vector2, eased_clamped_progress)
 			if not _check(rear_axle.position.distance_to(bounded_rear) < 0.01 and front_axle.position.distance_to(bounded_front) < 0.01 and eased_clamped_progress >= 0.0 and eased_clamped_progress <= 1.0, state + " pose_progress must clamp to [0, 1] before interpolating axle pivots."): return
