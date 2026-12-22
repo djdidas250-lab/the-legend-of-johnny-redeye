@@ -564,7 +564,7 @@ func _ready() -> void:
 				var spin_radius := maxf(maxf(spin_bounds.size.x, spin_bounds.size.y) * front_wheel.scale.x * 0.5, 1.0)
 				var expected_front_after_step := fposmod(previous_front_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
 				var expected_rear_after_step := fposmod(previous_rear_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
-				var circular_spin_continues := front_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and rear_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_equal_approx(front_wheel.rotation, expected_front_after_step) and is_equal_approx(rear_wheel.rotation, expected_rear_after_step)
+				var circular_spin_continues: bool = front_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and rear_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_equal_approx(front_wheel.rotation, expected_front_after_step) and is_equal_approx(rear_wheel.rotation, expected_rear_after_step)
 				if not _check(circular_spin_continues, "Both circular tires must retain the same wheel texture and continuous road-driven rotation during " + state + " at t=" + str(progress) + "."): return
 				var actual_rear: Vector2 = rear_axle.position
 				var actual_front: Vector2 = front_axle.position
