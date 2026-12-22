@@ -2945,11 +2945,11 @@ func _prepare_stage2_driving_truck() -> void:
 		_stage2_set_truck_animation("drive")
 		stage2_truck_rear_axle = Marker2D.new()
 		stage2_truck_rear_axle.name = "RearAxlePivot"
-		stage2_truck_rear_axle.position = Vector2(-357.0, 280.3576776)
+		stage2_truck_rear_axle.position = Vector2(-357.0, 291.571984704)
 		truck_art.add_child(stage2_truck_rear_axle)
 		stage2_truck_front_axle = Marker2D.new()
 		stage2_truck_front_axle.name = "FrontAxlePivot"
-		stage2_truck_front_axle.position = Vector2(416.16, 280.3576776)
+		stage2_truck_front_axle.position = Vector2(416.16, 291.571984704)
 		truck_art.add_child(stage2_truck_front_axle)
 		stage2_truck_rear_wheel = Sprite2D.new()
 		stage2_truck_rear_wheel.name = "RearWheel"
@@ -4256,9 +4256,9 @@ func _stage2_apply_truck_animation_frame() -> void:
 	# children. Move both axle pivots by the identical per-frame compensation
 	# so the spinning wheels stay centred over the baked swerve-wheel locations.
 	if is_instance_valid(stage2_truck_rear_axle):
-		stage2_truck_rear_axle.position = Vector2(-357.0, 280.3576776)
+		stage2_truck_rear_axle.position = Vector2(-357.0, 291.571984704)
 	if is_instance_valid(stage2_truck_front_axle):
-		stage2_truck_front_axle.position = Vector2(416.16, 280.3576776)
+		stage2_truck_front_axle.position = Vector2(416.16, 291.571984704)
 	# The chassis node itself never idles/bobs vertically. Lane transitions
 	# move the truck root and both axle pivots together; this offset only
 	# compensates transparent-padding/pivot drift inside the active sheet cell.
