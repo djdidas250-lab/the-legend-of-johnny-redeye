@@ -7593,17 +7593,28 @@ func _start_stage2_driving_music() -> void:
 
 
 func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
-	# All three missions share the same wheel-contact boundaries. The upper
-	# boundary matches the upper guide mark on the supplied road reference;
-	# the lower boundary leaves the tires just inside the bottom of the screen.
-	# Return offsets from the existing road-centre anchor so truck/police depth
-	# ordering and the calibrated wheel-contact rig remain unchanged.
+	# Lane limits are defined by the VISIBLE BOTTOM EDGE of the tires, not the
+	# wheel hub/contact anchor. Measure the calibrated wheel sprites in the
+	# truck's local transform so scale and axle offsets are included.
 	var road_top_y := viewport_height * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport_height * STAGE2_ROAD_BOTTOM_RATIO
 	var road_center_y := (road_top_y + road_bottom_y) * 0.5
-	var upper_wheel_stop_y := viewport_height * STAGE2_TRUCK_TOP_WHEEL_CONTACT_RATIO
-	var lower_wheel_stop_y := viewport_height - STAGE2_ROAD_EDGE_MARGIN
-	return Vector2(upper_wheel_stop_y - road_center_y, lower_wheel_stop_y - road_center_y)
+	var tire_bottom_from_root := STAGE2_TRUCK_WHEEL_CONTACT_Y
+	if is_instance_valid(stage2_truck_art) and is_instance_valid(stage2_truck_rear_axle) and is_instance_valid(stage2_truck_front_axle) and STAGE2_TRUCK_WHEEL_TEXTURE != null:
+		var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
+		if wheel_bounds.size.y > 0.0:
+			var wheel_half_height := wheel_bounds.size.y * stage2_truck_wheel_scale * 0.5
+			var rear_bottom := stage2_truck_art.position.y + (stage2_truck_rear_axle.position.y + wheel_bounds.get_center().y * stage2_truck_wheel_scale + wheel_half_height) * stage2_truck_drive_scale
+			var front_bottom := stage2_truck_art.position.y + (stage2_truck_front_axle.position.y + wheel_bounds.get_center().y * stage2_truck_wheel_scale + wheel_half_height) * stage2_truck_drive_scale
+			tire_bottom_from_root = maxf(rear_bottom, front_bottom)
+	# The upper guide mark supplied for the road is at row 93.5 of 102.
+	# The lower lane puts the tire bottoms eight viewport pixels above the edge.
+	# Convert those visible-edge targets into offsets from the unchanged
+	# centre-road root anchor; all three missions call this same function.
+	var upper_tire_bottom_y := viewport_height * (93.5 / 102.0)
+	var lower_tire_bottom_y := viewport_height - 8.0
+	var base_tire_bottom_y := road_center_y - STAGE2_TRUCK_WHEEL_CONTACT_Y + tire_bottom_from_root
+	return Vector2(upper_tire_bottom_y - base_tire_bottom_y, lower_tire_bottom_y - base_tire_bottom_y)
 
 
 func _request_stage2_truck_lane_shift(action: String) -> void:
