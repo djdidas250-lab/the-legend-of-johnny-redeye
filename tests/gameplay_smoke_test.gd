@@ -485,7 +485,7 @@ func _ready() -> void:
 	var front_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", front_wheel.texture)
 	var rear_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", rear_wheel.texture)
 	var alpha_centers_aligned := front_wheel.offset.is_equal_approx(-front_bounds.get_center()) and rear_wheel.offset.is_equal_approx(-rear_bounds.get_center())
-	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale) and is_equal_approx(normalized_wheel_diameter, 202.4045, 0.1) and alpha_centers_aligned, "Both wheel textures must normalize to a 202.4 px visible diameter and align their visible alpha centers on the axle pivots."): return
+	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale) and absf(normalized_wheel_diameter - 202.4045) <= 0.1 and alpha_centers_aligned, "Both wheel textures must normalize to a 202.4 px visible diameter and align their visible alpha centers on the axle pivots."): return
 	var spin_formula_preserved := davy_script_text.contains('if stage2_truck_animation_name == "drive":') and davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)") and davy_script_text.contains("wheel.offset = alpha_center_offset") and davy_script_text.contains("wheel.rotation = 0.0")
 	var tire_scale_formula_preserved := davy_script_text.contains("wheel.scale = Vector2.ONE * wheel_scale") and davy_script_text.contains("wheel_scale := _stage2_wheel_scale_for_texture(wheel_texture)") and davy_script_text.contains("wheel.position = Vector2.ZERO") and not davy_script_text.contains("directional_squash")
 	var alpha_run_detector_removed := not davy_script_text.contains("func _stage2_measure_chassis_wheel_well_centers(") and not davy_script_text.contains("wells.get(\"rear\"") and not davy_script_text.contains("wells.get(\"front\"")
@@ -576,7 +576,7 @@ func _ready() -> void:
 			game.set("stage2_drive_lane_shift_active", true)
 			game.set("stage2_drive_lane_shift_elapsed", 0.19)
 			game.call("_stage2_update_truck_visual", 0.016)
-			if not _check(front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Wheel rotation must remain continuous at the midpoint of an active lane shift: " + state + "."): return
+			if not _check(is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation), "Perspective-angled wheel artwork must remain fixed-angle at the midpoint of an active lane shift: " + state + "."): return
 			game.set("stage2_drive_lane_shift_active", false)
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
