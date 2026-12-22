@@ -528,7 +528,7 @@ func _ready() -> void:
 				game.set("stage2_drive_lane_shift_active", true)
 				game.set("stage2_drive_lane_shift_elapsed", 0.38 * progress)
 				game.call("_stage2_apply_truck_animation_frame")
-				var eased_progress := progress * progress * progress * (progress * (progress * 6.0 - 15.0) + 10.0)
+				var eased_progress: float = float(progress) * float(progress) * float(progress) * (float(progress) * (float(progress) * 6.0 - 15.0) + 10.0)
 				var expected_rear := (rear_offsets["drive"] as Vector2).lerp(rear_offset, eased_progress)
 				var expected_front := (front_offsets["drive"] as Vector2).lerp(front_offset, eased_progress)
 				var actual_rear: Vector2 = rear_axle.position
