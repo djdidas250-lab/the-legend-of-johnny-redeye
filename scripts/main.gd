@@ -4332,25 +4332,30 @@ func _stage2_apply_truck_animation_frame() -> void:
 	stage2_truck_art.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
 	stage2_truck_art.modulate = Color.WHITE
 	stage2_truck_art.self_modulate = Color.WHITE
-	if STAGE2_TRUCK_CALIBRATION_DEBUG:
-		var calibration_label := get_node_or_null("Stage2TruckCalibrationLayer/Stage2TruckCalibrationReadout") as Label
-		if is_instance_valid(calibration_label):
-			calibration_label.text = "TRUCK CALIBRATION: " + stage2_truck_animation_name + "  |  rear " + str(stage2_truck_rear_axle.position) + "  front " + str(stage2_truck_front_axle.position)
-	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(stage2_truck_animation_name, [])
+	# Capture the pose name and both calibrated axle coordinates once. The
+	# chassis, pivots, wheel artwork, and HUD all consume this same frame snapshot.
+	var pose_snapshot: Dictionary = {
+		"name": stage2_truck_animation_name,
+		"rear": stage2_truck_rear_axle_offsets.get(stage2_truck_animation_name, stage2_truck_rear_axle_offsets["drive"]),
+		"front": stage2_truck_front_axle_offsets.get(stage2_truck_animation_name, stage2_truck_front_axle_offsets["drive"])
+	}
+	var snapshot_pose: String = str(pose_snapshot["name"])
+	var rear_target: Vector2 = pose_snapshot["rear"]
+	var front_target: Vector2 = pose_snapshot["front"]
+	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(snapshot_pose, [])
 	var frame_offset_y := 0.0
 	if not frame_offsets.is_empty():
 		frame_offset_y = float(frame_offsets[clampi(stage2_truck_animation_frame, 0, frame_offsets.size() - 1)])
 	stage2_truck_art.offset = Vector2(0.0, frame_offset_y)
-	# The chassis texture swaps to its complete authored swerve pose immediately.
-	# Keep both wheel pivots on that same pose's arch centers for the entire lane
-	# shift; interpolating from drive while showing the swerve texture makes the
-	# tires visibly slide out of the arches during the transition.
-	var rear_target: Vector2 = stage2_truck_rear_axle_offsets.get(stage2_truck_animation_name, stage2_truck_rear_axle_offsets["drive"])
-	var front_target: Vector2 = stage2_truck_front_axle_offsets.get(stage2_truck_animation_name, stage2_truck_front_axle_offsets["drive"])
+	# Apply both axle coordinates before publishing the calibration readout.
 	if is_instance_valid(stage2_truck_rear_axle):
 		stage2_truck_rear_axle.position = rear_target
 	if is_instance_valid(stage2_truck_front_axle):
 		stage2_truck_front_axle.position = front_target
+	if STAGE2_TRUCK_CALIBRATION_DEBUG:
+		var calibration_label := get_node_or_null("Stage2TruckCalibrationLayer/Stage2TruckCalibrationReadout") as Label
+		if is_instance_valid(calibration_label):
+			calibration_label.text = "TRUCK CALIBRATION: " + snapshot_pose + "  |  rear " + str(rear_target) + "  front " + str(front_target)
 	# The chassis node itself never idles/bobs vertically. Lane transitions
 	# move the truck root and both axle pivots together; this offset only
 	# compensates transparent-padding/pivot drift inside the active sheet cell.
