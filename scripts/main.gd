@@ -131,31 +131,31 @@ const STAGE2_POLICE_FRAME_OFFSETS: Array[Vector2i] = [
 	Vector2i(2, 5)
 ]
 const STAGE2_POLICE_LIGHT_POSITIONS: Array[Vector2] = [
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0),
-	Vector2(127.0, 40.0)
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0),
+	Vector2(112.0, 40.0)
 ]
 const STAGE2_POLICE_LIGHT_COLORS: Array[Color] = [
 	Color(1.0, 0.08, 0.06),
@@ -4532,6 +4532,9 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 func _stage2_update_truck_visual(delta: float) -> void:
 	if not is_instance_valid(stage2_truck_art):
 		return
+	# Depth sorting follows the truck's live wheel-contact line as it changes lanes.
+	# Keep chassis/wheel child z_index values and relative layering untouched.
+	stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
 	var frame_count := 1
 	var frame_duration := 999999.0
 	stage2_truck_animation_elapsed += maxf(delta, 0.0)
