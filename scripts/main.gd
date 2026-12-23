@@ -3224,6 +3224,19 @@ func _stage2_clown_forward_world_x(world_x: float, delta: float) -> float:
 	return world_x - STAGE2_CLOWN_FORWARD_SPEED * maxf(delta, 0.0)
 
 
+func _stage2_clown_depth_index(ground_y: float) -> int:
+	# Compare the clown's feet with the truck's live wheel-contact line.
+	# The truck chassis/wheels retain their existing +1 child z-index: a clown
+	# at the same depth stays behind it, while any clown genuinely nearer the
+	# camera is promoted past that child layer even when rounded pixel depths tie.
+	var truck_ground_y := stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y
+	var clown_depth := roundi(ground_y)
+	var truck_depth := roundi(truck_ground_y)
+	if ground_y > truck_ground_y and clown_depth <= truck_depth + 1:
+		clown_depth = truck_depth + 2
+	return clampi(clown_depth, -4096, 4096)
+
+
 func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) -> void:
 	if not is_instance_valid(stage2_drive_clown_layer) or not is_instance_valid(stage2_truck_root):
 		return
@@ -3265,7 +3278,7 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 			# A struck clown stays attached to the moving road until its complete
 			# Stage One fall and grounded-pose hold emit the completion signal.
 			var death_ground_y := float(encounter.get("current_ground_y", wheel_y))
-			clown_visual.z_index = clampi(roundi(death_ground_y), -4096, 4096)
+			clown_visual.z_index = _stage2_clown_depth_index(death_ground_y)
 			var death_anchor_y := death_ground_y - float(clown_visual.call("get_ground_contact_offset"))
 			clown_visual.base_position = Vector2(screen_x, death_anchor_y)
 			clown_visual.position = clown_visual.base_position
@@ -3317,7 +3330,7 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		# lunge in that base transform so the pose cannot snap back between ticks.
 		clown_visual.base_position = Vector2(screen_x + attack_lunge_offset, clown_anchor_y)
 		clown_visual.position = clown_visual.base_position
-		clown_visual.z_index = clampi(roundi(clown_ground_y), -4096, 4096)
+		clown_visual.z_index = _stage2_clown_depth_index(clown_ground_y)
 		encounter["current_ground_y"] = clown_ground_y
 
 		# A missed enemy remains alive after the truck passes. It is removed only
