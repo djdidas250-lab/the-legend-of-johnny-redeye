@@ -130,11 +130,20 @@ func _ready() -> void:
 	var police_footprint_end := davy_script_text.find("\nfunc ", police_footprint_start + 8)
 	var police_footprint_source := davy_script_text.substr(police_footprint_start, police_footprint_end - police_footprint_start)
 	var stable_pose_bounds := davy_script_text.contains("func _stage2_sprite_animation_canvas_bounds(") and davy_script_text.contains("combined = combined.merge(pose_bounds)") and truck_footprint_source.contains("[\"drive\", \"swerve_up\", \"swerve_down\"]") and truck_footprint_source.contains("_stage2_sprite_animation_canvas_bounds(stage2_truck_art, chassis_textures)") and police_footprint_source.contains("[\"drive\", \"swerve_up\", \"swerve_down\"]") and police_footprint_source.contains("_stage2_sprite_animation_canvas_bounds(stage2_police_sprite, chassis_textures)")
-	if not _check(stable_pose_bounds, "Truck and police collision footprints must use the union of all drive, swerve-up, and swerve-down chassis poses, independent of the currently displayed pose."): return
-	var base_police_bounds := Rect2(40.0, 100.0, 120.0, 30.0)
-	var expanded_police_bounds: Rect2 = game.call("_stage2_expand_police_contact_bounds", base_police_bounds)
-	var police_bottom_only_extension := is_equal_approx(expanded_police_bounds.position.x, base_police_bounds.position.x) and is_equal_approx(expanded_police_bounds.position.y, base_police_bounds.position.y) and is_equal_approx(expanded_police_bounds.size.x, base_police_bounds.size.x) and is_equal_approx(expanded_police_bounds.size.y, base_police_bounds.size.y + 24.0) and davy_script_text.contains("const STAGE2_POLICE_CONTACT_BOTTOM_EXTENSION_PIXELS := 24.0") and police_footprint_source.contains("_stage2_expand_police_contact_bounds(police_bounds)")
-	if not _check(police_bottom_only_extension, "Police collision footprint must extend downward by exactly 24px while preserving its top, left, and right edges; the truck footprint and truck-side buffer remain unchanged."): return
+	var complete_wheel_footprints := davy_script_text.contains("func _stage2_merge_wheel_collision_bounds(vehicle_bounds: Rect2, wheel: Sprite2D) -> Rect2:") and truck_footprint_source.contains("_stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_truck_rear_wheel)") and truck_footprint_source.contains("_stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_truck_front_wheel)") and police_footprint_source.contains("_stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_police_rear_wheel)") and police_footprint_source.contains("_stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_police_front_wheel)") and davy_script_text.contains("_stage2_sprite_visible_canvas_bounds(wheel, visible_wheel_bounds)")
+	if not _check(stable_pose_bounds and complete_wheel_footprints, "Both vehicle footprints must union all chassis poses with the actual transformed visible bounds of both independent wheel sprites."): return
+	var wheel_probe := Sprite2D.new()
+	wheel_probe.texture = load("res://images/wheel.png")
+	wheel_probe.position = Vector2(420.0, 180.0)
+	wheel_probe.scale = Vector2(1.25, 0.85)
+	wheel_probe.rotation = 0.35
+	game.add_child(wheel_probe)
+	var chassis_probe := Rect2(0.0, 0.0, 100.0, 60.0)
+	var wheel_union_probe: Rect2 = game.call("_stage2_merge_wheel_collision_bounds", chassis_probe, wheel_probe)
+	var wheel_bounds_probe: Rect2 = game.call("_stage2_sprite_visible_canvas_bounds", wheel_probe, game.call("_stage2_texture_visible_bounds", wheel_probe.texture))
+	var wheel_union_includes_transformed_wheel := wheel_union_probe.position.x <= wheel_bounds_probe.position.x and wheel_union_probe.position.y <= wheel_bounds_probe.position.y and wheel_union_probe.end.x >= wheel_bounds_probe.end.x and wheel_union_probe.end.y >= wheel_bounds_probe.end.y and wheel_union_probe.end.x > chassis_probe.end.x
+	wheel_probe.queue_free()
+	if not _check(wheel_union_includes_transformed_wheel, "Vehicle collision bounds must include a separate wheel sprite after its real position, nonuniform scale, and rotation are transformed into canvas space."): return
 	var upward_depth_overlap := bool(game.call("_stage2_should_keep_truck_in_front_of_police", Rect2(100.0, 120.0, 120.0, 30.0), Rect2(110.0, 150.0, 120.0, 30.0), true))
 	var upward_depth_separated := bool(game.call("_stage2_should_keep_truck_in_front_of_police", Rect2(100.0, 120.0, 120.0, 30.0), Rect2(230.0, 150.0, 120.0, 30.0), true))
 	var downward_depth_overlap := bool(game.call("_stage2_should_keep_truck_in_front_of_police", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(110.0, 150.0, 120.0, 30.0), false))
