@@ -7898,9 +7898,10 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 		return
 	# Adjacent-lane alpha bounds overlap before the visible vehicle bodies meet.
-	# Upward entries check earlier (15%) to prevent the observed police-pass
-	# clipping; downward entries retain the original 25% false-positive buffer.
-	# Both directions continue to use the existing 12px truck-side contact buffer.
+	# Check both upward and downward entries at the same early point in the
+	# transition. The later downward threshold allowed the truck to enter the
+	# lower-lane police car's visible space before collision recoil began.
+	# Both directions retain the existing 12px truck-side contact buffer.
 	if stage2_drive_lane_shift_active:
 		var police_lane := clampi(stage2_police_lane_index, 0, 2)
 		var shift_target_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target), 0, 2)
@@ -7908,7 +7909,7 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 			var shift_distance := stage2_drive_lane_target - stage2_drive_lane_shift_start
 			var shift_progress := absf(stage2_drive_lane - stage2_drive_lane_shift_start) / maxf(absf(shift_distance), 0.001)
 			var shift_start_lane := _stage2_lane_index_for_offset(stage2_drive_lane_shift_start)
-			var collision_progress_threshold := 0.15 if shift_target_lane < shift_start_lane else 0.25
+			var collision_progress_threshold := 0.15
 			if shift_progress < collision_progress_threshold:
 				return
 	var current_truck := _stage2_get_truck_vehicle_footprint()
