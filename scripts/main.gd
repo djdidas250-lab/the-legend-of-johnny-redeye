@@ -5131,6 +5131,7 @@ func _start_stage2_mission_two_preload() -> void:
 		"res://images/Chassis down.png", "res://images/wheel.png",
 		"res://images/Wheel up.png", "res://images/Wheel down.png",
 		"res://images/Pig 1.png", "res://images/Pig 2.png", "res://images/Pig 3.png",
+		"res://images/Clown chassis.png", "res://images/Clown chassis up.png", "res://images/Clown chassis down.png",
 		"res://images/car crash.mp3", "res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
 		"res://images/universfield-slime-impact-352473.mp3",
