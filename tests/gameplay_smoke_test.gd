@@ -131,7 +131,7 @@ func _ready() -> void:
 	var completion_end := davy_script_text.find("\nfunc ", completion_start + 8)
 	var completion_source := davy_script_text.substr(completion_start, completion_end - completion_start)
 	var ram_hit_start := davy_script_text.find("func _stage2_apply_ram_damage_if_aligned()")
-	var ram_hit_end := davy_script_text.find("\\nfunc ", ram_hit_start + 8)
+	var ram_hit_end := davy_script_text.find("\nfunc ", ram_hit_start + 8)
 	var ram_hit_source := davy_script_text.substr(ram_hit_start, ram_hit_end - ram_hit_start)
 	if not _check(not completion_source.contains("STAGE2_TIRE_SCREECH_SOUND") and ram_hit_source.contains('STAGE2_CAR_COLLISION_SOUND, "Stage2CarCollisionSFX"') and davy_script_text.contains('STAGE2_CAR_COLLISION_SOUND = load("res://images/car collision.mp3") as AudioStream') and davy_script_text.contains('"res://images/car collision.mp3"') and davy_script_text.contains("or STAGE2_CAR_COLLISION_SOUND == null"), "Tire screech must not be deferred until lane-shift completion; RAM impact must use the collision MP3, which is included and validated in the Mission Two preload."): return
 	if not _check(ResourceLoader.exists("res://images/car collision.mp3"), "The new car collision sound must be present in the Stage Two project resources."): return
