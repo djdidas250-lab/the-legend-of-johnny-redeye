@@ -3792,7 +3792,16 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 		and stage2_police_screen_x >= 0.0
 		and stage2_police_screen_x <= get_viewport_rect().size.x
 	)
-	stage2_truck_ram_intent_active = police_on_screen and not stage2_police_lane_swerve_active
+	# A RAM intent is only valid after the police has completed its pass and
+	# entered the stationary engagement window. During APPROACH_PASS or
+	# ADVANCE_AHEAD, the ordinary overlap guard must remain active so a swerve
+	# into the occupied lane produces a physical recoil instead of passing
+	# through the police car.
+	stage2_truck_ram_intent_active = (
+		police_on_screen
+		and not stage2_police_lane_swerve_active
+		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
+	)
 	stage2_police_ram_hit_applied = false
 	stage2_truck_ram_lunge_elapsed = 0.0
 	stage2_truck_ram_lunge_offset = 0.0
