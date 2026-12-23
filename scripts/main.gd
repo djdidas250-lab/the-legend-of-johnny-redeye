@@ -4390,7 +4390,7 @@ func _stage2_apply_truck_animation_frame() -> void:
 	var front_target: Vector2 = pose_snapshot["front"]
 	if snapshot_pose == "swerve_up":
 		var truck_wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
-		var truck_wheel_diameter_local := maxf(maxf(truck_wheel_bounds.size.x, truck_wheel_bounds.size.y) * stage2_truck_wheel_scale, 1.0)
+		var truck_wheel_diameter_local := maxf(maxf(truck_wheel_bounds.size.x, truck_wheel_bounds.size.y) * _stage2_wheel_scale_for_texture(STAGE2_TRUCK_WHEEL_TEXTURE), 1.0)
 		front_target.x -= truck_wheel_diameter_local * 0.05
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(snapshot_pose, [])
 	var frame_offset_y := 0.0
