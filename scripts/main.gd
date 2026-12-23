@@ -7895,6 +7895,20 @@ func _stage2_swept_vehicle_footprints_overlap(previous_truck: Rect2, current_tru
 	return false
 
 
+func _stage2_swept_vehicle_footprints_overlap_horizontally(previous_truck: Rect2, current_truck: Rect2, previous_police: Rect2, current_police: Rect2) -> bool:
+	# Lane-entry contact is a side-by-side event. Vertical alpha bounds can
+	# disagree between the two authored chassis poses, so use synchronized
+	# horizontal sweeps once the truck has visibly begun entering the police lane.
+	const SWEEP_SAMPLE_COUNT := 12
+	for sample_index in range(0, SWEEP_SAMPLE_COUNT + 1):
+		var progress := float(sample_index) / float(SWEEP_SAMPLE_COUNT)
+		var truck_at_sample := Rect2(previous_truck.position.lerp(current_truck.position, progress), previous_truck.size.lerp(current_truck.size, progress))
+		var police_at_sample := Rect2(previous_police.position.lerp(current_police.position, progress), previous_police.size.lerp(current_police.size, progress))
+		if truck_at_sample.grow(STAGE2_VEHICLE_CONTACT_BUFFER_PIXELS).position.x < police_at_sample.end.x and truck_at_sample.end.x > police_at_sample.position.x:
+			return true
+	return false
+
+
 func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:
 	if stage2_police_wrecked or stage2_truck_ram_intent_active or stage2_truck_collision_recoil_active:
 		return
@@ -7911,16 +7925,26 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 	# transition. The later downward threshold allowed the truck to enter the
 	# lower-lane police car's visible space before collision recoil began.
 	# Both directions retain the existing 12px truck-side contact buffer.
+	var lane_entry_horizontal_contact := false
 	if stage2_drive_lane_shift_active:
 		var police_lane := clampi(stage2_police_lane_index, 0, 2)
 		var shift_target_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target), 0, 2)
 		if shift_target_lane == police_lane:
 			var shift_distance := stage2_drive_lane_target - stage2_drive_lane_shift_start
 			var shift_progress := absf(stage2_drive_lane - stage2_drive_lane_shift_start) / maxf(absf(shift_distance), 0.001)
-			var shift_start_lane := _stage2_lane_index_for_offset(stage2_drive_lane_shift_start)
 			var collision_progress_threshold := 0.15
 			if shift_progress < collision_progress_threshold:
 				return
+			# The target-lane check above establishes the intended contact lane.
+			# Once 15% of the swerve is visible, horizontal overlap is sufficient:
+			# the vehicles are approaching the same lane and their pose-dependent
+			# vertical alpha rectangles must not let either direction slip through.
+			lane_entry_horizontal_contact = _stage2_swept_vehicle_footprints_overlap_horizontally(
+				previous_truck,
+				_stage2_get_truck_vehicle_footprint(),
+				previous_police,
+				_stage2_get_police_vehicle_footprint()
+			)
 	var current_truck := _stage2_get_truck_vehicle_footprint()
 	var current_police := _stage2_get_police_vehicle_footprint()
 	if current_truck.size == Vector2.ZERO or current_police.size == Vector2.ZERO:
@@ -7929,7 +7953,7 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 	var swept_overlap := false
 	if previous_truck.size != Vector2.ZERO and previous_police.size != Vector2.ZERO:
 		swept_overlap = _stage2_swept_vehicle_footprints_overlap(previous_truck, current_truck, previous_police, current_police)
-	if not current_overlap and not swept_overlap:
+	if not current_overlap and not swept_overlap and not lane_entry_horizontal_contact:
 		if not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active:
 			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 		return
