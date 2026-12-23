@@ -7604,6 +7604,10 @@ func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 	var road_bottom_y := viewport_height * STAGE2_ROAD_BOTTOM_RATIO
 	var road_center_y := (road_top_y + road_bottom_y) * 0.5
 	var upper_wheel_stop_y := road_top_y + STAGE2_ROAD_EDGE_MARGIN
+	# Mission Two's upper lane alone moves five percent higher; the lower
+	# boundary and shared road-centre anchor remain unchanged.
+	if stage2_current_mission == 2:
+		upper_wheel_stop_y -= viewport_height * 0.05
 	var lower_wheel_stop_y := road_bottom_y - STAGE2_ROAD_EDGE_MARGIN
 	return Vector2(upper_wheel_stop_y - road_center_y, lower_wheel_stop_y - road_center_y)
 
