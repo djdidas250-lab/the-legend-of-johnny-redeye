@@ -195,7 +195,10 @@ func _ready() -> void:
 	game.set("stage2_police_wrecked", saved_police_wrecked)
 	depth_truck_root.queue_free()
 	depth_police_root.queue_free()
-	if not _check(physics_depth_order and debug_guard_logs and lane_entry_recoil_cases_pass and post_invariant_depth_order_pass, "Lane 1-to-2 and Lane 1-to-0 entries must activate the shared recoil path and retain truck-over-police-wheel z_index ordering after the final lane invariant; debug builds must emit PRE_GUARD and POST_GUARD traces."): return
+	if not _check(physics_depth_order, "Depth arbitration must run after the last police-lane invariant in _physics_process()."): return
+	if not _check(debug_guard_logs, "Debug builds must emit both PRE_GUARD and POST_GUARD collision traces."): return
+	if not _check(lane_entry_recoil_cases_pass, "Lane 1-to-2 and Lane 1-to-0 must both be represented by the shared symmetric recoil-contact path."): return
+	if not _check(post_invariant_depth_order_pass, "The shared recoil-depth helper must keep the truck root at least two z_index steps above the police root during horizontal overlap for both outer lanes."): return
 	var behind_lane_sweep_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0)))
 	if not _check(not behind_lane_sweep_probe, "A police car behind the truck in its original lane must not create a false collision while the truck changes lanes."): return
 	var saved_drive_lane: float = float(game.get("stage2_drive_lane"))
