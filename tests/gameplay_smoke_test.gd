@@ -495,8 +495,12 @@ func _ready() -> void:
 	var apply_frame_start := davy_script_text.find("func _stage2_apply_truck_animation_frame() -> void:")
 	var apply_frame_end := davy_script_text.find("\nfunc ", apply_frame_start + 8)
 	var apply_frame_source := davy_script_text.substr(apply_frame_start, apply_frame_end - apply_frame_start)
+	var animation_setter_start := davy_script_text.find("func _stage2_set_truck_animation(")
+	var animation_setter_end := davy_script_text.find("\nfunc ", animation_setter_start + 8)
+	var animation_setter_source := davy_script_text.substr(animation_setter_start, animation_setter_end - animation_setter_start)
+	var directional_wheels_sync_on_pose_change := animation_setter_source.contains("var animation_changed := stage2_truck_animation_name != animation_name") and animation_setter_source.find("_stage2_apply_truck_animation_frame()") < animation_setter_source.find("_stage2_lock_truck_wheel_visuals()") and animation_setter_source.contains("if animation_changed:")
 	var wheel_lock_not_reapplied_per_frame := not visual_update_source.contains("_stage2_lock_truck_wheel_visuals()") and not apply_frame_source.contains("_stage2_lock_truck_wheel_visuals()")
-	if not _check(spin_formula_preserved and tire_scale_preserved and alpha_run_detector_removed and wheel_lock_not_reapplied_per_frame, "Wheel spin and tire scale formulas must remain unchanged, alpha-run detection must be removed, and per-frame visual updates must not relock wheels."): return
+	if not _check(spin_formula_preserved and tire_scale_preserved and alpha_run_detector_removed and directional_wheels_sync_on_pose_change and wheel_lock_not_reapplied_per_frame, "Directional wheel artwork must sync only when the truck pose changes; per-frame visual updates must not relock wheels."): return
 	var rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
 	var front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
 	var exact_axle_calibration := (rear_offsets["drive"] as Vector2).is_equal_approx(Vector2(-357.0, 291.571984704)) and (front_offsets["drive"] as Vector2).is_equal_approx(Vector2(416.16, 291.571984704)) and (rear_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(-291.2, 312.8)) and (front_offsets["swerve_up"] as Vector2).is_equal_approx(Vector2(475.3686, 261.12)) and (rear_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(-396.312, 283.30848)) and (front_offsets["swerve_down"] as Vector2).is_equal_approx(Vector2(312.032, 308.085))
