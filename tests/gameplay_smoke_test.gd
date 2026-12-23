@@ -165,12 +165,14 @@ func _ready() -> void:
 	var symmetric_recoil_contact := davy_script_text.contains("if shift_target_lane == police_lane:") and davy_script_text.contains("var collision_progress_threshold := 0.15") and davy_script_text.contains("stage2_truck_collision_recoil_active = true") and davy_script_text.contains("if stage2_truck_collision_recoil_active:")
 	var lane_entry_recoil_cases_pass := true
 	for police_lane in [0, 2]:
-		var start_lane := 1
-		var target_lane := police_lane
+		var start_lane := int(game.call("_stage2_lane_index_for_offset", game.call("_stage2_lane_offset_for_index", 1)))
+		var target_lane := int(game.call("_stage2_lane_index_for_offset", game.call("_stage2_lane_offset_for_index", police_lane)))
 		lane_entry_recoil_cases_pass = lane_entry_recoil_cases_pass and start_lane == 1 and target_lane == police_lane and symmetric_recoil_contact
 	var saved_truck_root: Node2D = game.get("stage2_truck_root")
 	var saved_police_root: Node2D = game.get("stage2_police_root")
 	var saved_recoil_active: bool = bool(game.get("stage2_truck_collision_recoil_active"))
+	var saved_depth_police_lane: int = int(game.get("stage2_police_lane_index"))
+	var saved_police_wrecked: bool = bool(game.get("stage2_police_wrecked"))
 	var depth_truck_root := Node2D.new()
 	var depth_police_root := Node2D.new()
 	game.add_child(depth_truck_root)
@@ -189,6 +191,8 @@ func _ready() -> void:
 	game.set("stage2_truck_root", saved_truck_root)
 	game.set("stage2_police_root", saved_police_root)
 	game.set("stage2_truck_collision_recoil_active", saved_recoil_active)
+	game.set("stage2_police_lane_index", saved_depth_police_lane)
+	game.set("stage2_police_wrecked", saved_police_wrecked)
 	depth_truck_root.queue_free()
 	depth_police_root.queue_free()
 	if not _check(physics_depth_order and debug_guard_logs and lane_entry_recoil_cases_pass and post_invariant_depth_order_pass, "Lane 1-to-2 and Lane 1-to-0 entries must activate the shared recoil path and retain truck-over-police-wheel z_index ordering after the final lane invariant; debug builds must emit PRE_GUARD and POST_GUARD traces."): return
