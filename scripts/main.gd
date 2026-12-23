@@ -4031,9 +4031,15 @@ func _stage2_apply_police_chassis_pose() -> void:
 	if pose_name == "swerve_down":
 		rear_offset.x += wheel_diameter_local * 0.02
 		front_offset.x += wheel_diameter_local * 0.40
+		# Additional requested swerve-down calibration, relative to the current pivots.
+		rear_offset.x += wheel_diameter_local * 0.02
+		front_offset += Vector2(-wheel_diameter_local * 0.05, -wheel_diameter_local * 0.02)
 	elif pose_name == "swerve_up":
 		rear_offset += Vector2(wheel_diameter_local * 0.05, -wheel_diameter_local * 0.10)
 		front_offset.x -= wheel_diameter_local * 0.02
+		# Additional requested swerve-up calibration, relative to the current pivots.
+		rear_offset.x -= wheel_diameter_local * 0.20
+		front_offset += Vector2(-wheel_diameter_local * 0.20, wheel_diameter_local * 0.10)
 	if is_instance_valid(stage2_police_rear_axle):
 		stage2_police_rear_axle.position = rear_offset
 	if is_instance_valid(stage2_police_front_axle):
