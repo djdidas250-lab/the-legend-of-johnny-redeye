@@ -3648,16 +3648,49 @@ func _stage2_get_police_current_frame_texture() -> Texture2D:
 	return stage2_police_sprite.sprite_frames.get_frame_texture(animation_name, clampi(stage2_police_sprite.frame, 0, frame_count - 1))
 
 
+func _stage2_sprite_animation_canvas_bounds(sprite: Node2D, textures: Array[Texture2D]) -> Rect2:
+	# Use the union of every directional chassis pose so collision geometry does
+	# not shrink or shift when the artwork switches between drive/up/down.
+	var combined := Rect2()
+	var has_bounds := false
+	for texture in textures:
+		if texture == null:
+			continue
+		var pose_bounds := _stage2_sprite_visible_canvas_bounds(sprite, _stage2_texture_visible_bounds(texture))
+		if pose_bounds.size == Vector2.ZERO:
+			continue
+		if not has_bounds:
+			combined = pose_bounds
+			has_bounds = true
+		else:
+			combined = combined.merge(pose_bounds)
+	return combined if has_bounds else Rect2()
+
+
 func _stage2_get_truck_vehicle_footprint() -> Rect2:
 	if not is_instance_valid(stage2_truck_art):
 		return Rect2()
-	return _stage2_sprite_visible_canvas_bounds(stage2_truck_art, _stage2_texture_visible_bounds(_stage2_get_truck_current_frame_texture()))
+	var chassis_textures: Array[Texture2D] = []
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		var frames: Array = stage2_truck_animation_frames.get(animation_name, [])
+		for frame_texture in frames:
+			if frame_texture is Texture2D:
+				chassis_textures.append(frame_texture as Texture2D)
+	return _stage2_sprite_animation_canvas_bounds(stage2_truck_art, chassis_textures)
 
 
 func _stage2_get_police_vehicle_footprint() -> Rect2:
-	if not is_instance_valid(stage2_police_sprite):
+	if not is_instance_valid(stage2_police_sprite) or stage2_police_sprite.sprite_frames == null:
 		return Rect2()
-	return _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, _stage2_texture_visible_bounds(_stage2_get_police_current_frame_texture()))
+	var chassis_textures: Array[Texture2D] = []
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		if not stage2_police_sprite.sprite_frames.has_animation(animation_name):
+			continue
+		for frame_index in range(stage2_police_sprite.sprite_frames.get_frame_count(animation_name)):
+			var frame_texture := stage2_police_sprite.sprite_frames.get_frame_texture(animation_name, frame_index)
+			if frame_texture != null:
+				chassis_textures.append(frame_texture)
+	return _stage2_sprite_animation_canvas_bounds(stage2_police_sprite, chassis_textures)
 
 
 func _stage2_police_is_behind_truck() -> bool:

@@ -120,6 +120,17 @@ func _ready() -> void:
 	var pre_contact_buffer_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 159.0, 120.0, 30.0), Rect2(100.0, 159.0, 120.0, 30.0)))
 	var outside_contact_buffer_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 154.0, 120.0, 30.0), Rect2(100.0, 154.0, 120.0, 30.0)))
 	if not _check(pre_contact_buffer_probe and not outside_contact_buffer_probe, "The collision sweep must catch a 12px pre-contact chassis gap without extending the contact zone beyond its calibrated buffer."): return
+	var upward_pre_contact_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 120.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(100.0, 159.0, 120.0, 30.0), Rect2(100.0, 159.0, 120.0, 30.0)))
+	var downward_pre_contact_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 159.0, 120.0, 30.0), Rect2(100.0, 159.0, 120.0, 30.0)))
+	if not _check(upward_pre_contact_probe and downward_pre_contact_probe, "The 12px pre-contact collision buffer must behave identically for upward and downward truck swerves."): return
+	var truck_footprint_start := davy_script_text.find("func _stage2_get_truck_vehicle_footprint() -> Rect2:")
+	var truck_footprint_end := davy_script_text.find("\nfunc ", truck_footprint_start + 8)
+	var truck_footprint_source := davy_script_text.substr(truck_footprint_start, truck_footprint_end - truck_footprint_start)
+	var police_footprint_start := davy_script_text.find("func _stage2_get_police_vehicle_footprint() -> Rect2:")
+	var police_footprint_end := davy_script_text.find("\nfunc ", police_footprint_start + 8)
+	var police_footprint_source := davy_script_text.substr(police_footprint_start, police_footprint_end - police_footprint_start)
+	var stable_pose_bounds := davy_script_text.contains("func _stage2_sprite_animation_canvas_bounds(") and davy_script_text.contains("combined = combined.merge(pose_bounds)") and truck_footprint_source.contains("[\"drive\", \"swerve_up\", \"swerve_down\"]") and truck_footprint_source.contains("_stage2_sprite_animation_canvas_bounds(stage2_truck_art, chassis_textures)") and police_footprint_source.contains("[\"drive\", \"swerve_up\", \"swerve_down\"]") and police_footprint_source.contains("_stage2_sprite_animation_canvas_bounds(stage2_police_sprite, chassis_textures)")
+	if not _check(stable_pose_bounds, "Truck and police collision footprints must use the union of all drive, swerve-up, and swerve-down chassis poses, independent of the currently displayed pose."): return
 	var behind_lane_sweep_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0)))
 	if not _check(not behind_lane_sweep_probe, "A police car behind the truck in its original lane must not create a false collision while the truck changes lanes."): return
 	var saved_drive_lane: float = float(game.get("stage2_drive_lane"))
