@@ -186,6 +186,7 @@ const STAGE2_POLICE_LIGHT_COLORS: Array[Color] = [
 ]
 var STAGE2_DRIVING_START_CUE: AudioStream
 var STAGE2_TIRE_SCREECH_SOUND: AudioStream
+var STAGE2_CAR_COLLISION_SOUND: AudioStream
 var STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = []
 const STAGE2_DRIVING_MUSIC_DURATION := 82.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
@@ -427,7 +428,7 @@ const STAGE2_ROAD_TOP_RATIO := 0.823
 const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.38
 const STAGE2_POLICE_LANE_SWERVE_SECONDS := STAGE2_TRUCK_LANE_SHIFT_SECONDS
 const STAGE2_VEHICLE_CLEARANCE_PIXELS := 2.0
-const STAGE2_TRUCK_LANE_BUMP_SECONDS := 0.24
+const STAGE2_TRUCK_LANE_BUMP_SECONDS := 0.14
 const STAGE2_TRUCK_LANE_BUMP_DISTANCE := 9.0
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
 const STAGE2_ROAD_BOTTOM_RATIO := 0.9765
@@ -4570,6 +4571,8 @@ func _complete_stage2_truck_lane_shift() -> void:
 	stage2_drive_lane_shift_elapsed = 0.0
 	_stage2_on_lane_shift_complete()
 	_on_stage2_truck_animation_finished()
+	# A swerve sound belongs to a completed lane change, never to its request.
+	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 
 
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String, dimensions: Vector2 = Vector2(58, 58), font_size: int = 22) -> void:
@@ -5227,7 +5230,7 @@ func _start_stage2_mission_two_preload() -> void:
 		"res://images/Pig 1.png", "res://images/Pig 2.png", "res://images/Pig 3.png",
 		"res://images/Clown chassis.png", "res://images/Clown chassis up.png", "res://images/Clown chassis down.png",
 		"res://images/Clown chassis.png", "res://images/Clown chassis up.png", "res://images/Clown chassis down.png",
-		"res://images/car crash.mp3", "res://images/Tire Screech.mp3",
+		"res://images/car crash.mp3", "res://images/Tire Screech.mp3", "res://images/car collision.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
 		"res://images/universfield-slime-impact-352473.mp3",
 		"res://images/universfield-wet-squelch-impact-352302.mp3",
@@ -5261,12 +5264,13 @@ func _start_stage2_mission_two_preload() -> void:
 	STAGE2_POLICE_EXPLOSION_SPRITE_SHEET = load("res://images/Pig 2.png") as Texture2D
 	STAGE2_POLICE_EXPLOSION_SOUND = load("res://images/car crash.mp3") as AudioStream
 	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
+	STAGE2_CAR_COLLISION_SOUND = load("res://images/car collision.mp3") as AudioStream
 	STAGE2_CLOWN_IMPACT_SOUNDS = [
 		load("res://images/universfield-character-fall-impact-352287.mp3") as AudioStream,
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_CHASSIS_UP_TEXTURE == null or STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TRUCK_WHEEL_UP_TEXTURE == null or STAGE2_TRUCK_WHEEL_DOWN_TEXTURE == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_CHASSIS_TEXTURE == null or STAGE2_POLICE_CHASSIS_UP_TEXTURE == null or STAGE2_POLICE_CHASSIS_DOWN_TEXTURE == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_CHASSIS_UP_TEXTURE == null or STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TRUCK_WHEEL_UP_TEXTURE == null or STAGE2_TRUCK_WHEEL_DOWN_TEXTURE == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_CHASSIS_TEXTURE == null or STAGE2_POLICE_CHASSIS_UP_TEXTURE == null or STAGE2_POLICE_CHASSIS_DOWN_TEXTURE == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CAR_COLLISION_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_mission_two_preload_failed = true
 		push_error("Stage 2 Pipeline 2 could not bind every Mission Two driving resource.")
 		return
@@ -7732,17 +7736,15 @@ func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 	return Vector2(upper_wheel_stop_y - road_center_y, lower_wheel_stop_y - road_center_y)
 
 
-func _stage2_start_truck_lane_bump(moving_up: bool) -> void:
+func _stage2_start_truck_lane_bump() -> void:
 	if not is_instance_valid(stage2_truck_root) or stage2_truck_lane_bump_active:
 		return
 	stage2_truck_lane_bump_active = true
 	stage2_truck_lane_bump_elapsed = 0.0
 	stage2_truck_lane_bump_x_offset = 0.0
-	if moving_up:
-		_set_stage2_truck_steering_animation(1.0, 0.0)
-	else:
-		_set_stage2_truck_steering_animation(0.0, 1.0)
-	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
+	# A rejected lane entry does not change lanes: keep the straight-driving art.
+	_stage2_set_truck_animation("drive")
+	_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2CarCollisionSFX")
 
 
 func _stage2_update_truck_lane_bump(delta: float) -> void:
@@ -7764,7 +7766,20 @@ func _stage2_update_truck_lane_bump(delta: float) -> void:
 	if progress >= 1.0:
 		stage2_truck_lane_bump_active = false
 		stage2_truck_lane_bump_x_offset = 0.0
-		_on_stage2_truck_animation_finished()
+		_stage2_set_truck_animation("drive")
+
+
+func _stage2_swept_vehicle_footprints_overlap(previous_truck: Rect2, current_truck: Rect2, previous_police: Rect2, current_police: Rect2) -> bool:
+	# Interpolate both vehicles at the same time fraction. Merging each vehicle's
+	# entire path independently creates a false-positive cross-product of positions.
+	const SWEEP_SAMPLE_COUNT := 12
+	for sample_index in range(1, SWEEP_SAMPLE_COUNT + 1):
+		var progress := float(sample_index) / float(SWEEP_SAMPLE_COUNT)
+		var truck_at_sample := Rect2(previous_truck.position.lerp(current_truck.position, progress), previous_truck.size.lerp(current_truck.size, progress))
+		var police_at_sample := Rect2(previous_police.position.lerp(current_police.position, progress), previous_police.size.lerp(current_police.size, progress))
+		if truck_at_sample.intersects(police_at_sample):
+			return true
+	return false
 
 
 func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:
@@ -7777,9 +7792,7 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 	var current_overlap := current_truck.intersects(current_police)
 	var swept_overlap := false
 	if previous_truck.size != Vector2.ZERO and previous_police.size != Vector2.ZERO:
-		var truck_swept := previous_truck.merge(current_truck)
-		var police_swept := previous_police.merge(current_police)
-		swept_overlap = truck_swept.intersects(police_swept)
+		swept_overlap = _stage2_swept_vehicle_footprints_overlap(previous_truck, current_truck, previous_police, current_police)
 	if not current_overlap and not swept_overlap:
 		if not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active:
 			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
@@ -7800,7 +7813,7 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 	stage2_truck_lane_index = safe_lane
 	if is_instance_valid(stage2_truck_root):
 		stage2_truck_root.position.y = _stage2_ground_contact_y(safe_lane, safe_offset) - STAGE2_TRUCK_WHEEL_CONTACT_Y
-	_stage2_start_truck_lane_bump(attempted_up)
+	_stage2_start_truck_lane_bump()
 	stage2_last_safe_truck_lane_index = safe_lane
 
 
@@ -7815,7 +7828,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < 0 or requested_lane_index > 2:
 		return
 	if not _stage2_can_truck_enter_lane(requested_lane_index, current_lane_index):
-		_stage2_start_truck_lane_bump(moving_up)
+		_stage2_start_truck_lane_bump()
 		return
 	stage2_drive_lane_shift_start = stage2_drive_lane
 	stage2_drive_lane_target = _stage2_lane_offset_for_index(requested_lane_index)
@@ -7829,7 +7842,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	else:
 		_set_stage2_truck_steering_animation(0.0, 1.0)
-	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
+
 
 
 func _is_stage2_truck_fully_offscreen(viewport_width: float) -> bool:
