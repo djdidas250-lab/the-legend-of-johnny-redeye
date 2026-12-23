@@ -3419,7 +3419,7 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 		return {}
 	# Double the complete police car assembly. Wheels and axle pivots are children
 	# of the chassis sprite, so this scales their rendered size together exactly once.
-	stage2_police_chassis_scale = (224.0 / chassis_width) * 0.99
+	stage2_police_chassis_scale = (224.0 / chassis_width) * 1.34
 	stage2_police_wheel_scale = _stage2_wheel_scale_for_texture(STAGE2_TRUCK_WHEEL_TEXTURE)
 	return {"frames": frames, "light_positions": light_positions, "light_colors": light_colors}
 
