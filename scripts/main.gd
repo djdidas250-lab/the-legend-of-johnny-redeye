@@ -4022,7 +4022,7 @@ func _stage2_apply_police_chassis_pose() -> void:
 	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	var wheel_radius := maxf(maxf(wheel_bounds.size.x, wheel_bounds.size.y) * stage2_police_wheel_scale * 0.5, 1.0)
 	var drive_rear_offset: Vector2 = stage2_police_rear_axle_offsets.get("drive", Vector2.ZERO)
-	stage2_police_drive_bottom_offset = drive_rear_offset.y * stage2_police_chassis_scale + wheel_radius * stage2_police_chassis_scale
+	stage2_police_drive_bottom_offset = rear_offset.y * stage2_police_chassis_scale + wheel_radius * stage2_police_chassis_scale
 
 
 func _stage2_update_police_wheel_spin(delta: float) -> void:
