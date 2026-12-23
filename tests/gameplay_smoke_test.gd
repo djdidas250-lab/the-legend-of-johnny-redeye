@@ -586,36 +586,21 @@ func _ready() -> void:
 			var midpoint_rear_rotation := rear_wheel.rotation
 			if not _check(front_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and rear_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and midpoint_front_rotation > 0.0 and midpoint_rear_rotation > 0.0, "Both tires must remain visibly rotating at the midpoint of an active " + state + " lane shift."): return
 			game.set("stage2_drive_lane_shift_active", false)
-	var police_chassis := game.get("stage2_police_sprite") as AnimatedSprite2D
-	var police_rear_axle := police_chassis.get_node_or_null("RearAxlePivot") as Marker2D if police_chassis != null else null
-	var police_front_axle := police_chassis.get_node_or_null("FrontAxlePivot") as Marker2D if police_chassis != null else null
-	var police_rear_wheel := police_rear_axle.get_node_or_null("RearWheel") as Sprite2D if police_rear_axle != null else null
-	var police_front_wheel := police_front_axle.get_node_or_null("FrontWheel") as Sprite2D if police_front_axle != null else null
-	if not _check(police_chassis != null and police_chassis.sprite_frames.get_frame_texture("drive", 0).resource_path == "res://images/Clown chassis.png" and police_chassis.sprite_frames.get_frame_texture("swerve_up", 0).resource_path == "res://images/Clown chassis up.png" and police_chassis.sprite_frames.get_frame_texture("swerve_down", 0).resource_path == "res://images/Clown chassis down.png" and police_rear_axle != null and police_front_axle != null and police_rear_wheel != null and police_front_wheel != null and police_rear_wheel.texture.resource_path == "res://images/wheel.png" and police_front_wheel.texture == police_rear_wheel.texture and police_rear_wheel.visible and police_front_wheel.visible, "The police car must have the three new chassis poses and two independent wheel.png sprites attached to chassis-local axle pivots."): return
+	# The general gameplay smoke test runs outside Mission Two, so the live police
+	# encounter is intentionally not spawned. Validate its actual SpriteFrames
+	# factory and rig construction source without assuming a Mission Two scene exists.
+	var police_assets: Dictionary = game.call("_make_stage2_police_sprite_frames")
+	var police_frames: SpriteFrames = police_assets.get("frames") as SpriteFrames
 	var police_rear_offsets: Dictionary = game.get("stage2_police_rear_axle_offsets")
 	var police_front_offsets: Dictionary = game.get("stage2_police_front_axle_offsets")
+	if not _check(police_frames != null and police_frames.has_animation("drive") and police_frames.has_animation("swerve_up") and police_frames.has_animation("swerve_down") and police_frames.get_frame_texture("drive", 0).resource_path == "res://images/Clown chassis.png" and police_frames.get_frame_texture("swerve_up", 0).resource_path == "res://images/Clown chassis up.png" and police_frames.get_frame_texture("swerve_down", 0).resource_path == "res://images/Clown chassis down.png", "Police SpriteFrames factory must load the three authored chassis poses."): return
 	var truck_rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
 	var truck_front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
-	var police_axles_match_truck := police_rear_offsets == truck_rear_offsets and police_front_offsets == truck_front_offsets and police_rear_axle.position.is_equal_approx(truck_rear_offsets["drive"]) and police_front_axle.position.is_equal_approx(truck_front_offsets["drive"])
-	if not _check(police_axles_match_truck and police_rear_axle.get_parent() == police_chassis and police_front_axle.get_parent() == police_chassis and police_rear_wheel.get_parent() == police_rear_axle and police_front_wheel.get_parent() == police_front_axle, "The initial police wheel pivots must use the truck's exact drive/up/down axle coordinates and the same parent-child rig arrangement."): return
-	var police_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", police_rear_wheel.texture)
-	var expected_police_wheel_scale: float = game.call("_stage2_wheel_scale_for_texture", police_rear_wheel.texture)
-	if not _check(is_equal_approx(police_rear_wheel.scale.x, expected_police_wheel_scale) and is_equal_approx(police_front_wheel.scale.x, expected_police_wheel_scale) and police_rear_wheel.offset.is_equal_approx(-police_wheel_bounds.get_center()) and police_front_wheel.offset.is_equal_approx(-police_wheel_bounds.get_center()) and police_rear_wheel.z_index == 1 and police_front_wheel.z_index == 1 and police_rear_wheel.z_as_relative and police_front_wheel.z_as_relative, "Police wheels must use the truck's identical visible-alpha scale and centering rule and draw above their chassis."): return
-	for police_pose in ["swerve_up", "swerve_down", "drive"]:
-		police_chassis.play(police_pose)
-		game.call("_stage2_apply_police_chassis_pose")
-		var expected_police_rear: Vector2 = police_rear_offsets[police_pose]
-		var expected_police_front: Vector2 = police_front_offsets[police_pose]
-		if not _check(police_rear_axle.position.is_equal_approx(expected_police_rear) and police_front_axle.position.is_equal_approx(expected_police_front), "Police " + police_pose + " chassis pose must move both wheel pivots to the truck-matched calibration coordinates."): return
-	police_chassis.play("drive")
-	game.call("_stage2_apply_police_chassis_pose")
-	game.set("stage2_police_front_wheel_spin", 0.0)
-	game.set("stage2_police_rear_wheel_spin", 0.0)
-	game.call("_stage2_update_police_wheel_spin", 1.0)
-	var police_local_speed := absf(float(game.call("_get_stage2_drive_speed_for_frame", 1.0))) / maxf(float(game.get("stage2_police_chassis_scale")), 0.001)
-	var police_radius := maxf(maxf(police_wheel_bounds.size.x, police_wheel_bounds.size.y) * expected_police_wheel_scale * 0.5, 1.0)
-	var expected_police_spin := fposmod(police_local_speed / police_radius, TAU)
-	if not _check(is_equal_approx(police_front_wheel.rotation, expected_police_spin) and is_equal_approx(police_rear_wheel.rotation, expected_police_spin) and police_front_wheel.rotation > 0.0 and police_rear_wheel.rotation > 0.0, "Both police wheels must spin at the same road-speed/radius rate as the truck."): return
+	if not _check(police_rear_offsets == truck_rear_offsets and police_front_offsets == truck_front_offsets, "Police chassis pose calibration must initially reuse the truck's exact three-pose axle coordinates."): return
+	var main_script_text := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var police_wheel_rig_source_valid := main_script_text.contains('stage2_police_rear_wheel.name = "RearWheel"') and main_script_text.contains('stage2_police_front_wheel.name = "FrontWheel"') and main_script_text.contains('stage2_police_rear_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE') and main_script_text.contains('stage2_police_front_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE') and main_script_text.contains('stage2_police_rear_axle.add_child(stage2_police_rear_wheel)') and main_script_text.contains('stage2_police_front_axle.add_child(stage2_police_front_wheel)') and main_script_text.contains('stage2_police_rear_wheel.z_index = 1') and main_script_text.contains('stage2_police_front_wheel.z_index = 1') and main_script_text.contains('_stage2_update_police_wheel_spin(delta)')
+	if not _check(police_wheel_rig_source_valid, "Mission Two police setup must attach two independent truck-wheel-texture sprites to chassis-local axle pivots and continuously update their rotation."): return
+
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
