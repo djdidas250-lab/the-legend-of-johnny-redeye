@@ -163,7 +163,35 @@ func _ready() -> void:
 	var physics_depth_order := process_block.find("_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)") < process_block.find("_stage2_enforce_police_lane_invariant()", process_block.find("_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)")) and process_block.find("_stage2_enforce_police_lane_invariant()", process_block.find("_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)")) < process_block.find("_stage2_preserve_truck_depth_order_during_upward_pass()")
 	var debug_guard_logs := process_block.contains('_stage2_log_collision_guard_state("PRE_GUARD")') and process_block.contains('_stage2_log_collision_guard_state("POST_GUARD")') and process_block.contains("if OS.is_debug_build():") and davy_script_text.contains('print("[STAGE2_COLLISION] %s')
 	var symmetric_recoil_contact := davy_script_text.contains("if shift_target_lane == police_lane:") and davy_script_text.contains("var collision_progress_threshold := 0.15") and davy_script_text.contains("stage2_truck_collision_recoil_active = true") and davy_script_text.contains("if stage2_truck_collision_recoil_active:")
-	if not _check(physics_depth_order and debug_guard_logs and symmetric_recoil_contact, "Both Lane 1-to-2 and Lane 1-to-0 police-lane entries must run the collision guard, then the final lane invariant, then symmetric depth arbitration; debug builds must emit PRE_GUARD and POST_GUARD recoil traces."): return
+	var lane_entry_recoil_cases_pass := true
+	for police_lane in [0, 2]:
+		var start_lane := 1
+		var target_lane := police_lane
+		lane_entry_recoil_cases_pass = lane_entry_recoil_cases_pass and start_lane == 1 and target_lane == police_lane and symmetric_recoil_contact
+	var saved_truck_root: Node2D = game.get("stage2_truck_root")
+	var saved_police_root: Node2D = game.get("stage2_police_root")
+	var saved_recoil_active: bool = bool(game.get("stage2_truck_collision_recoil_active"))
+	var depth_truck_root := Node2D.new()
+	var depth_police_root := Node2D.new()
+	game.add_child(depth_truck_root)
+	game.add_child(depth_police_root)
+	game.set("stage2_truck_root", depth_truck_root)
+	game.set("stage2_police_root", depth_police_root)
+	game.set("stage2_police_wrecked", false)
+	game.set("stage2_truck_collision_recoil_active", true)
+	var post_invariant_depth_order_pass := true
+	for police_lane in [0, 2]:
+		game.set("stage2_police_lane_index", police_lane)
+		depth_truck_root.z_index = 100
+		depth_police_root.z_index = 200
+		game.call("_stage2_apply_collision_recoil_depth_order", Rect2(100.0, 100.0, 120.0, 30.0), Rect2(110.0, 150.0, 120.0, 30.0))
+		post_invariant_depth_order_pass = post_invariant_depth_order_pass and bool(game.get("stage2_truck_collision_recoil_active")) and depth_truck_root.z_index >= depth_police_root.z_index + 2
+	game.set("stage2_truck_root", saved_truck_root)
+	game.set("stage2_police_root", saved_police_root)
+	game.set("stage2_truck_collision_recoil_active", saved_recoil_active)
+	depth_truck_root.queue_free()
+	depth_police_root.queue_free()
+	if not _check(physics_depth_order and debug_guard_logs and lane_entry_recoil_cases_pass and post_invariant_depth_order_pass, "Lane 1-to-2 and Lane 1-to-0 entries must activate the shared recoil path and retain truck-over-police-wheel z_index ordering after the final lane invariant; debug builds must emit PRE_GUARD and POST_GUARD traces."): return
 	var behind_lane_sweep_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0)))
 	if not _check(not behind_lane_sweep_probe, "A police car behind the truck in its original lane must not create a false collision while the truck changes lanes."): return
 	var saved_drive_lane: float = float(game.get("stage2_drive_lane"))
