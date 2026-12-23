@@ -3379,7 +3379,10 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	frames.add_animation("drive")
 	frames.set_animation_speed("drive", 9.0)
 	frames.set_animation_loop("drive", true)
-	frames.add_frame("drive", STAGE2_POLICE_CHASSIS_TEXTURE)
+	for i in range(STAGE2_POLICE_LIGHT_POSITIONS.size()):
+		frames.add_frame("drive", STAGE2_POLICE_CHASSIS_TEXTURE)
+		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
+		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
 	frames.add_animation("swerve_up")
 	frames.set_animation_speed("swerve_up", 1.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
 	frames.set_animation_loop("swerve_up", false)
@@ -3388,8 +3391,8 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	frames.set_animation_speed("swerve_down", 1.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
 	frames.set_animation_loop("swerve_down", false)
 	frames.add_frame("swerve_down", STAGE2_POLICE_CHASSIS_DOWN_TEXTURE)
-	var light_positions: Array[Vector2] = [STAGE2_POLICE_LIGHT_POSITIONS[0]]
-	var light_colors: Array[Color] = [STAGE2_POLICE_LIGHT_COLORS[0]]
+	var light_positions: Array[Vector2] = []
+	var light_colors: Array[Color] = []
 	stage2_police_rear_axle_offsets = {
 		"drive": Vector2(-357.0, 291.571984704),
 		"swerve_up": Vector2(-291.2, 312.8),
@@ -3719,9 +3722,7 @@ func _stage2_trigger_police_explosion() -> void:
 	stage2_police_explosion_finished = false
 	stage2_police_explosion_bottom_offsets.clear()
 	if is_instance_valid(stage2_police_sprite):
-		var drive_frames := stage2_police_sprite.sprite_frames
-		var drive_frame := clampi(stage2_police_sprite.frame, 0, drive_frames.get_frame_count("drive") - 1)
-		stage2_police_drive_bottom_offset = _stage2_texture_bottom_offset(drive_frames.get_frame_texture("drive", drive_frame))
+		_stage2_apply_police_chassis_pose()
 		stage2_police_sprite.visible = false
 	if is_instance_valid(stage2_police_light_glow):
 		stage2_police_light_glow.visible = false
