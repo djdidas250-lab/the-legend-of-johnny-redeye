@@ -4321,14 +4321,11 @@ func _stage2_prepare_truck_frames() -> bool:
 func _stage2_set_truck_animation(animation_name: String, reset_frame: bool = true) -> void:
 	if not stage2_truck_animation_frames.has(animation_name) or not is_instance_valid(stage2_truck_art):
 		return
-	var animation_changed := stage2_truck_animation_name != animation_name
-	if animation_changed or reset_frame:
+	if stage2_truck_animation_name != animation_name or reset_frame:
 		stage2_truck_animation_name = animation_name
 		stage2_truck_animation_frame = 0
 		stage2_truck_animation_elapsed = 0.0
 	_stage2_apply_truck_animation_frame()
-	if animation_changed:
-		_stage2_lock_truck_wheel_visuals()
 	
 
 
@@ -4391,10 +4388,6 @@ func _stage2_apply_truck_animation_frame() -> void:
 	var snapshot_pose: String = str(pose_snapshot["name"])
 	var rear_target: Vector2 = pose_snapshot["rear"]
 	var front_target: Vector2 = pose_snapshot["front"]
-	if snapshot_pose == "swerve_up":
-		var truck_wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
-		var truck_wheel_diameter_local := maxf(maxf(truck_wheel_bounds.size.x, truck_wheel_bounds.size.y) * _stage2_wheel_scale_for_texture(STAGE2_TRUCK_WHEEL_TEXTURE), 1.0)
-		front_target.x -= truck_wheel_diameter_local * 0.05
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(snapshot_pose, [])
 	var frame_offset_y := 0.0
 	if not frame_offsets.is_empty():
@@ -4424,17 +4417,10 @@ func _stage2_wheel_scale_for_texture(texture: Texture2D) -> float:
 
 
 func _stage2_lock_truck_wheel_visuals() -> void:
-	# Use the authored wheel artwork that matches the active chassis pose.
-	# Keep each asset at the calibrated 202.4 px visible diameter while retaining
-	# the existing continuous spin and axle-pivot positioning.
+	# Build 2085 keeps the circular wheel.png visible in every chassis pose.
+	# Directional wheel images are static perspective references; the calibrated
+	# axle pivots provide swerve-specific positioning without swapping wheel art.
 	var wheel_texture: Texture2D = STAGE2_TRUCK_WHEEL_TEXTURE
-	match stage2_truck_animation_name:
-		"swerve_up":
-			wheel_texture = STAGE2_TRUCK_WHEEL_UP_TEXTURE
-		"swerve_down":
-			wheel_texture = STAGE2_TRUCK_WHEEL_DOWN_TEXTURE
-		_:
-			wheel_texture = STAGE2_TRUCK_WHEEL_TEXTURE
 	var visible_bounds := _stage2_texture_visible_bounds(wheel_texture)
 	var wheel_scale := _stage2_wheel_scale_for_texture(wheel_texture)
 	# The authored angled wheels have asymmetric transparent padding. Center
@@ -4448,8 +4434,8 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 		wheel.position = Vector2.ZERO
 		wheel.offset = alpha_center_offset
 		wheel.scale = Vector2.ONE * wheel_scale
-		# Keep the authored directional perspective while carrying the same
-		# continuous wheel-spin accumulator across every chassis pose.
+		# Rotation is independent of chassis pose, so both tires keep rolling
+		# through drive, swerve-up, and swerve-down without a second transform.
 		wheel.rotation = stage2_truck_front_wheel_spin if wheel == stage2_truck_front_wheel else stage2_truck_rear_wheel_spin
 		wheel.z_index = 1
 		wheel.z_as_relative = true
@@ -4484,12 +4470,12 @@ func _stage2_update_truck_visual(delta: float) -> void:
 	var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
 	var local_road_speed := road_speed / maxf(stage2_truck_drive_scale, 0.001)
 	if is_instance_valid(stage2_truck_front_wheel):
-		var front_bounds := _stage2_texture_visible_bounds(stage2_truck_front_wheel.texture)
+		var front_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 		var front_radius := maxf(maxf(front_bounds.size.x, front_bounds.size.y) * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
 		stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)
 		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin
 	if is_instance_valid(stage2_truck_rear_wheel):
-		var rear_bounds := _stage2_texture_visible_bounds(stage2_truck_rear_wheel.texture)
+		var rear_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 		var rear_radius := maxf(maxf(rear_bounds.size.x, rear_bounds.size.y) * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
 		stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)
 		stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin
