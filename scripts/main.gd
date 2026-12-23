@@ -4203,10 +4203,9 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 				stage2_police_phase = Stage2PolicePhase.HOLD_ENGAGEMENT
 				stage2_police_phase_timer = 0.0
 		Stage2PolicePhase.HOLD_ENGAGEMENT:
-			# Hold the police car at near-contact bumper spacing. The truck's
-			# forward RAM lunge is disabled; the normal lane-change contact handles impact.
-			if not stage2_truck_ram_intent_active:
-				stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 300.0 * delta)
+			# Ease to the measured positive bumper gap. This keeps the police fully
+			# ahead without sprite overlap and leaves the one-hit RAM contact window ready.
+			stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 300.0 * delta)
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
@@ -7830,6 +7829,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	else:
 		_set_stage2_truck_steering_animation(0.0, 1.0)
+	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 
 
 func _is_stage2_truck_fully_offscreen(viewport_width: float) -> bool:
