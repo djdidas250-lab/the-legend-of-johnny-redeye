@@ -8000,8 +8000,7 @@ func _stage2_preserve_truck_depth_order_during_upward_pass() -> void:
 	# Keep the truck in front while recoil still overlaps the police; otherwise
 	# ordinary Y sorting draws the police wheels over the truck during recoil.
 	if stage2_truck_collision_recoil_active:
-		if _stage2_vehicle_footprints_overlap_horizontally(truck_bounds, police_bounds):
-			stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, _stage2_truck_front_depth_index(stage2_police_root.z_index))
+		_stage2_apply_collision_recoil_depth_order(truck_bounds, police_bounds)
 		return
 	if not stage2_drive_lane_shift_active:
 		return
@@ -8013,6 +8012,14 @@ func _stage2_preserve_truck_depth_order_during_upward_pass() -> void:
 	if _stage2_should_keep_truck_in_front_of_police(truck_bounds, police_bounds, true):
 		stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, _stage2_truck_front_depth_index(stage2_police_root.z_index))
 
+
+func _stage2_apply_collision_recoil_depth_order(truck_bounds: Rect2, police_bounds: Rect2) -> void:
+	if not stage2_truck_collision_recoil_active:
+		return
+	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_police_root):
+		return
+	if _stage2_vehicle_footprints_overlap_horizontally(truck_bounds, police_bounds):
+		stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, _stage2_truck_front_depth_index(stage2_police_root.z_index))
 
 func _stage2_log_collision_guard_state(label: String) -> void:
 	if not OS.is_debug_build():
