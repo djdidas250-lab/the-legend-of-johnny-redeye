@@ -433,9 +433,6 @@ const STAGE2_VEHICLE_CLEARANCE_PIXELS := 2.0
 # rectangles touch, preventing the large truck body from visibly clipping the
 # police chassis while preserving a short, readable steering attempt.
 const STAGE2_VEHICLE_CONTACT_BUFFER_PIXELS := 12.0
-# Extend only the police footprint's lower edge so an upward truck swerve
-# is caught before the truck visibly passes through the police chassis.
-const STAGE2_POLICE_CONTACT_BOTTOM_EXTENSION_PIXELS := 24.0
 const STAGE2_TRUCK_LANE_BUMP_SECONDS := 0.14
 const STAGE2_TRUCK_LANE_BUMP_DISTANCE := 9.0
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
@@ -3670,6 +3667,19 @@ func _stage2_sprite_animation_canvas_bounds(sprite: Node2D, textures: Array[Text
 	return combined if has_bounds else Rect2()
 
 
+func _stage2_merge_wheel_collision_bounds(vehicle_bounds: Rect2, wheel: Sprite2D) -> Rect2:
+	# Wheels are separate sprites under calibrated axle pivots. Transform all four
+	# corners of their visible alpha bounds so position, scale, and rolling rotation
+	# contribute to the same world-space footprint as the chassis.
+	if not is_instance_valid(wheel) or not wheel.visible or wheel.texture == null:
+		return vehicle_bounds
+	var visible_wheel_bounds := _stage2_texture_visible_bounds(wheel.texture)
+	var wheel_canvas_bounds := _stage2_sprite_visible_canvas_bounds(wheel, visible_wheel_bounds)
+	if wheel_canvas_bounds.size == Vector2.ZERO:
+		return vehicle_bounds
+	return wheel_canvas_bounds if vehicle_bounds.size == Vector2.ZERO else vehicle_bounds.merge(wheel_canvas_bounds)
+
+
 func _stage2_get_truck_vehicle_footprint() -> Rect2:
 	if not is_instance_valid(stage2_truck_art):
 		return Rect2()
@@ -3679,7 +3689,10 @@ func _stage2_get_truck_vehicle_footprint() -> Rect2:
 		for frame_texture in frames:
 			if frame_texture is Texture2D:
 				chassis_textures.append(frame_texture as Texture2D)
-	return _stage2_sprite_animation_canvas_bounds(stage2_truck_art, chassis_textures)
+	var vehicle_bounds := _stage2_sprite_animation_canvas_bounds(stage2_truck_art, chassis_textures)
+	vehicle_bounds = _stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_truck_rear_wheel)
+	vehicle_bounds = _stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_truck_front_wheel)
+	return vehicle_bounds
 
 
 func _stage2_get_police_vehicle_footprint() -> Rect2:
@@ -3693,17 +3706,10 @@ func _stage2_get_police_vehicle_footprint() -> Rect2:
 			var frame_texture := stage2_police_sprite.sprite_frames.get_frame_texture(animation_name, frame_index)
 			if frame_texture != null:
 				chassis_textures.append(frame_texture)
-	var police_bounds := _stage2_sprite_animation_canvas_bounds(stage2_police_sprite, chassis_textures)
-	return _stage2_expand_police_contact_bounds(police_bounds)
-
-
-func _stage2_expand_police_contact_bounds(bounds: Rect2) -> Rect2:
-	# Keep the police footprint's top, left, and right edges calibrated to the
-	# artwork; only extend its bottom edge toward a truck swerving up from below.
-	if bounds.size == Vector2.ZERO:
-		return bounds
-	bounds.size.y += STAGE2_POLICE_CONTACT_BOTTOM_EXTENSION_PIXELS
-	return bounds
+	var vehicle_bounds := _stage2_sprite_animation_canvas_bounds(stage2_police_sprite, chassis_textures)
+	vehicle_bounds = _stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_police_rear_wheel)
+	vehicle_bounds = _stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_police_front_wheel)
+	return vehicle_bounds
 
 
 
