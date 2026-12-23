@@ -7747,6 +7747,18 @@ func _get_stage2_truck_lane_bounds(viewport_height: float) -> Vector2:
 	return Vector2(upper_wheel_stop_y - road_center_y, lower_wheel_stop_y - road_center_y)
 
 
+func _stage2_vehicle_lanes_can_collide() -> bool:
+	var police_lane := clampi(stage2_police_lane_index, 0, 2)
+	var current_truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
+	if current_truck_lane == police_lane:
+		return true
+	if not stage2_drive_lane_shift_active:
+		return false
+	var shift_start_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane_shift_start), 0, 2)
+	var shift_target_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target), 0, 2)
+	return shift_start_lane == police_lane or shift_target_lane == police_lane
+
+
 func _stage2_start_truck_lane_bump() -> void:
 	if not is_instance_valid(stage2_truck_root) or stage2_truck_lane_bump_active:
 		return
@@ -7795,6 +7807,14 @@ func _stage2_swept_vehicle_footprints_overlap(previous_truck: Rect2, current_tru
 
 func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:
 	if stage2_police_wrecked or stage2_truck_ram_intent_active:
+		return
+	# Sprite alpha-bound rectangles are taller than the usable lane gap. Do
+	# not treat their vertical overlap as contact when the vehicles occupy
+	# different lanes. During a lane transition, retain collision checking if
+	# either endpoint of that transition is the police car's lane.
+	if not _stage2_vehicle_lanes_can_collide():
+		if not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active:
+			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 		return
 	var current_truck := _stage2_get_truck_vehicle_footprint()
 	var current_police := _stage2_get_police_vehicle_footprint()
