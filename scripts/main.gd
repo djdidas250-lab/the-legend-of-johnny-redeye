@@ -3420,7 +3420,7 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	# Double the complete police car assembly. Wheels and axle pivots are children
 	# of the chassis sprite, so this scales their rendered size together exactly once.
 	stage2_police_chassis_scale = (224.0 / chassis_width) * 1.34
-	stage2_police_wheel_scale = _stage2_wheel_scale_for_texture(STAGE2_TRUCK_WHEEL_TEXTURE)
+	stage2_police_wheel_scale = _stage2_wheel_scale_for_texture(STAGE2_TRUCK_WHEEL_TEXTURE) * 0.96
 	return {"frames": frames, "light_positions": light_positions, "light_colors": light_colors}
 
 
@@ -4028,6 +4028,12 @@ func _stage2_apply_police_chassis_pose() -> void:
 	var wheel_diameter_local := maxf(maxf(visible_wheel_bounds.size.x, visible_wheel_bounds.size.y) * stage2_police_wheel_scale, 1.0)
 	rear_offset += Vector2(wheel_diameter_local * 0.20, -wheel_diameter_local * 0.40)
 	front_offset += Vector2(-wheel_diameter_local * 0.13, -wheel_diameter_local * 0.40)
+	if pose_name == "swerve_down":
+		rear_offset.x += wheel_diameter_local * 0.02
+		front_offset.x -= wheel_diameter_local * 0.40
+	elif pose_name == "swerve_up":
+		rear_offset.x -= wheel_diameter_local * 0.40
+		front_offset += Vector2(-wheel_diameter_local * 0.30, wheel_diameter_local * 0.10)
 	if is_instance_valid(stage2_police_rear_axle):
 		stage2_police_rear_axle.position = rear_offset
 	if is_instance_valid(stage2_police_front_axle):
@@ -4382,6 +4388,10 @@ func _stage2_apply_truck_animation_frame() -> void:
 	var snapshot_pose: String = str(pose_snapshot["name"])
 	var rear_target: Vector2 = pose_snapshot["rear"]
 	var front_target: Vector2 = pose_snapshot["front"]
+	if snapshot_pose == "swerve_up":
+		var truck_wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
+		var truck_wheel_diameter_local := maxf(maxf(truck_wheel_bounds.size.x, truck_wheel_bounds.size.y) * stage2_truck_wheel_scale, 1.0)
+		front_target.x -= truck_wheel_diameter_local * 0.05
 	var frame_offsets: Array = stage2_truck_frame_vertical_offsets.get(snapshot_pose, [])
 	var frame_offset_y := 0.0
 	if not frame_offsets.is_empty():
