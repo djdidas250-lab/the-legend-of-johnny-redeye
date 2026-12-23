@@ -184,10 +184,22 @@ func _ready() -> void:
 	var post_invariant_depth_order_pass := true
 	for police_lane in [0, 2]:
 		game.set("stage2_police_lane_index", police_lane)
+		# Reproduce the ordinary depth values written by the final lane-invariant
+		# pass, then apply the post-invariant arbitration to horizontally
+		# overlapping footprints. Keep the measurements so a failure identifies
+		# whether overlap detection, recoil state, or z-index promotion broke.
 		depth_truck_root.z_index = 100
 		depth_police_root.z_index = 200
-		game.call("_stage2_apply_collision_recoil_depth_order", Rect2(100.0, 100.0, 120.0, 30.0), Rect2(110.0, 150.0, 120.0, 30.0))
-		post_invariant_depth_order_pass = post_invariant_depth_order_pass and bool(game.get("stage2_truck_collision_recoil_active")) and depth_truck_root.z_index >= depth_police_root.z_index + 2
+		var depth_truck_bounds := Rect2(100.0, 100.0, 120.0, 30.0)
+		var depth_police_bounds := Rect2(110.0, 150.0, 120.0, 30.0)
+		var depth_horizontal_overlap := bool(game.call("_stage2_vehicle_footprints_overlap_horizontally", depth_truck_bounds, depth_police_bounds))
+		game.call("_stage2_apply_collision_recoil_depth_order", depth_truck_bounds, depth_police_bounds)
+		var recoil_still_active := bool(game.get("stage2_truck_collision_recoil_active"))
+		var depth_delta := depth_truck_root.z_index - depth_police_root.z_index
+		var lane_depth_pass := depth_horizontal_overlap and recoil_still_active and depth_delta >= 2
+		if not _check(lane_depth_pass, "Lane 1-to-" + str(police_lane) + " post-invariant depth arbitration failed: horizontal_overlap=" + str(depth_horizontal_overlap) + " recoil_active=" + str(recoil_still_active) + " truck_z=" + str(depth_truck_root.z_index) + " police_z=" + str(depth_police_root.z_index) + " delta=" + str(depth_delta) + "."):
+			return
+		post_invariant_depth_order_pass = post_invariant_depth_order_pass and lane_depth_pass
 	game.set("stage2_truck_root", saved_truck_root)
 	game.set("stage2_police_root", saved_police_root)
 	game.set("stage2_truck_collision_recoil_active", saved_recoil_active)
