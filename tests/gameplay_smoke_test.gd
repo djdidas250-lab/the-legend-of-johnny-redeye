@@ -596,6 +596,11 @@ func _ready() -> void:
 	# encounter is intentionally not spawned. Force the asynchronous preload globals
 	# empty to deterministically exercise the factory's self-loading fallback.
 	var main_script_text := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var stage2_controls_start := main_script_text.find("func _prepare_stage2_driving_scene(")
+	var stage2_controls_end := main_script_text.find("\nfunc ", stage2_controls_start + 8)
+	var stage2_controls_source := main_script_text.substr(stage2_controls_start, stage2_controls_end - stage2_controls_start)
+	var stage2_touch_controls_valid := stage2_controls_source.count("_add_stage2_drive_touch_button(") == 2 and stage2_controls_source.contains('_add_stage2_drive_touch_button("RAM ▲", Vector2(-166, -150), "ram_up", Vector2(82, 58), 17)') and stage2_controls_source.contains('_add_stage2_drive_touch_button("RAM ▼", Vector2(-166, -76), "ram_down", Vector2(82, 58), 17)') and not stage2_controls_source.contains('"move_up"') and not stage2_controls_source.contains('"move_down"')
+	if not _check(stage2_touch_controls_valid, "Stage 2 must expose only the two restored right-side RAM/swerve touch controls at their original positions; left-side UP/DOWN touch controls must be absent."): return
 	game.set("STAGE2_POLICE_CHASSIS_TEXTURE", null)
 	game.set("STAGE2_POLICE_CHASSIS_UP_TEXTURE", null)
 	game.set("STAGE2_POLICE_CHASSIS_DOWN_TEXTURE", null)
