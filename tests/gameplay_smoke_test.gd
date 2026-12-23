@@ -119,10 +119,29 @@ func _ready() -> void:
 	if not _check(target_lane_sweep_probe, "A truck entering the alongside police car's exact lane must still be collision-blocked."): return
 	var behind_lane_sweep_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0)))
 	if not _check(not behind_lane_sweep_probe, "A police car behind the truck in its original lane must not create a false collision while the truck changes lanes."): return
+	var saved_drive_lane: float = float(game.get("stage2_drive_lane"))
+	var saved_shift_start: float = float(game.get("stage2_drive_lane_shift_start"))
+	var saved_shift_target: float = float(game.get("stage2_drive_lane_target"))
+	var saved_shift_active: bool = bool(game.get("stage2_drive_lane_shift_active"))
+	var saved_police_lane: int = int(game.get("stage2_police_lane_index"))
+	game.set("stage2_police_lane_index", 0)
+	game.set("stage2_drive_lane", game.call("_stage2_lane_offset_for_index", 1))
+	game.set("stage2_drive_lane_shift_active", false)
+	var adjacent_lane_collision_allowed := bool(game.call("_stage2_vehicle_lanes_can_collide"))
+	game.set("stage2_drive_lane_shift_start", game.call("_stage2_lane_offset_for_index", 1))
+	game.set("stage2_drive_lane_target", game.call("_stage2_lane_offset_for_index", 0))
+	game.set("stage2_drive_lane_shift_active", true)
+	var entering_police_lane_collision_allowed := bool(game.call("_stage2_vehicle_lanes_can_collide"))
+	game.set("stage2_drive_lane", saved_drive_lane)
+	game.set("stage2_drive_lane_shift_start", saved_shift_start)
+	game.set("stage2_drive_lane_target", saved_shift_target)
+	game.set("stage2_drive_lane_shift_active", saved_shift_active)
+	game.set("stage2_police_lane_index", saved_police_lane)
+	if not _check(not adjacent_lane_collision_allowed and entering_police_lane_collision_allowed, "Driving straight in a lane beside the police must never trigger collision handling; an active transition into the police lane must remain collision-checked."): return
 	var police_lane_invariant_start := davy_script_text.find("func _stage2_enforce_police_lane_invariant()")
 	var police_lane_invariant_end := davy_script_text.find("func _update_stage2_police_root_position", police_lane_invariant_start)
 	var police_lane_invariant_source := davy_script_text.substr(police_lane_invariant_start, police_lane_invariant_end - police_lane_invariant_start)
-	if not _check(not police_lane_invariant_source.contains("if stage2_police_lane_index == player_lane:") and davy_script_text.contains("if stage2_police_wrecked or stage2_police_lane_swerve_active:") and davy_script_text.contains("func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2)") and davy_script_text.contains("func _stage2_swept_vehicle_footprints_overlap(") and davy_script_text.contains("_stage2_swept_vehicle_footprints_overlap(previous_truck, current_truck, previous_police, current_police)") and not davy_script_text.contains("previous_truck.merge(current_truck)") and not davy_script_text.contains("previous_police.merge(current_police)") and davy_script_text.contains("_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)"), "Police yielding must pause its pass, and every Stage Two physics frame must use time-matched swept footprints to prevent clipping without cross-path false positives."): return
+	if not _check(not police_lane_invariant_source.contains("if stage2_police_lane_index == player_lane:") and davy_script_text.contains("if stage2_police_wrecked or stage2_police_lane_swerve_active:") and davy_script_text.contains("func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2)") and davy_script_text.contains("func _stage2_swept_vehicle_footprints_overlap(") and davy_script_text.contains("_stage2_swept_vehicle_footprints_overlap(previous_truck, current_truck, previous_police, current_police)") and not davy_script_text.contains("previous_truck.merge(current_truck)") and not davy_script_text.contains("previous_police.merge(current_police)") and davy_script_text.contains("_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)") and davy_script_text.contains("func _stage2_vehicle_lanes_can_collide() -> bool:") and davy_script_text.contains("if not _stage2_vehicle_lanes_can_collide():") and davy_script_text.contains("return shift_start_lane == police_lane or shift_target_lane == police_lane"), "Police yielding must pause its pass; swept-footprint collision checks must be limited to the police lane and transitions entering or leaving it, so adjacent-lane driving never triggers a false collision."): return
 	var bump_start := davy_script_text.find("func _stage2_start_truck_lane_bump()")
 	var bump_end := davy_script_text.find("\nfunc ", bump_start + 8)
 	var bump_source := davy_script_text.substr(bump_start, bump_end - bump_start)
