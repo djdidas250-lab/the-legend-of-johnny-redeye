@@ -3379,6 +3379,8 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	frames.add_animation("drive")
 	frames.set_animation_speed("drive", 9.0)
 	frames.set_animation_loop("drive", true)
+	var light_positions: Array[Vector2] = []
+	var light_colors: Array[Color] = []
 	for i in range(STAGE2_POLICE_LIGHT_POSITIONS.size()):
 		frames.add_frame("drive", STAGE2_POLICE_CHASSIS_TEXTURE)
 		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
@@ -3391,8 +3393,6 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	frames.set_animation_speed("swerve_down", 1.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
 	frames.set_animation_loop("swerve_down", false)
 	frames.add_frame("swerve_down", STAGE2_POLICE_CHASSIS_DOWN_TEXTURE)
-	var light_positions: Array[Vector2] = []
-	var light_colors: Array[Color] = []
 	stage2_police_rear_axle_offsets = {
 		"drive": Vector2(-357.0, 291.571984704),
 		"swerve_up": Vector2(-291.2, 312.8),
@@ -3538,7 +3538,7 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_light_glow.name = "PoliceEmergencyBeaconGlow"
 	stage2_police_light_glow.texture = _make_stage2_police_light_glow_texture()
 	stage2_police_light_glow.centered = true
-	stage2_police_light_glow.scale = Vector2(1.45, 1.1)
+	stage2_police_light_glow.scale = Vector2(1.45, 1.1) / maxf(stage2_police_chassis_scale, 0.001)
 	stage2_police_light_glow.z_index = 1
 	var glow_material := CanvasItemMaterial.new()
 	glow_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -4021,7 +4021,8 @@ func _stage2_apply_police_chassis_pose() -> void:
 		stage2_police_front_wheel.rotation = stage2_police_front_wheel_spin
 	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	var wheel_radius := maxf(maxf(wheel_bounds.size.x, wheel_bounds.size.y) * stage2_police_wheel_scale * 0.5, 1.0)
-	stage2_police_drive_bottom_offset = (stage2_police_rear_axle_offsets.get("drive", Vector2.ZERO) as Vector2).y * stage2_police_chassis_scale + wheel_radius * stage2_police_chassis_scale
+	var drive_rear_offset: Vector2 = stage2_police_rear_axle_offsets.get("drive", Vector2.ZERO)
+	stage2_police_drive_bottom_offset = drive_rear_offset.y * stage2_police_chassis_scale + wheel_radius * stage2_police_chassis_scale
 
 
 func _stage2_update_police_wheel_spin(delta: float) -> void:
@@ -4045,7 +4046,7 @@ func _update_stage2_police_frame_effects() -> void:
 		# Keep the beacon active through the lane-change artwork instead of hiding it.
 		stage2_police_light_glow.visible = not stage2_police_wrecked and stage2_police_sprite.visible
 		var light_frame_index := posmod(stage2_police_sprite.frame, STAGE2_POLICE_LIGHT_POSITIONS.size())
-		stage2_police_light_glow.position = STAGE2_POLICE_LIGHT_POSITIONS[light_frame_index] - Vector2(112.0, 70.0)
+		stage2_police_light_glow.position = (STAGE2_POLICE_LIGHT_POSITIONS[light_frame_index] - Vector2(112.0, 70.0)) / maxf(stage2_police_chassis_scale, 0.001)
 		var light_color: Color = STAGE2_POLICE_LIGHT_COLORS[light_frame_index]
 		stage2_police_light_glow.modulate = Color(light_color.r, light_color.g, light_color.b, 0.78)
 
@@ -5131,6 +5132,7 @@ func _start_stage2_mission_two_preload() -> void:
 		"res://images/Chassis down.png", "res://images/wheel.png",
 		"res://images/Wheel up.png", "res://images/Wheel down.png",
 		"res://images/Pig 1.png", "res://images/Pig 2.png", "res://images/Pig 3.png",
+		"res://images/Clown chassis.png", "res://images/Clown chassis up.png", "res://images/Clown chassis down.png",
 		"res://images/Clown chassis.png", "res://images/Clown chassis up.png", "res://images/Clown chassis down.png",
 		"res://images/car crash.mp3", "res://images/Tire Screech.mp3",
 		"res://images/universfield-character-fall-impact-352287.mp3",
