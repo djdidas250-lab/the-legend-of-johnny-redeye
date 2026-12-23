@@ -648,3 +648,5 @@ func _cleanup_game_under_test() -> void:
 	if is_instance_valid(game_under_test):
 		game_under_test.queue_free()
 		game_under_test = null
+
+# Android CI validation is required for the police pivot calibration commit above.
