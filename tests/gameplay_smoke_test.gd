@@ -587,17 +587,22 @@ func _ready() -> void:
 			if not _check(front_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and rear_wheel.texture == game.get("STAGE2_TRUCK_WHEEL_TEXTURE") and midpoint_front_rotation > 0.0 and midpoint_rear_rotation > 0.0, "Both tires must remain visibly rotating at the midpoint of an active " + state + " lane shift."): return
 			game.set("stage2_drive_lane_shift_active", false)
 	# The general gameplay smoke test runs outside Mission Two, so the live police
-	# encounter is intentionally not spawned. Validate its actual SpriteFrames
-	# factory and rig construction source without assuming a Mission Two scene exists.
+	# encounter is intentionally not spawned. Force the asynchronous preload globals
+	# empty to deterministically exercise the factory's self-loading fallback.
+	var main_script_text := FileAccess.get_file_as_string("res://scripts/main.gd")
+	game.set("STAGE2_POLICE_CHASSIS_TEXTURE", null)
+	game.set("STAGE2_POLICE_CHASSIS_UP_TEXTURE", null)
+	game.set("STAGE2_POLICE_CHASSIS_DOWN_TEXTURE", null)
 	var police_assets: Dictionary = game.call("_make_stage2_police_sprite_frames")
 	var police_frames: SpriteFrames = police_assets.get("frames") as SpriteFrames
 	var police_rear_offsets: Dictionary = game.get("stage2_police_rear_axle_offsets")
 	var police_front_offsets: Dictionary = game.get("stage2_police_front_axle_offsets")
-	if not _check(police_frames != null and police_frames.has_animation("drive") and police_frames.has_animation("swerve_up") and police_frames.has_animation("swerve_down") and police_frames.get_frame_texture("drive", 0).resource_path == "res://images/Clown chassis.png" and police_frames.get_frame_texture("swerve_up", 0).resource_path == "res://images/Clown chassis up.png" and police_frames.get_frame_texture("swerve_down", 0).resource_path == "res://images/Clown chassis down.png", "Police SpriteFrames factory must load the three authored chassis poses."): return
+	var police_textures_loaded := police_frames != null and police_frames.has_animation("drive") and police_frames.has_animation("swerve_up") and police_frames.has_animation("swerve_down") and police_frames.get_frame_texture("drive", 0) != null and police_frames.get_frame_texture("swerve_up", 0) != null and police_frames.get_frame_texture("swerve_down", 0) != null and police_frames.get_frame_texture("drive", 0).resource_path == "res://images/Clown chassis.png" and police_frames.get_frame_texture("swerve_up", 0).resource_path == "res://images/Clown chassis up.png" and police_frames.get_frame_texture("swerve_down", 0).resource_path == "res://images/Clown chassis down.png"
+	var police_fallback_is_guarded := main_script_text.contains('if STAGE2_POLICE_CHASSIS_TEXTURE == null:') and main_script_text.contains('STAGE2_POLICE_CHASSIS_TEXTURE = load("res://images/Clown chassis.png") as Texture2D') and main_script_text.contains('if STAGE2_POLICE_CHASSIS_UP_TEXTURE == null:') and main_script_text.contains('STAGE2_POLICE_CHASSIS_UP_TEXTURE = load("res://images/Clown chassis up.png") as Texture2D') and main_script_text.contains('if STAGE2_POLICE_CHASSIS_DOWN_TEXTURE == null:') and main_script_text.contains('STAGE2_POLICE_CHASSIS_DOWN_TEXTURE = load("res://images/Clown chassis down.png") as Texture2D')
+	if not _check(police_textures_loaded and police_fallback_is_guarded, "Police SpriteFrames factory must load all three chassis assets itself when asynchronous preload globals are empty."): return
 	var truck_rear_offsets: Dictionary = game.get("stage2_truck_rear_axle_offsets")
 	var truck_front_offsets: Dictionary = game.get("stage2_truck_front_axle_offsets")
 	if not _check(police_rear_offsets == truck_rear_offsets and police_front_offsets == truck_front_offsets, "Police chassis pose calibration must initially reuse the truck's exact three-pose axle coordinates."): return
-	var main_script_text := FileAccess.get_file_as_string("res://scripts/main.gd")
 	var police_wheel_rig_source_valid := main_script_text.contains('stage2_police_rear_wheel.name = "RearWheel"') and main_script_text.contains('stage2_police_front_wheel.name = "FrontWheel"') and main_script_text.contains('stage2_police_rear_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE') and main_script_text.contains('stage2_police_front_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE') and main_script_text.contains('stage2_police_rear_axle.add_child(stage2_police_rear_wheel)') and main_script_text.contains('stage2_police_front_axle.add_child(stage2_police_front_wheel)') and main_script_text.contains('stage2_police_rear_wheel.z_index = 1') and main_script_text.contains('stage2_police_front_wheel.z_index = 1') and main_script_text.contains('_stage2_update_police_wheel_spin(delta)')
 	if not _check(police_wheel_rig_source_valid, "Mission Two police setup must attach two independent truck-wheel-texture sprites to chassis-local axle pivots and continuously update their rotation."): return
 
