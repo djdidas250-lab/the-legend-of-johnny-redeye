@@ -7948,6 +7948,13 @@ func _stage2_should_keep_truck_in_front_of_police(truck_bounds: Rect2, police_bo
 	return truck_bounds.position.x < police_bounds.end.x and truck_bounds.end.x > police_bounds.position.x
 
 
+func _stage2_truck_front_depth_index(police_root_depth: int) -> int:
+	# Police wheels are two relative CanvasItem depth steps below their root
+	# (AnimatedSprite2D + wheel Sprite2D). Put the truck root two steps ahead so
+	# even its chassis outranks the police wheels, not merely the police chassis.
+	return police_root_depth + 2
+
+
 func _stage2_preserve_truck_depth_order_during_upward_pass() -> void:
 	if not stage2_drive_lane_shift_active or stage2_truck_collision_recoil_active or stage2_police_wrecked:
 		return
@@ -7957,17 +7964,12 @@ func _stage2_preserve_truck_depth_order_during_upward_pass() -> void:
 	var target_lane := _stage2_lane_index_for_offset(stage2_drive_lane_target)
 	if target_lane >= start_lane or target_lane != clampi(stage2_police_lane_index, 0, 2):
 		return
-	var shift_distance := stage2_drive_lane_target - stage2_drive_lane_shift_start
-	var shift_progress := absf(stage2_drive_lane - stage2_drive_lane_shift_start) / maxf(absf(shift_distance), 0.001)
-	if shift_progress < 0.25:
-		return
+	# Apply the temporary depth override from the first upward-shift frame. Waiting
+	# for 25% lets the police's separately layered wheels draw over the truck.
 	var truck_bounds := _stage2_get_truck_vehicle_footprint()
 	var police_bounds := _stage2_get_police_vehicle_footprint()
 	if _stage2_should_keep_truck_in_front_of_police(truck_bounds, police_bounds, true):
-		# Preserve the pre-contact draw order while the truck is crossing upward
-		# through the police car's depth plane. Normal lane depth sorting resumes
-		# as soon as the horizontal chassis footprints no longer overlap.
-		stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, stage2_police_root.z_index + 1)
+		stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, _stage2_truck_front_depth_index(stage2_police_root.z_index))
 
 
 func _request_stage2_truck_lane_shift(action: String) -> void:
