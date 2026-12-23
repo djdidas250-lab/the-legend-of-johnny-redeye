@@ -4007,6 +4007,8 @@ func _stage2_apply_ram_damage_if_aligned() -> void:
 		return
 	stage2_police_ram_hit_applied = true
 	stage2_police_contact_bump_elapsed = 0.0
+	# A RAM impact is a collision, never a tire-screech lane-change sound.
+	_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2CarCollisionSFX")
 	_stage2_damage_police_car(1)
 
 
@@ -4571,8 +4573,6 @@ func _complete_stage2_truck_lane_shift() -> void:
 	stage2_drive_lane_shift_elapsed = 0.0
 	_stage2_on_lane_shift_complete()
 	_on_stage2_truck_animation_finished()
-	# A swerve sound belongs to a completed lane change, never to its request.
-	_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 
 
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String, dimensions: Vector2 = Vector2(58, 58), font_size: int = 22) -> void:
@@ -7838,6 +7838,10 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		_stage2_on_right_ram_swerve(requested_lane_index)
 	else:
 		_stage2_on_left_evade_shift(requested_lane_index)
+	# Play the tire screech while a real lane transition is underway. A RAM
+	# that registers its police hit on entry uses the collision sound instead.
+	if not stage2_police_wrecked:
+		_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 	if moving_up:
 		_set_stage2_truck_steering_animation(1.0, 0.0)
 	else:
