@@ -516,7 +516,8 @@ func _ready() -> void:
 			var expected_front_pivot: Vector2 = front_offsets[state]
 			if state == "swerve_up":
 				var truck_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", game.get("STAGE2_TRUCK_WHEEL_TEXTURE"))
-				var truck_wheel_diameter_local := maxf(maxf(truck_wheel_bounds.size.x, truck_wheel_bounds.size.y) * float(game.get("stage2_truck_wheel_scale")), 1.0)
+				var truck_wheel_scale_for_pose: float = game.call("_stage2_wheel_scale_for_texture", game.get("STAGE2_TRUCK_WHEEL_TEXTURE"))
+				var truck_wheel_diameter_local := maxf(maxf(truck_wheel_bounds.size.x, truck_wheel_bounds.size.y) * truck_wheel_scale_for_pose, 1.0)
 				expected_front_pivot.x -= truck_wheel_diameter_local * 0.05
 			var pose_alignment_is_exact := rear_axle.position.distance_to(rear_offsets[state] as Vector2) < 0.01 and front_axle.position.distance_to(expected_front_pivot) < 0.01
 			if not _check(pose_alignment_is_exact and clamped_progress >= 0.0 and clamped_progress <= 1.0, state + " wheels must remain on the active texture's exact arch centers throughout the lane-shift progress range."): return
