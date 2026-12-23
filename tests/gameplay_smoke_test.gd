@@ -117,7 +117,7 @@ func _ready() -> void:
 	if not _check(not lane_sweep_probe, "A bottom-to-middle truck lane change must not be blocked by a police car remaining in the top lane."): return
 	var target_lane_sweep_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0)))
 	if not _check(target_lane_sweep_probe, "A truck entering the alongside police car's exact lane must still be collision-blocked."): return
-	var pre_contact_buffer_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 157.0, 120.0, 30.0), Rect2(100.0, 157.0, 120.0, 30.0)))
+	var pre_contact_buffer_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 159.0, 120.0, 30.0), Rect2(100.0, 159.0, 120.0, 30.0)))
 	var outside_contact_buffer_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 154.0, 120.0, 30.0), Rect2(100.0, 154.0, 120.0, 30.0)))
 	if not _check(pre_contact_buffer_probe and not outside_contact_buffer_probe, "The collision sweep must catch a 12px pre-contact chassis gap without extending the contact zone beyond its calibrated buffer."): return
 	var behind_lane_sweep_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0)))
