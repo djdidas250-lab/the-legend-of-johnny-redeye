@@ -4003,13 +4003,24 @@ func _stage2_apply_ram_damage_if_aligned() -> void:
 		return
 	var truck_lane := clampi(stage2_truck_lane_index, 0, 2)
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
-	if truck_lane != police_lane or not _stage2_ram_contact_is_visually_aligned():
+	# Do not register the RAM until the truck has physically crossed into the
+	# police lane; the lane target alone must not cause an instant hit.
+	var visual_truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
+	if truck_lane != police_lane or visual_truck_lane != police_lane or not _stage2_ram_contact_is_visually_aligned():
 		return
+	var return_lane_offset := stage2_drive_lane_shift_start
 	stage2_police_ram_hit_applied = true
 	stage2_police_contact_bump_elapsed = 0.0
 	# A RAM impact is a collision, never a tire-screech lane-change sound.
 	_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2CarCollisionSFX")
 	_stage2_damage_police_car(1)
+	# The truck has made contact. Reverse the active lane transition so it
+	# recoils back to the lane it attacked from instead of driving over the wreck.
+	if stage2_police_wrecked and stage2_drive_lane_shift_active:
+		stage2_drive_lane_shift_start = stage2_drive_lane
+		stage2_drive_lane_target = return_lane_offset
+		stage2_drive_lane_shift_elapsed = 0.0
+		stage2_truck_lane_index = clampi(_stage2_lane_index_for_offset(return_lane_offset), 0, 2)
 
 
 func _stage2_smootherstep(progress: float) -> float:
@@ -7839,9 +7850,16 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		_stage2_on_right_ram_swerve(requested_lane_index)
 	else:
 		_stage2_on_left_evade_shift(requested_lane_index)
-	# Play the tire screech while a real lane transition is underway. A RAM
-	# that registers its police hit on entry uses the collision sound instead.
-	if police_was_wrecked_before_shift or not stage2_police_wrecked:
+	# A RAM aimed at an aligned police car is expected to hit during the
+	# swerve, so reserve its audio for the collision. All non-impact lane
+	# changes start the tire screech as the transition begins.
+	var ram_hit_expected := (
+		action in ["ram_up", "ram_down"]
+		and stage2_truck_ram_intent_active
+		and stage2_truck_lane_index == stage2_police_lane_index
+		and _stage2_ram_contact_is_visually_aligned()
+	)
+	if police_was_wrecked_before_shift or (not stage2_police_wrecked and not ram_hit_expected):
 		_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 	if moving_up:
 		_set_stage2_truck_steering_animation(1.0, 0.0)
