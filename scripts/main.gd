@@ -3683,9 +3683,12 @@ func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int) -> bool:
 		return true
 	if _stage2_police_is_behind_truck():
 		return _stage2_begin_police_yield(current_lane)
+	# While the police is alongside, allow the truck to begin the lane change.
+	# The overlap guard handles the actual contact and recoil once the truck
+	# has visibly entered the police car's lane.
 	if _stage2_police_has_fully_cleared_truck():
 		return true
-	return false
+	return true
 
 
 func _stage2_spawn_police_lane(truck_lane: int) -> void:
@@ -7816,6 +7819,16 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 		if not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active:
 			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 		return
+	# Adjacent-lane alpha bounds overlap before the visible vehicle bodies meet.
+	# Let the truck visibly move into the occupied lane before testing contact.
+	if stage2_drive_lane_shift_active:
+		var police_lane := clampi(stage2_police_lane_index, 0, 2)
+		var shift_target_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target), 0, 2)
+		if shift_target_lane == police_lane:
+			var shift_distance := stage2_drive_lane_target - stage2_drive_lane_shift_start
+			var shift_progress := absf(stage2_drive_lane - stage2_drive_lane_shift_start) / maxf(absf(shift_distance), 0.001)
+			if shift_progress < 0.45:
+				return
 	var current_truck := _stage2_get_truck_vehicle_footprint()
 	var current_police := _stage2_get_police_vehicle_footprint()
 	if current_truck.size == Vector2.ZERO or current_police.size == Vector2.ZERO:
@@ -7879,7 +7892,13 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		and stage2_truck_lane_index == stage2_police_lane_index
 		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
 	)
-	if police_was_wrecked_before_shift or (not stage2_police_wrecked and not ram_hit_expected):
+	var alongside_police_contact_expected := (
+		requested_lane_index == stage2_police_lane_index
+		and not stage2_police_wrecked
+		and not _stage2_police_is_behind_truck()
+		and not _stage2_police_has_fully_cleared_truck()
+	)
+	if police_was_wrecked_before_shift or (not stage2_police_wrecked and not ram_hit_expected and not alongside_police_contact_expected):
 		_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 	if moving_up:
 		_set_stage2_truck_steering_animation(1.0, 0.0)
