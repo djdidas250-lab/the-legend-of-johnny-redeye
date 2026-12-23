@@ -486,7 +486,7 @@ func _ready() -> void:
 	var rear_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", rear_wheel.texture)
 	var alpha_centers_aligned := front_wheel.offset.is_equal_approx(-front_bounds.get_center()) and rear_wheel.offset.is_equal_approx(-rear_bounds.get_center())
 	if not _check(front_wheel.scale.x > 0.0 and rear_wheel.scale.x > 0.0 and is_equal_approx(front_wheel.scale.x, rear_wheel.scale.x) and is_equal_approx(front_wheel.scale.x, expected_midpoint_scale) and absf(normalized_wheel_diameter - 202.4045) <= 0.1 and alpha_centers_aligned, "Both wheel textures must normalize to a 202.4 px visible diameter and align their visible alpha centers on the axle pivots."): return
-	var spin_formula_preserved := davy_script_text.contains('if stage2_truck_animation_name == "drive":') and davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)") and davy_script_text.contains("wheel.offset = alpha_center_offset") and davy_script_text.contains("wheel.rotation = 0.0") and davy_script_text.contains("wheel_texture = STAGE2_TRUCK_WHEEL_UP_TEXTURE") and davy_script_text.contains("wheel_texture = STAGE2_TRUCK_WHEEL_DOWN_TEXTURE")
+	var spin_formula_preserved := davy_script_text.contains("var front_bounds := _stage2_texture_visible_bounds(stage2_truck_front_wheel.texture)") and davy_script_text.contains("var rear_bounds := _stage2_texture_visible_bounds(stage2_truck_rear_wheel.texture)") and davy_script_text.contains("stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)") and davy_script_text.contains("stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)") and davy_script_text.contains("wheel.offset = alpha_center_offset") and davy_script_text.contains("wheel.rotation = stage2_truck_front_wheel_spin if wheel == stage2_truck_front_wheel else stage2_truck_rear_wheel_spin") and davy_script_text.contains("wheel_texture = STAGE2_TRUCK_WHEEL_UP_TEXTURE") and davy_script_text.contains("wheel_texture = STAGE2_TRUCK_WHEEL_DOWN_TEXTURE")
 	var tire_scale_preserved := davy_script_text.contains("wheel.scale = Vector2.ONE * wheel_scale") and davy_script_text.contains("wheel_scale := _stage2_wheel_scale_for_texture(wheel_texture)") and davy_script_text.contains("wheel.position = Vector2.ZERO") and not davy_script_text.contains("directional_squash")
 	var alpha_run_detector_removed := not davy_script_text.contains("func _stage2_measure_chassis_wheel_well_centers(") and not davy_script_text.contains("wells.get(\"rear\"") and not davy_script_text.contains("wells.get(\"front\"")
 	var visual_update_start := davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:")
@@ -576,10 +576,7 @@ func _ready() -> void:
 		var expected_radius := maxf(visible_diameter * expected_wheel_scale * 0.5, 1.0)
 		var expected_front_rotation := fposmod((drive_speed * 1.0) / expected_radius, TAU)
 		var expected_rear_rotation := fposmod((drive_speed * 1.0) / expected_radius, TAU)
-		if state == "drive":
-			if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Straight wheels must keep advancing by positive speed*delta/radius."): return
-		else:
-			if not _check(is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation), "Perspective-angled " + state + " wheel artwork must hold a fixed angle and never spin."): return
+		if not _check(is_equal_approx(front_wheel.rotation, expected_front_rotation) and is_equal_approx(rear_wheel.rotation, expected_rear_rotation) and front_wheel.rotation > 0.0 and rear_wheel.rotation > 0.0, "Both straight and directional wheel artwork must keep advancing by positive speed*delta/radius during " + state + "."): return
 		if state != "drive":
 			for progress in [0.25, 0.5, 0.75]:
 				game.set("stage2_drive_lane_shift_active", true)
@@ -589,13 +586,15 @@ func _ready() -> void:
 				var previous_rear_rotation: float = rear_wheel.rotation
 				game.call("_stage2_update_truck_visual", 0.016)
 				var spin_delta_speed := absf(float(game.call("_get_stage2_drive_speed_for_frame", 0.016))) / maxf(float(game.get("stage2_truck_drive_scale")), 0.001)
-				var spin_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", game.get("STAGE2_TRUCK_WHEEL_TEXTURE"))
+				var spin_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", front_wheel.texture)
 				var spin_radius := maxf(maxf(spin_bounds.size.x, spin_bounds.size.y) * front_wheel.scale.x * 0.5, 1.0)
 				var expected_front_after_step := fposmod(previous_front_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
-				var expected_rear_after_step := fposmod(previous_rear_rotation + (spin_delta_speed * 0.016) / spin_radius, TAU)
+				var rear_spin_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", rear_wheel.texture)
+				var rear_spin_radius := maxf(maxf(rear_spin_bounds.size.x, rear_spin_bounds.size.y) * rear_wheel.scale.x * 0.5, 1.0)
+				var expected_rear_after_step := fposmod(previous_rear_rotation + (spin_delta_speed * 0.016) / rear_spin_radius, TAU)
 				var expected_directional_wheel: Texture2D = game.get("STAGE2_TRUCK_WHEEL_UP_TEXTURE") if state == "swerve_up" else game.get("STAGE2_TRUCK_WHEEL_DOWN_TEXTURE")
-				var directional_pose_holds: bool = front_wheel.texture == expected_directional_wheel and rear_wheel.texture == expected_directional_wheel and is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_zero_approx(front_wheel.rotation) and is_zero_approx(rear_wheel.rotation)
-				if not _check(directional_pose_holds, "Both directional wheel sprites must retain their matching fixed-angle artwork during " + state + " at t=" + str(progress) + "."): return
+				var directional_pose_holds: bool = front_wheel.texture == expected_directional_wheel and rear_wheel.texture == expected_directional_wheel and is_equal_approx(front_wheel.scale.x, front_wheel.scale.y) and is_equal_approx(rear_wheel.scale.x, rear_wheel.scale.y) and is_equal_approx(front_wheel.rotation, expected_front_after_step) and is_equal_approx(rear_wheel.rotation, expected_rear_after_step)
+				if not _check(directional_pose_holds, "Both directional wheel sprites must retain their matching artwork and continuous rolling rotation during " + state + " at t=" + str(progress) + "."): return
 				var actual_rear: Vector2 = rear_axle.position
 				var actual_front: Vector2 = front_axle.position
 				var expected_transition_front := front_offset
@@ -613,7 +612,7 @@ func _ready() -> void:
 			var midpoint_front_rotation := front_wheel.rotation
 			var midpoint_rear_rotation := rear_wheel.rotation
 			var expected_midpoint_wheel: Texture2D = game.get("STAGE2_TRUCK_WHEEL_UP_TEXTURE") if state == "swerve_up" else game.get("STAGE2_TRUCK_WHEEL_DOWN_TEXTURE")
-			if not _check(front_wheel.texture == expected_midpoint_wheel and rear_wheel.texture == expected_midpoint_wheel and is_zero_approx(midpoint_front_rotation) and is_zero_approx(midpoint_rear_rotation), "Both directional wheels must retain their matching fixed-angle artwork at the midpoint of an active " + state + " lane shift."): return
+			if not _check(front_wheel.texture == expected_midpoint_wheel and rear_wheel.texture == expected_midpoint_wheel and midpoint_front_rotation > 0.0 and midpoint_rear_rotation > 0.0, "Both directional wheels must retain their matching artwork and continue rotating at the midpoint of an active " + state + " lane shift."): return
 			game.set("stage2_drive_lane_shift_active", false)
 	# The general gameplay smoke test runs outside Mission Two, so the live police
 	# encounter is intentionally not spawned. Force the asynchronous preload globals
