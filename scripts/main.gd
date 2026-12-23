@@ -300,6 +300,7 @@ var stage2_drive_lane_shift_active := false
 var stage2_truck_lane_bump_active := false
 var stage2_truck_lane_bump_elapsed := 0.0
 var stage2_truck_lane_bump_x_offset := 0.0
+var stage2_truck_collision_recoil_active := false
 var stage2_last_safe_truck_lane_index := 1
 # Directional hold state is reset on every driving-scene entry.
 var stage2_drive_up_was_held := false
@@ -4601,6 +4602,10 @@ func _complete_stage2_truck_lane_shift() -> void:
 	stage2_drive_lane = stage2_drive_lane_target
 	stage2_drive_lane_shift_active = false
 	stage2_drive_lane_shift_elapsed = 0.0
+	if stage2_truck_collision_recoil_active:
+		stage2_truck_collision_recoil_active = false
+		stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
+		stage2_last_safe_truck_lane_index = stage2_truck_lane_index
 	_stage2_on_lane_shift_complete()
 	_on_stage2_truck_animation_finished()
 
@@ -7825,7 +7830,7 @@ func _stage2_swept_vehicle_footprints_overlap(previous_truck: Rect2, current_tru
 
 
 func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:
-	if stage2_police_wrecked or stage2_truck_ram_intent_active:
+	if stage2_police_wrecked or stage2_truck_ram_intent_active or stage2_truck_collision_recoil_active:
 		return
 	# Sprite alpha-bound rectangles are taller than the usable lane gap. Do
 	# not treat their vertical overlap as contact when the vehicles occupy
@@ -7858,23 +7863,22 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 		return
 
-	# Fail safe before rendering: cancel the truck transition and restore the
-	# last fully safe lane. Recoil is horizontal, not into the occupied lane.
-	var attempted_up := stage2_drive_lane_target < stage2_drive_lane_shift_start
+	# Reverse the lane movement from its actual contact point instead of
+	# snapping to the safe lane and layering a separate horizontal bump on top.
+	# The same eased lane interpolation now carries both the attempted swerve
+	# and its recoil, keeping chassis pose and wheel pivots synchronized.
 	var safe_lane := clampi(stage2_last_safe_truck_lane_index, 0, 2)
-	if safe_lane == stage2_police_lane_index and not stage2_drive_lane_shift_active:
+	if safe_lane == stage2_police_lane_index:
 		safe_lane = 0 if stage2_police_lane_index != 0 else 2
 	var safe_offset := _stage2_lane_offset_for_index(safe_lane)
-	stage2_drive_lane = safe_offset
+	stage2_drive_lane_shift_start = stage2_drive_lane
 	stage2_drive_lane_target = safe_offset
-	stage2_drive_lane_shift_start = safe_offset
 	stage2_drive_lane_shift_elapsed = 0.0
-	stage2_drive_lane_shift_active = false
+	stage2_drive_lane_shift_active = true
+	stage2_truck_collision_recoil_active = true
 	stage2_truck_lane_index = safe_lane
-	if is_instance_valid(stage2_truck_root):
-		stage2_truck_root.position.y = _stage2_ground_contact_y(safe_lane, safe_offset) - STAGE2_TRUCK_WHEEL_CONTACT_Y
-	_stage2_start_truck_lane_bump()
 	stage2_last_safe_truck_lane_index = safe_lane
+	_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2CarCollisionSFX")
 
 
 func _request_stage2_truck_lane_shift(action: String) -> void:
