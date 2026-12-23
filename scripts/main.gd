@@ -433,6 +433,9 @@ const STAGE2_VEHICLE_CLEARANCE_PIXELS := 2.0
 # rectangles touch, preventing the large truck body from visibly clipping the
 # police chassis while preserving a short, readable steering attempt.
 const STAGE2_VEHICLE_CONTACT_BUFFER_PIXELS := 12.0
+# Extend only the police footprint's lower edge so an upward truck swerve
+# is caught before the truck visibly passes through the police chassis.
+const STAGE2_POLICE_CONTACT_BOTTOM_EXTENSION_PIXELS := 12.0
 const STAGE2_TRUCK_LANE_BUMP_SECONDS := 0.14
 const STAGE2_TRUCK_LANE_BUMP_DISTANCE := 9.0
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
@@ -3690,7 +3693,18 @@ func _stage2_get_police_vehicle_footprint() -> Rect2:
 			var frame_texture := stage2_police_sprite.sprite_frames.get_frame_texture(animation_name, frame_index)
 			if frame_texture != null:
 				chassis_textures.append(frame_texture)
-	return _stage2_sprite_animation_canvas_bounds(stage2_police_sprite, chassis_textures)
+	var police_bounds := _stage2_sprite_animation_canvas_bounds(stage2_police_sprite, chassis_textures)
+	return _stage2_expand_police_contact_bounds(police_bounds)
+
+
+func _stage2_expand_police_contact_bounds(bounds: Rect2) -> Rect2:
+	# Keep the police footprint's top, left, and right edges calibrated to the
+	# artwork; only extend its bottom edge toward a truck swerving up from below.
+	if bounds.size == Vector2.ZERO:
+		return bounds
+	bounds.size.y += STAGE2_POLICE_CONTACT_BOTTOM_EXTENSION_PIXELS
+	return bounds
+
 
 
 func _stage2_police_is_behind_truck() -> bool:
