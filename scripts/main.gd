@@ -435,7 +435,7 @@ const STAGE2_VEHICLE_CLEARANCE_PIXELS := 2.0
 const STAGE2_VEHICLE_CONTACT_BUFFER_PIXELS := 12.0
 # Extend only the police footprint's lower edge so an upward truck swerve
 # is caught before the truck visibly passes through the police chassis.
-const STAGE2_POLICE_CONTACT_BOTTOM_EXTENSION_PIXELS := 12.0
+const STAGE2_POLICE_CONTACT_BOTTOM_EXTENSION_PIXELS := 24.0
 const STAGE2_TRUCK_LANE_BUMP_SECONDS := 0.14
 const STAGE2_TRUCK_LANE_BUMP_DISTANCE := 9.0
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
