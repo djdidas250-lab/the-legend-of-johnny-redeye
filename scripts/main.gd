@@ -4440,7 +4440,6 @@ func _stage2_lock_truck_wheel_visuals() -> void:
 	# The authored angled wheels have asymmetric transparent padding. Center
 	# their visible alpha bounds on each axle pivot before applying the scale.
 	var alpha_center_offset := -visible_bounds.get_center()
-	var is_directional_pose := stage2_truck_animation_name in ["swerve_up", "swerve_down"]
 	for wheel in [stage2_truck_front_wheel, stage2_truck_rear_wheel]:
 		if not is_instance_valid(wheel):
 			continue
