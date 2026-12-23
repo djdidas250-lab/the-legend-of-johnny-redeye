@@ -147,7 +147,9 @@ func _ready() -> void:
 	var upward_depth_overlap := bool(game.call("_stage2_should_keep_truck_in_front_of_police", Rect2(100.0, 120.0, 120.0, 30.0), Rect2(110.0, 150.0, 120.0, 30.0), true))
 	var upward_depth_separated := bool(game.call("_stage2_should_keep_truck_in_front_of_police", Rect2(100.0, 120.0, 120.0, 30.0), Rect2(230.0, 150.0, 120.0, 30.0), true))
 	var downward_depth_overlap := bool(game.call("_stage2_should_keep_truck_in_front_of_police", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(110.0, 150.0, 120.0, 30.0), false))
-	if not _check(upward_depth_overlap and not upward_depth_separated and not downward_depth_overlap, "Only an upward swerve with horizontally overlapping chassis footprints must temporarily keep the truck in front of the police car; separated vehicles and downward swerves retain normal depth sorting."): return
+	var truck_depth_clears_police_wheels := int(game.call("_stage2_truck_front_depth_index", 500)) == 502
+	var depth_override_starts_immediately := davy_script_text.contains("stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, _stage2_truck_front_depth_index(stage2_police_root.z_index))") and not davy_script_text.contains("if shift_progress < 0.25:")
+	if not _check(upward_depth_overlap and not upward_depth_separated and not downward_depth_overlap and truck_depth_clears_police_wheels and depth_override_starts_immediately, "An upward pass must immediately put the complete truck above the police wheel draw depth, while separated vehicles and downward swerves retain normal depth sorting."): return
 	var behind_lane_sweep_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0)))
 	if not _check(not behind_lane_sweep_probe, "A police car behind the truck in its original lane must not create a false collision while the truck changes lanes."): return
 	var saved_drive_lane: float = float(game.get("stage2_drive_lane"))
