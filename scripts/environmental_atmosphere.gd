@@ -217,14 +217,16 @@ void fragment() {
 var _world_width := 960.0
 var _street_name := ""
 var _park_mode := false
+var _stage2_road_mode := false
 var _leaves: CPUParticles2D
 var _lights: Array[PointLight2D] = []
 var _elapsed := 0.0
 
-func configure(world_width: float, street_name: String = "") -> void:
+func configure(world_width: float, street_name: String = "", stage2_road_mode: bool = false) -> void:
     _world_width = maxf(world_width, 960.0)
     _street_name = street_name.to_upper()
     _park_mode = _street_name.contains("WOODLAWN")
+    _stage2_road_mode = stage2_road_mode
     z_index = 200
     _build_streetlight_glows()
     _build_fire_glows()
@@ -332,10 +334,13 @@ func _build_drifting_fog() -> void:
     # All three banks occupy the lower street plane, rather than the distant
     # skyline. Their absolute z values keep them above the panorama but below
     # actors whose depth z-index follows their y-position.
+    # Stage Two's wider driving road needs its fog lower; Stage One keeps the
+    # original established street-fog positions unchanged.
+    var fog_y_positions := [565.0, 585.0, 605.0] if _stage2_road_mode else [455.0, 475.0, 490.0]
     var profiles := [
-        {"speed": 0.105, "opacity": 0.30, "width": _world_width + 420.0, "height": 340.0, "y": 565.0, "tint": Color(0.43, 0.49, 0.62, 1.0), "z": 212},
-        {"speed": 0.155, "opacity": 0.25, "width": _world_width + 420.0, "height": 320.0, "y": 585.0, "tint": Color(0.55, 0.57, 0.66, 1.0), "z": 216},
-        {"speed": 0.215, "opacity": 0.20, "width": _world_width + 420.0, "height": 300.0, "y": 605.0, "tint": Color(0.66, 0.61, 0.61, 1.0), "z": 220}
+        {"speed": 0.105, "opacity": 0.30, "width": _world_width + 420.0, "height": 340.0, "y": fog_y_positions[0], "tint": Color(0.43, 0.49, 0.62, 1.0), "z": 212},
+        {"speed": 0.155, "opacity": 0.25, "width": _world_width + 420.0, "height": 320.0, "y": fog_y_positions[1], "tint": Color(0.55, 0.57, 0.66, 1.0), "z": 216},
+        {"speed": 0.215, "opacity": 0.20, "width": _world_width + 420.0, "height": 300.0, "y": fog_y_positions[2], "tint": Color(0.66, 0.61, 0.61, 1.0), "z": 220}
     ]
     for i in range(profiles.size()):
         var profile: Dictionary = profiles[i]

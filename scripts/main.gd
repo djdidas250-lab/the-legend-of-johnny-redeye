@@ -2776,7 +2776,7 @@ func _setup_stage2_driving_atmosphere() -> void:
 	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.40)
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
 	horror_atmosphere.name = "Stage2PanoramaAtmosphere"
-	horror_atmosphere.call("configure", panorama_width, atmosphere_street)
+	horror_atmosphere.call("configure", panorama_width, atmosphere_street, true)
 	horror_atmosphere.position = Vector2(-stage2_drive_scroll, 0.0)
 	add_child(horror_atmosphere)
 
