@@ -4022,18 +4022,18 @@ func _stage2_apply_police_chassis_pose() -> void:
 	var pose_name := String(stage2_police_sprite.animation)
 	var rear_offset: Vector2 = stage2_police_rear_axle_offsets.get(pose_name, stage2_police_rear_axle_offsets.get("drive", Vector2.ZERO))
 	var front_offset: Vector2 = stage2_police_front_axle_offsets.get(pose_name, stage2_police_front_axle_offsets.get("drive", Vector2.ZERO))
-	# Initial fit adjustments requested after the first in-game police-wheel test.
-	# Percentages are measured against the visible wheel diameter in chassis-local units.
+	# Police-car wheel-pivot calibration. All percentages use the visible tire diameter
+	# in chassis-local units; the straight-driving baseline and wheel scale stay unchanged.
 	var visible_wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	var wheel_diameter_local := maxf(maxf(visible_wheel_bounds.size.x, visible_wheel_bounds.size.y) * stage2_police_wheel_scale, 1.0)
 	rear_offset += Vector2(wheel_diameter_local * 0.20, -wheel_diameter_local * 0.40)
 	front_offset += Vector2(-wheel_diameter_local * 0.13, -wheel_diameter_local * 0.40)
 	if pose_name == "swerve_down":
 		rear_offset.x += wheel_diameter_local * 0.02
-		front_offset.x -= wheel_diameter_local * 0.40
+		front_offset.x += wheel_diameter_local * 0.40
 	elif pose_name == "swerve_up":
-		rear_offset.x -= wheel_diameter_local * 0.40
-		front_offset += Vector2(-wheel_diameter_local * 0.30, wheel_diameter_local * 0.10)
+		rear_offset += Vector2(wheel_diameter_local * 0.05, -wheel_diameter_local * 0.10)
+		front_offset.x -= wheel_diameter_local * 0.02
 	if is_instance_valid(stage2_police_rear_axle):
 		stage2_police_rear_axle.position = rear_offset
 	if is_instance_valid(stage2_police_front_axle):
