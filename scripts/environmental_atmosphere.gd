@@ -333,9 +333,9 @@ func _build_drifting_fog() -> void:
     # skyline. Their absolute z values keep them above the panorama but below
     # actors whose depth z-index follows their y-position.
     var profiles := [
-        {"speed": 0.105, "opacity": 0.30, "width": _world_width + 420.0, "height": 340.0, "y": 455.0, "tint": Color(0.43, 0.49, 0.62, 1.0), "z": 212},
-        {"speed": 0.155, "opacity": 0.25, "width": _world_width + 420.0, "height": 320.0, "y": 475.0, "tint": Color(0.55, 0.57, 0.66, 1.0), "z": 216},
-        {"speed": 0.215, "opacity": 0.20, "width": _world_width + 420.0, "height": 300.0, "y": 490.0, "tint": Color(0.66, 0.61, 0.61, 1.0), "z": 220}
+        {"speed": 0.105, "opacity": 0.30, "width": _world_width + 420.0, "height": 340.0, "y": 565.0, "tint": Color(0.43, 0.49, 0.62, 1.0), "z": 212},
+        {"speed": 0.155, "opacity": 0.25, "width": _world_width + 420.0, "height": 320.0, "y": 585.0, "tint": Color(0.55, 0.57, 0.66, 1.0), "z": 216},
+        {"speed": 0.215, "opacity": 0.20, "width": _world_width + 420.0, "height": 300.0, "y": 605.0, "tint": Color(0.66, 0.61, 0.61, 1.0), "z": 220}
     ]
     for i in range(profiles.size()):
         var profile: Dictionary = profiles[i]
