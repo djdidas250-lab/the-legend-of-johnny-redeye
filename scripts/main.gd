@@ -7857,7 +7857,7 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		action in ["ram_up", "ram_down"]
 		and stage2_truck_ram_intent_active
 		and stage2_truck_lane_index == stage2_police_lane_index
-		and _stage2_ram_contact_is_visually_aligned()
+		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
 	)
 	if police_was_wrecked_before_shift or (not stage2_police_wrecked and not ram_hit_expected):
 		_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
