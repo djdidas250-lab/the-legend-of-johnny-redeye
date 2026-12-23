@@ -3372,6 +3372,16 @@ func _prepare_stage2_police_sprite_assets() -> void:
 
 
 func _make_stage2_police_sprite_frames() -> Dictionary:
+	# This factory is also exercised by the off-scene gameplay smoke test, before
+	# Mission Two's asynchronous preload has necessarily assigned the globals.
+	# Resolve the authored chassis resources here as a safe fallback so both the
+	# test and an early encounter initialization use the same three source files.
+	if STAGE2_POLICE_CHASSIS_TEXTURE == null:
+		STAGE2_POLICE_CHASSIS_TEXTURE = load("res://images/Clown chassis.png") as Texture2D
+	if STAGE2_POLICE_CHASSIS_UP_TEXTURE == null:
+		STAGE2_POLICE_CHASSIS_UP_TEXTURE = load("res://images/Clown chassis up.png") as Texture2D
+	if STAGE2_POLICE_CHASSIS_DOWN_TEXTURE == null:
+		STAGE2_POLICE_CHASSIS_DOWN_TEXTURE = load("res://images/Clown chassis down.png") as Texture2D
 	if STAGE2_POLICE_CHASSIS_TEXTURE == null or STAGE2_POLICE_CHASSIS_UP_TEXTURE == null or STAGE2_POLICE_CHASSIS_DOWN_TEXTURE == null:
 		push_error("Police car chassis rig requires straight, upward, and downward chassis artwork.")
 		return {}
