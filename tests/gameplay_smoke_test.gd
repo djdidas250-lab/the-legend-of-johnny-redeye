@@ -185,6 +185,10 @@ func _ready() -> void:
 	var bump_end := davy_script_text.find("\nfunc ", bump_start + 8)
 	var bump_source := davy_script_text.substr(bump_start, bump_end - bump_start)
 	if not _check(davy_script_text.contains("var stage2_truck_collision_recoil_active := false") and davy_script_text.contains("stage2_drive_lane_shift_start = stage2_drive_lane") and davy_script_text.contains("stage2_drive_lane_target = safe_offset") and davy_script_text.contains("stage2_drive_lane_shift_active = true") and davy_script_text.contains("stage2_truck_collision_recoil_active = true") and davy_script_text.contains("if stage2_police_wrecked or stage2_truck_ram_intent_active or stage2_truck_collision_recoil_active:") and davy_script_text.contains("if stage2_truck_collision_recoil_active:") and davy_script_text.contains("stage2_truck_collision_recoil_active = false") and davy_script_text.contains('STAGE2_CAR_COLLISION_SOUND, \"Stage2CarCollisionSFX\"') and davy_script_text.contains("stage2_police_hp = 1"), "A blocked lane entry must recoil smoothly from its actual contact position along the same eased lane path, suppress repeat collision triggers until the return completes, play one collision sound, and preserve one-hit police destruction."): return
+	var ram_intent_start := davy_script_text.find("func _stage2_on_right_ram_swerve(")
+	var ram_intent_end := davy_script_text.find("\nfunc ", ram_intent_start + 8)
+	var ram_intent_source := davy_script_text.substr(ram_intent_start, ram_intent_end - ram_intent_start)
+	if not _check(ram_intent_source.contains("stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT") and ram_intent_source.contains("not stage2_police_lane_swerve_active"), "RAM damage intent must only arm after the police completes its pass; RAM-button swerves during an approach/pass must remain eligible for the normal collision-and-recoil guard."): return
 	var completion_start := davy_script_text.find("func _complete_stage2_truck_lane_shift()")
 	var completion_end := davy_script_text.find("\nfunc ", completion_start + 8)
 	var completion_source := davy_script_text.substr(completion_start, completion_end - completion_start)
