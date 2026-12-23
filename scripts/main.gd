@@ -3417,8 +3417,9 @@ func _make_stage2_police_sprite_frames() -> Dictionary:
 	var chassis_height := float(STAGE2_POLICE_CHASSIS_TEXTURE.get_height())
 	if chassis_width <= 0.0 or chassis_height <= 0.0:
 		return {}
-	# Keep the police chassis close to its former 224 px-wide visual footprint.
-	stage2_police_chassis_scale = 224.0 / chassis_width
+	# Double the complete police car assembly. Wheels and axle pivots are children
+	# of the chassis sprite, so this scales their rendered size together exactly once.
+	stage2_police_chassis_scale = (224.0 / chassis_width) * 2.0
 	stage2_police_wheel_scale = _stage2_wheel_scale_for_texture(STAGE2_TRUCK_WHEEL_TEXTURE)
 	return {"frames": frames, "light_positions": light_positions, "light_colors": light_colors}
 
@@ -4025,8 +4026,8 @@ func _stage2_apply_police_chassis_pose() -> void:
 	# Percentages are measured against the visible wheel diameter in chassis-local units.
 	var visible_wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	var wheel_diameter_local := maxf(maxf(visible_wheel_bounds.size.x, visible_wheel_bounds.size.y) * stage2_police_wheel_scale, 1.0)
-	rear_offset += Vector2(wheel_diameter_local * 0.30, -wheel_diameter_local * 0.40)
-	front_offset += Vector2(-wheel_diameter_local * 0.10, -wheel_diameter_local * 0.40)
+	rear_offset += Vector2(wheel_diameter_local * 0.20, -wheel_diameter_local * 0.40)
+	front_offset += Vector2(-wheel_diameter_local * 0.13, -wheel_diameter_local * 0.40)
 	if is_instance_valid(stage2_police_rear_axle):
 		stage2_police_rear_axle.position = rear_offset
 	if is_instance_valid(stage2_police_front_axle):
