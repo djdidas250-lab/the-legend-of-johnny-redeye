@@ -429,6 +429,10 @@ const STAGE2_ROAD_TOP_RATIO := 0.823
 const STAGE2_TRUCK_LANE_SHIFT_SECONDS := 0.38
 const STAGE2_POLICE_LANE_SWERVE_SECONDS := STAGE2_TRUCK_LANE_SHIFT_SECONDS
 const STAGE2_VEHICLE_CLEARANCE_PIXELS := 2.0
+# Start the blocked-swerve recoil slightly before the alpha-bound chassis
+# rectangles touch, preventing the large truck body from visibly clipping the
+# police chassis while preserving a short, readable steering attempt.
+const STAGE2_VEHICLE_CONTACT_BUFFER_PIXELS := 12.0
 const STAGE2_TRUCK_LANE_BUMP_SECONDS := 0.14
 const STAGE2_TRUCK_LANE_BUMP_DISTANCE := 9.0
 const STAGE2_TRUCK_SWERVE_FRAME_WEIGHT_TOTAL := 4.65
@@ -7824,7 +7828,7 @@ func _stage2_swept_vehicle_footprints_overlap(previous_truck: Rect2, current_tru
 		var progress := float(sample_index) / float(SWEEP_SAMPLE_COUNT)
 		var truck_at_sample := Rect2(previous_truck.position.lerp(current_truck.position, progress), previous_truck.size.lerp(current_truck.size, progress))
 		var police_at_sample := Rect2(previous_police.position.lerp(current_police.position, progress), previous_police.size.lerp(current_police.size, progress))
-		if truck_at_sample.intersects(police_at_sample):
+		if truck_at_sample.grow(STAGE2_VEHICLE_CONTACT_BUFFER_PIXELS).intersects(police_at_sample):
 			return true
 	return false
 
@@ -7841,20 +7845,21 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 		return
 	# Adjacent-lane alpha bounds overlap before the visible vehicle bodies meet.
-	# Let the truck visibly move into the occupied lane before testing contact.
+	# Keep a quarter of the lane transition visible, then use a 12px truck-side
+	# contact buffer so recoil begins before the chassis art can overlap.
 	if stage2_drive_lane_shift_active:
 		var police_lane := clampi(stage2_police_lane_index, 0, 2)
 		var shift_target_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane_target), 0, 2)
 		if shift_target_lane == police_lane:
 			var shift_distance := stage2_drive_lane_target - stage2_drive_lane_shift_start
 			var shift_progress := absf(stage2_drive_lane - stage2_drive_lane_shift_start) / maxf(absf(shift_distance), 0.001)
-			if shift_progress < 0.45:
+			if shift_progress < 0.25:
 				return
 	var current_truck := _stage2_get_truck_vehicle_footprint()
 	var current_police := _stage2_get_police_vehicle_footprint()
 	if current_truck.size == Vector2.ZERO or current_police.size == Vector2.ZERO:
 		return
-	var current_overlap := current_truck.intersects(current_police)
+	var current_overlap := current_truck.grow(STAGE2_VEHICLE_CONTACT_BUFFER_PIXELS).intersects(current_police)
 	var swept_overlap := false
 	if previous_truck.size != Vector2.ZERO and previous_police.size != Vector2.ZERO:
 		swept_overlap = _stage2_swept_vehicle_footprints_overlap(previous_truck, current_truck, previous_police, current_police)
