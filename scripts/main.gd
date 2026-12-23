@@ -2780,10 +2780,8 @@ func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: b
 		stage2_drive_hud.layer = 60
 		add_child(stage2_drive_hud)
 		_create_stage2_driving_menu()
-		_add_stage2_drive_touch_button("▲", Vector2(10, -156), "move_up", Vector2(58, 58), 17)
-		_add_stage2_drive_touch_button("▼", Vector2(10, -84), "move_down", Vector2(58, 58), 17)
-		_add_stage2_drive_touch_button("RAM ▲", Vector2(-92, -156), "ram_up", Vector2(82, 58), 17)
-		_add_stage2_drive_touch_button("RAM ▼", Vector2(-92, -84), "ram_down", Vector2(82, 58), 17)
+		_add_stage2_drive_touch_button("RAM ▲", Vector2(-166, -150), "ram_up", Vector2(82, 58), 17)
+		_add_stage2_drive_touch_button("RAM ▼", Vector2(-166, -76), "ram_down", Vector2(82, 58), 17)
 		if not InputMap.has_action("ram_up"):
 			InputMap.add_action("ram_up")
 		if not InputMap.has_action("ram_down"):
