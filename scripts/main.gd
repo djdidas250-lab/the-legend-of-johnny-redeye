@@ -8014,6 +8014,14 @@ func _stage2_preserve_truck_depth_order_during_upward_pass() -> void:
 		stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, _stage2_truck_front_depth_index(stage2_police_root.z_index))
 
 
+func _stage2_log_collision_guard_state(label: String) -> void:
+	if not OS.is_debug_build():
+		return
+	var truck_z := stage2_truck_root.z_index if is_instance_valid(stage2_truck_root) else -99999
+	var police_z := stage2_police_root.z_index if is_instance_valid(stage2_police_root) else -99999
+	print("[STAGE2_COLLISION] %s truck_lane=%d drive_lane=%.3f shift_active=%s shift_start=%.3f shift_target=%.3f police_lane=%d police_phase=%s recoil=%s ram_intent=%s truck_z=%d police_z=%d" % [label, stage2_truck_lane_index, stage2_drive_lane, str(stage2_drive_lane_shift_active), stage2_drive_lane_shift_start, stage2_drive_lane_target, stage2_police_lane_index, str(stage2_police_phase), str(stage2_truck_collision_recoil_active), str(stage2_truck_ram_intent_active), truck_z, police_z])
+
+
 func _stage2_vehicle_footprints_overlap_horizontally(truck_bounds: Rect2, police_bounds: Rect2) -> bool:
 	if truck_bounds.size == Vector2.ZERO or police_bounds.size == Vector2.ZERO:
 		return false
@@ -8151,10 +8159,17 @@ func _physics_process(delta: float) -> void:
 			stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
-		_stage2_preserve_truck_depth_order_during_upward_pass()
+		if OS.is_debug_build():
+			_stage2_log_collision_guard_state("PRE_GUARD")
 		_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)
 		if not stage2_police_wrecked and is_instance_valid(stage2_truck_root):
 			_stage2_enforce_police_lane_invariant()
+		# Depth arbitration must be last: the invariant above repositions the roots
+		# and recalculates their ordinary Y-sorted z_index values. Re-apply the
+		# symmetric pass/recoil override only after that final invariant write.
+		_stage2_preserve_truck_depth_order_during_upward_pass()
+		if OS.is_debug_build():
+			_stage2_log_collision_guard_state("POST_GUARD")
 		queue_redraw()
 		return
 	if not game_started or player == null or street_transition_active or game_over_pending:
