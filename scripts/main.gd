@@ -7834,13 +7834,14 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	stage2_drive_lane_target = _stage2_lane_offset_for_index(requested_lane_index)
 	stage2_drive_lane_shift_elapsed = 0.0
 	stage2_drive_lane_shift_active = true
+	var police_was_wrecked_before_shift := stage2_police_wrecked
 	if action in ["ram_up", "ram_down"]:
 		_stage2_on_right_ram_swerve(requested_lane_index)
 	else:
 		_stage2_on_left_evade_shift(requested_lane_index)
 	# Play the tire screech while a real lane transition is underway. A RAM
 	# that registers its police hit on entry uses the collision sound instead.
-	if not stage2_police_wrecked:
+	if police_was_wrecked_before_shift or not stage2_police_wrecked:
 		_play_stage2_one_shot(STAGE2_TIRE_SCREECH_SOUND, "Stage2TireScreechSFX")
 	if moving_up:
 		_set_stage2_truck_steering_animation(1.0, 0.0)
