@@ -69,6 +69,9 @@ var STAGE2_TRUCK_WHEEL_UP_TEXTURE: Texture2D
 var STAGE2_TRUCK_WHEEL_DOWN_TEXTURE: Texture2D
 var STAGE2_POLICE_CAR_SPRITE_SHEET: Texture2D
 var STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET: Texture2D
+var STAGE2_POLICE_CHASSIS_TEXTURE: Texture2D
+var STAGE2_POLICE_CHASSIS_UP_TEXTURE: Texture2D
+var STAGE2_POLICE_CHASSIS_DOWN_TEXTURE: Texture2D
 var STAGE2_POLICE_EXPLOSION_SPRITE_SHEET: Texture2D
 var STAGE2_POLICE_EXPLOSION_SOUND: AudioStream
 # Exact alpha-component crops measured from the two uploaded source sheets.
@@ -351,6 +354,16 @@ var stage2_police_sprite_frames_cache: Dictionary = {}
 var stage2_police_layer: Node2D
 var stage2_police_root: Node2D
 var stage2_police_sprite: AnimatedSprite2D
+var stage2_police_front_axle: Marker2D
+var stage2_police_rear_axle: Marker2D
+var stage2_police_front_wheel: Sprite2D
+var stage2_police_rear_wheel: Sprite2D
+var stage2_police_front_wheel_spin := 0.0
+var stage2_police_rear_wheel_spin := 0.0
+var stage2_police_chassis_scale := 1.0
+var stage2_police_wheel_scale := 1.0
+var stage2_police_rear_axle_offsets: Dictionary = {}
+var stage2_police_front_axle_offsets: Dictionary = {}
 var stage2_police_explosion_sprite: AnimatedSprite2D
 var stage2_police_explosion_frames_cache: SpriteFrames
 var stage2_police_explosion_finished := false
@@ -3359,98 +3372,42 @@ func _prepare_stage2_police_sprite_assets() -> void:
 
 
 func _make_stage2_police_sprite_frames() -> Dictionary:
-	var car_image := STAGE2_POLICE_CAR_SPRITE_SHEET.get_image()
-	if car_image == null:
+	if STAGE2_POLICE_CHASSIS_TEXTURE == null or STAGE2_POLICE_CHASSIS_UP_TEXTURE == null or STAGE2_POLICE_CHASSIS_DOWN_TEXTURE == null:
+		push_error("Police car chassis rig requires straight, upward, and downward chassis artwork.")
 		return {}
-	if car_image.is_compressed() and car_image.decompress() != OK:
-		return {}
-	car_image.convert(Image.FORMAT_RGBA8)
 	var frames := SpriteFrames.new()
 	frames.add_animation("drive")
 	frames.set_animation_speed("drive", 9.0)
 	frames.set_animation_loop("drive", true)
-	var light_positions: Array[Vector2] = []
-	var light_colors: Array[Color] = []
-	for i in range(STAGE2_POLICE_FRAME_RECTS.size()):
-		var source_rect: Rect2i = STAGE2_POLICE_FRAME_RECTS[i]
-		var source_crop := car_image.get_region(source_rect)
-		var normalized_frame := Image.create(224, 140, false, Image.FORMAT_RGBA8)
-		normalized_frame.fill(Color.TRANSPARENT)
-		var frame_offset: Vector2i = STAGE2_POLICE_FRAME_OFFSETS[i]
-		normalized_frame.blit_rect(source_crop, Rect2i(Vector2i.ZERO, source_crop.get_size()), frame_offset)
-		frames.add_frame("drive", ImageTexture.create_from_image(normalized_frame))
-		light_positions.append(STAGE2_POLICE_LIGHT_POSITIONS[i])
-		light_colors.append(STAGE2_POLICE_LIGHT_COLORS[i])
-	if frames.get_frame_count("drive") != 25:
-		push_error("Police car sprite extraction did not produce all 25 drive frames.")
-		return {}
-	var lane_change_image := STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET.get_image()
-	if lane_change_image == null:
-		push_error("Police lane-change sprite sheet could not be loaded from Pig 3.png.")
-		return {}
-	if lane_change_image.is_compressed() and lane_change_image.decompress() != OK:
-		push_error("Police lane-change sprite sheet could not be decompressed.")
-		return {}
-	lane_change_image.convert(Image.FORMAT_RGBA8)
-	if lane_change_image.get_width() != 1152 or lane_change_image.get_height() != 692:
-		push_error("Police lane-change sprite sheet dimensions changed; expected 1152x692.")
-		return {}
-	# Pig 3.png is authored as two independent 10-frame sequences:
-	# the top half swerves upward and the bottom half swerves downward.
-	# Each sequence is timed to the exact 0.52-second lane interpolation.
+	frames.add_frame("drive", STAGE2_POLICE_CHASSIS_TEXTURE)
 	frames.add_animation("swerve_up")
-	frames.set_animation_speed("swerve_up", 10.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
+	frames.set_animation_speed("swerve_up", 1.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
 	frames.set_animation_loop("swerve_up", false)
+	frames.add_frame("swerve_up", STAGE2_POLICE_CHASSIS_UP_TEXTURE)
 	frames.add_animation("swerve_down")
-	frames.set_animation_speed("swerve_down", 10.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
+	frames.set_animation_speed("swerve_down", 1.0 / STAGE2_POLICE_LANE_SWERVE_SECONDS)
 	frames.set_animation_loop("swerve_down", false)
-	var sequence_bottoms: Array[int] = [0, 0]
-	for sequence_index in range(20):
-		var sequence_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[sequence_index])
-		var sequence_id := 0 if sequence_index < 10 else 1
-		for y in range(sequence_crop.get_height()):
-			for x in range(sequence_crop.get_width()):
-				if sequence_crop.get_pixel(x, y).a > 0.05:
-					sequence_bottoms[sequence_id] = maxi(sequence_bottoms[sequence_id], y)
-	for i in range(20):
-		var lane_change_crop := lane_change_image.get_region(STAGE2_POLICE_FRAME_RECTS[i])
-		var sequence_id := 0 if i < 10 else 1
-		var sequence_bottom := sequence_bottoms[sequence_id]
-		var frame_bottom := 0
-		for y in range(lane_change_crop.get_height()):
-			for x in range(lane_change_crop.get_width()):
-				if lane_change_crop.get_pixel(x, y).a > 0.05:
-					frame_bottom = maxi(frame_bottom, y)
-		# The upward nose correction can move opaque pixels 14 px below the
-		# original 140 px canvas. Add symmetric vertical padding and shift the
-		# authored offset by half that padding so the sprite's visual origin stays fixed.
-		const SWERVE_EXTRA_HEIGHT := 14
-		const SWERVE_TOP_PADDING := SWERVE_EXTRA_HEIGHT / 2
-		var lane_change_frame := Image.create(224, 140 + SWERVE_EXTRA_HEIGHT, false, Image.FORMAT_RGBA8)
-		lane_change_frame.fill(Color.TRANSPARENT)
-		var frame_offset := STAGE2_POLICE_FRAME_OFFSETS[i] + Vector2i(0, sequence_bottom - frame_bottom + SWERVE_TOP_PADDING)
-		if i < 10:
-			# The upward source poses pitch the nose too high. Lower only the
-			# front half by up to fourteen pixels; the rear-wheel baseline stays put.
-			for x in range(lane_change_crop.get_width()):
-				var front_weight := clampf((float(x) - float(lane_change_crop.get_width()) * 0.45) / (float(lane_change_crop.get_width()) * 0.55), 0.0, 1.0)
-				var front_drop := roundi(front_weight * 14.0)
-				for y in range(lane_change_crop.get_height()):
-					var pixel := lane_change_crop.get_pixel(x, y)
-					if pixel.a > 0.0:
-						lane_change_frame.set_pixel(frame_offset.x + x, frame_offset.y + y + front_drop, pixel)
-		else:
-			lane_change_frame.blit_rect(lane_change_crop, Rect2i(Vector2i.ZERO, lane_change_crop.get_size()), frame_offset)
-		var animation_name := "swerve_up" if i < 10 else "swerve_down"
-		frames.add_frame(animation_name, ImageTexture.create_from_image(lane_change_frame))
-	if frames.get_frame_count("swerve_up") != 10 or frames.get_frame_count("swerve_down") != 10:
-		push_error("Police Swerve extraction must produce 10 upward and 10 downward frames.")
-		return {}
-	return {
-		"frames": frames,
-		"light_positions": light_positions,
-		"light_colors": light_colors
+	frames.add_frame("swerve_down", STAGE2_POLICE_CHASSIS_DOWN_TEXTURE)
+	var light_positions: Array[Vector2] = [STAGE2_POLICE_LIGHT_POSITIONS[0]]
+	var light_colors: Array[Color] = [STAGE2_POLICE_LIGHT_COLORS[0]]
+	stage2_police_rear_axle_offsets = {
+		"drive": Vector2(-357.0, 291.571984704),
+		"swerve_up": Vector2(-291.2, 312.8),
+		"swerve_down": Vector2(-396.312, 283.30848)
 	}
+	stage2_police_front_axle_offsets = {
+		"drive": Vector2(416.16, 291.571984704),
+		"swerve_up": Vector2(475.3686, 261.12),
+		"swerve_down": Vector2(312.032, 308.085)
+	}
+	var chassis_width := float(STAGE2_POLICE_CHASSIS_TEXTURE.get_width())
+	var chassis_height := float(STAGE2_POLICE_CHASSIS_TEXTURE.get_height())
+	if chassis_width <= 0.0 or chassis_height <= 0.0:
+		return {}
+	# Keep the police chassis close to its former 224 px-wide visual footprint.
+	stage2_police_chassis_scale = 224.0 / chassis_width
+	stage2_police_wheel_scale = _stage2_wheel_scale_for_texture(STAGE2_TRUCK_WHEEL_TEXTURE)
+	return {"frames": frames, "light_positions": light_positions, "light_colors": light_colors}
 
 
 func _make_stage2_police_light_glow_texture() -> Texture2D:
@@ -3540,11 +3497,40 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_sprite.sprite_frames = stage2_police_sprite_frames_cache["frames"]
 	stage2_police_sprite.animation = "drive"
 	stage2_police_sprite.centered = true
-	stage2_police_sprite.scale = Vector2.ONE * stage2_police_scale
+	stage2_police_sprite.scale = Vector2.ONE * stage2_police_chassis_scale
 	stage2_police_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	stage2_police_sprite.z_index = 1
+	stage2_police_sprite.z_as_relative = true
 	stage2_police_sprite.frame_changed.connect(_update_stage2_police_frame_effects)
 	stage2_police_sprite.animation_finished.connect(_on_stage2_police_animation_finished)
 	stage2_police_root.add_child(stage2_police_sprite)
+	stage2_police_rear_axle = Marker2D.new()
+	stage2_police_rear_axle.name = "RearAxlePivot"
+	stage2_police_sprite.add_child(stage2_police_rear_axle)
+	stage2_police_front_axle = Marker2D.new()
+	stage2_police_front_axle.name = "FrontAxlePivot"
+	stage2_police_sprite.add_child(stage2_police_front_axle)
+	var police_wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
+	var police_wheel_alpha_offset := -police_wheel_bounds.get_center()
+	stage2_police_rear_wheel = Sprite2D.new()
+	stage2_police_rear_wheel.name = "RearWheel"
+	stage2_police_rear_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
+	stage2_police_rear_wheel.centered = true
+	stage2_police_rear_wheel.offset = police_wheel_alpha_offset
+	stage2_police_rear_wheel.scale = Vector2.ONE * stage2_police_wheel_scale
+	stage2_police_rear_wheel.z_index = 1
+	stage2_police_rear_wheel.z_as_relative = true
+	stage2_police_rear_axle.add_child(stage2_police_rear_wheel)
+	stage2_police_front_wheel = Sprite2D.new()
+	stage2_police_front_wheel.name = "FrontWheel"
+	stage2_police_front_wheel.texture = STAGE2_TRUCK_WHEEL_TEXTURE
+	stage2_police_front_wheel.centered = true
+	stage2_police_front_wheel.offset = police_wheel_alpha_offset
+	stage2_police_front_wheel.scale = Vector2.ONE * stage2_police_wheel_scale
+	stage2_police_front_wheel.z_index = 1
+	stage2_police_front_wheel.z_as_relative = true
+	stage2_police_front_axle.add_child(stage2_police_front_wheel)
+	_stage2_apply_police_chassis_pose()
 	stage2_police_light_glow = Sprite2D.new()
 	stage2_police_light_glow.name = "PoliceEmergencyBeaconGlow"
 	stage2_police_light_glow.texture = _make_stage2_police_light_glow_texture()
@@ -3559,6 +3545,8 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_phase_timer = 0.0
 	stage2_police_screen_x = -145.0
 	stage2_police_sprite.play("drive")
+	stage2_police_front_wheel_spin = 0.0
+	stage2_police_rear_wheel_spin = 0.0
 	_update_stage2_police_frame_effects()
 	var truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	_stage2_spawn_police_lane(truck_lane)
@@ -3711,7 +3699,7 @@ func _update_stage2_police_explosion_frame_alignment() -> void:
 	# visible bottom. The root remains at the lane centre for every frame.
 	stage2_police_explosion_sprite.offset = Vector2(
 		0.0,
-		stage2_police_drive_bottom_offset - stage2_police_explosion_bottom_offsets[frame_index]
+		(stage2_police_drive_bottom_offset - stage2_police_explosion_bottom_offsets[frame_index] * stage2_police_scale) / maxf(stage2_police_scale, 0.001)
 	)
 
 
@@ -4016,15 +4004,42 @@ func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
 	stage2_police_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_lane_index)), -4096, 4096)
 
 
+func _stage2_apply_police_chassis_pose() -> void:
+	if not is_instance_valid(stage2_police_sprite):
+		return
+	var pose_name := String(stage2_police_sprite.animation)
+	var rear_offset: Vector2 = stage2_police_rear_axle_offsets.get(pose_name, stage2_police_rear_axle_offsets.get("drive", Vector2.ZERO))
+	var front_offset: Vector2 = stage2_police_front_axle_offsets.get(pose_name, stage2_police_front_axle_offsets.get("drive", Vector2.ZERO))
+	if is_instance_valid(stage2_police_rear_axle):
+		stage2_police_rear_axle.position = rear_offset
+	if is_instance_valid(stage2_police_front_axle):
+		stage2_police_front_axle.position = front_offset
+	if is_instance_valid(stage2_police_rear_wheel):
+		stage2_police_rear_wheel.rotation = stage2_police_rear_wheel_spin
+	if is_instance_valid(stage2_police_front_wheel):
+		stage2_police_front_wheel.rotation = stage2_police_front_wheel_spin
+	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
+	var wheel_radius := maxf(maxf(wheel_bounds.size.x, wheel_bounds.size.y) * stage2_police_wheel_scale * 0.5, 1.0)
+	stage2_police_drive_bottom_offset = (stage2_police_rear_axle_offsets.get("drive", Vector2.ZERO) as Vector2).y * stage2_police_chassis_scale + wheel_radius * stage2_police_chassis_scale
+
+
+func _stage2_update_police_wheel_spin(delta: float) -> void:
+	if stage2_police_wrecked or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_police_front_wheel) or not is_instance_valid(stage2_police_rear_wheel):
+		return
+	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
+	var front_radius := maxf(maxf(wheel_bounds.size.x, wheel_bounds.size.y) * stage2_police_front_wheel.scale.x * 0.5, 1.0)
+	var rear_radius := maxf(maxf(wheel_bounds.size.x, wheel_bounds.size.y) * stage2_police_rear_wheel.scale.x * 0.5, 1.0)
+	var local_road_speed := absf(_get_stage2_drive_speed_for_frame(delta)) / maxf(stage2_police_chassis_scale, 0.001)
+	stage2_police_front_wheel_spin = fposmod(stage2_police_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)
+	stage2_police_rear_wheel_spin = fposmod(stage2_police_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)
+	stage2_police_front_wheel.rotation = stage2_police_front_wheel_spin
+	stage2_police_rear_wheel.rotation = stage2_police_rear_wheel_spin
+
+
 func _update_stage2_police_frame_effects() -> void:
 	if not is_instance_valid(stage2_police_sprite):
 		return
-	var driving_animation := stage2_police_sprite.animation == "drive"
-	if driving_animation:
-		var drive_frames := stage2_police_sprite.sprite_frames
-		if drive_frames != null and drive_frames.has_animation("drive") and drive_frames.get_frame_count("drive") > 0:
-			var drive_frame := clampi(stage2_police_sprite.frame, 0, drive_frames.get_frame_count("drive") - 1)
-			stage2_police_drive_bottom_offset = _stage2_texture_bottom_offset(drive_frames.get_frame_texture("drive", drive_frame))
+	_stage2_apply_police_chassis_pose()
 	if is_instance_valid(stage2_police_light_glow):
 		# Keep the beacon active through the lane-change artwork instead of hiding it.
 		stage2_police_light_glow.visible = not stage2_police_wrecked and stage2_police_sprite.visible
@@ -4140,6 +4155,7 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
 	_stage2_update_police_lane_swerve(delta)
+	_stage2_update_police_wheel_spin(delta)
 	_update_stage2_police_root_position()
 	# Both vehicle layers use viewport coordinates. Include the truck sprite's
 	# local X offset so phase targets are measured from its visible centre.
@@ -4169,6 +4185,10 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_layer = null
 	stage2_police_root = null
 	stage2_police_sprite = null
+	stage2_police_front_axle = null
+	stage2_police_rear_axle = null
+	stage2_police_front_wheel = null
+	stage2_police_rear_wheel = null
 	stage2_police_light_glow = null
 	if release_assets:
 		stage2_police_sprite_frames_cache.clear()
@@ -5138,6 +5158,9 @@ func _start_stage2_mission_two_preload() -> void:
 	STAGE2_TRUCK_WHEEL_DOWN_TEXTURE = load("res://images/Wheel down.png") as Texture2D
 	STAGE2_POLICE_CAR_SPRITE_SHEET = load("res://images/Pig 1.png") as Texture2D
 	STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET = load("res://images/Pig 3.png") as Texture2D
+	STAGE2_POLICE_CHASSIS_TEXTURE = load("res://images/Clown chassis.png") as Texture2D
+	STAGE2_POLICE_CHASSIS_UP_TEXTURE = load("res://images/Clown chassis up.png") as Texture2D
+	STAGE2_POLICE_CHASSIS_DOWN_TEXTURE = load("res://images/Clown chassis down.png") as Texture2D
 	STAGE2_POLICE_EXPLOSION_SPRITE_SHEET = load("res://images/Pig 2.png") as Texture2D
 	STAGE2_POLICE_EXPLOSION_SOUND = load("res://images/car crash.mp3") as AudioStream
 	STAGE2_TIRE_SCREECH_SOUND = load("res://images/Tire Screech.mp3") as AudioStream
@@ -5146,7 +5169,7 @@ func _start_stage2_mission_two_preload() -> void:
 		load("res://images/universfield-slime-impact-352473.mp3") as AudioStream,
 		load("res://images/universfield-wet-squelch-impact-352302.mp3") as AudioStream
 	]
-	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_CHASSIS_UP_TEXTURE == null or STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TRUCK_WHEEL_UP_TEXTURE == null or STAGE2_TRUCK_WHEEL_DOWN_TEXTURE == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
+	if STAGE2_MISSION_TWO_BRIEFING_IMAGE == null or STAGE2_MISSION_TWO_MUSIC == null or STAGE2_MISSION_TWO_LEFT_IMAGE == null or STAGE2_MISSION_TWO_RIGHT_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_3_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_4_IMAGE == null or STAGE2_MISSION_TWO_WOODLAWN_5_IMAGE == null or STAGE2_SOUTH_PELHAM_BRIEFING_IMAGE == null or STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_CHASSIS_UP_TEXTURE == null or STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TRUCK_WHEEL_UP_TEXTURE == null or STAGE2_TRUCK_WHEEL_DOWN_TEXTURE == null or STAGE2_POLICE_CAR_SPRITE_SHEET == null or STAGE2_POLICE_LANE_CHANGE_SPRITE_SHEET == null or STAGE2_POLICE_CHASSIS_TEXTURE == null or STAGE2_POLICE_CHASSIS_UP_TEXTURE == null or STAGE2_POLICE_CHASSIS_DOWN_TEXTURE == null or STAGE2_POLICE_EXPLOSION_SPRITE_SHEET == null or STAGE2_POLICE_EXPLOSION_SOUND == null or STAGE2_TIRE_SCREECH_SOUND == null or STAGE2_CLOWN_IMPACT_SOUNDS.size() != 3:
 		stage2_mission_two_preload_failed = true
 		push_error("Stage 2 Pipeline 2 could not bind every Mission Two driving resource.")
 		return
