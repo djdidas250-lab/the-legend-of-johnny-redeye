@@ -4321,11 +4321,14 @@ func _stage2_prepare_truck_frames() -> bool:
 func _stage2_set_truck_animation(animation_name: String, reset_frame: bool = true) -> void:
 	if not stage2_truck_animation_frames.has(animation_name) or not is_instance_valid(stage2_truck_art):
 		return
-	if stage2_truck_animation_name != animation_name or reset_frame:
+	var animation_changed := stage2_truck_animation_name != animation_name
+	if animation_changed or reset_frame:
 		stage2_truck_animation_name = animation_name
 		stage2_truck_animation_frame = 0
 		stage2_truck_animation_elapsed = 0.0
 	_stage2_apply_truck_animation_frame()
+	if animation_changed:
+		_stage2_lock_truck_wheel_visuals()
 	
 
 
