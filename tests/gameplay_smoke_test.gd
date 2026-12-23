@@ -152,7 +152,7 @@ func _ready() -> void:
 	var recoil_depth_overlap := bool(game.call("_stage2_vehicle_footprints_overlap_horizontally", Rect2(100.0, 120.0, 120.0, 30.0), Rect2(110.0, 150.0, 120.0, 30.0)))
 	var recoil_depth_separated := bool(game.call("_stage2_vehicle_footprints_overlap_horizontally", Rect2(100.0, 120.0, 120.0, 30.0), Rect2(230.0, 150.0, 120.0, 30.0)))
 	var depth_helper_start := davy_script_text.find("func _stage2_preserve_truck_depth_order_during_upward_pass() -> void:")
-	var depth_helper_end := davy_script_text.find("\\nfunc ", depth_helper_start + 8)
+	var depth_helper_end := davy_script_text.find("\nfunc ", depth_helper_start + 8)
 	var depth_helper_source := davy_script_text.substr(depth_helper_start, depth_helper_end - depth_helper_start) if depth_helper_start >= 0 and depth_helper_end > depth_helper_start else ""
 	var recoil_depth_path_enabled := depth_helper_source.contains("if stage2_truck_collision_recoil_active:") and depth_helper_source.contains("_stage2_vehicle_footprints_overlap_horizontally(truck_bounds, police_bounds)") and depth_helper_source.find("if stage2_truck_collision_recoil_active:") < depth_helper_source.find("if not stage2_drive_lane_shift_active:")
 	if not _check(upward_depth_overlap and not upward_depth_separated and not downward_depth_overlap and truck_depth_clears_police_wheels and depth_override_starts_immediately and recoil_depth_overlap and not recoil_depth_separated and recoil_depth_path_enabled, "The truck must remain above police chassis and wheels during an overlapping collision recoil, then release the override after horizontal separation; ordinary upward-pass and downward sorting rules must remain intact."): return
