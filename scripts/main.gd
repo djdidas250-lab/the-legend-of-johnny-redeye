@@ -7956,20 +7956,34 @@ func _stage2_truck_front_depth_index(police_root_depth: int) -> int:
 
 
 func _stage2_preserve_truck_depth_order_during_upward_pass() -> void:
-	if not stage2_drive_lane_shift_active or stage2_truck_collision_recoil_active or stage2_police_wrecked:
+	if stage2_police_wrecked:
 		return
 	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_police_root):
+		return
+	var truck_bounds := _stage2_get_truck_vehicle_footprint()
+	var police_bounds := _stage2_get_police_vehicle_footprint()
+	# Collision handling reverses the lane target as soon as contact is detected.
+	# Keep the truck in front while recoil still overlaps the police; otherwise
+	# ordinary Y sorting draws the police wheels over the truck during recoil.
+	if stage2_truck_collision_recoil_active:
+		if _stage2_vehicle_footprints_overlap_horizontally(truck_bounds, police_bounds):
+			stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, _stage2_truck_front_depth_index(stage2_police_root.z_index))
+		return
+	if not stage2_drive_lane_shift_active:
 		return
 	var start_lane := _stage2_lane_index_for_offset(stage2_drive_lane_shift_start)
 	var target_lane := _stage2_lane_index_for_offset(stage2_drive_lane_target)
 	if target_lane >= start_lane or target_lane != clampi(stage2_police_lane_index, 0, 2):
 		return
-	# Apply the temporary depth override from the first upward-shift frame. Waiting
-	# for 25% lets the police's separately layered wheels draw over the truck.
-	var truck_bounds := _stage2_get_truck_vehicle_footprint()
-	var police_bounds := _stage2_get_police_vehicle_footprint()
+	# Apply the temporary depth override from the first upward-shift frame.
 	if _stage2_should_keep_truck_in_front_of_police(truck_bounds, police_bounds, true):
 		stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, _stage2_truck_front_depth_index(stage2_police_root.z_index))
+
+
+func _stage2_vehicle_footprints_overlap_horizontally(truck_bounds: Rect2, police_bounds: Rect2) -> bool:
+	if truck_bounds.size == Vector2.ZERO or police_bounds.size == Vector2.ZERO:
+		return false
+	return truck_bounds.position.x < police_bounds.end.x and truck_bounds.end.x > police_bounds.position.x
 
 
 func _request_stage2_truck_lane_shift(action: String) -> void:
