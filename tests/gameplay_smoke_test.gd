@@ -585,7 +585,12 @@ func _ready() -> void:
 				if not _check(circular_spin_continues, "Both circular tires must retain the same wheel texture and continuous road-driven rotation during " + state + " at t=" + str(progress) + "."): return
 				var actual_rear: Vector2 = rear_axle.position
 				var actual_front: Vector2 = front_axle.position
-				var pose_arch_alignment := actual_rear.distance_to(rear_offset) < 0.01 and actual_front.distance_to(front_offset) < 0.01 and actual_rear.x < actual_front.x and actual_front.x - actual_rear.x >= minimum_wheel_base_separation
+				var expected_transition_front := front_offset
+				if state == "swerve_up":
+					var transition_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", expected_wheel)
+					var transition_wheel_diameter := maxf(maxf(transition_wheel_bounds.size.x, transition_wheel_bounds.size.y) * expected_wheel_scale, 1.0)
+					expected_transition_front.x -= transition_wheel_diameter * 0.05
+				var pose_arch_alignment := actual_rear.distance_to(rear_offset) < 0.01 and actual_front.distance_to(expected_transition_front) < 0.01 and actual_rear.x < actual_front.x and actual_front.x - actual_rear.x >= minimum_wheel_base_separation
 				if not _check(pose_arch_alignment, "The " + state + " wheels must remain centered on their active chassis arches at mid-transition t=" + str(progress) + "."): return
 			game.set("stage2_drive_lane_shift_active", false)
 			game.call("_stage2_apply_truck_animation_frame")
