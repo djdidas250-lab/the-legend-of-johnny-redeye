@@ -7919,6 +7919,34 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 	_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2CarCollisionSFX")
 
 
+func _stage2_should_keep_truck_in_front_of_police(truck_bounds: Rect2, police_bounds: Rect2, shifting_up: bool) -> bool:
+	if not shifting_up or truck_bounds.size == Vector2.ZERO or police_bounds.size == Vector2.ZERO:
+		return false
+	return truck_bounds.position.x < police_bounds.end.x and truck_bounds.end.x > police_bounds.position.x
+
+
+func _stage2_preserve_truck_depth_order_during_upward_pass() -> void:
+	if not stage2_drive_lane_shift_active or stage2_truck_collision_recoil_active or stage2_police_wrecked:
+		return
+	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_police_root):
+		return
+	var start_lane := _stage2_lane_index_for_offset(stage2_drive_lane_shift_start)
+	var target_lane := _stage2_lane_index_for_offset(stage2_drive_lane_target)
+	if target_lane >= start_lane or target_lane != clampi(stage2_police_lane_index, 0, 2):
+		return
+	var shift_distance := stage2_drive_lane_target - stage2_drive_lane_shift_start
+	var shift_progress := absf(stage2_drive_lane - stage2_drive_lane_shift_start) / maxf(absf(shift_distance), 0.001)
+	if shift_progress < 0.25:
+		return
+	var truck_bounds := _stage2_get_truck_vehicle_footprint()
+	var police_bounds := _stage2_get_police_vehicle_footprint()
+	if _stage2_should_keep_truck_in_front_of_police(truck_bounds, police_bounds, true):
+		# Preserve the pre-contact draw order while the truck is crossing upward
+		# through the police car's depth plane. Normal lane depth sorting resumes
+		# as soon as the horizontal chassis footprints no longer overlap.
+		stage2_truck_root.z_index = maxi(stage2_truck_root.z_index, stage2_police_root.z_index + 1)
+
+
 func _request_stage2_truck_lane_shift(action: String) -> void:
 	if not stage2_driving_active or stage2_drive_exit_started or stage2_drive_lane_shift_active or stage2_truck_lane_bump_active or not is_instance_valid(stage2_truck_root):
 		return
@@ -8050,6 +8078,7 @@ func _physics_process(delta: float) -> void:
 			stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
 		_update_stage2_drive_clowns(delta, stage2_drive_scroll_delta)
 		_update_stage2_police_encounter(delta)
+		_stage2_preserve_truck_depth_order_during_upward_pass()
 		_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)
 		if not stage2_police_wrecked and is_instance_valid(stage2_truck_root):
 			_stage2_enforce_police_lane_invariant()
