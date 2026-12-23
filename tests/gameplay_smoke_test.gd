@@ -546,14 +546,6 @@ func _ready() -> void:
 		var rear_offset: Vector2 = rear_offsets.get(state, Vector2.INF)
 		var front_offset: Vector2 = front_offsets.get(state, Vector2.INF)
 		var expected_front_pose_pivot := front_offset
-		if state == "swerve_up":
-			# Production always measures the 5% correction from the continuously
-			# spinning wheel.png rig, not the pose-specific reference wheel art.
-			var pose_wheel_texture: Texture2D = game.get("STAGE2_TRUCK_WHEEL_TEXTURE")
-			var pose_wheel_bounds: Rect2 = game.call("_stage2_texture_visible_bounds", pose_wheel_texture)
-			var pose_wheel_scale: float = game.call("_stage2_wheel_scale_for_texture", pose_wheel_texture)
-			var pose_wheel_diameter := maxf(maxf(pose_wheel_bounds.size.x, pose_wheel_bounds.size.y) * pose_wheel_scale, 1.0)
-			expected_front_pose_pivot.x -= pose_wheel_diameter * 0.05
 		var axle_positions_valid: bool = rear_offset.is_finite() and expected_front_pose_pivot.is_finite() and rear_offset.x < expected_front_pose_pivot.x and expected_front_pose_pivot.x - rear_offset.x >= minimum_wheel_base_separation and rear_offset.y >= lower_arch_band_min_y and rear_offset.y <= lower_arch_band_max_y and expected_front_pose_pivot.y >= lower_arch_band_min_y and expected_front_pose_pivot.y <= lower_arch_band_max_y and (state != "swerve_up" or absf(expected_front_pose_pivot.y - 261.12) <= 0.01) and (state != "swerve_down" or (absf(rear_offset.y - 283.30848) <= 0.01 and absf(expected_front_pose_pivot.y - 308.085) <= 0.01))
 		var rear_pivot_error := rear_axle.position.distance_to(rear_offset)
 		var front_pivot_error := front_axle.position.distance_to(expected_front_pose_pivot)
