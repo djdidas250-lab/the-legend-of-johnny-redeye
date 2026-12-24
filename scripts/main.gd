@@ -4479,8 +4479,18 @@ func _reset_stage2_encounter_transients() -> void:
 	# Remove any temporary horizontal offsets before clearing their owners so
 	# encounter restart/teardown cannot strand the truck at a bumped X position.
 	var transient_x_offset := stage2_truck_lane_bump_x_offset + stage2_truck_ram_lunge_offset
+	var was_recoiling := stage2_truck_collision_recoil_active
 	if is_instance_valid(stage2_truck_root):
 		stage2_truck_root.position.x -= transient_x_offset
+	if was_recoiling:
+		# Recoil is the reversed lane transition itself; do not leave that
+		# transition running after its encounter state has been reset.
+		var safe_lane_offset := _stage2_lane_offset_for_index(clampi(stage2_truck_lane_index, 0, 2))
+		stage2_drive_lane = safe_lane_offset
+		stage2_drive_lane_target = safe_lane_offset
+		stage2_drive_lane_shift_start = safe_lane_offset
+		stage2_drive_lane_shift_elapsed = 0.0
+		stage2_drive_lane_shift_active = false
 	stage2_passing_lock = false
 	stage2_truck_collision_recoil_active = false
 	stage2_truck_lane_bump_active = false
