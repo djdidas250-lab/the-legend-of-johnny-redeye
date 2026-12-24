@@ -376,6 +376,11 @@ var stage2_police_explosion_finished := false
 var stage2_police_rubble_hold_remaining := 0.0
 var stage2_police_wreck_y := 0.0
 var stage2_police_wreck_lane_index := 1
+var stage2_police_wreck_impact_active := false
+var stage2_police_wreck_impact_elapsed := 0.0
+var stage2_police_wreck_impact_start_y := 0.0
+var stage2_police_wreck_impact_target_y := 0.0
+var stage2_police_wreck_impact_target_lane := 1
 var stage2_police_drive_bottom_offset := 0.0
 var stage2_police_explosion_bottom_offsets: Array[float] = []
 var stage2_police_contact_bump_elapsed := 0.22
@@ -3518,6 +3523,11 @@ func _create_stage2_police_encounter() -> void:
 	stage2_police_rubble_hold_remaining = 0.0
 	stage2_police_wreck_y = 0.0
 	stage2_police_wreck_lane_index = 1
+	stage2_police_wreck_impact_active = false
+	stage2_police_wreck_impact_elapsed = 0.0
+	stage2_police_wreck_impact_start_y = 0.0
+	stage2_police_wreck_impact_target_y = 0.0
+	stage2_police_wreck_impact_target_lane = 1
 	stage2_police_contact_bump_elapsed = 0.22
 	stage2_police_lane_swerve_active = false
 	stage2_police_lane_swerve_elapsed = 0.0
@@ -4054,6 +4064,11 @@ func _stage2_trigger_police_explosion() -> void:
 	# during the explosion or rubble lifecycle.
 	var destruction_lane := clampi(stage2_police_lane_index, 0, 2)
 	stage2_police_wreck_lane_index = destruction_lane
+	stage2_police_wreck_impact_active = false
+	stage2_police_wreck_impact_elapsed = 0.0
+	stage2_police_wreck_impact_start_y = 0.0
+	stage2_police_wreck_impact_target_y = 0.0
+	stage2_police_wreck_impact_target_lane = destruction_lane
 	var lane_positions: Array[float] = _stage2_lane_y_positions()
 	stage2_police_wreck_y = lane_positions[destruction_lane]
 	stage2_police_destroy_elapsed = 0.0
@@ -4354,7 +4369,8 @@ func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
 		# Destruction and rubble remain locked to the lane captured on impact.
 		# No lane interpolation or vertical recoil is applied after the hit.
 		stage2_police_root.position = Vector2(stage2_police_screen_x, stage2_police_wreck_y)
-		stage2_police_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_wreck_lane_index)), -4096, 4096)
+		var wreck_depth_lane := stage2_police_wreck_impact_target_lane if stage2_police_wreck_impact_active and stage2_police_wreck_impact_elapsed >= 0.20 else stage2_police_wreck_lane_index
+		stage2_police_root.z_index = clampi(roundi(_stage2_ground_contact_y(wreck_depth_lane)), -4096, 4096)
 		return
 	var resolved_lane_y := lane_y
 	if stage2_police_lane_swerve_active:
@@ -4493,6 +4509,61 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 			stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 300.0 * delta)
 
 
+func _stage2_begin_wreck_impact_if_contact() -> bool:
+	if not stage2_police_wrecked or stage2_police_wreck_impact_active:
+		return false
+	if not stage2_police_explosion_finished or not is_instance_valid(stage2_police_explosion_sprite):
+		return false
+	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
+		return false
+	var truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
+	if truck_lane != stage2_police_wreck_lane_index:
+		return false
+	var frame_count := stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion")
+	if frame_count <= 0:
+		return false
+	var rubble_texture := stage2_police_explosion_sprite.sprite_frames.get_frame_texture("explosion", frame_count - 1)
+	if rubble_texture == null:
+		return false
+	var truck_texture := _stage2_get_truck_current_frame_texture()
+	var contact := _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_explosion_sprite, rubble_texture)
+	if not contact and is_instance_valid(stage2_truck_rear_wheel):
+		contact = _stage2_sprite_alpha_masks_overlap(stage2_truck_rear_wheel, stage2_truck_rear_wheel.texture, stage2_police_explosion_sprite, rubble_texture)
+	if not contact and is_instance_valid(stage2_truck_front_wheel):
+		contact = _stage2_sprite_alpha_masks_overlap(stage2_truck_front_wheel, stage2_truck_front_wheel.texture, stage2_police_explosion_sprite, rubble_texture)
+	if not contact:
+		return false
+	var lane_positions: Array[float] = _stage2_lane_y_positions()
+	var target_lane := 0 if stage2_police_wreck_lane_index == 1 else 1
+	stage2_police_wreck_impact_active = true
+	stage2_police_wreck_impact_elapsed = 0.0
+	stage2_police_wreck_impact_start_y = stage2_police_wreck_y
+	stage2_police_wreck_impact_target_y = lane_positions[target_lane]
+	stage2_police_wreck_impact_target_lane = target_lane
+	_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2WreckImpactSFX")
+	return true
+
+
+func _stage2_update_police_wreck_impact(delta: float) -> bool:
+	if not stage2_police_wreck_impact_active:
+		return false
+	const WRECK_IMPACT_SECONDS := 0.42
+	stage2_police_wreck_impact_elapsed = minf(stage2_police_wreck_impact_elapsed + maxf(delta, 0.0), WRECK_IMPACT_SECONDS)
+	var progress := clampf(stage2_police_wreck_impact_elapsed / WRECK_IMPACT_SECONDS, 0.0, 1.0)
+	var eased := _stage2_smootherstep(progress)
+	stage2_police_wreck_y = lerpf(stage2_police_wreck_impact_start_y, stage2_police_wreck_impact_target_y, eased)
+	if is_instance_valid(stage2_police_explosion_sprite):
+		stage2_police_explosion_sprite.rotation = sin(progress * PI) * 0.10
+	if progress >= 1.0:
+		stage2_police_wreck_lane_index = stage2_police_wreck_impact_target_lane
+		stage2_police_wreck_impact_active = false
+		stage2_police_wreck_y = stage2_police_wreck_impact_target_y
+		if is_instance_valid(stage2_police_explosion_sprite):
+			stage2_police_explosion_sprite.rotation = 0.0
+	_update_stage2_police_root_position()
+	return true
+
+
 func _update_stage2_police_encounter(delta: float) -> void:
 	if not stage2_driving_active or stage2_current_mission != 2:
 		return
@@ -4518,8 +4589,15 @@ func _update_stage2_police_encounter(delta: float) -> void:
 			_update_stage2_police_root_position()
 			return
 		# Keep the wreck's lane and road-contact Y pinned while it scrolls left.
+		if _stage2_update_police_wreck_impact(delta):
+			stage2_police_screen_x -= stage2_drive_speed * maxf(delta, 0.0)
+			_update_stage2_police_root_position()
+			return
 		stage2_police_screen_x -= stage2_drive_speed * maxf(delta, 0.0)
 		_update_stage2_police_root_position()
+		if _stage2_begin_wreck_impact_if_contact():
+			_stage2_update_police_wreck_impact(delta)
+			return
 		var rubble_half_width := 150.0
 		if is_instance_valid(stage2_police_explosion_sprite) and stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") > 0:
 			var last_frame := stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") - 1
@@ -4590,6 +4668,11 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	stage2_police_explosion_finished = false
 	stage2_police_rubble_hold_remaining = 0.0
 	stage2_police_wreck_y = 0.0
+	stage2_police_wreck_impact_active = false
+	stage2_police_wreck_impact_elapsed = 0.0
+	stage2_police_wreck_impact_start_y = 0.0
+	stage2_police_wreck_impact_target_y = 0.0
+	stage2_police_wreck_impact_target_lane = 1
 	stage2_police_wreck_shadow = null
 	stage2_police_contact_bump_elapsed = 0.22
 	stage2_police_destroy_elapsed = 0.0
