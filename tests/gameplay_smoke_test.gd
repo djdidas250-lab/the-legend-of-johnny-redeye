@@ -33,6 +33,7 @@ func _ready() -> void:
 	var title_layer: CanvasLayer = game.get("title_layer")
 	if not _check(title_layer != null, "Title screen missing."): return
 	var davy_script_text := (game.get_script() as GDScript).source_code
+	if not _check(davy_script_text.contains("const STAGE2_DRIVING_MUSIC_DURATION := 55.2"), "Stage Two Mission One driving music must stop at the manually calibrated 55.2-second cutoff for the current 260 px/s road speed."): return
 	if not _check(int(game.get("player_lives")) == 3 and int(game.get("player_health")) == 5, "A fresh game must begin with three lives and five heart cells."): return
 	if not _check(davy_script_text.contains('active_stage_id = "stage_two" if bool(cfg.get_value(_slot_section(slot_index), "unlocked_stage2", false)) else "woodlawn_suburbs"') and davy_script_text.contains("map_art.texture = STAGE_TWO_MAP_IMAGE if active_stage_id == \"stage_two\" else MAP_IMAGE"), "Continue must restore the Stage Two map when the selected save slot has unlocked Stage Two."): return
 	var road_panel_start := davy_script_text.find("func _create_road_transition_briefing_panel(")
