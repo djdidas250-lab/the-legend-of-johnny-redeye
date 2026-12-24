@@ -393,6 +393,7 @@ enum Stage2PolicePhase {
 	HOLD_ENGAGEMENT,
 }
 
+# Encounter-owned guard: no RAM eligibility until the cruiser clears the truck footprint.
 var stage2_passing_lock := false
 var stage2_police_phase: int = Stage2PolicePhase.APPROACH_PASS
 var stage2_police_phase_timer := 0.0
