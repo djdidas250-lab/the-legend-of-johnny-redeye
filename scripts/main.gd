@@ -233,8 +233,7 @@ const WOODLAWN_BRIEFING_IMAGE := preload("res://images/Newleaf to Leaside (Secre
 const WOODLAWN_PARK_IMAGE := preload("res://images/Woodlawn Park.png")
 const WOODLAWN_PLAYGROUND_BRIEFING_IMAGE := preload("res://images/Woodlawn Enter.png")
 const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Woodlawn Park.png")
-const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd",
-		"res://scripts/stage2_visual_effects.gd")
+const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
 const STAGE2_VISUAL_EFFECTS := preload("res://scripts/stage2_visual_effects.gd")
 
 const STREET_CANVAS_HEIGHT := 512.0
