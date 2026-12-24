@@ -395,9 +395,11 @@ var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 var stage2_police_wreck_shadow: Polygon2D
 var stage2_texture_visible_bounds_cache: Dictionary = {}
-var stage2_texture_opaque_pixels_cache: Dictionary = {}
 var stage2_texture_alpha_mask_cache: Dictionary = {}
 var stage2_texture_contact_edge_cache: Dictionary = {}
+var stage2_animation_visible_bounds_cache: Dictionary = {}
+var stage2_truck_collision_textures: Array[Texture2D] = []
+var stage2_police_collision_textures: Array[Texture2D] = []
 
 # Temporary Stage Two performance diagnostics. These counters observe work only;
 # they do not alter encounter timing, collision results, or rendering decisions.
@@ -3289,6 +3291,7 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 	var viewport := get_viewport_rect().size
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
+	var lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
 	# Use nearly the full road depth. The clown anchor is calculated from its
 	# feet, so keeping the foot point inside this margin keeps the full sprite
 	# visible without forcing the character into the road's centre.
@@ -3330,7 +3333,6 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		# Use the same measured three-lane bounds for enemy assignment and
 		# player steering. The former +/-42px clamp truncated the expanded upper
 		# and lower lanes, so clowns in those lanes could never match the truck.
-		var lane_bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 		var requested_lane_offset := clampf(float(encounter["lane_offset"]), lane_bounds.x, lane_bounds.y)
 		var clown_ground_y := clampf(wheel_y + requested_lane_offset, road_top_y + clown_foot_margin, road_bottom_y - clown_foot_margin)
 		var current_lane_offset := clown_ground_y - wheel_y
@@ -3422,13 +3424,24 @@ func _clear_stage2_drive_clowns() -> void:
 
 
 func _prepare_stage2_police_sprite_assets() -> void:
-	if not stage2_police_sprite_frames_cache.is_empty():
-		return
-	stage2_police_sprite_frames_cache = _make_stage2_police_sprite_frames()
 	if stage2_police_sprite_frames_cache.is_empty():
-		push_error("Police car animation assets could not be prepared; Mission Two will continue without the encounter.")
-	else:
+		stage2_police_sprite_frames_cache = _make_stage2_police_sprite_frames()
+		if stage2_police_sprite_frames_cache.is_empty():
+			push_error("Police car animation assets could not be prepared; Mission Two will continue without the encounter.")
+			return
 		print("[MISSION 2 PRELOAD] POLICE_CAR_FRAMES_READY drive=25")
+	stage2_police_collision_textures.clear()
+	var police_frames: SpriteFrames = stage2_police_sprite_frames_cache.get("frames") as SpriteFrames
+	if police_frames == null:
+		return
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		if not police_frames.has_animation(animation_name):
+			continue
+		for frame_index in range(police_frames.get_frame_count(animation_name)):
+			var frame_texture := police_frames.get_frame_texture(animation_name, frame_index)
+			if frame_texture != null:
+				stage2_police_collision_textures.append(frame_texture)
+
 
 
 func _make_stage2_police_sprite_frames() -> Dictionary:
@@ -3731,22 +3744,32 @@ func _stage2_get_police_current_frame_texture() -> Texture2D:
 
 
 func _stage2_sprite_animation_canvas_bounds(sprite: Node2D, textures: Array[Texture2D]) -> Rect2:
-	# Use the union of every directional chassis pose so collision geometry does
-	# not shrink or shift when the artwork switches between drive/up/down.
-	var combined := Rect2()
-	var has_bounds := false
-	for texture in textures:
-		if texture == null:
-			continue
-		var pose_bounds := _stage2_sprite_visible_canvas_bounds(sprite, _stage2_texture_visible_bounds(texture))
-		if pose_bounds.size == Vector2.ZERO:
-			continue
-		if not has_bounds:
-			combined = pose_bounds
-			has_bounds = true
-		else:
-			combined = combined.merge(pose_bounds)
-	return combined if has_bounds else Rect2()
+	# Cache the union of every animation pose in texture-local coordinates.
+	# The sprite transform is applied once per physics frame, not once per frame
+	# in the animation sheet.
+	if textures.is_empty():
+		return Rect2()
+	var first_texture: Texture2D = textures[0]
+	if first_texture == null:
+		return Rect2()
+	var cache_key := Vector2i(int(first_texture.get_instance_id()), textures.size())
+	var combined_visible: Rect2 = stage2_animation_visible_bounds_cache.get(cache_key, Rect2())
+	if not stage2_animation_visible_bounds_cache.has(cache_key):
+		var has_bounds := false
+		for texture in textures:
+			if texture == null:
+				continue
+			var pose_bounds := _stage2_texture_visible_bounds(texture)
+			if pose_bounds.size == Vector2.ZERO:
+				continue
+			if not has_bounds:
+				combined_visible = pose_bounds
+				has_bounds = true
+			else:
+				combined_visible = combined_visible.merge(pose_bounds)
+		stage2_animation_visible_bounds_cache[cache_key] = combined_visible
+	return _stage2_sprite_visible_canvas_bounds(sprite, combined_visible)
+
 
 
 func _stage2_merge_wheel_collision_bounds(vehicle_bounds: Rect2, wheel: Sprite2D) -> Rect2:
@@ -3772,9 +3795,8 @@ func _stage2_sprite_alpha_masks_overlap(sprite_a: Node2D, texture_a: Texture2D, 
 	return overlap_result
 
 func _stage2_prewarm_vehicle_alpha_masks() -> bool:
-	# Run during the Mission Two briefing pipeline, before the driving scene is
-	# revealed. This moves image extraction, decompression and alpha scanning
-	# out of live truck/police/wreck contact checks.
+	# Run during the Mission Two briefing pipeline. Build every CPU-side
+	# texture analysis cache now, not on the first visible collision.
 	if stage2_police_light_glow_texture == null:
 		stage2_police_light_glow_texture = _make_stage2_police_light_glow_texture()
 	if stage2_police_explosion_frames_cache == null:
@@ -3783,28 +3805,29 @@ func _stage2_prewarm_vehicle_alpha_masks() -> bool:
 		return false
 	var collision_textures: Array[Texture2D] = []
 	for animation_name in ["drive", "swerve_up", "swerve_down"]:
-		var truck_frames: Array = stage2_truck_animation_frames.get(animation_name, [])
-		for frame_texture in truck_frames:
+		for frame_texture in stage2_truck_animation_frames.get(animation_name, []):
 			if frame_texture is Texture2D:
 				collision_textures.append(frame_texture as Texture2D)
-	for animation_name in ["drive", "swerve_up", "swerve_down"]:
-		var police_frames: SpriteFrames = stage2_police_sprite_frames_cache.get("frames") as SpriteFrames
-		if police_frames == null or not police_frames.has_animation(animation_name):
-			return false
+	var police_frames: SpriteFrames = stage2_police_sprite_frames_cache.get("frames") as SpriteFrames
+	if police_frames == null:
+		return false
+	for animation_name in police_frames.get_animation_names():
 		for frame_index in range(police_frames.get_frame_count(animation_name)):
 			var frame_texture := police_frames.get_frame_texture(animation_name, frame_index)
 			if frame_texture != null:
 				collision_textures.append(frame_texture)
-	for wheel_texture in [STAGE2_TRUCK_WHEEL_TEXTURE]:
-		if wheel_texture != null:
-			collision_textures.append(wheel_texture)
-	var explosion_last_frame := stage2_police_explosion_frames_cache.get_frame_count("explosion") - 1
-	if explosion_last_frame < 0:
+	if STAGE2_TRUCK_WHEEL_TEXTURE != null:
+		collision_textures.append(STAGE2_TRUCK_WHEEL_TEXTURE)
+	var explosion_frame_count := stage2_police_explosion_frames_cache.get_frame_count("explosion")
+	if explosion_frame_count <= 0:
 		return false
-	var rubble_texture := stage2_police_explosion_frames_cache.get_frame_texture("explosion", explosion_last_frame)
-	if rubble_texture == null:
-		return false
-	collision_textures.append(rubble_texture)
+	stage2_police_explosion_bottom_offsets.clear()
+	for frame_index in range(explosion_frame_count):
+		var explosion_texture := stage2_police_explosion_frames_cache.get_frame_texture("explosion", frame_index)
+		if explosion_texture == null:
+			return false
+		collision_textures.append(explosion_texture)
+		stage2_police_explosion_bottom_offsets.append(_stage2_texture_bottom_offset(explosion_texture))
 	var unique_texture_ids: Dictionary = {}
 	for texture in collision_textures:
 		if texture == null:
@@ -3814,12 +3837,70 @@ func _stage2_prewarm_vehicle_alpha_masks() -> bool:
 			continue
 		unique_texture_ids[texture_id] = true
 		if _stage2_get_texture_alpha_mask(texture).is_empty():
-			push_error("Mission Two alpha-mask preload failed for texture instance %d." % texture_id)
+			push_error("Mission Two texture analysis preload failed for texture instance %d." % texture_id)
 			return false
-	print("[MISSION 2 PRELOAD] COLLISION_MASKS_READY textures=", unique_texture_ids.size(),
-		" glow_cached=", stage2_police_light_glow_texture != null,
-		" explosion_frames_cached=", stage2_police_explosion_frames_cache.get_frame_count("explosion"))
+	print("[MISSION 2 PRELOAD] TEXTURE_ANALYSIS_READY textures=", unique_texture_ids.size(),
+		" bounds_cached=", stage2_texture_visible_bounds_cache.size(),
+		" contact_edges_cached=", stage2_texture_contact_edge_cache.size(),
+		" explosion_offsets=", stage2_police_explosion_bottom_offsets.size(),
+		" glow_cached=", stage2_police_light_glow_texture != null)
 	return true
+
+
+
+func _stage2_prewarm_vehicle_render_textures() -> void:
+	# Force the renderer to upload each Stage Two vehicle/wreck texture during
+	# the briefing, rather than on the first gameplay frame that displays it.
+	var textures: Array[Texture2D] = []
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		for frame_texture in stage2_truck_animation_frames.get(animation_name, []):
+			if frame_texture is Texture2D:
+				textures.append(frame_texture as Texture2D)
+	var police_frames: SpriteFrames = stage2_police_sprite_frames_cache.get("frames") as SpriteFrames
+	if police_frames != null:
+		for animation_name in police_frames.get_animation_names():
+			for frame_index in range(police_frames.get_frame_count(animation_name)):
+				var frame_texture := police_frames.get_frame_texture(animation_name, frame_index)
+				if frame_texture != null:
+					textures.append(frame_texture)
+	if STAGE2_TRUCK_WHEEL_TEXTURE != null:
+		textures.append(STAGE2_TRUCK_WHEEL_TEXTURE)
+	if stage2_police_explosion_frames_cache != null:
+		for frame_index in range(stage2_police_explosion_frames_cache.get_frame_count("explosion")):
+			var explosion_texture := stage2_police_explosion_frames_cache.get_frame_texture("explosion", frame_index)
+			if explosion_texture != null:
+				textures.append(explosion_texture)
+	if stage2_police_light_glow_texture != null:
+		textures.append(stage2_police_light_glow_texture)
+	if stage2_mission_two_panorama != null:
+		textures.append(stage2_mission_two_panorama)
+	var unique_texture_ids: Dictionary = {}
+	var warm_layer := CanvasLayer.new()
+	warm_layer.name = "Stage2VehicleTextureWarmup"
+	warm_layer.layer = 39
+	add_child(warm_layer)
+	var warm_sprite := Sprite2D.new()
+	warm_sprite.name = "Stage2VehicleTextureWarmupSprite"
+	warm_sprite.position = Vector2(2.0, 2.0)
+	warm_sprite.scale = Vector2.ONE * 0.001
+	warm_sprite.modulate = Color(1.0, 1.0, 1.0, 0.01)
+	warm_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	warm_layer.add_child(warm_sprite)
+	var warmed_count := 0
+	for texture in textures:
+		if texture == null:
+			continue
+		var texture_id := texture.get_instance_id()
+		if unique_texture_ids.has(texture_id):
+			continue
+		unique_texture_ids[texture_id] = true
+		warm_sprite.texture = texture
+		warm_sprite.queue_redraw()
+		await RenderingServer.frame_post_draw
+		warmed_count += 1
+	warm_layer.queue_free()
+	await get_tree().process_frame
+	print("[MISSION 2 PRELOAD] GPU_TEXTURES_WARMED count=", warmed_count)
 
 
 func _stage2_get_texture_alpha_mask(texture: Texture2D) -> Dictionary:
@@ -3835,28 +3916,78 @@ func _stage2_get_texture_alpha_mask(texture: Texture2D) -> Dictionary:
 		return {}
 	var width := image.get_width()
 	var height := image.get_height()
-	var opaque_points: Array[Vector2i] = []
-	var opaque_rows: Array[PackedInt32Array] = []
+	# One bit per pixel keeps cached masks compact while preserving exact alpha
+	# collision checks for both sprites.
 	var opaque_mask := PackedByteArray()
-	opaque_mask.resize(width * height)
+	opaque_mask.resize(int((width * height + 7) / 8))
+	var opaque_pixel_count := 0
+	var min_x := width
+	var min_y := height
+	var max_x := -1
+	var max_y := -1
+	var left_edge_x := width
+	var left_edge_top := height
+	var left_edge_bottom := -1
+	var right_edge_x := -1
+	var right_edge_top := height
+	var right_edge_bottom := -1
 	for y in range(height):
-		var row_pixels := PackedInt32Array()
 		for x in range(width):
-			if image.get_pixel(x, y).a > 0.05:
-				opaque_points.append(Vector2i(x, y))
-				row_pixels.append(x)
-				opaque_mask[y * width + x] = 1
-		opaque_rows.append(row_pixels)
+			var alpha := image.get_pixel(x, y).a
+			if alpha > 0.05:
+				var pixel_index := y * width + x
+				var byte_index := pixel_index >> 3
+				opaque_mask[byte_index] = opaque_mask[byte_index] | (1 << (pixel_index & 7))
+				opaque_pixel_count += 1
+				min_x = mini(min_x, x)
+				min_y = mini(min_y, y)
+				max_x = maxi(max_x, x)
+				max_y = maxi(max_y, y)
+			if alpha >= 0.5:
+				if x < left_edge_x:
+					left_edge_x = x
+					left_edge_top = y
+					left_edge_bottom = y
+				elif x == left_edge_x:
+					left_edge_top = mini(left_edge_top, y)
+					left_edge_bottom = maxi(left_edge_bottom, y)
+				if x > right_edge_x:
+					right_edge_x = x
+					right_edge_top = y
+					right_edge_bottom = y
+				elif x == right_edge_x:
+					right_edge_top = mini(right_edge_top, y)
+					right_edge_bottom = maxi(right_edge_bottom, y)
+	var visible_bounds := Rect2()
+	if max_x >= min_x and max_y >= min_y:
+		visible_bounds = Rect2(
+			Vector2(min_x, min_y) - Vector2(width, height) * 0.5,
+			Vector2(max_x - min_x + 1, max_y - min_y + 1)
+		)
+	stage2_texture_visible_bounds_cache[texture_id] = visible_bounds
+	var left_edge := Rect2()
+	if left_edge_bottom >= left_edge_top:
+		left_edge = Rect2(
+			Vector2(float(left_edge_x) - float(width) * 0.5, float(left_edge_top) - float(height) * 0.5),
+			Vector2(1.0, float(left_edge_bottom - left_edge_top + 1))
+		)
+	var right_edge := Rect2()
+	if right_edge_bottom >= right_edge_top:
+		right_edge = Rect2(
+			Vector2(float(right_edge_x) - float(width) * 0.5, float(right_edge_top) - float(height) * 0.5),
+			Vector2(1.0, float(right_edge_bottom - right_edge_top + 1))
+		)
+	stage2_texture_contact_edge_cache[Vector2i(texture_id, 0)] = left_edge
+	stage2_texture_contact_edge_cache[Vector2i(texture_id, 1)] = right_edge
 	var alpha_mask := {
 		"width": width,
 		"height": height,
-		"opaque_points": opaque_points,
-		"opaque_rows": opaque_rows,
+		"opaque_pixel_count": opaque_pixel_count,
 		"mask": opaque_mask
 	}
 	stage2_texture_alpha_mask_cache[texture_id] = alpha_mask
-	stage2_texture_opaque_pixels_cache[texture_id] = opaque_points
 	return alpha_mask
+
 
 
 func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Texture2D, sprite_b: Node2D, texture_b: Texture2D) -> bool:
@@ -3872,11 +4003,13 @@ func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Textur
 	var alpha_mask_b := _stage2_get_texture_alpha_mask(texture_b)
 	if alpha_mask_b.is_empty():
 		return false
-	var points_a: Array = alpha_mask_a.get("opaque_points", [])
+	var mask_a: PackedByteArray = alpha_mask_a.get("mask", PackedByteArray())
 	var mask_b: PackedByteArray = alpha_mask_b.get("mask", PackedByteArray())
+	var width_a := int(alpha_mask_a.get("width", 0))
+	var height_a := int(alpha_mask_a.get("height", 0))
 	var width_b := int(alpha_mask_b.get("width", 0))
 	var height_b := int(alpha_mask_b.get("height", 0))
-	if points_a.is_empty() or mask_b.is_empty() or width_b <= 0 or height_b <= 0:
+	if int(alpha_mask_a.get("opaque_pixel_count", 0)) <= 0 or mask_a.is_empty() or mask_b.is_empty() or width_a <= 0 or height_a <= 0 or width_b <= 0 or height_b <= 0:
 		return false
 	var offset_a := Vector2.ZERO
 	var centered_a := true
@@ -3905,48 +4038,42 @@ func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Textur
 		flip_b_v = (sprite_b as AnimatedSprite2D).flip_v
 	var half_a := texture_a.get_size() * 0.5 if centered_a else Vector2.ZERO
 	var half_b := texture_b.get_size() * 0.5 if centered_b else Vector2.ZERO
-	# Restrict the source-pixel walk to the actual canvas-space intersection.
-	# The old implementation visited every opaque pixel in the full truck or
-	# wreck texture even when only a narrow bumper strip could possibly touch.
+	# Restrict both mask reads to the actual canvas-space intersection. This
+	# avoids scanning the complete opaque truck/wreck artwork at bumper contact.
 	var overlap_bounds := bounds_a.intersection(bounds_b)
-	var overlap_local_corners := PackedVector2Array()
 	var overlap_world_corners := [
 		overlap_bounds.position,
 		overlap_bounds.position + Vector2(overlap_bounds.size.x, 0.0),
 		overlap_bounds.position + overlap_bounds.size,
 		overlap_bounds.position + Vector2(0.0, overlap_bounds.size.y)
 	]
+	var min_source_x := width_a
+	var max_source_x := -1
+	var min_source_y := height_a
+	var max_source_y := -1
 	for world_corner in overlap_world_corners:
 		var local_corner := sprite_a.to_local(world_corner) + half_a - offset_a
 		if flip_a:
-			local_corner.x = texture_a.get_width() - local_corner.x
-		overlap_local_corners.append(local_corner)
-	var min_source_x := texture_a.get_width()
-	var max_source_x := -1
-	var min_source_y := texture_a.get_height()
-	var max_source_y := -1
-	for local_corner in overlap_local_corners:
+			local_corner.x = float(width_a) - local_corner.x
 		min_source_x = mini(min_source_x, floori(local_corner.x) - 1)
 		max_source_x = maxi(max_source_x, ceili(local_corner.x) + 1)
 		min_source_y = mini(min_source_y, floori(local_corner.y) - 1)
 		max_source_y = maxi(max_source_y, ceili(local_corner.y) + 1)
-	min_source_x = clampi(min_source_x, 0, texture_a.get_width() - 1)
-	max_source_x = clampi(max_source_x, 0, texture_a.get_width() - 1)
-	min_source_y = clampi(min_source_y, 0, texture_a.get_height() - 1)
-	max_source_y = clampi(max_source_y, 0, texture_a.get_height() - 1)
+	min_source_x = clampi(min_source_x, 0, width_a - 1)
+	max_source_x = clampi(max_source_x, 0, width_a - 1)
+	min_source_y = clampi(min_source_y, 0, height_a - 1)
+	max_source_y = clampi(max_source_y, 0, height_a - 1)
 	if min_source_x > max_source_x or min_source_y > max_source_y:
 		return false
-	var opaque_rows: Array = alpha_mask_a.get("opaque_rows", [])
-	if opaque_rows.size() != texture_a.get_height():
-		return false
 	for source_y in range(min_source_y, max_source_y + 1):
-		var row_pixels: PackedInt32Array = opaque_rows[source_y]
-		for source_x in row_pixels:
-			if source_x < min_source_x or source_x > max_source_x:
+		for source_x in range(min_source_x, max_source_x + 1):
+			var source_index := source_y * width_a + source_x
+			var source_byte := source_index >> 3
+			if (mask_a[source_byte] & (1 << (source_index & 7))) == 0:
 				continue
 			var source_pixel := Vector2(source_x + 0.5, source_y + 0.5)
 			if flip_a:
-				source_pixel.x = texture_a.get_width() - source_pixel.x
+				source_pixel.x = float(width_a) - source_pixel.x
 			var world_point := sprite_a.to_global(source_pixel - half_a + offset_a)
 			var local_b := sprite_b.to_local(world_point) - offset_b + half_b
 			var bx := floori(local_b.x)
@@ -3957,9 +4084,12 @@ func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Textur
 				by = height_b - 1 - by
 			if bx < 0 or by < 0 or bx >= width_b or by >= height_b:
 				continue
-			if mask_b[by * width_b + bx] != 0:
+			var target_index := by * width_b + bx
+			if (mask_b[target_index >> 3] & (1 << (target_index & 7))) != 0:
 				return true
 	return false
+
+
 
 func _stage2_vehicle_alpha_masks_overlap() -> bool:
 	var truck_texture := _stage2_get_truck_current_frame_texture()
@@ -3986,30 +4116,17 @@ func _stage2_vehicle_alpha_masks_overlap() -> bool:
 func _stage2_get_truck_vehicle_footprint() -> Rect2:
 	if not is_instance_valid(stage2_truck_art):
 		return Rect2()
-	var chassis_textures: Array[Texture2D] = []
-	for animation_name in ["drive", "swerve_up", "swerve_down"]:
-		var frames: Array = stage2_truck_animation_frames.get(animation_name, [])
-		for frame_texture in frames:
-			if frame_texture is Texture2D:
-				chassis_textures.append(frame_texture as Texture2D)
-	var vehicle_bounds := _stage2_sprite_animation_canvas_bounds(stage2_truck_art, chassis_textures)
+	var vehicle_bounds := _stage2_sprite_animation_canvas_bounds(stage2_truck_art, stage2_truck_collision_textures)
 	vehicle_bounds = _stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_truck_rear_wheel)
 	vehicle_bounds = _stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_truck_front_wheel)
 	return vehicle_bounds
 
 
+
 func _stage2_get_police_vehicle_footprint() -> Rect2:
 	if not is_instance_valid(stage2_police_sprite) or stage2_police_sprite.sprite_frames == null:
 		return Rect2()
-	var chassis_textures: Array[Texture2D] = []
-	for animation_name in ["drive", "swerve_up", "swerve_down"]:
-		if not stage2_police_sprite.sprite_frames.has_animation(animation_name):
-			continue
-		for frame_index in range(stage2_police_sprite.sprite_frames.get_frame_count(animation_name)):
-			var frame_texture := stage2_police_sprite.sprite_frames.get_frame_texture(animation_name, frame_index)
-			if frame_texture != null:
-				chassis_textures.append(frame_texture)
-	var vehicle_bounds := _stage2_sprite_animation_canvas_bounds(stage2_police_sprite, chassis_textures)
+	var vehicle_bounds := _stage2_sprite_animation_canvas_bounds(stage2_police_sprite, stage2_police_collision_textures)
 	vehicle_bounds = _stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_police_rear_wheel)
 	vehicle_bounds = _stage2_merge_wheel_collision_bounds(vehicle_bounds, stage2_police_front_wheel)
 	return vehicle_bounds
@@ -4269,7 +4386,12 @@ func _stage2_trigger_police_explosion() -> void:
 	stage2_police_contact_bump_elapsed = 0.0
 	_stage2_on_police_exploded()
 	stage2_police_explosion_finished = false
-	stage2_police_explosion_bottom_offsets.clear()
+	var explosion_frame_count := stage2_police_explosion_frames_cache.get_frame_count("explosion") if stage2_police_explosion_frames_cache != null else 0
+	if stage2_police_explosion_bottom_offsets.size() != explosion_frame_count:
+		stage2_police_explosion_bottom_offsets.clear()
+		for frame_index in range(explosion_frame_count):
+			var frame_texture := stage2_police_explosion_frames_cache.get_frame_texture("explosion", frame_index)
+			stage2_police_explosion_bottom_offsets.append(_stage2_texture_bottom_offset(frame_texture))
 	if is_instance_valid(stage2_police_sprite):
 		_stage2_apply_police_chassis_pose()
 		stage2_police_sprite.visible = false
@@ -4295,9 +4417,11 @@ func _stage2_trigger_police_explosion() -> void:
 	if stage2_police_explosion_frames_cache == null:
 		push_error("Police explosion animation could not be created from Pig 2.png.")
 		return
-	for frame_index in range(stage2_police_explosion_frames_cache.get_frame_count("explosion")):
-		var frame_texture := stage2_police_explosion_frames_cache.get_frame_texture("explosion", frame_index)
-		stage2_police_explosion_bottom_offsets.append(_stage2_texture_bottom_offset(frame_texture))
+	if stage2_police_explosion_bottom_offsets.size() != stage2_police_explosion_frames_cache.get_frame_count("explosion"):
+		stage2_police_explosion_bottom_offsets.clear()
+		for frame_index in range(stage2_police_explosion_frames_cache.get_frame_count("explosion")):
+			var frame_texture := stage2_police_explosion_frames_cache.get_frame_texture("explosion", frame_index)
+			stage2_police_explosion_bottom_offsets.append(_stage2_texture_bottom_offset(frame_texture))
 	stage2_police_explosion_sprite = AnimatedSprite2D.new()
 	stage2_police_explosion_sprite.name = "PoliceExplosionAnimation"
 	stage2_police_explosion_sprite.sprite_frames = stage2_police_explosion_frames_cache
@@ -4985,6 +5109,11 @@ func _stage2_prepare_truck_frames() -> bool:
 	stage2_truck_animation_frames = {"drive": [STAGE2_TRUCK_CHASSIS_TEXTURE], "swerve_up": [STAGE2_TRUCK_CHASSIS_UP_TEXTURE], "swerve_down": [STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE]}
 	stage2_truck_animation_sheets = {"drive": STAGE2_TRUCK_CHASSIS_TEXTURE, "swerve_up": STAGE2_TRUCK_CHASSIS_UP_TEXTURE, "swerve_down": STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE}
 	stage2_truck_frame_vertical_offsets = {"drive": [0.0], "swerve_up": [0.0], "swerve_down": [0.0]}
+	stage2_truck_collision_textures.clear()
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		for frame_texture in stage2_truck_animation_frames.get(animation_name, []):
+			if frame_texture is Texture2D:
+				stage2_truck_collision_textures.append(frame_texture as Texture2D)
 	if STAGE2_TRUCK_CHASSIS_TEXTURE == null or STAGE2_TRUCK_CHASSIS_UP_TEXTURE == null or STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE == null or STAGE2_TRUCK_WHEEL_TEXTURE == null or STAGE2_TRUCK_WHEEL_UP_TEXTURE == null or STAGE2_TRUCK_WHEEL_DOWN_TEXTURE == null:
 		push_error("Stage 2 directional truck rig requires all three chassis and all three wheel textures.")
 		return false
@@ -5193,14 +5322,13 @@ func _stage2_update_truck_visual(delta: float) -> void:
 	# current texture rather than from the straight-driving wheel asset.
 	var road_speed := absf(_get_stage2_drive_speed_for_frame(delta))
 	var local_road_speed := road_speed / maxf(stage2_truck_drive_scale, 0.001)
+	var wheel_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
 	if is_instance_valid(stage2_truck_front_wheel):
-		var front_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
-		var front_radius := maxf(maxf(front_bounds.size.x, front_bounds.size.y) * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
+		var front_radius := maxf(maxf(wheel_bounds.size.x, wheel_bounds.size.y) * stage2_truck_front_wheel.scale.x * 0.5, 1.0)
 		stage2_truck_front_wheel_spin = fposmod(stage2_truck_front_wheel_spin + (local_road_speed * delta) / front_radius, TAU)
 		stage2_truck_front_wheel.rotation = stage2_truck_front_wheel_spin
 	if is_instance_valid(stage2_truck_rear_wheel):
-		var rear_bounds := _stage2_texture_visible_bounds(STAGE2_TRUCK_WHEEL_TEXTURE)
-		var rear_radius := maxf(maxf(rear_bounds.size.x, rear_bounds.size.y) * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
+		var rear_radius := maxf(maxf(wheel_bounds.size.x, wheel_bounds.size.y) * stage2_truck_rear_wheel.scale.x * 0.5, 1.0)
 		stage2_truck_rear_wheel_spin = fposmod(stage2_truck_rear_wheel_spin + (local_road_speed * delta) / rear_radius, TAU)
 		stage2_truck_rear_wheel.rotation = stage2_truck_rear_wheel_spin
 	stage2_truck_wheel_spin = stage2_truck_rear_wheel_spin
@@ -5979,6 +6107,11 @@ func _start_stage2_mission_two_preload() -> void:
 		stage2_drive_clown_layer.visible = false
 	if is_instance_valid(stage2_menu_layer):
 		stage2_menu_layer.visible = false
+	# Build the broad-phase animation unions once and let the renderer upload
+	# all vehicle, wreck, glow and panorama textures while the briefing is up.
+	_stage2_get_truck_vehicle_footprint()
+	_stage2_get_police_vehicle_footprint()
+	await _stage2_prewarm_vehicle_render_textures()
 	stage2_mission_two_preload_ready = _stage2_mission_two_scene_is_prepared()
 	stage2_mission_two_preload_failed = not stage2_mission_two_preload_ready
 	print("[STAGE 2 PIPELINE 2] ", "READY" if stage2_mission_two_preload_ready else "FAILED", " panorama=", stage2_mission_two_panorama.get_width() if stage2_mission_two_panorama != null else 0, " clowns=", stage2_drive_clowns.size(), " police=", is_instance_valid(stage2_police_layer))
