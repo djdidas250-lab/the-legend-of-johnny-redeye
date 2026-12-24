@@ -401,19 +401,6 @@ var stage2_animation_visible_bounds_cache: Dictionary = {}
 var stage2_truck_collision_textures: Array[Texture2D] = []
 var stage2_police_collision_textures: Array[Texture2D] = []
 
-# Temporary Stage Two performance diagnostics. These counters observe work only;
-# they do not alter encounter timing, collision results, or rendering decisions.
-var stage2_perf_overlay_layer: CanvasLayer
-var stage2_perf_overlay_label: Label
-var stage2_perf_frame_samples := 0
-var stage2_perf_frame_total_ms := 0.0
-var stage2_perf_frame_max_ms := 0.0
-var stage2_perf_overlay_elapsed := 0.0
-var stage2_perf_last_spawn_ms := 0.0
-var stage2_perf_last_glow_texture_ms := 0.0
-var stage2_perf_alpha_calls := 0
-var stage2_perf_alpha_total_ms := 0.0
-var stage2_perf_alpha_max_ms := 0.0
 enum Stage2PolicePhase {
 	APPROACH_PASS,
 	ADVANCE_AHEAD,
@@ -3125,10 +3112,6 @@ func _create_stage2_driving_menu() -> void:
 func _clear_stage2_driving_layers() -> void:
 	_reset_stage2_encounter_transients()
 	stage2_driving_active = false
-	if is_instance_valid(stage2_perf_overlay_layer):
-		stage2_perf_overlay_layer.queue_free()
-	stage2_perf_overlay_layer = null
-	stage2_perf_overlay_label = null
 	_stop_stage2_driving_start_cue()
 	if is_instance_valid(stage2_driving_music_player):
 		stage2_driving_music_player.stop()
@@ -3554,17 +3537,6 @@ func _make_stage2_police_explosion_frames() -> SpriteFrames:
 
 
 func _create_stage2_police_encounter(preserve_wreck: bool = false) -> void:
-	var stage2_spawn_profile_start_usec := Time.get_ticks_usec()
-	if not preserve_wreck:
-		stage2_perf_frame_samples = 0
-		stage2_perf_frame_total_ms = 0.0
-		stage2_perf_frame_max_ms = 0.0
-		stage2_perf_overlay_elapsed = 0.0
-		stage2_perf_last_spawn_ms = 0.0
-		stage2_perf_last_glow_texture_ms = 0.0
-		stage2_perf_alpha_calls = 0
-		stage2_perf_alpha_total_ms = 0.0
-		stage2_perf_alpha_max_ms = 0.0
 	if preserve_wreck:
 		_reset_stage2_encounter_transients()
 		stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
@@ -3663,9 +3635,7 @@ func _create_stage2_police_encounter(preserve_wreck: bool = false) -> void:
 	_stage2_apply_police_chassis_pose()
 	stage2_police_light_glow = Sprite2D.new()
 	stage2_police_light_glow.name = "PoliceEmergencyBeaconGlow"
-	var stage2_glow_profile_start_usec := Time.get_ticks_usec()
 	stage2_police_light_glow.texture = stage2_police_light_glow_texture if stage2_police_light_glow_texture != null else _make_stage2_police_light_glow_texture()
-	stage2_perf_last_glow_texture_ms = float(Time.get_ticks_usec() - stage2_glow_profile_start_usec) / 1000.0
 	stage2_police_light_glow.centered = true
 	stage2_police_light_glow.scale = Vector2(1.45, 1.1) / maxf(stage2_police_chassis_scale, 0.001)
 	stage2_police_light_glow.z_index = 1
@@ -3683,8 +3653,6 @@ func _create_stage2_police_encounter(preserve_wreck: bool = false) -> void:
 	var truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	_stage2_spawn_police_lane(truck_lane)
 	_stage2_enforce_police_lane_invariant()
-	stage2_perf_last_spawn_ms = float(Time.get_ticks_usec() - stage2_spawn_profile_start_usec) / 1000.0
-	_stage2_create_performance_overlay()
 
 
 
@@ -3786,13 +3754,7 @@ func _stage2_merge_wheel_collision_bounds(vehicle_bounds: Rect2, wheel: Sprite2D
 
 
 func _stage2_sprite_alpha_masks_overlap(sprite_a: Node2D, texture_a: Texture2D, sprite_b: Node2D, texture_b: Texture2D) -> bool:
-	var profile_start_usec := Time.get_ticks_usec()
-	var overlap_result := _stage2_sprite_alpha_masks_overlap_impl(sprite_a, texture_a, sprite_b, texture_b)
-	var elapsed_ms := float(Time.get_ticks_usec() - profile_start_usec) / 1000.0
-	stage2_perf_alpha_calls += 1
-	stage2_perf_alpha_total_ms += elapsed_ms
-	stage2_perf_alpha_max_ms = maxf(stage2_perf_alpha_max_ms, elapsed_ms)
-	return overlap_result
+	return _stage2_sprite_alpha_masks_overlap_impl(sprite_a, texture_a, sprite_b, texture_b)
 
 func _stage2_prewarm_vehicle_alpha_masks() -> bool:
 	# Run during the Mission Two briefing pipeline. Build every CPU-side
@@ -4826,6 +4788,16 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 			stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 300.0 * delta)
 
 
+func _stage2_wreck_and_truck_share_physical_lane(truck_center_y: float, wreck_center_y: float) -> bool:
+	# Lane IDs are gameplay state; collision must also respect the actual rendered
+	# vertical centres. This prevents a detached/reparented wreck from borrowing a
+	# stale lane ID and reacting to a truck in a different visible lane.
+	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
+	var lane_spacing := (bounds.y - bounds.x) * 0.5
+	var maximum_same_lane_gap := lane_spacing * 0.45
+	return absf(truck_center_y - wreck_center_y) <= maximum_same_lane_gap
+
+
 func _stage2_begin_wreck_impact_if_contact() -> bool:
 	if stage2_police_wreck_impact_active:
 		return false
@@ -4835,6 +4807,8 @@ func _stage2_begin_wreck_impact_if_contact() -> bool:
 		return false
 	var truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	if truck_lane != stage2_police_wreck_lane_index:
+		return false
+	if not _stage2_wreck_and_truck_share_physical_lane(stage2_truck_art.global_position.y, stage2_police_wreck_root.global_position.y):
 		return false
 	var frame_count := stage2_police_wreck_sprite.sprite_frames.get_frame_count("explosion")
 	if frame_count <= 0:
@@ -7684,8 +7658,6 @@ func _setup_horror_atmosphere() -> void:
 	add_child(horror_atmosphere)
 
 func _process(delta: float) -> void:
-	if stage2_driving_active:
-		_stage2_update_performance_overlay(delta)
 	if stage2_driving_active and is_instance_valid(stage2_police_root):
 		if is_instance_valid(stage2_police_light_glow) and stage2_police_light_glow.visible:
 			stage2_police_light_elapsed += delta
@@ -7719,45 +7691,6 @@ func _process(delta: float) -> void:
 	# One authoritative post-update pass after physics, steering and encounter updates.
 	if stage2_driving_active:
 		_stage2_enforce_police_lane_invariant()
-
-func _stage2_create_performance_overlay() -> void:
-	if is_instance_valid(stage2_perf_overlay_layer):
-		return
-	stage2_perf_overlay_layer = CanvasLayer.new()
-	stage2_perf_overlay_layer.name = "Stage2PerformanceDiagnostics"
-	stage2_perf_overlay_layer.layer = 110
-	stage2_perf_overlay_label = Label.new()
-	stage2_perf_overlay_label.name = "Stage2PerformanceReadout"
-	stage2_perf_overlay_label.position = Vector2(8.0, 8.0)
-	stage2_perf_overlay_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage2_perf_overlay_label.add_theme_font_size_override("font_size", 10)
-	stage2_perf_overlay_label.add_theme_color_override("font_color", Color("#fff4d5"))
-	stage2_perf_overlay_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
-	stage2_perf_overlay_label.add_theme_constant_override("outline_size", 3)
-	stage2_perf_overlay_layer.add_child(stage2_perf_overlay_label)
-	add_child(stage2_perf_overlay_layer)
-
-func _stage2_update_performance_overlay(delta: float) -> void:
-	if not is_instance_valid(stage2_perf_overlay_label):
-		return
-	var frame_ms := maxf(delta, 0.0) * 1000.0
-	stage2_perf_frame_samples += 1
-	stage2_perf_frame_total_ms += frame_ms
-	stage2_perf_frame_max_ms = maxf(stage2_perf_frame_max_ms, frame_ms)
-	stage2_perf_overlay_elapsed += maxf(delta, 0.0)
-	if stage2_perf_overlay_elapsed < 0.25:
-		return
-	stage2_perf_overlay_elapsed = fposmod(stage2_perf_overlay_elapsed, 0.25)
-	var visible_wreck_count := 0
-	var viewport_width := get_viewport_rect().size.x
-	if is_instance_valid(stage2_police_wreck_root) and stage2_police_wreck_root.visible and stage2_police_wreck_root.position.x > -300.0 and stage2_police_wreck_root.position.x < viewport_width + 300.0:
-		visible_wreck_count += 1
-	for older_root in stage2_police_older_wreck_roots:
-		if is_instance_valid(older_root) and older_root.visible and older_root.position.x > -300.0 and older_root.position.x < viewport_width + 300.0:
-			visible_wreck_count += 1
-	var alpha_average_ms := stage2_perf_alpha_total_ms / float(maxi(stage2_perf_alpha_calls, 1))
-	var frame_average_ms := stage2_perf_frame_total_ms / float(maxi(stage2_perf_frame_samples, 1))
-	stage2_perf_overlay_label.text = "STAGE 2 PERF\nFrame: %.1f ms (avg %.1f / max %.1f)\nPolice spawn: %.1f ms | glow texture: %.1f ms\nAlpha checks: %d | avg %.2f ms | max %.2f ms\nVisible wrecks: %d" % [frame_ms, frame_average_ms, stage2_perf_frame_max_ms, stage2_perf_last_spawn_ms, stage2_perf_last_glow_texture_ms, stage2_perf_alpha_calls, alpha_average_ms, stage2_perf_alpha_max_ms, visible_wreck_count]
 
 func _make_hud_label(caption: String, at: Vector2, font_size: int) -> Label:
 	var label := Label.new()
