@@ -6485,7 +6485,7 @@ func _build_stage2_mission_two_panorama() -> void:
 	var seam_overlaps: Array[int] = []
 	for index in range(1, source_images.size()):
 		var available_width := mini(source_images[index - 1].get_width(), source_images[index].get_width())
-		seam_overlaps.append(mini(80, maxi(1, available_width / 2)))
+		seam_overlaps.append(mini(80, maxi(1, int(available_width / 2))))
 
 	var panorama_width := source_images[0].get_width()
 	for index in range(1, source_images.size()):
