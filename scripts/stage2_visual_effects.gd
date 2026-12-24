@@ -3,33 +3,6 @@ class_name Stage2VisualEffects
 
 # Lightweight, reusable Stage 2-only lighting and atmosphere. All textures,
 # shaders, lights and particle emitters are created during the briefing preload.
-const MIST_SHADER := """
-shader_type canvas_item;
-render_mode unshaded, blend_mix;
-uniform float drift_rate = 0.018;
-uniform float opacity = 0.22;
-uniform vec3 fog_tint : source_color = vec3(0.24, 0.31, 0.46);
-uniform float red_wash = 0.0;
-uniform float blue_wash = 0.0;
-float field(vec2 p, float t) {
-    float a = sin(p.x * 5.2 + t + sin(p.y * 4.0 - t * 0.31) * 1.4);
-    float b = sin(p.x * 9.1 - t * 0.73 + sin(p.y * 7.0 + t * 0.23) * 1.1);
-    float c = cos(p.x * 2.8 + t * 0.42 + sin(p.y * 3.1 - t * 0.17));
-    return a * 0.46 + b * 0.29 + c * 0.25;
-}
-void fragment() {
-    vec2 uv = UV;
-    float t = TIME * drift_rate;
-    float n = field(uv, t);
-    float edge_x = smoothstep(0.0, 0.12, uv.x) * (1.0 - smoothstep(0.88, 1.0, uv.x));
-    float lower = smoothstep(0.10, 0.34, uv.y);
-    float upper = 1.0 - smoothstep(0.70 + n * 0.10, 0.98, uv.y);
-    float wisps = smoothstep(-0.42, 0.56, n + sin(uv.x * 16.0 + t * 1.8) * 0.10);
-    float alpha = edge_x * lower * upper * wisps * opacity;
-    vec3 tint = fog_tint + vec3(red_wash * 0.12, 0.0, blue_wash * 0.16);
-    COLOR = vec4(tint, clamp(alpha, 0.0, 0.28));
-}
-"""
 const ROAD_SHEEN_SHADER := """
 shader_type canvas_item;
 render_mode unshaded, blend_add;
@@ -62,7 +35,6 @@ var _world_width := 960.0
 var _viewport_width := 960.0
 var _viewport_height := 540.0
 var _elapsed := 0.0
-var _mist_materials: Array[ShaderMaterial] = []
 var _police_red_light: PointLight2D
 var _police_blue_light: PointLight2D
 var _truck_red_light: PointLight2D
@@ -75,7 +47,7 @@ var _truck_red_pool: Sprite2D
 var _truck_blue_pool: Sprite2D
 var _wreck_red_pool: Sprite2D
 var _wreck_blue_pool: Sprite2D
-var _headlight_beam: Sprite2D
+var _headlight_beams: Array[Sprite2D] = []
 var _wreck_smoke: Array[CPUParticles2D] = []
 var _soft_texture: Texture2D
 
@@ -87,7 +59,6 @@ func configure(world_width: float, viewport_height: float = 540.0, viewport_widt
     # Its overlays must use viewport coordinates, never panorama-world width.
     z_index = 0
     _soft_texture = _make_soft_texture(128)
-    _build_road_mist()
     _build_road_sheen()
     _build_emergency_lighting()
     _build_headlight_beam()
@@ -107,33 +78,6 @@ func _make_soft_texture(size: int) -> Texture2D:
             var alpha := pow(1.0 - smoothstep(0.02, 1.0, radius), 2.0)
             image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
     return ImageTexture.create_from_image(image)
-
-func _build_road_mist() -> void:
-    var texture := _make_white_texture()
-    var profiles := [
-        {"name": "Stage2RoadMist_Distant", "y": _viewport_height * 0.75, "height": _viewport_height * 0.19, "speed": 0.012, "opacity": 0.31, "tint": Color(0.16, 0.23, 0.37)},
-        {"name": "Stage2RoadMist_Foreground", "y": _viewport_height * 0.86, "height": _viewport_height * 0.15, "speed": 0.020, "opacity": 0.25, "tint": Color(0.22, 0.29, 0.43)}
-    ]
-    for profile in profiles:
-        var shader := Shader.new()
-        shader.code = MIST_SHADER
-        var material := ShaderMaterial.new()
-        material.shader = shader
-        material.set_shader_parameter("drift_rate", float(profile["speed"]))
-        material.set_shader_parameter("opacity", float(profile["opacity"]))
-        material.set_shader_parameter("fog_tint", profile["tint"])
-        var mist := Sprite2D.new()
-        mist.name = str(profile["name"])
-        mist.texture = texture
-        mist.centered = true
-        mist.position = Vector2(_viewport_width * 0.5, float(profile["y"]))
-        mist.scale = Vector2((_viewport_width + 500.0) * 0.5, float(profile["height"]) * 0.5)
-        mist.z_as_relative = false
-        mist.material = material
-        mist.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-        mist.z_index = -1000
-        add_child(mist)
-        _mist_materials.append(material)
 
 func _build_road_sheen() -> void:
     var sheen := Sprite2D.new()
@@ -198,21 +142,22 @@ func _build_emergency_lighting() -> void:
     _wreck_blue_pool = _make_pool("Stage2WreckBlueResidualGlow", Color(0.035, 0.22, 1.0, 0.0), Vector2(2.7, 0.8))
 
 func _build_headlight_beam() -> void:
-    _headlight_beam = Sprite2D.new()
-    _headlight_beam.name = "Stage2TruckHeadlightBeam"
-    _headlight_beam.texture = _make_white_texture()
-    _headlight_beam.centered = true
-    _headlight_beam.scale = Vector2(230.0, 78.0)
-    _headlight_beam.z_as_relative = false
-    _headlight_beam.z_index = -920
     var shader := Shader.new()
     shader.code = HEADLIGHT_SHADER
     var material := ShaderMaterial.new()
     material.shader = shader
-    _headlight_beam.material = material
-    _headlight_beam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-    _headlight_beam.z_index = -985
-    add_child(_headlight_beam)
+    for i in range(2):
+        var beam := Sprite2D.new()
+        beam.name = "Stage2TruckHeadlightBeam_%d" % i
+        beam.texture = _make_white_texture()
+        beam.centered = true
+        beam.scale = Vector2(230.0, 54.0)
+        beam.z_as_relative = false
+        beam.z_index = -985
+        beam.material = material
+        beam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+        add_child(beam)
+        _headlight_beams.append(beam)
 
 func _build_wreck_smoke_pool() -> void:
     var ramp := Gradient.new()
@@ -254,10 +199,8 @@ func prewarm_rendering() -> void:
     warm_layer.layer = 39
     get_tree().root.add_child(warm_layer)
     var probes: Array[Dictionary] = [
-        {"texture": _make_white_texture(), "material": _mist_materials[0]},
-        {"texture": _make_white_texture(), "material": _mist_materials[1]},
         {"texture": _make_white_texture(), "material": (_get_child_material("Stage2SubtleRoadReflections"))},
-        {"texture": _make_white_texture(), "material": (_get_child_material("Stage2TruckHeadlightBeam"))},
+        {"texture": _make_white_texture(), "material": (_get_child_material("Stage2TruckHeadlightBeam_0"))},
         {"texture": _soft_texture, "material": null}
     ]
     var center := get_viewport_rect().size * 0.5
@@ -283,7 +226,7 @@ func _get_child_material(node_name: String) -> Material:
     var target := get_node_or_null(node_name) as CanvasItem
     return target.material if target != null else null
 
-func update_scene_state(police_position: Vector2, police_active: bool, wreck_positions: Array[Vector2], truck_position: Vector2, truck_active: bool, truck_headlight_position: Vector2, delta: float) -> void:
+func update_scene_state(police_position: Vector2, police_active: bool, wreck_positions: Array[Vector2], truck_position: Vector2, truck_active: bool, truck_headlight_positions: Array[Vector2], delta: float) -> void:
     _elapsed += maxf(delta, 0.0)
     var red_pulse := pow(maxf(0.0, sin(_elapsed * 17.0)), 1.35)
     var blue_pulse := pow(maxf(0.0, sin(_elapsed * 17.0 + PI * 0.82)), 1.35)
@@ -319,12 +262,11 @@ func update_scene_state(police_position: Vector2, police_active: bool, wreck_pos
     _wreck_blue_pool.position = wreck_position + Vector2(0.0, 26.0)
     _wreck_red_pool.modulate.a = wreck_red_pulse * (0.16 if has_wreck else 0.0)
     _wreck_blue_pool.modulate.a = wreck_blue_pulse * (0.18 if has_wreck else 0.0)
-    for material in _mist_materials:
-        material.set_shader_parameter("red_wash", red_pulse * proximity)
-        material.set_shader_parameter("blue_wash", blue_pulse * proximity)
-    # The caller transforms the measured amber headlamp point from chassis UV (0.916, 0.658).
-    _headlight_beam.position = truck_headlight_position + Vector2(230.0, 0.0)
-    _headlight_beam.visible = truck_active
+    # Both measured front lamps get their own beam so steering never leaves one side dark.
+    for i in range(_headlight_beams.size()):
+        var beam := _headlight_beams[i]
+        beam.position = truck_headlight_positions[i] + Vector2(230.0, 0.0)
+        beam.visible = truck_active
     for i in range(_wreck_smoke.size()):
         var smoke := _wreck_smoke[i]
         var smoke_has_wreck := i < wreck_positions.size()
