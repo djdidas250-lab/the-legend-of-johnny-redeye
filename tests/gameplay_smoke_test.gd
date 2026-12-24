@@ -816,7 +816,7 @@ func _ready() -> void:
 	var yield_lanes: Array[float] = game.call("_stage2_lane_y_positions")
 	var yield_started: bool = game.call("_stage2_begin_police_yield", 0, 1)
 	var rear_approach_yields_to_bottom := yield_started and int(game.get("stage2_police_lane_index")) == 2 and is_equal_approx(float(game.get("stage2_police_lane_swerve_target_y")), yield_lanes[2]) and int(game.get("stage2_police_lane_index")) != 0
-	if not _check(rear_approach_yields_to_bottom, "Middle-to-top truck entry must leave top clear and send the rear-approaching police car to bottom.")
+	if not _check(rear_approach_yields_to_bottom, "Middle-to-top truck entry must leave top clear and send the rear-approaching police car to bottom."):
 		return
 	yield_test_root.queue_free()
 	game.set("stage2_police_root", saved_rear_yield_police_root)
