@@ -3221,7 +3221,11 @@ func _create_stage2_drive_clowns() -> void:
 	# Keep a dense stream of encounters across the full drive instead of only
 	# three to six isolated enemies. The first group is visible immediately.
 	var first_hit_scroll := 112.0
-	var last_hit_scroll := maxf(first_hit_scroll + 180.0, road_scroll_limit - 90.0)
+	# Living clowns also advance independently at 34px/s, as they did before.
+	# Place the final encounter so that this pursuit plus panorama travel brings
+	# it to the truck shortly before the panorama reaches its final scroll edge.
+	var final_encounter_road_progress := maxf(0.0, road_scroll_limit - 120.0)
+	var last_hit_scroll := maxf(first_hit_scroll + 180.0, final_encounter_road_progress + STAGE2_CLOWN_FORWARD_SPEED * final_encounter_road_progress / maxf(stage2_drive_speed, 1.0))
 	var truck_front_x := stage2_truck_root.position.x + 304.0
 	var road_top_y := viewport.y * STAGE2_ROAD_TOP_RATIO
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
@@ -3324,8 +3328,7 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		# Pause their locomotion during the shared Stage One headbutt action and
 		# freeze world position entirely once the bumper collision starts.
 		if not already_hit and str(clown_visual.get("action_kind")) == "":
-			if horizontal_travel < 0.0:
-				encounter["world_x"] = _stage2_clown_forward_world_x(float(encounter["world_x"]), delta)
+			encounter["world_x"] = _stage2_clown_forward_world_x(float(encounter["world_x"]), delta)
 			clown_visual.set("walking", true)
 			clown_visual.call("advance_clown_walk_distance", clown_gait_distance)
 		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
