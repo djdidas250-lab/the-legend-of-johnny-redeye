@@ -2982,6 +2982,7 @@ func _prepare_stage2_driving_truck() -> void:
 	var road_bottom_y := viewport.y * STAGE2_ROAD_BOTTOM_RATIO
 	stage2_drive_base_y = (road_top_y + road_bottom_y) * 0.5 - STAGE2_TRUCK_WHEEL_CONTACT_Y
 	stage2_truck_root.position = Vector2(viewport.x * 0.24, stage2_drive_base_y)
+	stage2_truck_root.z_as_relative = false
 	stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
 	if _stage2_prepare_truck_frames():
 		var truck_art := Sprite2D.new()
@@ -3593,6 +3594,7 @@ func _create_stage2_police_encounter(preserve_wreck: bool = false) -> void:
 	stage2_truck_layer.add_child(stage2_police_layer)
 	stage2_police_root = Node2D.new()
 	stage2_police_root.name = "PoliceCarEncounterRoot"
+	stage2_police_root.z_as_relative = false
 	stage2_police_layer.add_child(stage2_police_root)
 	stage2_police_sprite = AnimatedSprite2D.new()
 	stage2_police_sprite.name = "PoliceCarAnimatedSprite"
@@ -3672,6 +3674,53 @@ func _stage2_lane_index_for_offset(lane_offset: float) -> int:
 	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
 	var lane_step := (bounds.y - bounds.x) * 0.5
 	return clampi(roundi((lane_offset - bounds.x) / maxf(lane_step, 0.1)), 0, 2)
+
+
+func _stage2_rendered_lane_index_for_y(center_y: float) -> int:
+	var lane_positions: Array[float] = _stage2_lane_y_positions()
+	var closest_lane := 0
+	var closest_gap := INF
+	for lane_index in range(lane_positions.size()):
+		var lane_gap := absf(center_y - lane_positions[lane_index])
+		if lane_gap < closest_gap:
+			closest_gap = lane_gap
+			closest_lane = lane_index
+	return closest_lane
+
+
+func _stage2_truck_and_wreck_share_rendered_lane() -> bool:
+	if not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_police_wreck_root):
+		return false
+	var truck_center_y := stage2_truck_art.global_position.y
+	var wreck_center_y := stage2_police_wreck_root.global_position.y
+	var truck_lane := _stage2_rendered_lane_index_for_y(truck_center_y)
+	var wreck_lane := _stage2_rendered_lane_index_for_y(wreck_center_y)
+	if truck_lane != wreck_lane:
+		return false
+	var lane_positions: Array[float] = _stage2_lane_y_positions()
+	if lane_positions.size() != 3:
+		return false
+	var upper_spacing := absf(lane_positions[1] - lane_positions[0])
+	var lower_spacing := absf(lane_positions[2] - lane_positions[1])
+	var lane_spacing := minf(upper_spacing, lower_spacing)
+	return absf(truck_center_y - wreck_center_y) <= lane_spacing * 0.45
+
+
+func _stage2_vehicle_depth_z_for_center_y(center_y: float) -> int:
+	var truck_visual_center_offset := 69.5 + 18.5 * stage2_truck_drive_scale
+	if is_instance_valid(stage2_truck_art):
+		truck_visual_center_offset = stage2_truck_art.position.y
+	return clampi(roundi(center_y - truck_visual_center_offset + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
+
+
+func _stage2_update_persistent_wreck_depths() -> void:
+	if is_instance_valid(stage2_police_wreck_root):
+		stage2_police_wreck_root.z_as_relative = false
+		stage2_police_wreck_root.z_index = _stage2_vehicle_depth_z_for_center_y(stage2_police_wreck_root.global_position.y)
+	for older_root in stage2_police_older_wreck_roots:
+		if is_instance_valid(older_root):
+			older_root.z_as_relative = false
+			older_root.z_index = _stage2_vehicle_depth_z_for_center_y(older_root.global_position.y)
 
 
 func _stage2_lane_offset_for_index(lane_index: int) -> float:
@@ -4659,8 +4708,8 @@ func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
 		# Destruction and rubble remain locked to the lane captured on impact.
 		# No lane interpolation or vertical recoil is applied after the hit.
 		stage2_police_root.position = Vector2(stage2_police_screen_x, stage2_police_wreck_y)
-		var wreck_depth_lane := stage2_police_wreck_impact_target_lane if stage2_police_wreck_impact_active and stage2_police_wreck_impact_elapsed >= 0.20 else stage2_police_wreck_lane_index
-		stage2_police_root.z_index = clampi(roundi(_stage2_ground_contact_y(wreck_depth_lane)), -4096, 4096)
+		stage2_police_root.z_as_relative = false
+		stage2_police_root.z_index = _stage2_vehicle_depth_z_for_center_y(stage2_police_root.global_position.y)
 		return
 	var resolved_lane_y := lane_y
 	if stage2_police_lane_swerve_active:
@@ -4669,7 +4718,8 @@ func _update_stage2_police_root_position(lane_y: float = -1.0e20) -> void:
 		var lane_positions: Array[float] = _stage2_lane_y_positions()
 		resolved_lane_y = lane_positions[clampi(stage2_police_lane_index, 0, lane_positions.size() - 1)]
 	stage2_police_root.position = Vector2(stage2_police_screen_x + 4.0 * bump_envelope, resolved_lane_y)
-	stage2_police_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_lane_index)), -4096, 4096)
+	stage2_police_root.z_as_relative = false
+	stage2_police_root.z_index = _stage2_vehicle_depth_z_for_center_y(stage2_police_root.global_position.y)
 
 
 func _stage2_apply_police_chassis_pose() -> void:
@@ -4806,8 +4856,7 @@ func _stage2_begin_wreck_impact_if_contact() -> bool:
 		return false
 	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
 		return false
-	var truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
-	if truck_lane != stage2_police_wreck_lane_index:
+	if not _stage2_truck_and_wreck_share_rendered_lane():
 		return false
 	var frame_count := stage2_police_wreck_sprite.sprite_frames.get_frame_count("explosion")
 	if frame_count <= 0:
@@ -4851,7 +4900,8 @@ func _stage2_update_police_wreck_impact(delta: float) -> bool:
 		if is_instance_valid(stage2_police_wreck_sprite):
 			stage2_police_wreck_sprite.rotation = 0.0
 	stage2_police_wreck_root.position = Vector2(stage2_police_wreck_root.position.x, stage2_police_wreck_y)
-	stage2_police_wreck_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_wreck_lane_index)), -4096, 4096)
+	stage2_police_wreck_root.z_as_relative = false
+	stage2_police_wreck_root.z_index = _stage2_vehicle_depth_z_for_center_y(stage2_police_wreck_root.global_position.y)
 	return true
 
 
@@ -4867,10 +4917,12 @@ func _stage2_detach_completed_police_wreck() -> void:
 		stage2_truck_layer.add_child(stage2_police_wreck_layer)
 	var old_root := stage2_police_root
 	old_root.reparent(stage2_police_wreck_layer, true)
+	old_root.z_as_relative = false
 	stage2_police_wreck_root = old_root
 	stage2_police_wreck_sprite = stage2_police_explosion_sprite
 	stage2_police_explosion_sprite = null
-	stage2_police_wreck_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_wreck_lane_index)), -4096, 4096)
+	stage2_police_wreck_root.z_as_relative = false
+	stage2_police_wreck_root.z_index = _stage2_vehicle_depth_z_for_center_y(stage2_police_wreck_root.global_position.y)
 
 
 func _stage2_update_persistent_police_wreck(delta: float) -> void:
@@ -4882,6 +4934,8 @@ func _stage2_update_persistent_police_wreck(delta: float) -> void:
 			stage2_police_older_wreck_sprites.remove_at(wreck_index)
 			continue
 		older_root.position.x -= stage2_drive_speed * maxf(delta, 0.0)
+		older_root.z_as_relative = false
+		older_root.z_index = _stage2_vehicle_depth_z_for_center_y(older_root.global_position.y)
 		var older_count := older_sprite.sprite_frames.get_frame_count("explosion")
 		var older_half_width := 150.0
 		if older_count > 0:
@@ -4900,6 +4954,8 @@ func _stage2_update_persistent_police_wreck(delta: float) -> void:
 		var wreck_x := stage2_police_wreck_root.position.x - stage2_drive_speed * maxf(delta, 0.0)
 		stage2_police_wreck_y = stage2_police_wreck_root.position.y
 		stage2_police_wreck_root.position = Vector2(wreck_x, stage2_police_wreck_y)
+		stage2_police_wreck_root.z_as_relative = false
+		stage2_police_wreck_root.z_index = _stage2_vehicle_depth_z_for_center_y(stage2_police_wreck_root.global_position.y)
 		if _stage2_begin_wreck_impact_if_contact():
 			_stage2_update_police_wreck_impact(delta)
 	var rubble_half_width := 150.0
@@ -4908,6 +4964,7 @@ func _stage2_update_persistent_police_wreck(delta: float) -> void:
 		var texture := stage2_police_wreck_sprite.sprite_frames.get_frame_texture("explosion", frame_count - 1)
 		if texture != null:
 			rubble_half_width = texture.get_width() * 0.5 * absf(stage2_police_wreck_sprite.scale.x)
+	_stage2_update_persistent_wreck_depths()
 	if stage2_police_wreck_root.position.x + rubble_half_width < 0.0:
 		stage2_police_wreck_root.queue_free()
 		stage2_police_wreck_root = null
