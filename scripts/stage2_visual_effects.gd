@@ -3,20 +3,6 @@ class_name Stage2VisualEffects
 
 # Lightweight, reusable Stage 2-only lighting and atmosphere. All textures,
 # shaders, lights and particle emitters are created during the briefing preload.
-const ROAD_SHEEN_SHADER := """
-shader_type canvas_item;
-render_mode unshaded, blend_add;
-void fragment() {
-    vec2 uv = UV;
-    float t = TIME * 0.012;
-    float streak_a = sin(uv.x * 42.0 + t + sin(uv.y * 8.0) * 0.7);
-    float streak_b = sin(uv.x * 71.0 - t * 0.7 + uv.y * 5.0);
-    float bands = smoothstep(0.56, 0.94, streak_a * 0.55 + streak_b * 0.25 + 0.20);
-    float road_mask = smoothstep(0.12, 0.34, uv.y) * (1.0 - smoothstep(0.72, 1.0, uv.y));
-    float alpha = bands * road_mask * 0.095;
-    COLOR = vec4(vec3(0.34, 0.43, 0.62), alpha);
-}
-"""
 const HEADLIGHT_SHADER := """
 shader_type canvas_item;
 render_mode unshaded, blend_add;
@@ -60,7 +46,6 @@ func configure(world_width: float, viewport_height: float = 540.0, viewport_widt
     # Its overlays must use viewport coordinates, never panorama-world width.
     z_index = 0
     _soft_texture = _make_soft_texture(128)
-    _build_road_sheen()
     _build_emergency_lighting()
     _build_headlight_beam()
     _build_police_headlight_beams()
@@ -80,23 +65,6 @@ func _make_soft_texture(size: int) -> Texture2D:
             var alpha := pow(1.0 - smoothstep(0.02, 1.0, radius), 2.0)
             image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
     return ImageTexture.create_from_image(image)
-
-func _build_road_sheen() -> void:
-    var sheen := Sprite2D.new()
-    sheen.name = "Stage2SubtleRoadReflections"
-    sheen.texture = _make_white_texture()
-    sheen.centered = true
-    sheen.position = Vector2(_viewport_width * 0.5, _viewport_height * 0.86)
-    sheen.scale = Vector2((_viewport_width + 300.0) * 0.5, _viewport_height * 0.18)
-    sheen.z_as_relative = false
-    var shader := Shader.new()
-    shader.code = ROAD_SHEEN_SHADER
-    var material := ShaderMaterial.new()
-    material.shader = shader
-    sheen.material = material
-    sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-    sheen.z_index = -990
-    add_child(sheen)
 
 func _make_light(color: Color, energy: float, scale: float) -> PointLight2D:
     var light := PointLight2D.new()
@@ -221,7 +189,6 @@ func prewarm_rendering() -> void:
     warm_layer.layer = 39
     get_tree().root.add_child(warm_layer)
     var probes: Array[Dictionary] = [
-        {"texture": _make_white_texture(), "material": (_get_child_material("Stage2SubtleRoadReflections"))},
         {"texture": _make_white_texture(), "material": (_get_child_material("Stage2TruckHeadlightBeam_0"))},
         {"texture": _soft_texture, "material": null}
     ]

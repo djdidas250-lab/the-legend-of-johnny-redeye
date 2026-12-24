@@ -235,12 +235,19 @@ const WOODLAWN_PLAYGROUND_BRIEFING_IMAGE := preload("res://images/Woodlawn Enter
 const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Woodlawn Park.png")
 const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
 const STAGE2_VISUAL_EFFECTS := preload("res://scripts/stage2_visual_effects.gd")
-# Both beams originate within the front headlamp assembly at the nose of the 1328x720 chassis artwork.
-# Keep the paired origins together; neither is the amber side marker or lower chrome bumper.
-# Preserve the original upper/front lamp origin; place the second beam at the separate lower front headlamp.
-const STAGE2_TRUCK_HEADLIGHT_UVS := [Vector2(0.916, 0.658), Vector2(0.966, 0.735)]
-# Two distinct front lamp points on the police chassis: front corner and lower lamp.
-const STAGE2_POLICE_HEADLIGHT_UVS := [Vector2(0.950, 0.680), Vector2(0.950, 0.758)]
+# Headlamp UVs are pose-specific because the up/down chassis art changes the visible
+# front face. UVs are measured against each active texture, then transformed through
+# the live sprite so beams track both lane motion and the authored chassis pose.
+const STAGE2_TRUCK_HEADLIGHT_UVS_BY_POSE := {
+	"drive": [Vector2(0.916, 0.658), Vector2(0.966, 0.735)],
+	"swerve_up": [Vector2(0.916, 0.658), Vector2(0.936, 0.658)],
+	"swerve_down": [Vector2(0.879, 0.708), Vector2(0.879, 0.797)]
+}
+const STAGE2_POLICE_HEADLIGHT_UVS_BY_POSE := {
+	"drive": [Vector2(0.932, 0.662), Vector2(0.951, 0.662)],
+	"swerve_up": [Vector2(0.932, 0.662), Vector2(0.951, 0.662)],
+	"swerve_down": [Vector2(0.951, 0.667), Vector2(0.951, 0.708)]
+}
 
 const STREET_CANVAS_HEIGHT := 512.0
 # Stage One pursuers retain their physical speed while the 14-frame gait reaches
@@ -7793,8 +7800,9 @@ func _process(delta: float) -> void:
 		var truck_headlight_positions: Array[Vector2] = [truck_position, truck_position]
 		if is_instance_valid(stage2_truck_art) and stage2_truck_art.texture != null:
 			var truck_texture_size := Vector2(stage2_truck_art.texture.get_size())
-			for lamp_index in range(STAGE2_TRUCK_HEADLIGHT_UVS.size()):
-				var lamp_uv: Vector2 = STAGE2_TRUCK_HEADLIGHT_UVS[lamp_index]
+			var truck_pose_uvs: Array = STAGE2_TRUCK_HEADLIGHT_UVS_BY_POSE.get(stage2_truck_animation_name, STAGE2_TRUCK_HEADLIGHT_UVS_BY_POSE["drive"])
+			for lamp_index in range(mini(truck_pose_uvs.size(), truck_headlight_positions.size())):
+				var lamp_uv: Vector2 = truck_pose_uvs[lamp_index]
 				var lamp_local := Vector2(
 					(lamp_uv.x - 0.5) * truck_texture_size.x,
 					(lamp_uv.y - 0.5) * truck_texture_size.y
@@ -7805,8 +7813,9 @@ func _process(delta: float) -> void:
 			var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
 			if police_texture != null:
 				var police_texture_size := Vector2(police_texture.get_size())
-				for lamp_index in range(STAGE2_POLICE_HEADLIGHT_UVS.size()):
-					var lamp_uv: Vector2 = STAGE2_POLICE_HEADLIGHT_UVS[lamp_index]
+				var police_pose_uvs: Array = STAGE2_POLICE_HEADLIGHT_UVS_BY_POSE.get(stage2_police_sprite.animation, STAGE2_POLICE_HEADLIGHT_UVS_BY_POSE["drive"])
+				for lamp_index in range(mini(police_pose_uvs.size(), police_headlight_positions.size())):
+					var lamp_uv: Vector2 = police_pose_uvs[lamp_index]
 					var lamp_local := Vector2(
 						(lamp_uv.x - 0.5) * police_texture_size.x,
 						(lamp_uv.y - 0.5) * police_texture_size.y

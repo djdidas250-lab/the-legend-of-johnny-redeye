@@ -2609,3 +2609,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - The police beams use a shorter throw than the truck beams, are hidden when the cruiser encounter is inactive, and do not alter police movement, collision, lane arbitration, wheels, axle calibration, or draw-order rules.
 - Expanded gameplay smoke coverage to verify both police beams are present, visible, separately positioned, and updated from the measured police headlamp coordinates.
 - **CI correction:** Build #2327 exposed a stale source-contract assertion that still expected the pre-police-headlight `update_scene_state` argument list. The test now checks the expanded signature and police lamp-coordinate transform; no production behavior is being weakened.
+
+
+### 2026-12-24 — Stage 2 road-sheen removal and pose-aware headlight origins
+- Removed the Stage 2 animated road-sheen/reflection overlay entirely, including its shader, node construction, and renderer warm-up probe. Other Stage 2 lighting, police/truck light pools, wreck smoke, and both vehicles' headlight beams remain.
+- Headlight source coordinates are now selected by the active chassis pose (drive, swerve-up, or swerve-down) for both the truck and police cruiser. Each source point is transformed through the currently rendered sprite every frame, so the beams follow the visible nose/headlamp assembly through lane changes rather than remaining fixed at straight-pose coordinates.
+- Police beam origins were moved up from the lower bumper region into the front headlamp area. The swerve-down pose uses the exposed front-facing lamp assembly; the straight/up poses use the visible front corner lamps. UVs are calibrated against the supplied chassis images and remain a visual candidate pending device confirmation.
+- Scope: Stage 1, lane arbitration, collision logic, wheel/axle calibration, z-order, and audio are unchanged.
