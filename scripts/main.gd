@@ -3857,12 +3857,30 @@ func _stage2_police_has_fully_cleared_truck() -> bool:
 	return bumper_gap >= STAGE2_VEHICLE_CLEARANCE_PIXELS
 
 
-func _stage2_begin_police_yield(truck_current_lane: int) -> bool:
+func _stage2_begin_police_yield(truck_target_lane: int, truck_current_lane: int) -> bool:
 	if stage2_police_lane_swerve_active or not is_instance_valid(stage2_police_root):
 		return false
 	var lane_y := _stage2_lane_y_positions()
-	var safe_lane := clampi(truck_current_lane, 0, 2)
-	if safe_lane == stage2_police_lane_index or safe_lane >= lane_y.size():
+	var target_lane := clampi(truck_target_lane, 0, 2)
+	var current_lane := clampi(truck_current_lane, 0, 2)
+	# Yield away from the lane the truck is entering and avoid the lane it is
+	# still occupying during the transition. In the middle-to-top example this
+	# selects bottom, rather than sending the cruiser into the truck's vacated-
+	# but-not-yet-clear middle lane.
+	var alternate_lanes: Array[int] = []
+	for candidate_lane in range(3):
+		if candidate_lane != target_lane and candidate_lane != current_lane and candidate_lane < lane_y.size():
+			alternate_lanes.append(candidate_lane)
+	# If the truck is already in its requested lane, any other lane is a valid
+	# yield destination; never select the lane the truck is protecting.
+	if alternate_lanes.is_empty():
+		for candidate_lane in range(3):
+			if candidate_lane != target_lane and candidate_lane < lane_y.size():
+				alternate_lanes.append(candidate_lane)
+	if alternate_lanes.is_empty():
+		return false
+	var safe_lane := alternate_lanes[0]
+	if safe_lane == stage2_police_lane_index:
 		return false
 	stage2_police_lane_swerve_start_lane = stage2_police_lane_index
 	stage2_police_lane_swerve_start_y = stage2_police_root.position.y
@@ -3881,7 +3899,7 @@ func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int) -> bool:
 	if stage2_police_lane_index != clampi(target_lane, 0, 2):
 		return true
 	if _stage2_police_is_behind_truck():
-		return _stage2_begin_police_yield(current_lane)
+		return _stage2_begin_police_yield(target_lane, current_lane)
 	# Do not let a lane transition enter an alongside police car. The prior
 	# overlap/recoil response ran only after sprite overlap, allowing the truck
 	# to visually clip through the police before the reverse transition began.
