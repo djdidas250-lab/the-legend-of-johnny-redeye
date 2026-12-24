@@ -162,7 +162,15 @@ func _ready() -> void:
 	if not _check(upward_depth_overlap and not upward_depth_separated and not downward_depth_overlap and truck_depth_clears_police_wheels and depth_override_starts_immediately and recoil_depth_overlap and not recoil_depth_separated and recoil_depth_path_enabled, "The truck must remain above police chassis and wheels during an overlapping collision recoil, then release the override after horizontal separation; ordinary upward-pass and downward sorting rules must remain intact."): return
 	var physics_depth_order := process_block.find("_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)") < process_block.find("_stage2_enforce_police_lane_invariant()", process_block.find("_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)")) and process_block.find("_stage2_enforce_police_lane_invariant()", process_block.find("_stage2_guard_vehicle_overlap(previous_truck_footprint, previous_police_footprint)")) < process_block.find("_stage2_preserve_truck_depth_order_during_upward_pass()")
 	var debug_guard_logs := process_block.contains('_stage2_log_collision_guard_state("PRE_GUARD")') and process_block.contains('_stage2_log_collision_guard_state("POST_GUARD")') and process_block.contains("if OS.is_debug_build():") and davy_script_text.contains('print("[STAGE2_COLLISION] %s')
-	var symmetric_recoil_contact := davy_script_text.contains("if shift_target_lane == police_lane:") and davy_script_text.contains("var collision_progress_threshold := 0.15") and davy_script_text.contains("stage2_truck_collision_recoil_active = true") and davy_script_text.contains("if stage2_truck_collision_recoil_active:")
+	var collision_guard_start := davy_script_text.find("func _stage2_guard_vehicle_overlap(")
+	var collision_guard_end := davy_script_text.find("\nfunc ", collision_guard_start + 8)
+	var collision_guard_source := davy_script_text.substr(collision_guard_start, collision_guard_end - collision_guard_start) if collision_guard_start >= 0 and collision_guard_end > collision_guard_start else ""
+	var ram_swerve_start := davy_script_text.find("func _stage2_on_right_ram_swerve(")
+	var ram_swerve_end := davy_script_text.find("\nfunc ", ram_swerve_start + 8)
+	var ram_swerve_source := davy_script_text.substr(ram_swerve_start, ram_swerve_end - ram_swerve_start) if ram_swerve_start >= 0 and ram_swerve_end > ram_swerve_start else ""
+	var symmetric_recoil_contact := davy_script_text.contains("if shift_target_lane == police_lane:") and collision_guard_source.contains("_stage2_vehicle_alpha_masks_overlap()") and davy_script_text.contains("func _stage2_sprite_alpha_masks_overlap(") and davy_script_text.contains("func _stage2_vehicle_alpha_masks_overlap()") and collision_guard_source.contains("stage2_truck_collision_recoil_active = true") and not collision_guard_source.begins_with("func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:\n\tif stage2_police_wrecked or stage2_truck_ram_intent_active")
+	var ram_requires_physical_clearance := ram_swerve_source.contains("_stage2_police_has_fully_cleared_truck()") and collision_guard_source.contains("if stage2_truck_ram_intent_active and _stage2_police_has_fully_cleared_truck():") and collision_guard_source.find("stage2_truck_collision_recoil_active") < collision_guard_source.find("if stage2_truck_ram_intent_active")
+
 	var lane_entry_recoil_cases_pass := true
 	for police_lane in [0, 2]:
 		var start_lane := int(game.call("_stage2_lane_index_for_offset", game.call("_stage2_lane_offset_for_index", 1)))
@@ -209,7 +217,8 @@ func _ready() -> void:
 	depth_police_root.queue_free()
 	if not _check(physics_depth_order, "Depth arbitration must run after the last police-lane invariant in _physics_process()."): return
 	if not _check(debug_guard_logs, "Debug builds must emit both PRE_GUARD and POST_GUARD collision traces."): return
-	if not _check(lane_entry_recoil_cases_pass, "Lane 1-to-2 and Lane 1-to-0 must both be represented by the shared symmetric recoil-contact path."): return
+	if not _check(lane_entry_recoil_cases_pass and symmetric_recoil_contact, "Lane 1-to-2 and Lane 1-to-0 must use actual visible alpha-mask contact and the shared symmetric recoil path."): return
+	if not _check(ram_requires_physical_clearance, "RAM intent must not bypass recoil protection until the police vehicle has physically cleared the truck."): return
 	if not _check(post_invariant_depth_order_pass, "The shared recoil-depth helper must keep the truck root at least two z_index steps above the police root during horizontal overlap for both outer lanes."): return
 	var behind_lane_sweep_probe := bool(game.call("_stage2_swept_vehicle_footprints_overlap", Rect2(100.0, 200.0, 120.0, 30.0), Rect2(100.0, 120.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0), Rect2(-80.0, 200.0, 120.0, 30.0)))
 	if not _check(not behind_lane_sweep_probe, "A police car behind the truck in its original lane must not create a false collision while the truck changes lanes."): return
