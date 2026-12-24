@@ -2641,3 +2641,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Missions One and Three now add two encounters each using the existing full-road distribution; their final encounters remain positioned near the panorama's end. Mission Two's denser encounter formula is unchanged.
 - Added gameplay smoke-test contracts for the Mission One/Three count increase and the road-travel-versus-fallback movement rule. Stage One, lanes, collision windows, enemy actions, animations, and mission-two density are unchanged.
 - Android workflow and APK verification are pending. Do not ask for device testing until the latest full workflow succeeds and its APK artifact is confirmed.
+
+
+## 2026-12-24 — Restore Stage Two clown forward movement
+- Corrected the prior clown-coverage change: every living, non-action Stage Two clown again advances its world_x independently at STAGE2_CLOWN_FORWARD_SPEED (34px/s), regardless of whether the driving update supplies road-scroll travel. The walk-cycle distance continues to use measured road travel when available.
+- To preserve the requested near-end encounters without removing clown locomotion, the final encounter's initial offset now compensates for both 34px/s clown movement and the configured road speed. It is scheduled to reach the truck about 120px of panorama scroll before the road limit, rather than being exhausted early or arriving after the truck begins exiting.
+- Missions One and Three retain the two additional encounters each; Mission Two's denser encounter count is unchanged. Updated gameplay smoke tests explicitly require independent clown locomotion and the late-road distribution formula.
+- No Stage One code or behaviour changed. Android workflow #2337 validated the previous (incorrect) version; this corrective commit requires a fresh full Android workflow and APK verification before device testing.
