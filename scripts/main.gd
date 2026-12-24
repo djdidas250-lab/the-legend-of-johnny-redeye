@@ -3836,17 +3836,22 @@ func _stage2_get_texture_alpha_mask(texture: Texture2D) -> Dictionary:
 	var width := image.get_width()
 	var height := image.get_height()
 	var opaque_points: Array[Vector2i] = []
+	var opaque_rows: Array[PackedInt32Array] = []
 	var opaque_mask := PackedByteArray()
 	opaque_mask.resize(width * height)
 	for y in range(height):
+		var row_pixels := PackedInt32Array()
 		for x in range(width):
 			if image.get_pixel(x, y).a > 0.05:
 				opaque_points.append(Vector2i(x, y))
+				row_pixels.append(x)
 				opaque_mask[y * width + x] = 1
+		opaque_rows.append(row_pixels)
 	var alpha_mask := {
 		"width": width,
 		"height": height,
 		"opaque_points": opaque_points,
+		"opaque_rows": opaque_rows,
 		"mask": opaque_mask
 	}
 	stage2_texture_alpha_mask_cache[texture_id] = alpha_mask
@@ -3900,22 +3905,52 @@ func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Textur
 		flip_b_v = (sprite_b as AnimatedSprite2D).flip_v
 	var half_a := texture_a.get_size() * 0.5 if centered_a else Vector2.ZERO
 	var half_b := texture_b.get_size() * 0.5 if centered_b else Vector2.ZERO
-	for pixel_a in points_a:
-		var source_pixel := Vector2(pixel_a) + Vector2(0.5, 0.5)
-		if flip_a:
-			source_pixel.x = texture_a.get_width() - source_pixel.x
-		var world_point := sprite_a.to_global(source_pixel - half_a + offset_a)
-		var local_b := sprite_b.to_local(world_point) - offset_b + half_b
-		var bx := floori(local_b.x)
-		var by := floori(local_b.y)
-		if flip_b:
-			bx = width_b - 1 - bx
-		if flip_b_v:
-			by = height_b - 1 - by
-		if bx < 0 or by < 0 or bx >= width_b or by >= height_b:
-			continue
-		if mask_b[by * width_b + bx] != 0:
-			return true
+	# Restrict the source-pixel walk to the actual canvas-space intersection.
+	# The old implementation visited every opaque pixel in the full truck or
+	# wreck texture even when only a narrow bumper strip could possibly touch.
+	var overlap_bounds := bounds_a.intersection(bounds_b)
+	var overlap_local_corners := PackedVector2Array()
+	for world_corner in overlap_bounds.get_corners():
+		var local_corner := sprite_a.to_local(world_corner) + half_a - offset_a
+		overlap_local_corners.append(local_corner)
+	var min_source_x := texture_a.get_width()
+	var max_source_x := -1
+	var min_source_y := texture_a.get_height()
+	var max_source_y := -1
+	for local_corner in overlap_local_corners:
+		min_source_x = mini(min_source_x, floori(local_corner.x) - 1)
+		max_source_x = maxi(max_source_x, ceili(local_corner.x) + 1)
+		min_source_y = mini(min_source_y, floori(local_corner.y) - 1)
+		max_source_y = maxi(max_source_y, ceili(local_corner.y) + 1)
+	min_source_x = clampi(min_source_x, 0, texture_a.get_width() - 1)
+	max_source_x = clampi(max_source_x, 0, texture_a.get_width() - 1)
+	min_source_y = clampi(min_source_y, 0, texture_a.get_height() - 1)
+	max_source_y = clampi(max_source_y, 0, texture_a.get_height() - 1)
+	if min_source_x > max_source_x or min_source_y > max_source_y:
+		return false
+	var opaque_rows: Array = alpha_mask_a.get("opaque_rows", [])
+	if opaque_rows.size() != texture_a.get_height():
+		return false
+	for source_y in range(min_source_y, max_source_y + 1):
+		var row_pixels: PackedInt32Array = opaque_rows[source_y]
+		for source_x in row_pixels:
+			if source_x < min_source_x or source_x > max_source_x:
+				continue
+			var source_pixel := Vector2(source_x + 0.5, source_y + 0.5)
+			if flip_a:
+				source_pixel.x = texture_a.get_width() - source_pixel.x
+			var world_point := sprite_a.to_global(source_pixel - half_a + offset_a)
+			var local_b := sprite_b.to_local(world_point) - offset_b + half_b
+			var bx := floori(local_b.x)
+			var by := floori(local_b.y)
+			if flip_b:
+				bx = width_b - 1 - bx
+			if flip_b_v:
+				by = height_b - 1 - by
+			if bx < 0 or by < 0 or bx >= width_b or by >= height_b:
+				continue
+			if mask_b[by * width_b + bx] != 0:
+				return true
 	return false
 
 func _stage2_vehicle_alpha_masks_overlap() -> bool:
