@@ -361,6 +361,8 @@ var stage2_police_layer: Node2D
 var stage2_police_wreck_layer: Node2D
 var stage2_police_wreck_root: Node2D
 var stage2_police_wreck_sprite: AnimatedSprite2D
+var stage2_police_older_wreck_roots: Array[Node2D] = []
+var stage2_police_older_wreck_sprites: Array[AnimatedSprite2D] = []
 var stage2_police_root: Node2D
 var stage2_police_sprite: AnimatedSprite2D
 var stage2_police_front_axle: Marker2D
@@ -4598,9 +4600,9 @@ func _stage2_update_police_wreck_impact(delta: float) -> bool:
 func _stage2_detach_completed_police_wreck() -> void:
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_explosion_sprite):
 		return
-	if is_instance_valid(stage2_police_wreck_root):
-		push_warning("A second police wreck completed before the previous wreck left the road.")
-		return
+	if is_instance_valid(stage2_police_wreck_root) and is_instance_valid(stage2_police_wreck_sprite):
+		stage2_police_older_wreck_roots.append(stage2_police_wreck_root)
+		stage2_police_older_wreck_sprites.append(stage2_police_wreck_sprite)
 	if not is_instance_valid(stage2_police_wreck_layer):
 		stage2_police_wreck_layer = Node2D.new()
 		stage2_police_wreck_layer.name = "Stage2PersistentPoliceWrecks"
@@ -4614,6 +4616,24 @@ func _stage2_detach_completed_police_wreck() -> void:
 
 
 func _stage2_update_persistent_police_wreck(delta: float) -> void:
+	for wreck_index in range(stage2_police_older_wreck_roots.size() - 1, -1, -1):
+		var older_root := stage2_police_older_wreck_roots[wreck_index]
+		var older_sprite := stage2_police_older_wreck_sprites[wreck_index]
+		if not is_instance_valid(older_root) or not is_instance_valid(older_sprite):
+			stage2_police_older_wreck_roots.remove_at(wreck_index)
+			stage2_police_older_wreck_sprites.remove_at(wreck_index)
+			continue
+		older_root.position.x -= stage2_drive_speed * maxf(delta, 0.0)
+		var older_count := older_sprite.sprite_frames.get_frame_count("explosion")
+		var older_half_width := 150.0
+		if older_count > 0:
+			var older_texture := older_sprite.sprite_frames.get_frame_texture("explosion", older_count - 1)
+			if older_texture != null:
+				older_half_width = older_texture.get_width() * 0.5 * absf(older_sprite.scale.x)
+		if older_root.position.x + older_half_width < 0.0:
+			older_root.queue_free()
+			stage2_police_older_wreck_roots.remove_at(wreck_index)
+			stage2_police_older_wreck_sprites.remove_at(wreck_index)
 	if not is_instance_valid(stage2_police_wreck_root) or not is_instance_valid(stage2_police_wreck_sprite):
 		return
 	if _stage2_update_police_wreck_impact(delta):
@@ -4759,6 +4779,11 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 		stage2_police_wreck_root.queue_free()
 	stage2_police_wreck_root = null
 	stage2_police_wreck_sprite = null
+	for older_root in stage2_police_older_wreck_roots:
+		if is_instance_valid(older_root):
+			older_root.queue_free()
+	stage2_police_older_wreck_roots.clear()
+	stage2_police_older_wreck_sprites.clear()
 	if is_instance_valid(stage2_police_wreck_layer):
 		stage2_police_wreck_layer.queue_free()
 	stage2_police_wreck_layer = null
