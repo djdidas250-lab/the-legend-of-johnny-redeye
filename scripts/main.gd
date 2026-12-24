@@ -396,6 +396,7 @@ var stage2_police_light_glow_texture: Texture2D
 var stage2_police_wreck_shadow: Polygon2D
 var stage2_texture_visible_bounds_cache: Dictionary = {}
 var stage2_texture_opaque_pixels_cache: Dictionary = {}
+var stage2_texture_alpha_mask_cache: Dictionary = {}
 var stage2_texture_contact_edge_cache: Dictionary = {}
 
 # Temporary Stage Two performance diagnostics. These counters observe work only;
@@ -3770,6 +3771,38 @@ func _stage2_sprite_alpha_masks_overlap(sprite_a: Node2D, texture_a: Texture2D, 
 	stage2_perf_alpha_max_ms = maxf(stage2_perf_alpha_max_ms, elapsed_ms)
 	return overlap_result
 
+func _stage2_get_texture_alpha_mask(texture: Texture2D) -> Dictionary:
+	if texture == null:
+		return {}
+	var texture_id := texture.get_instance_id()
+	if stage2_texture_alpha_mask_cache.has(texture_id):
+		return stage2_texture_alpha_mask_cache[texture_id]
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return {}
+	if image.is_compressed() and image.decompress() != OK:
+		return {}
+	var width := image.get_width()
+	var height := image.get_height()
+	var opaque_points: Array[Vector2i] = []
+	var opaque_mask := PackedByteArray()
+	opaque_mask.resize(width * height)
+	for y in range(height):
+		for x in range(width):
+			if image.get_pixel(x, y).a > 0.05:
+				opaque_points.append(Vector2i(x, y))
+				opaque_mask[y * width + x] = 1
+	var alpha_mask := {
+		"width": width,
+		"height": height,
+		"opaque_points": opaque_points,
+		"mask": opaque_mask
+	}
+	stage2_texture_alpha_mask_cache[texture_id] = alpha_mask
+	stage2_texture_opaque_pixels_cache[texture_id] = opaque_points
+	return alpha_mask
+
+
 func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Texture2D, sprite_b: Node2D, texture_b: Texture2D) -> bool:
 	if not is_instance_valid(sprite_a) or not is_instance_valid(sprite_b) or texture_a == null or texture_b == null:
 		return false
@@ -3777,24 +3810,17 @@ func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Textur
 	var bounds_b := _stage2_sprite_visible_canvas_bounds(sprite_b, _stage2_texture_visible_bounds(texture_b))
 	if bounds_a.size == Vector2.ZERO or bounds_b.size == Vector2.ZERO or not bounds_a.intersects(bounds_b):
 		return false
-	var points_a: Array = stage2_texture_opaque_pixels_cache.get(texture_a.get_instance_id(), [])
-	if points_a.is_empty():
-		var image_a := texture_a.get_image()
-		if image_a == null or image_a.is_empty():
-			return false
-		if image_a.is_compressed() and image_a.decompress() != OK:
-			return false
-		for y in range(image_a.get_height()):
-			for x in range(image_a.get_width()):
-				if image_a.get_pixel(x, y).a > 0.05:
-					points_a.append(Vector2i(x, y))
-		stage2_texture_opaque_pixels_cache[texture_a.get_instance_id()] = points_a
-	if points_a.is_empty():
+	var alpha_mask_a := _stage2_get_texture_alpha_mask(texture_a)
+	if alpha_mask_a.is_empty():
 		return false
-	var image_b := texture_b.get_image()
-	if image_b == null or image_b.is_empty():
+	var alpha_mask_b := _stage2_get_texture_alpha_mask(texture_b)
+	if alpha_mask_b.is_empty():
 		return false
-	if image_b.is_compressed() and image_b.decompress() != OK:
+	var points_a: Array = alpha_mask_a.get("opaque_points", [])
+	var mask_b: PackedByteArray = alpha_mask_b.get("mask", PackedByteArray())
+	var width_b := int(alpha_mask_b.get("width", 0))
+	var height_b := int(alpha_mask_b.get("height", 0))
+	if points_a.is_empty() or mask_b.is_empty() or width_b <= 0 or height_b <= 0:
 		return false
 	var offset_a := Vector2.ZERO
 	var centered_a := true
@@ -3832,15 +3858,14 @@ func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Textur
 		var bx := floori(local_b.x)
 		var by := floori(local_b.y)
 		if flip_b:
-			bx = texture_b.get_width() - 1 - bx
+			bx = width_b - 1 - bx
 		if flip_b_v:
-			by = texture_b.get_height() - 1 - by
-		if bx < 0 or by < 0 or bx >= image_b.get_width() or by >= image_b.get_height():
+			by = height_b - 1 - by
+		if bx < 0 or by < 0 or bx >= width_b or by >= height_b:
 			continue
-		if image_b.get_pixel(bx, by).a > 0.05:
+		if mask_b[by * width_b + bx] != 0:
 			return true
 	return false
-
 
 func _stage2_vehicle_alpha_masks_overlap() -> bool:
 	var truck_texture := _stage2_get_truck_current_frame_texture()
