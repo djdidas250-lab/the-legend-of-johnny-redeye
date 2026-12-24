@@ -370,6 +370,7 @@ var stage2_truck_front_wheel_scale := 1.0
 var stage2_truck_swerve_scales: Dictionary = {}
 var stage2_drive_clown_layer: Node2D
 var stage2_drive_clowns: Array[Dictionary] = []
+var stage2_clown_splatter_particle_texture: Texture2D
 var stage2_police_sprite_frames_cache: Dictionary = {}
 var stage2_police_layer: Node2D
 var stage2_police_wreck_layer: Node2D
@@ -3416,6 +3417,8 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 
 
 func _make_stage2_clown_splatter_particle_texture() -> Texture2D:
+	if stage2_clown_splatter_particle_texture != null:
+		return stage2_clown_splatter_particle_texture
 	var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	image.fill(Color.TRANSPARENT)
 	for y in range(16):
@@ -3424,8 +3427,8 @@ func _make_stage2_clown_splatter_particle_texture() -> Texture2D:
 			if distance <= 1.0:
 				var alpha := pow(1.0 - distance, 1.6)
 				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
-	return ImageTexture.create_from_image(image)
-
+	stage2_clown_splatter_particle_texture = ImageTexture.create_from_image(image)
+	return stage2_clown_splatter_particle_texture
 
 func _spawn_stage2_clown_impact_effect(impact_position: Vector2, ground_y: float) -> void:
 	if not is_instance_valid(stage2_drive_clown_layer):
