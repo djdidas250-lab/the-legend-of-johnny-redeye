@@ -3651,7 +3651,7 @@ func _create_stage2_police_encounter(preserve_wreck: bool = false) -> void:
 	stage2_police_light_glow = Sprite2D.new()
 	stage2_police_light_glow.name = "PoliceEmergencyBeaconGlow"
 	var stage2_glow_profile_start_usec := Time.get_ticks_usec()
-	stage2_police_light_glow.texture = _make_stage2_police_light_glow_texture()
+	stage2_police_light_glow.texture = stage2_police_light_glow_texture if stage2_police_light_glow_texture != null else _make_stage2_police_light_glow_texture()
 	stage2_perf_last_glow_texture_ms = float(Time.get_ticks_usec() - stage2_glow_profile_start_usec) / 1000.0
 	stage2_police_light_glow.centered = true
 	stage2_police_light_glow.scale = Vector2(1.45, 1.1) / maxf(stage2_police_chassis_scale, 0.001)
@@ -3770,6 +3770,57 @@ func _stage2_sprite_alpha_masks_overlap(sprite_a: Node2D, texture_a: Texture2D, 
 	stage2_perf_alpha_total_ms += elapsed_ms
 	stage2_perf_alpha_max_ms = maxf(stage2_perf_alpha_max_ms, elapsed_ms)
 	return overlap_result
+
+func _stage2_prewarm_vehicle_alpha_masks() -> bool:
+	# Run during the Mission Two briefing pipeline, before the driving scene is
+	# revealed. This moves image extraction, decompression and alpha scanning
+	# out of live truck/police/wreck contact checks.
+	if stage2_police_light_glow_texture == null:
+		stage2_police_light_glow_texture = _make_stage2_police_light_glow_texture()
+	if stage2_police_explosion_frames_cache == null:
+		stage2_police_explosion_frames_cache = _make_stage2_police_explosion_frames()
+	if stage2_police_explosion_frames_cache == null:
+		return false
+	var collision_textures: Array[Texture2D] = []
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		var truck_frames: Array = stage2_truck_animation_frames.get(animation_name, [])
+		for frame_texture in truck_frames:
+			if frame_texture is Texture2D:
+				collision_textures.append(frame_texture as Texture2D)
+	for animation_name in ["drive", "swerve_up", "swerve_down"]:
+		var police_frames: SpriteFrames = stage2_police_sprite_frames_cache.get("frames") as SpriteFrames
+		if police_frames == null or not police_frames.has_animation(animation_name):
+			return false
+		for frame_index in range(police_frames.get_frame_count(animation_name)):
+			var frame_texture := police_frames.get_frame_texture(animation_name, frame_index)
+			if frame_texture != null:
+				collision_textures.append(frame_texture)
+	for wheel_texture in [STAGE2_TRUCK_WHEEL_TEXTURE]:
+		if wheel_texture != null:
+			collision_textures.append(wheel_texture)
+	var explosion_last_frame := stage2_police_explosion_frames_cache.get_frame_count("explosion") - 1
+	if explosion_last_frame < 0:
+		return false
+	var rubble_texture := stage2_police_explosion_frames_cache.get_frame_texture("explosion", explosion_last_frame)
+	if rubble_texture == null:
+		return false
+	collision_textures.append(rubble_texture)
+	var unique_texture_ids: Dictionary = {}
+	for texture in collision_textures:
+		if texture == null:
+			continue
+		var texture_id := texture.get_instance_id()
+		if unique_texture_ids.has(texture_id):
+			continue
+		unique_texture_ids[texture_id] = true
+		if _stage2_get_texture_alpha_mask(texture).is_empty():
+			push_error("Mission Two alpha-mask preload failed for texture instance %d." % texture_id)
+			return false
+	print("[MISSION 2 PRELOAD] COLLISION_MASKS_READY textures=", unique_texture_ids.size(),
+		" glow_cached=", stage2_police_light_glow_texture != null,
+		" explosion_frames_cached=", stage2_police_explosion_frames_cache.get_frame_count("explosion"))
+	return true
+
 
 func _stage2_get_texture_alpha_mask(texture: Texture2D) -> Dictionary:
 	if texture == null:
@@ -5870,6 +5921,10 @@ func _start_stage2_mission_two_preload() -> void:
 	_setup_stage2_driving_atmosphere()
 	if is_instance_valid(horror_atmosphere):
 		horror_atmosphere.visible = false
+	if not _stage2_prewarm_vehicle_alpha_masks():
+		stage2_mission_two_preload_failed = true
+		push_error("Mission Two vehicle collision textures could not be prewarmed.")
+		return
 	_create_stage2_police_encounter()
 	if is_instance_valid(stage2_police_layer):
 		stage2_police_layer.visible = false
