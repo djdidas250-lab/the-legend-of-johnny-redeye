@@ -49,10 +49,10 @@ shader_type canvas_item;
 render_mode unshaded, blend_add;
 void fragment() {
     vec2 uv = UV;
-    float forward = smoothstep(0.0, 0.22, uv.x) * (1.0 - smoothstep(0.86, 1.0, uv.x));
-    float half_width = mix(0.06, 0.46, uv.x);
-    float lateral = 1.0 - smoothstep(half_width * 0.34, half_width, abs(uv.y - 0.5));
-    float falloff = 1.0 - smoothstep(0.48, 1.0, uv.x);
+    float forward = 1.0 - smoothstep(0.0, 0.95, uv.x);
+    float half_width = mix(0.055, 0.46, uv.x);
+    float lateral = 1.0 - smoothstep(half_width * 0.30, half_width, abs(uv.y - 0.5));
+    float falloff = 1.0 - smoothstep(0.58, 1.0, uv.x);
     float alpha = forward * lateral * falloff * 0.22;
     COLOR = vec4(vec3(0.72, 0.78, 0.92), alpha);
 }
