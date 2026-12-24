@@ -66,10 +66,14 @@ var _police_red_light: PointLight2D
 var _police_blue_light: PointLight2D
 var _truck_red_light: PointLight2D
 var _truck_blue_light: PointLight2D
+var _wreck_red_light: PointLight2D
+var _wreck_blue_light: PointLight2D
 var _police_red_pool: Sprite2D
 var _police_blue_pool: Sprite2D
 var _truck_red_pool: Sprite2D
 var _truck_blue_pool: Sprite2D
+var _wreck_red_pool: Sprite2D
+var _wreck_blue_pool: Sprite2D
 var _headlight_beam: Sprite2D
 var _wreck_smoke: Array[CPUParticles2D] = []
 var _soft_texture: Texture2D
@@ -175,10 +179,14 @@ func _build_emergency_lighting() -> void:
     _police_blue_light = _make_light(Color(0.035, 0.22, 1.0), 0.0, 3.6)
     _truck_red_light = _make_light(Color(1.0, 0.035, 0.025), 0.0, 2.6)
     _truck_blue_light = _make_light(Color(0.035, 0.22, 1.0), 0.0, 2.6)
+    _wreck_red_light = _make_light(Color(1.0, 0.035, 0.025), 0.0, 2.8)
+    _wreck_blue_light = _make_light(Color(0.035, 0.22, 1.0), 0.0, 2.8)
     _police_red_pool = _make_pool("Stage2PoliceRedRoadSpill", Color(1.0, 0.035, 0.025, 0.0), Vector2(3.6, 1.0))
     _police_blue_pool = _make_pool("Stage2PoliceBlueRoadSpill", Color(0.035, 0.22, 1.0, 0.0), Vector2(3.6, 1.0))
     _truck_red_pool = _make_pool("Stage2TruckRedReflection", Color(1.0, 0.035, 0.025, 0.0), Vector2(2.2, 0.7))
     _truck_blue_pool = _make_pool("Stage2TruckBlueReflection", Color(0.035, 0.22, 1.0, 0.0), Vector2(2.2, 0.7))
+    _wreck_red_pool = _make_pool("Stage2WreckRedResidualGlow", Color(1.0, 0.035, 0.025, 0.0), Vector2(2.7, 0.8))
+    _wreck_blue_pool = _make_pool("Stage2WreckBlueResidualGlow", Color(0.035, 0.22, 1.0, 0.0), Vector2(2.7, 0.8))
 
 func _build_headlight_beam() -> void:
     _headlight_beam = Sprite2D.new()
@@ -281,6 +289,18 @@ func update_scene_state(police_position: Vector2, police_active: bool, wreck_pos
     _truck_blue_pool.position = truck_position + Vector2(120.0, 4.0)
     _truck_red_pool.modulate.a = red_pulse * proximity * 0.10
     _truck_blue_pool.modulate.a = blue_pulse * proximity * 0.12
+    var has_wreck := not wreck_positions.is_empty()
+    var wreck_position := wreck_positions[0] if has_wreck else Vector2.ZERO
+    var wreck_red_pulse := pow(maxf(0.0, sin(_elapsed * 8.5)), 1.15)
+    var wreck_blue_pulse := pow(maxf(0.0, sin(_elapsed * 8.5 + PI * 0.78)), 1.15)
+    _wreck_red_light.position = wreck_position + Vector2(-12.0, -8.0)
+    _wreck_blue_light.position = wreck_position + Vector2(12.0, -8.0)
+    _wreck_red_light.energy = wreck_red_pulse * (0.42 if has_wreck else 0.0)
+    _wreck_blue_light.energy = wreck_blue_pulse * (0.48 if has_wreck else 0.0)
+    _wreck_red_pool.position = wreck_position + Vector2(0.0, 26.0)
+    _wreck_blue_pool.position = wreck_position + Vector2(0.0, 26.0)
+    _wreck_red_pool.modulate.a = wreck_red_pulse * (0.10 if has_wreck else 0.0)
+    _wreck_blue_pool.modulate.a = wreck_blue_pulse * (0.12 if has_wreck else 0.0)
     for material in _mist_materials:
         material.set_shader_parameter("red_wash", red_pulse * proximity)
         material.set_shader_parameter("blue_wash", blue_pulse * proximity)
