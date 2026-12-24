@@ -2657,3 +2657,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - No Stage One content, truck/police gameplay, clown logic, collision, audio, or workflows were intentionally changed. Android workflow/APK validation is pending for the seam-blending commits.
 
 - Follow-up compile-safety refinement: the per-join half-width cap explicitly casts the available-width division to `int` before adding the overlap to the typed integer array.
+
+
+## 2026-12-24 — Stage 2 Mission One Golden Variety music cutoff
+- Changed only the manual `STAGE2_DRIVING_MUSIC_DURATION` cutoff from 82.0 seconds to 55.2 seconds. This preserves the same approximate road-travel point after the driving speed increased from 175 px/s to 260 px/s (`82 × 175 / 260 = 55.19`).
+- Added a gameplay smoke-test source contract requiring the calibrated 55.2-second value.
+- No other audio cues, fades, cinematic timing, driving speed, road scrolling, Stage One content, or Stage 2 gameplay systems were changed.
+- Android APK workflow verification is required before device testing; this change is not yet a preserved build.
