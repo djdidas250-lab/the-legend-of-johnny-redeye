@@ -529,7 +529,10 @@ The protected baseline branch is to remain unchanged by the development workflow
 6. Do not merge or promote development to the preserved baseline merely because CI passes. Promotion requires the user to install/test the APK, explicitly approve it, and the project to be polished.
 7. Before delivering any test APK, verify the exact development branch head SHA, the matching successful Android Actions run, and the APK release/artifact source. A green check alone is not proof that the correct baseline was used.
 
-### Stage 2 driving concept and current assets
+### Stage 2
+
+- Police destruction lane-lock update: on RAM impact, capture the cruiser’s currently visible lane, cancel any unfinished lane swerve, and keep the explosion/wreck fixed to that lane. Subsequent truck contact may produce a restrained rotation but cannot shift the wreck vertically. Regression checks cover impact lane capture and immutable wreck Y. Stage 1 remains unchanged.
+ driving concept and current assets
 
 - The planned sequence is a side-scrolling truck-driving beat-'em-up segment after the existing Stage 2 cinematic.
 - The street/background scrolls beneath the truck; the truck can move up and down the road; planned interactions include running down enemies and avoiding shopping carts/road obstacles.

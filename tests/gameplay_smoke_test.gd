@@ -1001,8 +1001,16 @@ func _ready() -> void:
 	var explosion_trigger_start := davy_script_text.find("func _stage2_trigger_police_explosion()")
 	var explosion_trigger_end := davy_script_text.find("\nfunc ", explosion_trigger_start + 8)
 	var explosion_trigger_source := davy_script_text.substr(explosion_trigger_start, explosion_trigger_end - explosion_trigger_start)
-	var wreck_lane_capture_valid := explosion_trigger_source.contains("impact_y = stage2_police_root.position.y") and explosion_trigger_source.contains("var nearest_lane_gap := INF") and explosion_trigger_source.contains("destruction_lane = candidate_lane") and explosion_trigger_source.contains("stage2_police_wreck_y = lane_positions[destruction_lane]")
-	if not _check(wreck_lane_capture_valid, "A police wreck must be assigned to the lane the car visibly occupies at impact, not a swerve's unfinished destination lane."): return
+	var wreck_lane_capture_valid := explosion_trigger_source.contains("impact_y = stage2_police_root.position.y") and explosion_trigger_source.contains("var nearest_lane_gap := INF") and explosion_trigger_source.contains("destruction_lane = candidate_lane") and explosion_trigger_source.contains("stage2_police_lane_index = destruction_lane") and explosion_trigger_source.contains("stage2_police_lane_swerve_active = false") and explosion_trigger_source.contains("stage2_police_lane_swerve_visual_y = lane_positions[destruction_lane]") and explosion_trigger_source.contains("stage2_police_wreck_y = lane_positions[destruction_lane]")
+	if not _check(wreck_lane_capture_valid, "A destroyed cruiser must latch its currently visible lane, cancel any unfinished lane swerve, and stay centred in that lane."): return
+	var wreck_impact_start := davy_script_text.find("func _stage2_begin_wreck_impact_if_contact()")
+	var wreck_impact_end := davy_script_text.find("\nfunc ", wreck_impact_start + 8)
+	var wreck_impact_source := davy_script_text.substr(wreck_impact_start, wreck_impact_end - wreck_impact_start)
+	var wreck_impact_update_start := davy_script_text.find("func _stage2_update_police_wreck_impact(delta: float)")
+	var wreck_impact_update_end := davy_script_text.find("\nfunc ", wreck_impact_update_start + 8)
+	var wreck_impact_update_source := davy_script_text.substr(wreck_impact_update_start, wreck_impact_update_end - wreck_impact_update_start)
+	var wreck_lane_immutable := wreck_impact_source.contains("stage2_police_wreck_impact_target_y = stage2_police_wreck_y") and wreck_impact_source.contains("stage2_police_wreck_impact_target_lane = stage2_police_wreck_lane_index") and wreck_impact_update_source.contains("stage2_police_wreck_y = stage2_police_wreck_impact_start_y") and not wreck_impact_update_source.contains("lerpf(stage2_police_wreck_impact_start_y")
+	if not _check(wreck_lane_immutable, "A completed police wreck may rotate on contact but must never interpolate or change its captured lane."): return
 
 
 	var police_respawn_start := davy_script_text.find("func _create_stage2_police_encounter(preserve_wreck: bool = false)")

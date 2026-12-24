@@ -4397,6 +4397,15 @@ func _stage2_trigger_police_explosion() -> void:
 		if lane_gap < nearest_lane_gap:
 			nearest_lane_gap = lane_gap
 			destruction_lane = candidate_lane
+	# Latch the visible impact lane immediately. Cancel any unfinished
+	# avoidance swerve so the explosion and the resulting wreck never travel
+	# vertically across the road after the hit.
+	stage2_police_lane_index = destruction_lane
+	stage2_police_lane_swerve_active = false
+	stage2_police_lane_swerve_start_y = lane_positions[destruction_lane]
+	stage2_police_lane_swerve_target_y = lane_positions[destruction_lane]
+	stage2_police_lane_swerve_visual_y = lane_positions[destruction_lane]
+	stage2_police_lane_swerve_elapsed = STAGE2_POLICE_LANE_SWERVE_SECONDS
 	stage2_police_wreck_lane_index = destruction_lane
 	stage2_police_wreck_impact_active = false
 	stage2_police_wreck_impact_elapsed = 0.0
@@ -4873,13 +4882,13 @@ func _stage2_begin_wreck_impact_if_contact() -> bool:
 		contact = _stage2_sprite_alpha_masks_overlap(stage2_truck_front_wheel, stage2_truck_front_wheel.texture, stage2_police_wreck_sprite, rubble_texture)
 	if not contact:
 		return false
-	var lane_positions: Array[float] = _stage2_lane_y_positions()
-	var target_lane := 0 if stage2_police_wreck_lane_index == 1 else 1
+	# Contact with the truck may jolt/rotate the rubble, but it must never
+	# displace a destroyed cruiser into another lane.
 	stage2_police_wreck_impact_active = true
 	stage2_police_wreck_impact_elapsed = 0.0
 	stage2_police_wreck_impact_start_y = stage2_police_wreck_y
-	stage2_police_wreck_impact_target_y = lane_positions[target_lane]
-	stage2_police_wreck_impact_target_lane = target_lane
+	stage2_police_wreck_impact_target_y = stage2_police_wreck_y
+	stage2_police_wreck_impact_target_lane = stage2_police_wreck_lane_index
 	_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2WreckImpactSFX")
 	return true
 
@@ -4890,8 +4899,9 @@ func _stage2_update_police_wreck_impact(delta: float) -> bool:
 	const WRECK_IMPACT_SECONDS := 0.42
 	stage2_police_wreck_impact_elapsed = minf(stage2_police_wreck_impact_elapsed + maxf(delta, 0.0), WRECK_IMPACT_SECONDS)
 	var progress := clampf(stage2_police_wreck_impact_elapsed / WRECK_IMPACT_SECONDS, 0.0, 1.0)
-	var eased := _stage2_smootherstep(progress)
-	stage2_police_wreck_y = lerpf(stage2_police_wreck_impact_start_y, stage2_police_wreck_impact_target_y, eased)
+	# Preserve the captured lane for the entire impact response. Only a
+	# restrained rotational jolt is allowed; vertical translation is forbidden.
+	stage2_police_wreck_y = stage2_police_wreck_impact_start_y
 	if is_instance_valid(stage2_police_wreck_sprite):
 		stage2_police_wreck_sprite.rotation = sin(progress * PI) * 0.10
 	if progress >= 1.0:
