@@ -225,6 +225,38 @@ func _build_wreck_smoke_pool() -> void:
         add_child(smoke)
         _wreck_smoke.append(smoke)
 
+func prewarm_rendering() -> void:
+    # Compile the small effect shaders and upload generated textures beneath the
+    # briefing/cinematic layers. The nearly transparent probes are removed as
+    # soon as the renderer has completed one frame.
+    var warm_layer := CanvasLayer.new()
+    warm_layer.name = "Stage2VisualEffectsWarmup"
+    warm_layer.layer = 39
+    get_tree().root.add_child(warm_layer)
+    var probes: Array[Dictionary] = [
+        {"texture": _make_white_texture(), "material": _mist_materials[0]},
+        {"texture": _make_white_texture(), "material": _mist_materials[1]},
+        {"texture": _make_white_texture(), "material": (_get_child_material("Stage2SubtleRoadReflections"))},
+        {"texture": _make_white_texture(), "material": (_get_child_material("Stage2TruckHeadlightBeam"))},
+        {"texture": _soft_texture, "material": null}
+    ]
+    var center := get_viewport_rect().size * 0.5
+    for i in range(probes.size()):
+        var probe := Sprite2D.new()
+        probe.texture = probes[i]["texture"] as Texture2D
+        probe.material = probes[i]["material"] as Material
+        probe.position = center + Vector2(float(i) * 2.0, 0.0)
+        probe.scale = Vector2.ONE
+        probe.modulate = Color(1.0, 1.0, 1.0, 0.001)
+        warm_layer.add_child(probe)
+    await RenderingServer.frame_post_draw
+    warm_layer.queue_free()
+    await get_tree().process_frame
+
+func _get_child_material(node_name: String) -> Material:
+    var target := get_node_or_null(node_name) as CanvasItem
+    return target.material if target != null else null
+
 func update_scene_state(police_position: Vector2, police_active: bool, wreck_positions: Array[Vector2], truck_position: Vector2, truck_active: bool, delta: float) -> void:
     _elapsed += maxf(delta, 0.0)
     var red_pulse := pow(maxf(0.0, sin(_elapsed * 17.0)), 1.35)
