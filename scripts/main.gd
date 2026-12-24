@@ -3758,13 +3758,13 @@ func _stage2_vehicle_alpha_masks_overlap() -> bool:
 	var police_texture := _stage2_get_police_current_frame_texture()
 	if _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_sprite, police_texture):
 		return true
-	if _stage2_sprite_alpha_masks_overlap(stage2_truck_rear_wheel, stage2_truck_rear_wheel.texture, stage2_police_sprite, police_texture):
+	if is_instance_valid(stage2_truck_rear_wheel) and is_instance_valid(stage2_police_sprite) and _stage2_sprite_alpha_masks_overlap(stage2_truck_rear_wheel, stage2_truck_rear_wheel.texture, stage2_police_sprite, police_texture):
 		return true
-	if _stage2_sprite_alpha_masks_overlap(stage2_truck_front_wheel, stage2_truck_front_wheel.texture, stage2_police_sprite, police_texture):
+	if is_instance_valid(stage2_truck_front_wheel) and is_instance_valid(stage2_police_sprite) and _stage2_sprite_alpha_masks_overlap(stage2_truck_front_wheel, stage2_truck_front_wheel.texture, stage2_police_sprite, police_texture):
 		return true
-	if _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_rear_wheel, stage2_police_rear_wheel.texture):
+	if is_instance_valid(stage2_police_rear_wheel) and _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_rear_wheel, stage2_police_rear_wheel.texture):
 		return true
-	if _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_front_wheel, stage2_police_front_wheel.texture):
+	if is_instance_valid(stage2_police_front_wheel) and _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_front_wheel, stage2_police_front_wheel.texture):
 		return true
 	return false
 
@@ -8032,10 +8032,17 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 	var current_police := _stage2_get_police_vehicle_footprint()
 	if current_truck.size == Vector2.ZERO or current_police.size == Vector2.ZERO:
 		return
-	var current_overlap := current_truck.grow(STAGE2_VEHICLE_CONTACT_BUFFER_PIXELS).intersects(current_police)
+	var current_overlap := false
 	var swept_overlap := false
-	if previous_truck.size != Vector2.ZERO and previous_police.size != Vector2.ZERO:
-		swept_overlap = _stage2_swept_vehicle_footprints_overlap(previous_truck, current_truck, previous_police, current_police)
+	if stage2_drive_lane_shift_active:
+		# Lane-entry recoil is decided by actual visible chassis/tire pixels.
+		# Do not let expanded rectangle bounds or a collision padding value
+		# decide the first-contact frame.
+		current_overlap = _stage2_vehicle_alpha_masks_overlap()
+	else:
+		current_overlap = current_truck.intersects(current_police)
+		if previous_truck.size != Vector2.ZERO and previous_police.size != Vector2.ZERO:
+			swept_overlap = _stage2_swept_vehicle_footprints_overlap(previous_truck, current_truck, previous_police, current_police)
 	if not current_overlap and not swept_overlap and not lane_entry_horizontal_contact:
 		if not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active:
 			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
