@@ -225,8 +225,8 @@ func _build_wreck_smoke_pool() -> void:
         add_child(smoke)
         _wreck_smoke.append(smoke)
 
-func update_scene_state(police_position: Vector2, police_active: bool, wreck_positions: Array[Vector2], truck_position: Vector2, truck_active: bool) -> void:
-    _elapsed += get_process_delta_time()
+func update_scene_state(police_position: Vector2, police_active: bool, wreck_positions: Array[Vector2], truck_position: Vector2, truck_active: bool, delta: float) -> void:
+    _elapsed += maxf(delta, 0.0)
     var red_pulse := pow(maxf(0.0, sin(_elapsed * 17.0)), 1.35)
     var blue_pulse := pow(maxf(0.0, sin(_elapsed * 17.0 + PI * 0.82)), 1.35)
     var police_red_energy := red_pulse * (1.25 if police_active else 0.0)
