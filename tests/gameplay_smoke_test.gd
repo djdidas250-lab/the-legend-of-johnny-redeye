@@ -799,17 +799,17 @@ func _ready() -> void:
 	# encounter is intentionally not spawned. Force the asynchronous preload globals
 	# empty to deterministically exercise the factory's self-loading fallback.
 	var main_script_text := FileAccess.get_file_as_string("res://scripts/main.gd")
-	# Rear-approach arbitration regression: with the truck in middle and
-	# requesting top while the cruiser approaches in top, the cruiser must
-	# yield to bottom—not enter the truck's current middle lane.
+	# Rear-approach arbitration regression: the cruiser yields into the
+	# nearest lane other than the lane the truck is entering. In particular,
+	# a bottom-lane cruiser yields into middle (not all the way to top).
 	var yield_helper_start := main_script_text.find("func _stage2_begin_police_yield(truck_target_lane: int, truck_current_lane: int) -> bool:")
 	var yield_helper_end := main_script_text.find("\nfunc ", yield_helper_start + 8)
 	var yield_helper_source := main_script_text.substr(yield_helper_start, yield_helper_end - yield_helper_start)
 	var can_enter_start := main_script_text.find("func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int) -> bool:")
 	var can_enter_end := main_script_text.find("\nfunc ", can_enter_start + 8)
 	var can_enter_source := main_script_text.substr(can_enter_start, can_enter_end - can_enter_start)
-	var rear_yield_arbitration_valid := yield_helper_start >= 0 and yield_helper_source.contains("candidate_lane != target_lane and candidate_lane != current_lane") and yield_helper_source.contains("stage2_police_lane_index = safe_lane") and can_enter_source.contains("_stage2_begin_police_yield(target_lane, current_lane)")
-	if not _check(rear_yield_arbitration_valid, "A rear-approaching police car must yield to a lane distinct from both the truck's requested lane and its currently occupied lane."):
+	var rear_yield_arbitration_valid := yield_helper_start >= 0 and yield_helper_source.contains("lane_distance := absi(candidate_lane - clampi(stage2_police_lane_index, 0, 2))") and yield_helper_source.contains("candidate_lane == target_lane") and yield_helper_source.contains("stage2_police_lane_index = safe_lane") and can_enter_source.contains("_stage2_begin_police_yield(target_lane, current_lane)")
+	if not _check(rear_yield_arbitration_valid, "Police yield selection must choose the nearest lane outside the truck's target lane."):
 		return
 	var saved_rear_yield_police_root: Node2D = game.get("stage2_police_root") as Node2D
 	var saved_police_sprite: AnimatedSprite2D = game.get("stage2_police_sprite") as AnimatedSprite2D
@@ -819,12 +819,23 @@ func _ready() -> void:
 	game.add_child(yield_test_root)
 	game.set("stage2_police_root", yield_test_root)
 	game.set("stage2_police_sprite", null)
-	game.set("stage2_police_lane_index", 0)
-	game.set("stage2_police_lane_swerve_active", false)
 	var yield_lanes: Array[float] = game.call("_stage2_lane_y_positions")
-	var yield_started: bool = game.call("_stage2_begin_police_yield", 0, 1)
-	var rear_approach_yields_to_bottom := yield_started and int(game.get("stage2_police_lane_index")) == 2 and is_equal_approx(float(game.get("stage2_police_lane_swerve_target_y")), yield_lanes[2]) and int(game.get("stage2_police_lane_index")) != 0
-	if not _check(rear_approach_yields_to_bottom, "Middle-to-top truck entry must leave top clear and send the rear-approaching police car to bottom."):
+	var yield_cases := [
+		{"police": 2, "target": 2, "current": 1, "expected": 1},
+		{"police": 0, "target": 0, "current": 1, "expected": 1},
+		{"police": 1, "target": 1, "current": 0, "expected": 2},
+		{"police": 1, "target": 1, "current": 2, "expected": 0}
+	]
+	var all_yield_cases_valid := true
+	for yield_case in yield_cases:
+		game.set("stage2_police_lane_index", int(yield_case["police"]))
+		game.set("stage2_police_lane_swerve_active", false)
+		var yield_started: bool = game.call("_stage2_begin_police_yield", int(yield_case["target"]), int(yield_case["current"]))
+		var expected_lane := int(yield_case["expected"])
+		if not yield_started or int(game.get("stage2_police_lane_index")) != expected_lane or not is_equal_approx(float(game.get("stage2_police_lane_swerve_target_y")), yield_lanes[expected_lane]):
+			all_yield_cases_valid = false
+			break
+	if not _check(all_yield_cases_valid, "Police yields must select the nearest non-target lane in all four edge/centre lane configurations, including bottom-to-middle."):
 		return
 	yield_test_root.queue_free()
 	game.set("stage2_police_root", saved_rear_yield_police_root)

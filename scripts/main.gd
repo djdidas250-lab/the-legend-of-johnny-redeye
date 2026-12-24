@@ -4194,23 +4194,24 @@ func _stage2_begin_police_yield(truck_target_lane: int, truck_current_lane: int)
 	var lane_y := _stage2_lane_y_positions()
 	var target_lane := clampi(truck_target_lane, 0, 2)
 	var current_lane := clampi(truck_current_lane, 0, 2)
-	# Yield away from the lane the truck is entering and avoid the lane it is
-	# still occupying during the transition. In the middle-to-top example this
-	# selects bottom, rather than sending the cruiser into the truck's vacated-
-	# but-not-yet-clear middle lane.
-	var alternate_lanes: Array[int] = []
+	# A rear-approaching cruiser can safely fall into the truck's vacated
+	# lane because it remains longitudinally behind the truck during the yield.
+	# Prefer the nearest lane to the cruiser's current lane, excluding the lane
+	# the truck is entering. Use the truck's current lane only as a tie-breaker:
+	# this avoids unnecessary cross-road swerves while preserving separation.
+	var safe_lane := -1
+	var best_lane_score := INF
 	for candidate_lane in range(3):
-		if candidate_lane != target_lane and candidate_lane != current_lane and candidate_lane < lane_y.size():
-			alternate_lanes.append(candidate_lane)
-	# If the truck is already in its requested lane, any other lane is a valid
-	# yield destination; never select the lane the truck is protecting.
-	if alternate_lanes.is_empty():
-		for candidate_lane in range(3):
-			if candidate_lane != target_lane and candidate_lane < lane_y.size():
-				alternate_lanes.append(candidate_lane)
-	if alternate_lanes.is_empty():
+		if candidate_lane == target_lane or candidate_lane >= lane_y.size():
+			continue
+		var lane_distance := absi(candidate_lane - clampi(stage2_police_lane_index, 0, 2))
+		var occupied_lane_penalty := 1 if candidate_lane == current_lane else 0
+		var lane_score := float(lane_distance * 2 + occupied_lane_penalty)
+		if lane_score < best_lane_score:
+			best_lane_score = lane_score
+			safe_lane = candidate_lane
+	if safe_lane < 0:
 		return false
-	var safe_lane := alternate_lanes[0]
 	if safe_lane == stage2_police_lane_index:
 		return false
 	stage2_police_lane_swerve_start_lane = stage2_police_lane_index
