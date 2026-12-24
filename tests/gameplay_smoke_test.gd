@@ -311,7 +311,8 @@ func _ready() -> void:
 	var road_sheen_probe := stage2_fx_probe.get_node_or_null("Stage2SubtleRoadReflections") as Sprite2D
 	var viewport_coordinates_valid := is_equal_approx(float(stage2_fx_probe.get("_viewport_height")), 400.0) and is_equal_approx(float(stage2_fx_probe.get("_viewport_width")), 960.0) and distant_mist_probe.position.y < 400.0 and foreground_mist_probe.position.y < 400.0 and road_sheen_probe.position.y < 400.0
 	if not _check(viewport_coordinates_valid, "Stage Two road mist and reflections must use the actual fixed-screen viewport dimensions, not panorama width or a forced 540px height."): return
-	stage2_fx_probe.call("update_scene_state", Vector2(700.0, 300.0), true, [Vector2(650.0, 300.0)], Vector2(220.0, 280.0), true, Vector2(355.0, 308.0), 0.016)
+	var test_wreck_positions: Array[Vector2] = [Vector2(650.0, 300.0)]
+	stage2_fx_probe.call("update_scene_state", Vector2(700.0, 300.0), true, test_wreck_positions, Vector2(220.0, 280.0), true, Vector2(355.0, 308.0), 0.016)
 	var smoke_probe := stage2_fx_probe.get_node_or_null("Stage2WreckSmokePool_0") as CPUParticles2D
 	var headlight_probe := stage2_fx_probe.get_node_or_null("Stage2TruckHeadlightBeam") as Sprite2D
 	if not _check(smoke_probe != null and smoke_probe.emitting and smoke_probe.z_index > 300 and headlight_probe != null and headlight_probe.visible and is_equal_approx(headlight_probe.position.x, 585.0) and stage2_fx_probe.z_index == 0, "Wreck smoke must render at wreck depth, while the headlight beam must begin at the measured headlamp coordinate in the fixed-screen canvas."): return
