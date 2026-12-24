@@ -2601,3 +2601,11 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Removed both Stage 2 road-mist layers and their shader/prewarm work; kept police emergency lighting, road sheen, wreck smoke, and the separate headlight treatment.
 - Replaced the single truck headlight beam with two beams anchored to the two measured front lamps in the chassis artwork (upper front lamp and lower bumper lamp). Both positions are transformed from the live chassis sprite each frame, so they follow the truck's lane-steering pose together.
 - Updated smoke tests to require no moon or Stage 2 road-mist nodes and to verify both headlight beams exist and remain visible. Stage 1 atmosphere and protected wheel/axle configuration remain unchanged.
+
+
+### 2026-12-24 — Stage 2 police cruiser paired headlights
+
+- Added two independent forward-facing headlight beams to the active police cruiser. Their origins are measured from two distinct front lamp positions on the supplied police chassis artwork, transformed through the live police sprite so the beams follow the cruiser during lane changes.
+- The police beams use a shorter throw than the truck beams, are hidden when the cruiser encounter is inactive, and do not alter police movement, collision, lane arbitration, wheels, axle calibration, or draw-order rules.
+- Expanded gameplay smoke coverage to verify both police beams are present, visible, separately positioned, and updated from the measured police headlamp coordinates.
+- **CI correction:** Build #2327 exposed a stale source-contract assertion that still expected the pre-police-headlight `update_scene_state` argument list. The test now checks the expanded signature and police lamp-coordinate transform; no production behavior is being weakened.
