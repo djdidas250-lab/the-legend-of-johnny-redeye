@@ -3893,6 +3893,18 @@ func _stage2_begin_police_yield(truck_target_lane: int, truck_current_lane: int)
 	return true
 
 
+func _stage2_police_is_passing_truck() -> bool:
+	if stage2_current_mission != 2 or stage2_police_wrecked or not is_instance_valid(stage2_police_root) or not stage2_police_root.visible:
+		return false
+	# This visual-only check requires horizontal footprint overlap, after rear
+	# detection and before opaque bumper-edge clearance. It grants no lane entry.
+	if _stage2_police_is_behind_truck() or _stage2_police_has_fully_cleared_truck():
+		return false
+	var truck_bounds := _stage2_get_truck_vehicle_footprint()
+	var police_bounds := _stage2_get_police_vehicle_footprint()
+	return _stage2_vehicle_footprints_overlap_horizontally(truck_bounds, police_bounds)
+
+
 func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int) -> bool:
 	if stage2_current_mission != 2 or stage2_police_wrecked or not is_instance_valid(stage2_police_root) or not stage2_police_root.visible:
 		return true
@@ -8277,7 +8289,16 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 	if requested_lane_index < 0 or requested_lane_index > 2:
 		return
 	if not _stage2_can_truck_enter_lane(requested_lane_index, current_lane_index):
+		var police_is_passing := _stage2_police_is_passing_truck()
 		_stage2_start_truck_lane_bump()
+		if police_is_passing:
+			# Show the directional swerve cell during the existing brief bump
+			# response. Bump completion restores drive art; lane eligibility and
+			# all collision/RAM state remain unchanged.
+			if moving_up:
+				_set_stage2_truck_steering_animation(1.0, 0.0)
+			else:
+				_set_stage2_truck_steering_animation(0.0, 1.0)
 		return
 	stage2_drive_lane_shift_start = stage2_drive_lane
 	stage2_drive_lane_target = _stage2_lane_offset_for_index(requested_lane_index)
