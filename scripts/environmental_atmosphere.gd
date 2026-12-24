@@ -215,6 +215,8 @@ void fragment() {
     return material
 
 var _world_width := 960.0
+var _viewport_width := 960.0
+var _viewport_height := 540.0
 var _street_name := ""
 var _park_mode := false
 var _stage2_road_mode := false
@@ -222,8 +224,10 @@ var _leaves: CPUParticles2D
 var _lights: Array[PointLight2D] = []
 var _elapsed := 0.0
 
-func configure(world_width: float, street_name: String = "", stage2_road_mode: bool = false) -> void:
-    _world_width = maxf(world_width, 960.0)
+func configure(world_width: float, street_name: String = "", stage2_road_mode: bool = false, viewport_width: float = 960.0, viewport_height: float = 540.0) -> void:
+    _world_width = maxf(world_width, 1.0)
+    _viewport_width = maxf(viewport_width, 1.0)
+    _viewport_height = maxf(viewport_height, 1.0)
     _street_name = street_name.to_upper()
     _park_mode = _street_name.contains("WOODLAWN")
     _stage2_road_mode = stage2_road_mode
@@ -241,48 +245,44 @@ func configure(world_width: float, street_name: String = "", stage2_road_mode: b
     _build_falling_leaves()
 
 func _build_stage2_horizon_details() -> void:
-    # A restrained blood-red moon halo and distant tree silhouettes reinforce
-    # the night-pursuit mood without replacing or repainting supplied panorama art.
-    var moon_size := 160
+    # Place the moon inside the first visible camera frame; panorama-width
+    # fractions can put it far beyond the opening view on long road textures.
+    var moon_size := 192
     var moon_image := Image.create(moon_size, moon_size, false, Image.FORMAT_RGBA8)
     var moon_center := Vector2((moon_size - 1) * 0.5, (moon_size - 1) * 0.5)
     for y in range(moon_size):
         for x in range(moon_size):
             var radius := Vector2(float(x), float(y)).distance_to(moon_center) / (float(moon_size) * 0.5)
-            var disk := 1.0 - smoothstep(0.34, 0.39, radius)
-            var halo := (1.0 - smoothstep(0.36, 1.0, radius)) * 0.20
+            var disk := 1.0 - smoothstep(0.30, 0.36, radius)
+            var halo := (1.0 - smoothstep(0.31, 1.0, radius)) * 0.34
             var mottling := 0.92 + 0.08 * sin(float(x) * 0.11 + sin(float(y) * 0.09) * 2.0)
-            var alpha := maxf(disk * 0.72, halo)
-            moon_image.set_pixel(x, y, Color(0.68 * mottling, 0.025, 0.055, alpha))
+            var alpha := maxf(disk * 0.78, halo)
+            moon_image.set_pixel(x, y, Color(0.70 * mottling, 0.025, 0.055, alpha))
     var moon := Sprite2D.new()
     moon.name = "Stage2BloodMoonAtmosphere"
     moon.texture = ImageTexture.create_from_image(moon_image)
     moon.centered = true
-    moon.position = Vector2(_world_width * 0.78, 96.0)
-    moon.scale = Vector2(1.10, 1.10)
+    moon.position = Vector2(_viewport_width * 0.76, _viewport_height * 0.19)
+    moon.scale = Vector2(1.38, 1.38)
     moon.z_index = 8
     moon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
     add_child(moon)
 
     var tree_shape := PackedVector2Array([
-        Vector2(-8.0, 0.0), Vector2(-4.0, -20.0), Vector2(-12.0, -15.0),
-        Vector2(-5.0, -34.0), Vector2(-13.0, -29.0), Vector2(0.0, -66.0),
-        Vector2(13.0, -29.0), Vector2(5.0, -34.0), Vector2(12.0, -15.0),
-        Vector2(4.0, -20.0), Vector2(8.0, 0.0)
+        Vector2(-11.0, 0.0), Vector2(-6.0, -28.0), Vector2(-17.0, -21.0),
+        Vector2(-7.0, -47.0), Vector2(-18.0, -39.0), Vector2(0.0, -94.0),
+        Vector2(18.0, -39.0), Vector2(7.0, -47.0), Vector2(17.0, -21.0),
+        Vector2(6.0, -28.0), Vector2(11.0, 0.0)
     ])
-    var tree_positions := [
-        Vector2(_world_width * 0.08, 390.0),
-        Vector2(_world_width * 0.18, 374.0),
-        Vector2(_world_width * 0.89, 386.0),
-        Vector2(_world_width * 0.96, 398.0)
-    ]
-    for i in range(tree_positions.size()):
+    # Repeat the skyline across the panorama, with silhouettes inside the
+    # opening viewport rather than clustered beyond the initial camera frame.
+    for i in range(8):
         var silhouette := Polygon2D.new()
         silhouette.name = "Stage2RoadsideSilhouette_%02d" % i
         silhouette.polygon = tree_shape
-        silhouette.position = tree_positions[i]
-        silhouette.scale = Vector2.ONE * (0.82 + float(i % 3) * 0.16)
-        silhouette.color = Color(0.008, 0.014, 0.028, 0.66)
+        silhouette.position = Vector2(_world_width * (float(i) + 0.5) / 8.0, _viewport_height * (0.70 + float(i % 2) * 0.018))
+        silhouette.scale = Vector2.ONE * (0.92 + float(i % 3) * 0.14)
+        silhouette.color = Color(0.006, 0.012, 0.026, 0.84)
         silhouette.z_index = 16
         add_child(silhouette)
 
