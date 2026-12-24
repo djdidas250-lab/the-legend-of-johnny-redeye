@@ -358,6 +358,9 @@ var stage2_drive_clown_layer: Node2D
 var stage2_drive_clowns: Array[Dictionary] = []
 var stage2_police_sprite_frames_cache: Dictionary = {}
 var stage2_police_layer: Node2D
+var stage2_police_wreck_layer: Node2D
+var stage2_police_wreck_root: Node2D
+var stage2_police_wreck_sprite: AnimatedSprite2D
 var stage2_police_root: Node2D
 var stage2_police_sprite: AnimatedSprite2D
 var stage2_police_front_axle: Marker2D
@@ -3516,8 +3519,31 @@ func _make_stage2_police_explosion_frames() -> SpriteFrames:
 	return frames
 
 
-func _create_stage2_police_encounter() -> void:
-	_clear_stage2_police_encounter()
+func _create_stage2_police_encounter(preserve_wreck: bool = false) -> void:
+	if preserve_wreck:
+		_reset_stage2_encounter_transients()
+		stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
+		stage2_police_phase_timer = 0.0
+		stage2_police_wrecked = false
+		stage2_police_hp = 1
+		stage2_police_explosion_finished = false
+		stage2_police_rubble_hold_remaining = 0.0
+		stage2_police_explosion_sprite = null
+		stage2_police_wreck_shadow = null
+		stage2_police_destroy_elapsed = 0.0
+		stage2_police_destroy_start_x = 0.0
+		if is_instance_valid(stage2_police_layer):
+			stage2_police_layer.queue_free()
+		stage2_police_layer = null
+		stage2_police_root = null
+		stage2_police_sprite = null
+		stage2_police_front_axle = null
+		stage2_police_rear_axle = null
+		stage2_police_front_wheel = null
+		stage2_police_rear_wheel = null
+		stage2_police_light_glow = null
+	else:
+		_clear_stage2_police_encounter()
 	stage2_police_hp = 1
 	stage2_police_explosion_finished = false
 	stage2_police_rubble_hold_remaining = 0.0
@@ -3540,6 +3566,10 @@ func _create_stage2_police_encounter() -> void:
 		_prepare_stage2_police_sprite_assets()
 	if stage2_police_sprite_frames_cache.is_empty():
 		return
+	if not is_instance_valid(stage2_police_wreck_layer):
+		stage2_police_wreck_layer = Node2D.new()
+		stage2_police_wreck_layer.name = "Stage2PersistentPoliceWrecks"
+		stage2_truck_layer.add_child(stage2_police_wreck_layer)
 	stage2_police_layer = Node2D.new()
 	stage2_police_layer.name = "Stage2MissionTwoPoliceCar"
 	# Police, truck, wreck, and clowns share one canvas for Y-based depth sorting.
@@ -4512,25 +4542,25 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 func _stage2_begin_wreck_impact_if_contact() -> bool:
 	if not stage2_police_wrecked or stage2_police_wreck_impact_active:
 		return false
-	if not stage2_police_explosion_finished or not is_instance_valid(stage2_police_explosion_sprite):
+	if not stage2_police_explosion_finished or not is_instance_valid(stage2_police_wreck_sprite) or not is_instance_valid(stage2_police_wreck_root):
 		return false
 	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
 		return false
 	var truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	if truck_lane != stage2_police_wreck_lane_index:
 		return false
-	var frame_count := stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion")
+	var frame_count := stage2_police_wreck_sprite.sprite_frames.get_frame_count("explosion")
 	if frame_count <= 0:
 		return false
-	var rubble_texture := stage2_police_explosion_sprite.sprite_frames.get_frame_texture("explosion", frame_count - 1)
+	var rubble_texture := stage2_police_wreck_sprite.sprite_frames.get_frame_texture("explosion", frame_count - 1)
 	if rubble_texture == null:
 		return false
 	var truck_texture := _stage2_get_truck_current_frame_texture()
-	var contact := _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_explosion_sprite, rubble_texture)
+	var contact := _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_wreck_sprite, rubble_texture)
 	if not contact and is_instance_valid(stage2_truck_rear_wheel):
-		contact = _stage2_sprite_alpha_masks_overlap(stage2_truck_rear_wheel, stage2_truck_rear_wheel.texture, stage2_police_explosion_sprite, rubble_texture)
+		contact = _stage2_sprite_alpha_masks_overlap(stage2_truck_rear_wheel, stage2_truck_rear_wheel.texture, stage2_police_wreck_sprite, rubble_texture)
 	if not contact and is_instance_valid(stage2_truck_front_wheel):
-		contact = _stage2_sprite_alpha_masks_overlap(stage2_truck_front_wheel, stage2_truck_front_wheel.texture, stage2_police_explosion_sprite, rubble_texture)
+		contact = _stage2_sprite_alpha_masks_overlap(stage2_truck_front_wheel, stage2_truck_front_wheel.texture, stage2_police_wreck_sprite, rubble_texture)
 	if not contact:
 		return false
 	var lane_positions: Array[float] = _stage2_lane_y_positions()
@@ -4552,25 +4582,86 @@ func _stage2_update_police_wreck_impact(delta: float) -> bool:
 	var progress := clampf(stage2_police_wreck_impact_elapsed / WRECK_IMPACT_SECONDS, 0.0, 1.0)
 	var eased := _stage2_smootherstep(progress)
 	stage2_police_wreck_y = lerpf(stage2_police_wreck_impact_start_y, stage2_police_wreck_impact_target_y, eased)
-	if is_instance_valid(stage2_police_explosion_sprite):
-		stage2_police_explosion_sprite.rotation = sin(progress * PI) * 0.10
+	if is_instance_valid(stage2_police_wreck_sprite):
+		stage2_police_wreck_sprite.rotation = sin(progress * PI) * 0.10
 	if progress >= 1.0:
 		stage2_police_wreck_lane_index = stage2_police_wreck_impact_target_lane
 		stage2_police_wreck_impact_active = false
 		stage2_police_wreck_y = stage2_police_wreck_impact_target_y
-		if is_instance_valid(stage2_police_explosion_sprite):
-			stage2_police_explosion_sprite.rotation = 0.0
-	_update_stage2_police_root_position()
+		if is_instance_valid(stage2_police_wreck_sprite):
+			stage2_police_wreck_sprite.rotation = 0.0
+	stage2_police_wreck_root.position = Vector2(stage2_police_wreck_root.position.x, stage2_police_wreck_y)
+	stage2_police_wreck_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_wreck_lane_index)), -4096, 4096)
 	return true
+
+
+func _stage2_detach_completed_police_wreck() -> void:
+	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_explosion_sprite):
+		return
+	if is_instance_valid(stage2_police_wreck_root):
+		push_warning("A second police wreck completed before the previous wreck left the road.")
+		return
+	if not is_instance_valid(stage2_police_wreck_layer):
+		stage2_police_wreck_layer = Node2D.new()
+		stage2_police_wreck_layer.name = "Stage2PersistentPoliceWrecks"
+		stage2_truck_layer.add_child(stage2_police_wreck_layer)
+	var old_root := stage2_police_root
+	old_root.reparent(stage2_police_wreck_layer, true)
+	stage2_police_wreck_root = old_root
+	stage2_police_wreck_sprite = stage2_police_explosion_sprite
+	stage2_police_explosion_sprite = null
+	stage2_police_wreck_root.z_index = clampi(roundi(_stage2_ground_contact_y(stage2_police_wreck_lane_index)), -4096, 4096)
+
+
+func _stage2_update_persistent_police_wreck(delta: float) -> void:
+	if not is_instance_valid(stage2_police_wreck_root) or not is_instance_valid(stage2_police_wreck_sprite):
+		return
+	if _stage2_update_police_wreck_impact(delta):
+		stage2_police_wreck_root.position = Vector2(stage2_police_wreck_root.position.x - stage2_drive_speed * maxf(delta, 0.0), stage2_police_wreck_y)
+	else:
+		var wreck_x := stage2_police_wreck_root.position.x - stage2_drive_speed * maxf(delta, 0.0)
+		stage2_police_wreck_y = stage2_police_wreck_root.position.y
+		stage2_police_wreck_root.position = Vector2(wreck_x, stage2_police_wreck_y)
+		if _stage2_begin_wreck_impact_if_contact():
+			_stage2_update_police_wreck_impact(delta)
+	var rubble_half_width := 150.0
+	var frame_count := stage2_police_wreck_sprite.sprite_frames.get_frame_count("explosion")
+	if frame_count > 0:
+		var texture := stage2_police_wreck_sprite.sprite_frames.get_frame_texture("explosion", frame_count - 1)
+		if texture != null:
+			rubble_half_width = texture.get_width() * 0.5 * absf(stage2_police_wreck_sprite.scale.x)
+	if stage2_police_wreck_root.position.x + rubble_half_width < 0.0:
+		stage2_police_wreck_root.queue_free()
+		stage2_police_wreck_root = null
+		stage2_police_wreck_sprite = null
+		stage2_police_wreck_impact_active = false
+		stage2_police_wreck_impact_elapsed = 0.0
 
 
 func _update_stage2_police_encounter(delta: float) -> void:
 	if not stage2_driving_active or stage2_current_mission != 2:
 		return
+	_stage2_update_persistent_police_wreck(delta)
 	if stage2_police_wrecked:
 		if not is_instance_valid(stage2_police_root):
 			return
 		stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + maxf(delta, 0.0), 0.22)
+		var destruction_duration := 12.0 / 7.5
+		if not stage2_police_explosion_finished or stage2_police_destroy_elapsed < destruction_duration:
+			stage2_police_destroy_elapsed += maxf(delta, 0.0)
+			var progress := clampf(stage2_police_destroy_elapsed / destruction_duration, 0.0, 1.0)
+			var accelerating_progress := (progress + 0.1 * progress * progress) / 1.1
+			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, get_viewport_rect().size.x - 120.0, accelerating_progress)
+			_update_stage2_police_root_position()
+			return
+		if stage2_police_rubble_hold_remaining > 0.0:
+			stage2_police_rubble_hold_remaining = maxf(0.0, stage2_police_rubble_hold_remaining - maxf(delta, 0.0))
+			_update_stage2_police_root_position()
+			return
+		_stage2_detach_completed_police_wreck()
+		_create_stage2_police_encounter(true)
+		return
+	stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + maxf(delta, 0.0), 0.22)
 		var destruction_duration := 12.0 / 7.5
 		if not stage2_police_explosion_finished or stage2_police_destroy_elapsed < destruction_duration:
 			# Keep the original forward slide running even if the explosion art
@@ -4664,6 +4755,13 @@ func _reset_stage2_encounter_transients() -> void:
 
 func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 	_reset_stage2_encounter_transients()
+	if is_instance_valid(stage2_police_wreck_root):
+		stage2_police_wreck_root.queue_free()
+	stage2_police_wreck_root = null
+	stage2_police_wreck_sprite = null
+	if is_instance_valid(stage2_police_wreck_layer):
+		stage2_police_wreck_layer.queue_free()
+	stage2_police_wreck_layer = null
 	stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
 	stage2_police_phase_timer = 0.0
 	stage2_police_wrecked = false
