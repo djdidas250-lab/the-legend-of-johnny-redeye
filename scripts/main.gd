@@ -385,6 +385,7 @@ var stage2_police_light_glow: Sprite2D
 var stage2_police_light_glow_texture: Texture2D
 var stage2_police_wreck_shadow: Polygon2D
 var stage2_texture_visible_bounds_cache: Dictionary = {}
+var stage2_texture_opaque_pixels_cache: Dictionary = {}
 var stage2_texture_contact_edge_cache: Dictionary = {}
 enum Stage2PolicePhase {
 	APPROACH_PASS,
@@ -3680,6 +3681,94 @@ func _stage2_merge_wheel_collision_bounds(vehicle_bounds: Rect2, wheel: Sprite2D
 	return wheel_canvas_bounds if vehicle_bounds.size == Vector2.ZERO else vehicle_bounds.merge(wheel_canvas_bounds)
 
 
+func _stage2_sprite_alpha_masks_overlap(sprite_a: Node2D, texture_a: Texture2D, sprite_b: Node2D, texture_b: Texture2D) -> bool:
+	if not is_instance_valid(sprite_a) or not is_instance_valid(sprite_b) or texture_a == null or texture_b == null:
+		return false
+	var bounds_a := _stage2_sprite_visible_canvas_bounds(sprite_a, _stage2_texture_visible_bounds(texture_a))
+	var bounds_b := _stage2_sprite_visible_canvas_bounds(sprite_b, _stage2_texture_visible_bounds(texture_b))
+	if bounds_a.size == Vector2.ZERO or bounds_b.size == Vector2.ZERO or not bounds_a.intersects(bounds_b):
+		return false
+	var points_a: Array = stage2_texture_opaque_pixels_cache.get(texture_a.get_instance_id(), [])
+	if points_a.is_empty():
+		var image_a := texture_a.get_image()
+		if image_a == null or image_a.is_empty():
+			return false
+		if image_a.is_compressed() and image_a.decompress() != OK:
+			return false
+		for y in range(image_a.get_height()):
+			for x in range(image_a.get_width()):
+				if image_a.get_pixel(x, y).a > 0.05:
+					points_a.append(Vector2i(x, y))
+		stage2_texture_opaque_pixels_cache[texture_a.get_instance_id()] = points_a
+	if points_a.is_empty():
+		return false
+	var image_b := texture_b.get_image()
+	if image_b == null or image_b.is_empty():
+		return false
+	if image_b.is_compressed() and image_b.decompress() != OK:
+		return false
+	var offset_a := Vector2.ZERO
+	var centered_a := true
+	var flip_a := false
+	if sprite_a is Sprite2D:
+		offset_a = (sprite_a as Sprite2D).offset
+		centered_a = (sprite_a as Sprite2D).centered
+		flip_a = (sprite_a as Sprite2D).flip_h
+	elif sprite_a is AnimatedSprite2D:
+		offset_a = (sprite_a as AnimatedSprite2D).offset
+		centered_a = (sprite_a as AnimatedSprite2D).centered
+		flip_a = (sprite_a as AnimatedSprite2D).flip_h
+	var offset_b := Vector2.ZERO
+	var centered_b := true
+	var flip_b := false
+	var flip_b_v := false
+	if sprite_b is Sprite2D:
+		offset_b = (sprite_b as Sprite2D).offset
+		centered_b = (sprite_b as Sprite2D).centered
+		flip_b = (sprite_b as Sprite2D).flip_h
+		flip_b_v = (sprite_b as Sprite2D).flip_v
+	elif sprite_b is AnimatedSprite2D:
+		offset_b = (sprite_b as AnimatedSprite2D).offset
+		centered_b = (sprite_b as AnimatedSprite2D).centered
+		flip_b = (sprite_b as AnimatedSprite2D).flip_h
+		flip_b_v = (sprite_b as AnimatedSprite2D).flip_v
+	var half_a := texture_a.get_size() * 0.5 if centered_a else Vector2.ZERO
+	var half_b := texture_b.get_size() * 0.5 if centered_b else Vector2.ZERO
+	for pixel_a in points_a:
+		var source_pixel := Vector2(pixel_a) + Vector2(0.5, 0.5)
+		if flip_a:
+			source_pixel.x = texture_a.get_width() - source_pixel.x
+		var world_point := sprite_a.to_global(source_pixel - half_a + offset_a)
+		var local_b := sprite_b.to_local(world_point) - offset_b + half_b
+		var bx := floori(local_b.x)
+		var by := floori(local_b.y)
+		if flip_b:
+			bx = texture_b.get_width() - 1 - bx
+		if flip_b_v:
+			by = texture_b.get_height() - 1 - by
+		if bx < 0 or by < 0 or bx >= image_b.get_width() or by >= image_b.get_height():
+			continue
+		if image_b.get_pixel(bx, by).a > 0.05:
+			return true
+	return false
+
+
+func _stage2_vehicle_alpha_masks_overlap() -> bool:
+	var truck_texture := _stage2_get_truck_current_frame_texture()
+	var police_texture := _stage2_get_police_current_frame_texture()
+	if _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_sprite, police_texture):
+		return true
+	if _stage2_sprite_alpha_masks_overlap(stage2_truck_rear_wheel, stage2_truck_rear_wheel.texture, stage2_police_sprite, police_texture):
+		return true
+	if _stage2_sprite_alpha_masks_overlap(stage2_truck_front_wheel, stage2_truck_front_wheel.texture, stage2_police_sprite, police_texture):
+		return true
+	if _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_rear_wheel, stage2_police_rear_wheel.texture):
+		return true
+	if _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_front_wheel, stage2_police_front_wheel.texture):
+		return true
+	return false
+
+
 func _stage2_get_truck_vehicle_footprint() -> Rect2:
 	if not is_instance_valid(stage2_truck_art):
 		return Rect2()
@@ -3801,6 +3890,7 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 		police_on_screen
 		and not stage2_police_lane_swerve_active
 		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
+		and _stage2_police_has_fully_cleared_truck()
 	)
 	stage2_police_ram_hit_applied = false
 	stage2_truck_ram_lunge_elapsed = 0.0
@@ -7910,7 +8000,11 @@ func _stage2_swept_vehicle_footprints_overlap_horizontally(previous_truck: Rect2
 
 
 func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:
-	if stage2_police_wrecked or stage2_truck_ram_intent_active or stage2_truck_collision_recoil_active:
+	if stage2_police_wrecked or stage2_truck_collision_recoil_active:
+		return
+	# Engagement phase alone is not proof that the police car has passed.
+	# A RAM bypass is permitted only after its visible footprint clears the truck.
+	if stage2_truck_ram_intent_active and _stage2_police_has_fully_cleared_truck():
 		return
 	# Sprite alpha-bound rectangles are taller than the usable lane gap. Do
 	# not treat their vertical overlap as contact when the vehicles occupy
@@ -7920,11 +8014,8 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 		if not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active:
 			stage2_last_safe_truck_lane_index = clampi(stage2_truck_lane_index, 0, 2)
 		return
-	# Adjacent-lane alpha bounds overlap before the visible vehicle bodies meet.
-	# Check both upward and downward entries at the same early point in the
-	# transition. The later downward threshold allowed the truck to enter the
-	# lower-lane police car's visible space before collision recoil began.
-	# Both directions retain the existing 12px truck-side contact buffer.
+	# During lane entry, use actual opaque chassis/tire pixels rather than the
+	# merged alpha-bound rectangles. The collision path is symmetric for up/down.
 	var lane_entry_horizontal_contact := false
 	if stage2_drive_lane_shift_active:
 		var police_lane := clampi(stage2_police_lane_index, 0, 2)
@@ -7932,19 +8023,11 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 		if shift_target_lane == police_lane:
 			var shift_distance := stage2_drive_lane_target - stage2_drive_lane_shift_start
 			var shift_progress := absf(stage2_drive_lane - stage2_drive_lane_shift_start) / maxf(absf(shift_distance), 0.001)
-			var collision_progress_threshold := 0.15
-			if shift_progress < collision_progress_threshold:
-				return
-			# The target-lane check above establishes the intended contact lane.
-			# Once 15% of the swerve is visible, horizontal overlap is sufficient:
-			# the vehicles are approaching the same lane and their pose-dependent
-			# vertical alpha rectangles must not let either direction slip through.
-			lane_entry_horizontal_contact = _stage2_swept_vehicle_footprints_overlap_horizontally(
-				previous_truck,
-				_stage2_get_truck_vehicle_footprint(),
-				previous_police,
-				_stage2_get_police_vehicle_footprint()
-			)
+			# Test the actual visible chassis and tire alpha masks at every point
+			# in their current transforms. No lane-direction-specific threshold or
+			# horizontal-only overlap: recoil starts on the first opaque-pixel touch.
+			if shift_progress > 0.0:
+				lane_entry_horizontal_contact = _stage2_vehicle_alpha_masks_overlap()
 	var current_truck := _stage2_get_truck_vehicle_footprint()
 	var current_police := _stage2_get_police_vehicle_footprint()
 	if current_truck.size == Vector2.ZERO or current_police.size == Vector2.ZERO:
