@@ -3189,7 +3189,7 @@ func _create_stage2_drive_clowns() -> void:
 	# Spread initial foot positions across the full usable road depth instead
 	# of keeping every clown clustered around the truck's centre line.
 	var drive_lane_bounds := _get_stage2_truck_lane_bounds(viewport.y)
-	var lane_offsets := [drive_lane_bounds.x, drive_lane_bounds.y, 0.0, drive_lane_bounds.x, 0.0, drive_lane_bounds.y]
+	var lane_offsets := [drive_lane_bounds.x, drive_lane_bounds.y, _stage2_lane_offset_for_index(1), drive_lane_bounds.x, _stage2_lane_offset_for_index(1), drive_lane_bounds.y]
 
 	for i in range(encounter_count):
 		var progress := float(i) / float(maxi(encounter_count - 1, 1))
