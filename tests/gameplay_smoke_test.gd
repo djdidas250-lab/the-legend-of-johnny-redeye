@@ -835,8 +835,10 @@ func _ready() -> void:
 	# Exercise the reset helper against deliberately populated transient state.
 	var reset_test_root: Control = game.get("stage2_truck_root") as Control
 	var reset_test_x := reset_test_root.position.x if is_instance_valid(reset_test_root) else 0.0
+	var reset_test_z := roundi(reset_test_root.position.y + float(game.get("STAGE2_TRUCK_WHEEL_CONTACT_Y"))) if is_instance_valid(reset_test_root) else 0
 	if is_instance_valid(reset_test_root):
 		reset_test_root.position.x += 8.0
+		reset_test_root.z_index = 4096
 	game.set("stage2_passing_lock", true)
 	game.set("stage2_truck_collision_recoil_active", true)
 	game.set("stage2_truck_lane_bump_active", true)
@@ -850,7 +852,7 @@ func _ready() -> void:
 	game.call("_reset_stage2_encounter_transients")
 	var reset_state_is_clean := not bool(game.get("stage2_passing_lock")) and not bool(game.get("stage2_truck_collision_recoil_active")) and not bool(game.get("stage2_truck_lane_bump_active")) and is_zero_approx(float(game.get("stage2_truck_lane_bump_elapsed"))) and is_zero_approx(float(game.get("stage2_truck_lane_bump_x_offset"))) and not bool(game.get("stage2_truck_ram_lunge_active")) and is_zero_approx(float(game.get("stage2_truck_ram_lunge_elapsed"))) and is_zero_approx(float(game.get("stage2_truck_ram_lunge_offset"))) and not bool(game.get("stage2_truck_ram_intent_active")) and not bool(game.get("stage2_police_ram_hit_applied"))
 	if is_instance_valid(reset_test_root):
-		reset_state_is_clean = reset_state_is_clean and is_equal_approx(reset_test_root.position.x, reset_test_x)
+		reset_state_is_clean = reset_state_is_clean and is_equal_approx(reset_test_root.position.x, reset_test_x) and reset_test_root.z_index == clampi(reset_test_z, -4096, 4096)
 	if not _check(reset_state_is_clean, "The transient reset helper must clear every Phase B state and remove accumulated temporary truck X offsets."): return
 	game.set("stage2_passing_lock", true)
 	game.set("stage2_police_phase", 2)
