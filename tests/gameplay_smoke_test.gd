@@ -964,6 +964,21 @@ func _ready() -> void:
 	var wreck_reset_valid := wreck_contact_start >= 0 and wreck_contact_source.contains("_stage2_lane_index_for_offset(stage2_drive_lane)") and wreck_contact_source.contains("truck_lane != stage2_police_wreck_lane_index") and wreck_contact_source.contains("_stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_explosion_sprite, rubble_texture)") and wreck_contact_source.contains("stage2_police_wreck_impact_target_y = lane_positions[target_lane]") and wreck_motion_source.contains("WRECK_IMPACT_SECONDS := 0.42") and wreck_motion_source.contains("_stage2_smootherstep(progress)") and wreck_motion_source.contains("stage2_police_wreck_lane_index = stage2_police_wreck_impact_target_lane") and wreck_encounter_source.contains("_stage2_begin_wreck_impact_if_contact()") and wreck_encounter_source.contains("_stage2_update_police_wreck_impact(delta)") and clear_source.contains("stage2_police_wreck_impact_active = false") and clear_source.contains("stage2_police_wreck_impact_elapsed = 0.0") and reset_source.contains("stage2_police_wreck_impact_active = false")
 	if not _check(wreck_reset_valid, "A persistent police wreck must only react to opaque truck contact in its current lane, slide smoothly into an adjacent lane once, continue scrolling, and reset all impact state on encounter teardown."): return
 
+
+	var police_respawn_start := davy_script_text.find("func _create_stage2_police_encounter(preserve_wreck: bool = false)")
+	var police_respawn_end := davy_script_text.find("\nfunc ", police_respawn_start + 8)
+	var police_respawn_source := davy_script_text.substr(police_respawn_start, police_respawn_end - police_respawn_start)
+	var wreck_detach_start := davy_script_text.find("func _stage2_detach_completed_police_wreck()")
+	var wreck_detach_end := davy_script_text.find("\nfunc ", wreck_detach_start + 8)
+	var wreck_detach_source := davy_script_text.substr(wreck_detach_start, wreck_detach_end - wreck_detach_start)
+	var persistent_wreck_start := davy_script_text.find("func _stage2_update_persistent_police_wreck(delta: float)")
+	var persistent_wreck_end := davy_script_text.find("\nfunc ", persistent_wreck_start + 8)
+	var persistent_wreck_source := davy_script_text.substr(persistent_wreck_start, persistent_wreck_end - persistent_wreck_start)
+	var police_encounter_source := davy_script_text.substr(davy_script_text.find("func _update_stage2_police_encounter(delta: float)"), davy_script_text.find("\nfunc _reset_stage2_encounter_transients", davy_script_text.find("func _update_stage2_police_encounter(delta: float)")) - davy_script_text.find("func _update_stage2_police_encounter(delta: float)"))
+	var persistent_wreck_respawn_valid := police_respawn_source.contains("if preserve_wreck:") and police_respawn_source.contains("_reset_stage2_encounter_transients()") and police_respawn_source.contains("Stage2MissionTwoPoliceCar") and wreck_detach_source.contains("old_root.reparent(stage2_police_wreck_layer, true)") and wreck_detach_source.contains("stage2_police_wreck_sprite = stage2_police_explosion_sprite") and persistent_wreck_source.contains("stage2_police_wreck_root.position.x - stage2_drive_speed") and persistent_wreck_source.contains("_stage2_begin_wreck_impact_if_contact()") and persistent_wreck_source.contains("stage2_police_wreck_root.position.x + rubble_half_width < 0.0") and police_encounter_source.contains("_stage2_update_persistent_police_wreck(delta)") and police_encounter_source.contains("_stage2_detach_completed_police_wreck()") and police_encounter_source.contains("_create_stage2_police_encounter(true)") and clear_source.contains("stage2_police_wreck_layer.queue_free()")
+	var wreck_contact_independent_valid := wreck_contact_source.contains("is_instance_valid(stage2_police_wreck_sprite)") and wreck_contact_source.contains("is_instance_valid(stage2_police_wreck_root)") and not wreck_contact_source.contains("stage2_police_wrecked")
+	if not _check(persistent_wreck_respawn_valid and wreck_contact_independent_valid, "Police destruction completion must detach the old wreck, immediately respawn a fresh rear-approaching cruiser, and keep the prior wreck scrolling and collision-active independently until it exits the screen."): return
+
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
