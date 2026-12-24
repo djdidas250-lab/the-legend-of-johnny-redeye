@@ -2616,3 +2616,8 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Headlight source coordinates are now selected by the active chassis pose (drive, swerve-up, or swerve-down) for both the truck and police cruiser. Each source point is transformed through the currently rendered sprite every frame, so the beams follow the visible nose/headlamp assembly through lane changes rather than remaining fixed at straight-pose coordinates.
 - Police beam origins were moved up from the lower bumper region into the front headlamp area. The swerve-down pose uses the exposed front-facing lamp assembly; the straight/up poses use the visible front corner lamps. UVs are calibrated against the supplied chassis images and remain a visual candidate pending device confirmation.
 - Scope: Stage 1, lane arbitration, collision logic, wheel/axle calibration, z-order, and audio are unchanged.
+
+
+### 2026-12-24 — Build 2330 smoke-test correction
+- Build 2330 reached the core gameplay smoke test; script validation and startup passed. The sole reported assertion failure was a stale viewport test that still required the deleted Stage 2 road-reflection Sprite2D to exist and sit within the viewport.
+- Updated that test to continue checking the configured fixed-screen viewport width and height without requiring a road-sheen node. No production game code changed in this correction.

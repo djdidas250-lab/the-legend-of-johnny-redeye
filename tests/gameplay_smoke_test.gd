@@ -306,9 +306,8 @@ func _ready() -> void:
 	var stage2_fx_lights := stage2_fx_probe.get_children().filter(func(node: Node) -> bool: return node is PointLight2D)
 	var stage2_fx_smoke := stage2_fx_probe.get_children().filter(func(node: Node) -> bool: return node is CPUParticles2D)
 	if not _check(stage2_fx_probe.get_node_or_null("Stage2RoadMist_Distant") == null and stage2_fx_probe.get_node_or_null("Stage2RoadMist_Foreground") == null and stage2_fx_probe.get_node_or_null("Stage2SubtleRoadReflections") == null and stage2_fx_probe.get_node_or_null("Stage2TruckHeadlightBeam_0") != null and stage2_fx_probe.get_node_or_null("Stage2TruckHeadlightBeam_1") != null and stage2_fx_lights.size() == 6 and stage2_fx_smoke.size() == 2, "Stage Two atmosphere must omit both mist layers and road sheen while retaining two headlight beams, six pooled lights, including residual wreck beacons, and two reusable wreck-smoke emitters."): return
-	var road_sheen_probe := stage2_fx_probe.get_node_or_null("Stage2SubtleRoadReflections") as Sprite2D
-	var viewport_coordinates_valid := is_equal_approx(float(stage2_fx_probe.get("_viewport_height")), 400.0) and is_equal_approx(float(stage2_fx_probe.get("_viewport_width")), 960.0) and road_sheen_probe != null and road_sheen_probe.position.y < 400.0
-	if not _check(viewport_coordinates_valid, "Stage Two road reflections must use the actual fixed-screen viewport dimensions, not panorama width or a forced 540px height."): return
+	var viewport_coordinates_valid := is_equal_approx(float(stage2_fx_probe.get("_viewport_height")), 400.0) and is_equal_approx(float(stage2_fx_probe.get("_viewport_width")), 960.0)
+	if not _check(viewport_coordinates_valid, "Stage Two reusable lighting and particles must retain the actual fixed-screen viewport dimensions, not panorama width or a forced 540px height."): return
 	var test_wreck_positions: Array[Vector2] = [Vector2(650.0, 300.0)]
 	var test_headlight_positions: Array[Vector2] = [Vector2(355.0, 308.0), Vector2(355.0, 320.0)]
 	var test_police_headlight_positions: Array[Vector2] = [Vector2(680.0, 290.0), Vector2(680.0, 300.0)]
