@@ -3912,6 +3912,8 @@ func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Textur
 	var overlap_local_corners := PackedVector2Array()
 	for world_corner in overlap_bounds.get_corners():
 		var local_corner := sprite_a.to_local(world_corner) + half_a - offset_a
+		if flip_a:
+			local_corner.x = texture_a.get_width() - local_corner.x
 		overlap_local_corners.append(local_corner)
 	var min_source_x := texture_a.get_width()
 	var max_source_x := -1
