@@ -6443,8 +6443,9 @@ func _run_stage2_golden_variety_exit_sequence() -> void:
 
 
 func _build_stage2_mission_two_panorama() -> void:
-	# Stitch the five approved Woodlawn captures left-to-right. Woodlawn 6
-	# is intentionally excluded to keep the panorama within texture limits.
+	# Stitch the five approved Woodlawn captures left-to-right with a short,
+	# feathered overlap. The 80px handoff hides hard image edges without making
+	# the blend wide enough to create obvious double-images or ghosted scenery.
 	var source_textures: Array[Texture2D] = [
 		STAGE2_MISSION_TWO_LEFT_IMAGE,
 		STAGE2_MISSION_TWO_RIGHT_IMAGE,
@@ -6456,7 +6457,11 @@ func _build_stage2_mission_two_panorama() -> void:
 	var target_height := 0
 	for index in range(source_textures.size()):
 		await get_tree().process_frame
-		var source_image := source_textures[index].get_image()
+		var source_texture := source_textures[index]
+		if source_texture == null:
+			push_error("Mission Two Woodlawn panorama source texture %d is missing." % (index + 1))
+			return
+		var source_image := source_texture.get_image()
 		if source_image == null or source_image.is_empty():
 			push_error("Mission Two Woodlawn panorama source image %d is missing." % (index + 1))
 			return
@@ -6470,27 +6475,45 @@ func _build_stage2_mission_two_panorama() -> void:
 		push_error("Mission Two Woodlawn panorama has no valid image height.")
 		return
 
-	# Keep each supplied capture at its native dimensions when the heights
-	# already match; only normalize a mismatched height while preserving ratio.
-	var panorama_width := 0
+	# Normalize height only when necessary, preserving each capture's aspect ratio.
 	for source_image in source_images:
 		if source_image.get_height() != target_height:
 			var normalized_width := maxi(1, int(round(float(source_image.get_width()) * float(target_height) / float(source_image.get_height()))))
 			source_image.resize(normalized_width, target_height, Image.INTERPOLATE_LANCZOS)
-		panorama_width += source_image.get_width()
 
+	# Four short joins, capped by the available width of both neighbouring images.
+	var seam_overlaps: Array[int] = []
+	for index in range(1, source_images.size()):
+		var available_width := mini(source_images[index - 1].get_width(), source_images[index].get_width())
+		seam_overlaps.append(mini(80, maxi(1, available_width / 2)))
+
+	var panorama_width := source_images[0].get_width()
+	for index in range(1, source_images.size()):
+		panorama_width += source_images[index].get_width() - seam_overlaps[index - 1]
 	var panorama := Image.create(panorama_width, target_height, false, Image.FORMAT_RGBA8)
-	var cursor_x := 0
-	for source_image in source_images:
-		panorama.blit_rect(
-			source_image,
-			Rect2i(0, 0, source_image.get_width(), target_height),
-			Vector2i(cursor_x, 0)
-		)
-		cursor_x += source_image.get_width()
-		await get_tree().process_frame
-	stage2_mission_two_panorama = ImageTexture.create_from_image(panorama)
+	panorama.blit_rect(source_images[0], Rect2i(0, 0, source_images[0].get_width(), target_height), Vector2i.ZERO)
 
+	var cursor_x := source_images[0].get_width()
+	for index in range(1, source_images.size()):
+		var incoming := source_images[index]
+		var overlap := seam_overlaps[index - 1]
+		var seam_start := cursor_x - overlap
+		# A compact smoothstep crossfade blends the full image height, so the
+		# road edge, curb, buildings, trees and skyline share the same handoff.
+		for y in range(target_height):
+			for x in range(overlap):
+				var linear_amount := float(x + 1) / float(overlap + 1)
+				var blend_amount := linear_amount * linear_amount * (3.0 - 2.0 * linear_amount)
+				var blended_color := panorama.get_pixel(seam_start + x, y).lerp(incoming.get_pixel(x, y), blend_amount)
+				blended_color.a = 1.0
+				panorama.set_pixel(seam_start + x, y, blended_color)
+			if y % 32 == 0:
+				await get_tree().process_frame
+		var remaining_width := incoming.get_width() - overlap
+		panorama.blit_rect(incoming, Rect2i(overlap, 0, remaining_width, target_height), Vector2i(cursor_x, 0))
+		cursor_x += remaining_width
+
+	stage2_mission_two_panorama = ImageTexture.create_from_image(panorama)
 
 func _build_stage2_blended_panorama() -> void:
 	# Build one raw panorama from the three supplied street images. The source
