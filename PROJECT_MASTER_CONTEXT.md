@@ -2648,3 +2648,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - To preserve the requested near-end encounters without removing clown locomotion, the final encounter's initial offset now compensates for both 34px/s clown movement and the configured road speed. It is scheduled to reach the truck about 120px of panorama scroll before the road limit, rather than being exhausted early or arriving after the truck begins exiting.
 - Missions One and Three retain the two additional encounters each; Mission Two's denser encounter count is unchanged. Updated gameplay smoke tests explicitly require independent clown locomotion and the late-road distribution formula.
 - No Stage One code or behaviour changed. Android workflow #2337 validated the previous (incorrect) version; this corrective commit requires a fresh full Android workflow and APK verification before device testing.
+
+
+## 2026-12-24 — Mission Two Woodlawn panorama seam blending
+- Updated only the Stage 2 Mission Two (Woodlawn Park) five-capture panorama builder. The five source images remain in the same left-to-right order and are still height-normalized without changing aspect ratio.
+- Each of the four joins now uses a compact 80px maximum overlap (capped to half the narrower adjacent image) with a full-height smoothstep crossfade. Panorama width accounts for each overlap, removing the hard side-by-side vertical cuts while keeping the transition deliberately narrow to limit ghosting.
+- Added gameplay smoke-test assertions for all five source captures, compact overlap cap, smoothstep blending, and overlap-aware output width. Corrected the test's function-boundary newline literal.
+- No Stage One content, truck/police gameplay, clown logic, collision, audio, or workflows were intentionally changed. Android workflow/APK validation is pending for the seam-blending commits.
