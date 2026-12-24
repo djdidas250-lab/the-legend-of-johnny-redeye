@@ -239,6 +239,8 @@ const STAGE2_VISUAL_EFFECTS := preload("res://scripts/stage2_visual_effects.gd")
 # Keep the paired origins together; neither is the amber side marker or lower chrome bumper.
 # Preserve the original upper/front lamp origin; place the second beam at the separate lower front headlamp.
 const STAGE2_TRUCK_HEADLIGHT_UVS := [Vector2(0.916, 0.658), Vector2(0.966, 0.735)]
+# Two distinct front lamp points on the police chassis: front corner and lower lamp.
+const STAGE2_POLICE_HEADLIGHT_UVS := [Vector2(0.950, 0.680), Vector2(0.950, 0.758)]
 
 const STREET_CANVAS_HEIGHT := 512.0
 # Stage One pursuers retain their physical speed while the 14-frame gait reaches
@@ -7798,13 +7800,25 @@ func _process(delta: float) -> void:
 					(lamp_uv.y - 0.5) * truck_texture_size.y
 				)
 				truck_headlight_positions[lamp_index] = stage2_truck_art.to_global(lamp_local)
+		var police_headlight_positions: Array[Vector2] = [police_position, police_position]
+		if is_instance_valid(stage2_police_sprite) and stage2_police_sprite.sprite_frames != null:
+			var police_texture := stage2_police_sprite.sprite_frames.get_frame_texture(stage2_police_sprite.animation, stage2_police_sprite.frame)
+			if police_texture != null:
+				var police_texture_size := Vector2(police_texture.get_size())
+				for lamp_index in range(STAGE2_POLICE_HEADLIGHT_UVS.size()):
+					var lamp_uv: Vector2 = STAGE2_POLICE_HEADLIGHT_UVS[lamp_index]
+					var lamp_local := Vector2(
+						(lamp_uv.x - 0.5) * police_texture_size.x,
+						(lamp_uv.y - 0.5) * police_texture_size.y
+					)
+					police_headlight_positions[lamp_index] = stage2_police_sprite.to_global(lamp_local)
 		var wreck_positions: Array[Vector2] = []
 		if is_instance_valid(stage2_police_wreck_root):
 			wreck_positions.append(stage2_police_wreck_root.global_position)
 		for older_wreck in stage2_police_older_wreck_roots:
 			if is_instance_valid(older_wreck) and wreck_positions.size() < 2:
 				wreck_positions.append(older_wreck.global_position)
-		stage2_visual_effects.call("update_scene_state", police_position, police_active, wreck_positions, truck_position, truck_active, truck_headlight_positions, delta)
+		stage2_visual_effects.call("update_scene_state", police_position, police_active, police_headlight_positions, wreck_positions, truck_position, truck_active, truck_headlight_positions, delta)
 	# One authoritative post-update pass after physics, steering and encounter updates.
 	if stage2_driving_active:
 		_stage2_enforce_police_lane_invariant()

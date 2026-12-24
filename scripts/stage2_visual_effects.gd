@@ -48,6 +48,7 @@ var _truck_blue_pool: Sprite2D
 var _wreck_red_pool: Sprite2D
 var _wreck_blue_pool: Sprite2D
 var _headlight_beams: Array[Sprite2D] = []
+var _police_headlight_beams: Array[Sprite2D] = []
 var _wreck_smoke: Array[CPUParticles2D] = []
 var _soft_texture: Texture2D
 
@@ -62,6 +63,7 @@ func configure(world_width: float, viewport_height: float = 540.0, viewport_widt
     _build_road_sheen()
     _build_emergency_lighting()
     _build_headlight_beam()
+    _build_police_headlight_beams()
     _build_wreck_smoke_pool()
 
 func _make_white_texture() -> Texture2D:
@@ -159,6 +161,26 @@ func _build_headlight_beam() -> void:
         add_child(beam)
         _headlight_beams.append(beam)
 
+func _build_police_headlight_beams() -> void:
+    # The cruiser is roughly half the truck's rendered width, so its two
+    # forward beams use a shorter throw while sharing the same soft beam shader.
+    var shader := Shader.new()
+    shader.code = HEADLIGHT_SHADER
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    for i in range(2):
+        var beam := Sprite2D.new()
+        beam.name = "Stage2PoliceHeadlightBeam_%d" % i
+        beam.texture = _make_white_texture()
+        beam.centered = true
+        beam.scale = Vector2(110.0, 32.0)
+        beam.z_as_relative = false
+        beam.z_index = -985
+        beam.material = material
+        beam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+        add_child(beam)
+        _police_headlight_beams.append(beam)
+
 func _build_wreck_smoke_pool() -> void:
     var ramp := Gradient.new()
     ramp.set_color(0, Color(0.15, 0.18, 0.24, 0.38))
@@ -226,7 +248,7 @@ func _get_child_material(node_name: String) -> Material:
     var target := get_node_or_null(node_name) as CanvasItem
     return target.material if target != null else null
 
-func update_scene_state(police_position: Vector2, police_active: bool, wreck_positions: Array[Vector2], truck_position: Vector2, truck_active: bool, truck_headlight_positions: Array[Vector2], delta: float) -> void:
+func update_scene_state(police_position: Vector2, police_active: bool, police_headlight_positions: Array[Vector2], wreck_positions: Array[Vector2], truck_position: Vector2, truck_active: bool, truck_headlight_positions: Array[Vector2], delta: float) -> void:
     _elapsed += maxf(delta, 0.0)
     var red_pulse := pow(maxf(0.0, sin(_elapsed * 17.0)), 1.35)
     var blue_pulse := pow(maxf(0.0, sin(_elapsed * 17.0 + PI * 0.82)), 1.35)
@@ -240,6 +262,11 @@ func update_scene_state(police_position: Vector2, police_active: bool, wreck_pos
     _police_blue_pool.position = police_position + Vector2(0.0, 34.0)
     _police_red_pool.modulate.a = red_pulse * (0.22 if police_active else 0.0)
     _police_blue_pool.modulate.a = blue_pulse * (0.24 if police_active else 0.0)
+    # Both measured cruiser front lamps get independent beams, hidden with the encounter.
+    for i in range(_police_headlight_beams.size()):
+        var police_beam := _police_headlight_beams[i]
+        police_beam.position = police_headlight_positions[i] + Vector2(110.0, 0.0)
+        police_beam.visible = police_active
     var distance := police_position.distance_to(truck_position) if police_active and truck_active else INF
     var proximity := clampf(1.0 - distance / 520.0, 0.0, 1.0)
     _truck_red_light.position = truck_position + Vector2(90.0, -10.0)

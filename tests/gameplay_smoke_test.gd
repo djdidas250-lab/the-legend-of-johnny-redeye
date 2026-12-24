@@ -311,11 +311,13 @@ func _ready() -> void:
 	if not _check(viewport_coordinates_valid, "Stage Two road reflections must use the actual fixed-screen viewport dimensions, not panorama width or a forced 540px height."): return
 	var test_wreck_positions: Array[Vector2] = [Vector2(650.0, 300.0)]
 	var test_headlight_positions: Array[Vector2] = [Vector2(355.0, 308.0), Vector2(355.0, 320.0)]
-	stage2_fx_probe.call("update_scene_state", Vector2(700.0, 300.0), true, test_wreck_positions, Vector2(220.0, 280.0), true, test_headlight_positions, 0.016)
+	stage2_fx_probe.call("update_scene_state", Vector2(700.0, 300.0), true, [Vector2(680.0, 290.0), Vector2(680.0, 300.0)], test_wreck_positions, Vector2(220.0, 280.0), true, test_headlight_positions, 0.016)
 	var smoke_probe := stage2_fx_probe.get_node_or_null("Stage2WreckSmokePool_0") as CPUParticles2D
 	var headlight_probe := stage2_fx_probe.get_node_or_null("Stage2TruckHeadlightBeam_0") as Sprite2D
 	var second_headlight_probe := stage2_fx_probe.get_node_or_null("Stage2TruckHeadlightBeam_1") as Sprite2D
-	if not _check(smoke_probe != null and smoke_probe.emitting and smoke_probe.z_index > 300 and headlight_probe != null and second_headlight_probe != null and headlight_probe.visible and second_headlight_probe.visible and is_equal_approx(headlight_probe.position.x, 585.0) and is_equal_approx(second_headlight_probe.position.x, 585.0) and is_equal_approx(headlight_probe.position.y, 308.0) and is_equal_approx(second_headlight_probe.position.y, 320.0) and stage2_fx_probe.z_index == 0, "Wreck smoke must render at wreck depth, while both headlight beams must begin at their measured lamp coordinates in the fixed-screen canvas."): return
+	var police_headlight_probe := stage2_fx_probe.get_node_or_null("Stage2PoliceHeadlightBeam_0") as Sprite2D
+	var second_police_headlight_probe := stage2_fx_probe.get_node_or_null("Stage2PoliceHeadlightBeam_1") as Sprite2D
+	if not _check(smoke_probe != null and smoke_probe.emitting and smoke_probe.z_index > 300 and headlight_probe != null and second_headlight_probe != null and headlight_probe.visible and second_headlight_probe.visible and is_equal_approx(headlight_probe.position.x, 585.0) and is_equal_approx(second_headlight_probe.position.x, 585.0) and is_equal_approx(headlight_probe.position.y, 308.0) and is_equal_approx(second_headlight_probe.position.y, 320.0) and police_headlight_probe != null and second_police_headlight_probe != null and police_headlight_probe.visible and second_police_headlight_probe.visible and is_equal_approx(police_headlight_probe.position.x, 790.0) and is_equal_approx(second_police_headlight_probe.position.x, 790.0) and is_equal_approx(police_headlight_probe.position.y, 290.0) and is_equal_approx(second_police_headlight_probe.position.y, 300.0) and stage2_fx_probe.z_index == 0, "Truck and police cars must each render two separate forward headlight beams from their measured lamp coordinates."): return
 	stage2_fx_probe.queue_free()
 	var stage2_atmosphere_probe := stage2_atmosphere_script.new() as Node2D
 	add_child(stage2_atmosphere_probe)
