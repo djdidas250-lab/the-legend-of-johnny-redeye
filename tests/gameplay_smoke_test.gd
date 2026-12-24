@@ -173,7 +173,7 @@ func _ready() -> void:
 	var saved_recoil_active: bool = bool(game.get("stage2_truck_collision_recoil_active"))
 	var saved_depth_police_lane: int = int(game.get("stage2_police_lane_index"))
 	var saved_police_wrecked: bool = bool(game.get("stage2_police_wrecked"))
-	var depth_truck_root := Node2D.new()
+	var depth_truck_root := Control.new()
 	var depth_police_root := Node2D.new()
 	game.add_child(depth_truck_root)
 	game.add_child(depth_police_root)
