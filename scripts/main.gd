@@ -3887,16 +3887,14 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 		and stage2_police_screen_x >= 0.0
 		and stage2_police_screen_x <= get_viewport_rect().size.x
 	)
-	# A RAM intent is only valid after the police has completed its pass and
-	# entered the stationary engagement window. During APPROACH_PASS or
-	# ADVANCE_AHEAD, the ordinary overlap guard must remain active so a swerve
-	# into the occupied lane produces a physical recoil instead of passing
-	# through the police car.
+	# Arm the RAM as soon as the police enters HOLD_ENGAGEMENT. Its bumper
+	# target is deliberately only a few pixels ahead of the truck, so the
+	# complete wheel-inclusive footprints are NOT expected to be separated.
+	# The actual hit is still gated by opaque bumper-edge alignment below.
 	stage2_truck_ram_intent_active = (
 		police_on_screen
 		and not stage2_police_lane_swerve_active
 		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
-		and _stage2_police_has_fully_cleared_truck()
 	)
 	stage2_police_ram_hit_applied = false
 	stage2_truck_ram_lunge_elapsed = 0.0
@@ -8017,9 +8015,18 @@ func _stage2_swept_vehicle_footprints_overlap_horizontally(previous_truck: Rect2
 func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:
 	if stage2_police_wrecked or stage2_truck_collision_recoil_active:
 		return
-	# Engagement phase alone is not proof that the police car has passed.
-	# A RAM bypass is permitted only after its visible footprint clears the truck.
-	if stage2_truck_ram_intent_active and _stage2_police_has_fully_cleared_truck():
+	# During an explicitly armed RAM lane entry, the truck is meant to reach
+	# the police chassis bumper. Wheel-inclusive vehicle bounds can overlap
+	# before the authored bumper contact window, so do not convert that intended
+	# approach into recoil. This exception is limited to the active shift aimed
+	# at the police lane in HOLD_ENGAGEMENT; the damage path still requires the
+	# opaque front/rear bumper edges to align within the configured 0-8px gap.
+	if (
+		stage2_truck_ram_intent_active
+		and stage2_drive_lane_shift_active
+		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
+		and _stage2_lane_index_for_offset(stage2_drive_lane_target) == clampi(stage2_police_lane_index, 0, 2)
+	):
 		return
 	# Sprite alpha-bound rectangles are taller than the usable lane gap. Do
 	# not treat their vertical overlap as contact when the vehicles occupy
