@@ -880,10 +880,10 @@ func _ready() -> void:
 	var ram_both_directions_valid := ram_arm_source.contains("stage2_truck_lane_index = clampi(target_lane, 0, 2)") and overlap_guard_source.contains("_stage2_sprite_alpha_masks_overlap(") and overlap_guard_source.contains("stage2_police_pass_completed") and invariant_source.contains("_stage2_apply_ram_damage_if_aligned()")
 	if not _check(ram_bumper_uses_visible_chassis_vertical_overlap and geometry_clearance_valid and ram_eligibility_geometry_valid and ram_both_directions_valid, "Phase B must release on opaque bumper-edge clearance and allow both UP/DOWN RAM transitions through the same logical-lane plus opaque bumper-gap/vertical-overlap eligibility test, while retaining alpha-mask recoil for invalid contact."): return
 	var passing_swerve_start := davy_script_text.find("func _stage2_police_is_passing_truck() -> bool:")
-	var passing_swerve_end := davy_script_text.find("\\nfunc ", passing_swerve_start + 8)
+	var passing_swerve_end := davy_script_text.find("\nfunc ", passing_swerve_start + 8)
 	var passing_swerve_source := davy_script_text.substr(passing_swerve_start, passing_swerve_end - passing_swerve_start)
 	var lane_request_start := davy_script_text.find("func _request_stage2_truck_lane_shift(action: String) -> void:")
-	var lane_request_end := davy_script_text.find("\\nfunc ", lane_request_start + 8)
+	var lane_request_end := davy_script_text.find("\nfunc ", lane_request_start + 8)
 	var lane_request_source := davy_script_text.substr(lane_request_start, lane_request_end - lane_request_start)
 	var blocked_pass_swerve_valid := passing_swerve_start >= 0 and passing_swerve_source.contains("_stage2_police_is_behind_truck()") and passing_swerve_source.contains("_stage2_police_has_fully_cleared_truck()") and passing_swerve_source.contains("_stage2_vehicle_footprints_overlap_horizontally(truck_bounds, police_bounds)") and lane_request_source.contains("var police_is_passing := _stage2_police_is_passing_truck()") and lane_request_source.contains("_set_stage2_truck_steering_animation(1.0, 0.0)") and lane_request_source.contains("_set_stage2_truck_steering_animation(0.0, 1.0)")
 	if not _check(blocked_pass_swerve_valid, "Blocked UP/DOWN inputs during the cruiser's horizontal pass must show the matching swerve pose without changing lane-entry or bumper-clearance eligibility."): return
