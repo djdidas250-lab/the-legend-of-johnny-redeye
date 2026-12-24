@@ -795,10 +795,10 @@ func _ready() -> void:
 	# requesting top while the cruiser approaches in top, the cruiser must
 	# yield to bottom—not enter the truck's current middle lane.
 	var yield_helper_start := main_script_text.find("func _stage2_begin_police_yield(truck_target_lane: int, truck_current_lane: int) -> bool:")
-	var yield_helper_end := main_script_text.find("\\nfunc ", yield_helper_start + 8)
+	var yield_helper_end := main_script_text.find("\nfunc ", yield_helper_start + 8)
 	var yield_helper_source := main_script_text.substr(yield_helper_start, yield_helper_end - yield_helper_start)
 	var can_enter_start := main_script_text.find("func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int) -> bool:")
-	var can_enter_end := main_script_text.find("\\nfunc ", can_enter_start + 8)
+	var can_enter_end := main_script_text.find("\nfunc ", can_enter_start + 8)
 	var can_enter_source := main_script_text.substr(can_enter_start, can_enter_end - can_enter_start)
 	var rear_yield_arbitration_valid := yield_helper_start >= 0 and yield_helper_source.contains("candidate_lane != target_lane and candidate_lane != current_lane") and yield_helper_source.contains("stage2_police_lane_index = safe_lane") and can_enter_source.contains("_stage2_begin_police_yield(target_lane, current_lane)")
 	if not _check(rear_yield_arbitration_valid, "A rear-approaching police car must yield to a lane distinct from both the truck's requested lane and its currently occupied lane.")
