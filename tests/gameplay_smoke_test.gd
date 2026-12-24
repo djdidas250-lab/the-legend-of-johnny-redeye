@@ -256,6 +256,11 @@ func _ready() -> void:
 	var completion_start := davy_script_text.find("func _complete_stage2_truck_lane_shift()")
 	var completion_end := davy_script_text.find("\nfunc ", completion_start + 8)
 	var completion_source := davy_script_text.substr(completion_start, completion_end - completion_start)
+	var lane_complete_start := davy_script_text.find("func _stage2_on_lane_shift_complete()")
+	var lane_complete_end := davy_script_text.find("\nfunc ", lane_complete_start + 8)
+	var lane_complete_source := davy_script_text.substr(lane_complete_start, lane_complete_end - lane_complete_start)
+	var ram_completion_is_ordered := completion_source.find("_on_stage2_truck_animation_finished()") < completion_source.find("_stage2_on_lane_shift_complete()") and lane_complete_source.find("_stage2_apply_ram_damage_if_aligned()") < lane_complete_source.find("stage2_truck_ram_intent_active = false")
+	if not _check(ram_completion_is_ordered, "An armed RAM must receive a final aligned-contact check after the truck returns to its straight-driving pose and before the RAM intent is cleared at lane-shift completion."): return
 	var ram_hit_start := davy_script_text.find("func _stage2_apply_ram_damage_if_aligned()")
 	var ram_hit_end := davy_script_text.find("\nfunc ", ram_hit_start + 8)
 	var ram_hit_source := davy_script_text.substr(ram_hit_start, ram_hit_end - ram_hit_start)

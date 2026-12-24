@@ -3920,6 +3920,12 @@ func _stage2_update_ram_lunge(delta: float) -> void:
 
 
 func _stage2_on_lane_shift_complete() -> void:
+	# Give an armed RAM one final check after the lane transition and chassis
+	# animation have both reached their completed state. Without this, the RAM
+	# intent is cleared just before the final physics-frame collision check,
+	# allowing the broad recoil guard to win over the intended police destruction.
+	if stage2_truck_ram_intent_active and not stage2_police_wrecked:
+		_stage2_apply_ram_damage_if_aligned()
 	stage2_truck_ram_intent_active = false
 	stage2_police_ram_hit_applied = false
 	_stage2_enforce_police_lane_invariant()
@@ -4768,8 +4774,11 @@ func _complete_stage2_truck_lane_shift() -> void:
 		stage2_truck_collision_recoil_active = false
 		stage2_truck_lane_index = _stage2_lane_index_for_offset(stage2_drive_lane)
 		stage2_last_safe_truck_lane_index = stage2_truck_lane_index
-	_stage2_on_lane_shift_complete()
+	# Restore the straight-driving chassis pose before the final RAM contact
+	# check. The police car eases into its measured bumper gap while the truck
+	# is swerving, so the valid hit can occur on the lane-shift completion frame.
 	_on_stage2_truck_animation_finished()
+	_stage2_on_lane_shift_complete()
 
 
 func _add_stage2_drive_touch_button(caption: String, at: Vector2, action: String, dimensions: Vector2 = Vector2(58, 58), font_size: int = 22) -> void:
