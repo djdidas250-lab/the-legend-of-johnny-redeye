@@ -188,7 +188,7 @@ var STAGE2_DRIVING_START_CUE: AudioStream
 var STAGE2_TIRE_SCREECH_SOUND: AudioStream
 var STAGE2_CAR_COLLISION_SOUND: AudioStream
 var STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = []
-const STAGE2_DRIVING_MUSIC_DURATION := 55.2
+const STAGE2_DRIVING_MUSIC_CINEMATIC_STOP_SECONDS := 45.0
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
@@ -451,6 +451,7 @@ var stage2_driving_music_player: AudioStreamPlayer
 var stage2_driving_start_cue_player: AudioStreamPlayer
 var stage2_driving_music_elapsed := 0.0
 var stage2_driving_music_active := false
+var stage2_driving_music_cinematic_timer_active := false
 var stage2_street3_cinematic_layer: CanvasLayer
 var stage2_mission3_final_cinematic_layer: CanvasLayer
 var stage2_street3_cinematic_finished := false
@@ -5830,8 +5831,8 @@ func _begin_stage2_south_pelham_driving() -> void:
 
 
 func _play_stage2_street3_cinematic() -> void:
-	# Duck the continuous driving soundtrack as the cinematic begins; its
-	# elapsed-time clock is intentionally not reset at this transition.
+	# Duck the continuous driving soundtrack as the cinematic begins.
+	# Its stop timer is started from video.play() below, not from road driving.
 	if stage2_driving_music_active and is_instance_valid(stage2_driving_music_player):
 		stage2_driving_music_player.volume_db = STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB
 	if is_instance_valid(stage2_street3_cinematic_layer):
@@ -5865,6 +5866,9 @@ func _play_stage2_street3_cinematic() -> void:
 	stage2_mission_two_preload_ready = false
 	stage2_mission_two_preload_failed = false
 	video.play()
+	# Start the Mission One music cutoff from the actual cinematic playback start.
+	stage2_driving_music_elapsed = 0.0
+	stage2_driving_music_cinematic_timer_active = stage2_driving_music_active
 	# Sound cues are clocked from the video stream position and use independent
 	# players, so neither cue pauses, replaces, nor alters the cinematic audio.
 	_run_stage2_street3_cinematic_sound_cues(video)
@@ -7876,11 +7880,13 @@ func _process(delta: float) -> void:
 			stage2_police_light_elapsed += delta
 			var flash := 0.38 + 0.58 * absf(sin(stage2_police_light_elapsed * TAU * 2.7))
 			stage2_police_light_glow.modulate.a = flash
-	# Keep the driving soundtrack timer running through the cinematic transition.
-	if stage2_driving_music_active:
+	# Mission One's driving soundtrack cutoff is measured from Golden Variety
+	# cinematic playback, never from the start of road driving.
+	if stage2_driving_music_active and stage2_driving_music_cinematic_timer_active:
 		stage2_driving_music_elapsed += delta
-		if stage2_driving_music_elapsed >= STAGE2_DRIVING_MUSIC_DURATION:
+		if stage2_driving_music_elapsed >= STAGE2_DRIVING_MUSIC_CINEMATIC_STOP_SECONDS:
 			stage2_driving_music_active = false
+			stage2_driving_music_cinematic_timer_active = false
 			if is_instance_valid(stage2_driving_music_player):
 				stage2_driving_music_player.stop()
 				stage2_driving_music_player.queue_free()
@@ -8727,6 +8733,7 @@ func _start_stage2_driving_music() -> void:
 	add_child(stage2_driving_music_player)
 	stage2_driving_music_elapsed = 0.0
 	stage2_driving_music_active = true
+	stage2_driving_music_cinematic_timer_active = false
 	stage2_driving_music_player.play()
 
 
