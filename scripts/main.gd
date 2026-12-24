@@ -4848,7 +4848,7 @@ func _stage2_update_truck_visual(delta: float) -> void:
 			stage2_truck_animation_frame = (stage2_truck_animation_frame + 1) % frame_count
 		else:
 			stage2_truck_animation_frame = mini(stage2_truck_animation_frame + 1, frame_count - 1)
-			if stage2_truck_animation_frame == frame_count - 1 and not stage2_drive_lane_shift_active:
+			if stage2_truck_animation_frame == frame_count - 1 and not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active:
 				_stage2_set_truck_animation("drive")
 				break
 	_stage2_apply_truck_animation_frame()
