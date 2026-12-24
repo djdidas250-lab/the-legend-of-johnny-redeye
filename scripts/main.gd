@@ -382,6 +382,7 @@ var stage2_police_rubble_hold_remaining := 0.0
 var stage2_police_wreck_y := 0.0
 var stage2_police_wreck_lane_index := 1
 var stage2_police_wreck_impact_active := false
+var stage2_police_wreck_contact_sound_played := false
 var stage2_police_wreck_impact_elapsed := 0.0
 var stage2_police_wreck_impact_start_y := 0.0
 var stage2_police_wreck_impact_target_y := 0.0
@@ -4889,7 +4890,9 @@ func _stage2_begin_wreck_impact_if_contact() -> bool:
 	stage2_police_wreck_impact_start_y = stage2_police_wreck_y
 	stage2_police_wreck_impact_target_y = stage2_police_wreck_y
 	stage2_police_wreck_impact_target_lane = stage2_police_wreck_lane_index
-	_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2WreckImpactSFX")
+	if not stage2_police_wreck_contact_sound_played:
+		stage2_police_wreck_contact_sound_played = true
+		_play_stage2_one_shot(STAGE2_CAR_COLLISION_SOUND, "Stage2WreckImpactSFX")
 	return true
 
 
@@ -4931,6 +4934,7 @@ func _stage2_detach_completed_police_wreck() -> void:
 	old_root.z_as_relative = false
 	stage2_police_wreck_root = old_root
 	stage2_police_wreck_sprite = stage2_police_explosion_sprite
+	stage2_police_wreck_contact_sound_played = false
 	stage2_police_explosion_sprite = null
 	stage2_police_wreck_root.z_as_relative = false
 	stage2_police_wreck_root.z_index = _stage2_vehicle_depth_z_for_center_y(stage2_police_wreck_root.global_position.y)
@@ -5063,6 +5067,7 @@ func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
 		stage2_police_wreck_root.queue_free()
 	stage2_police_wreck_root = null
 	stage2_police_wreck_sprite = null
+	stage2_police_wreck_contact_sound_played = false
 	for older_root in stage2_police_older_wreck_roots:
 		if is_instance_valid(older_root):
 			older_root.queue_free()
