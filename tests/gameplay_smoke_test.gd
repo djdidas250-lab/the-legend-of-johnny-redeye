@@ -803,7 +803,7 @@ func _ready() -> void:
 	var rear_yield_arbitration_valid := yield_helper_start >= 0 and yield_helper_source.contains("candidate_lane != target_lane and candidate_lane != current_lane") and yield_helper_source.contains("stage2_police_lane_index = safe_lane") and can_enter_source.contains("_stage2_begin_police_yield(target_lane, current_lane)")
 	if not _check(rear_yield_arbitration_valid, "A rear-approaching police car must yield to a lane distinct from both the truck's requested lane and its currently occupied lane."):
 		return
-	var saved_police_root: Node2D = game.get("stage2_police_root") as Node2D
+	var saved_rear_yield_police_root: Node2D = game.get("stage2_police_root") as Node2D
 	var saved_police_sprite: AnimatedSprite2D = game.get("stage2_police_sprite") as AnimatedSprite2D
 	var saved_police_lane := int(game.get("stage2_police_lane_index"))
 	var saved_swerve_active := bool(game.get("stage2_police_lane_swerve_active"))
@@ -819,7 +819,7 @@ func _ready() -> void:
 	if not _check(rear_approach_yields_to_bottom, "Middle-to-top truck entry must leave top clear and send the rear-approaching police car to bottom.")
 		return
 	yield_test_root.queue_free()
-	game.set("stage2_police_root", saved_police_root)
+	game.set("stage2_police_root", saved_rear_yield_police_root)
 	game.set("stage2_police_sprite", saved_police_sprite)
 	game.set("stage2_police_lane_index", saved_police_lane)
 	game.set("stage2_police_lane_swerve_active", saved_swerve_active)
