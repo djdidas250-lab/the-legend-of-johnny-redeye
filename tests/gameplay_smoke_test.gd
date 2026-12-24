@@ -835,7 +835,7 @@ func _ready() -> void:
 	# Exercise the reset helper against deliberately populated transient state.
 	var reset_test_root: Control = game.get("stage2_truck_root") as Control
 	var reset_test_x := reset_test_root.position.x if is_instance_valid(reset_test_root) else 0.0
-	var reset_test_z := roundi(reset_test_root.position.y + float(game.get("STAGE2_TRUCK_WHEEL_CONTACT_Y"))) if is_instance_valid(reset_test_root) else 0
+	var reset_test_z := reset_test_root.z_index if is_instance_valid(reset_test_root) else 0
 	if is_instance_valid(reset_test_root):
 		reset_test_root.position.x += 8.0
 		reset_test_root.z_index = 4096
