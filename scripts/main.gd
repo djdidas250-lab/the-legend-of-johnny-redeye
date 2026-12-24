@@ -233,7 +233,9 @@ const WOODLAWN_BRIEFING_IMAGE := preload("res://images/Newleaf to Leaside (Secre
 const WOODLAWN_PARK_IMAGE := preload("res://images/Woodlawn Park.png")
 const WOODLAWN_PLAYGROUND_BRIEFING_IMAGE := preload("res://images/Woodlawn Enter.png")
 const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Woodlawn Park.png")
-const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
+const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd",
+		"res://scripts/stage2_visual_effects.gd")
+const STAGE2_VISUAL_EFFECTS := preload("res://scripts/stage2_visual_effects.gd")
 
 const STREET_CANVAS_HEIGHT := 512.0
 # Stage One pursuers retain their physical speed while the 14-frame gait reaches
@@ -764,6 +766,7 @@ var brick_coke_notice: Control
 var brick_coke_notice_texture: Texture2D
 var slingshot_notice: Control
 var horror_atmosphere: Node2D
+var stage2_visual_effects: Node2D
 var slingshot_projectiles: Array[Dictionary] = []
 var slingshot_cooldown := 0.0
 var slingshot_shoot_button: Button
@@ -2784,8 +2787,11 @@ func _start_stage2_driving(mission_two: bool = false) -> void:
 
 
 func _setup_stage2_driving_atmosphere() -> void:
-	# Stage Two uses the exact Stage One street-atmosphere controller, with the
-	# correct street-light/fire layout selected for each complete panorama.
+	# Rebuild both the panorama atmosphere and reusable driving effects during
+	# the relevant briefing pipeline, never on the first visible gameplay frame.
+	if is_instance_valid(stage2_visual_effects):
+		stage2_visual_effects.queue_free()
+	stage2_visual_effects = null
 	if is_instance_valid(horror_atmosphere):
 		remove_child(horror_atmosphere)
 		horror_atmosphere.free()
@@ -2798,12 +2804,17 @@ func _setup_stage2_driving_atmosphere() -> void:
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else ("SOUTH PELHAM ROAD" if stage2_current_mission == 3 else "WOODLAWN PARK")
 	light_mask = 2
-	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.40)
+	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.48)
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
 	horror_atmosphere.name = "Stage2PanoramaAtmosphere"
 	horror_atmosphere.call("configure", panorama_width, atmosphere_street, true)
 	horror_atmosphere.position = Vector2(-stage2_drive_scroll, 0.0)
 	add_child(horror_atmosphere)
+	stage2_visual_effects = STAGE2_VISUAL_EFFECTS.new()
+	stage2_visual_effects.name = "Stage2CinematicVisualEffects"
+	stage2_visual_effects.call("configure", panorama_width, viewport.y)
+	var effects_parent: Node = stage2_truck_layer if is_instance_valid(stage2_truck_layer) else self
+	effects_parent.add_child(stage2_visual_effects)
 
 func _prepare_stage2_driving_scene(prepare_clowns: bool = true, prepare_truck: bool = true) -> void:
 	# Controls/menu and truck are separate preparation stages. The cinematic
@@ -2901,7 +2912,8 @@ func _run_stage2_pipeline_one_preload() -> void:
 		"res://images/universfield-slime-impact-352473.mp3",
 		"res://images/universfield-wet-squelch-impact-352302.mp3",
 		"res://images/clown_1_new.png", "res://images/sprites/clown_enemy/clown_walk_14.png",
-		"res://scripts/environmental_atmosphere.gd"
+		"res://scripts/environmental_atmosphere.gd",
+		"res://scripts/stage2_visual_effects.gd"
 	]
 	print("[STAGE 2 PIPELINE 1] RESOURCE_BATCH_BEGIN count=", resource_paths.size())
 	var resources_ready := await _await_stage2_resource_paths(resource_paths, "Stage 2 Pipeline 1")
@@ -5553,7 +5565,8 @@ func _start_stage2_south_pelham_preload() -> void:
 		"res://images/universfield-slime-impact-352473.mp3",
 		"res://images/universfield-wet-squelch-impact-352302.mp3",
 		"res://images/clown_1_new.png", "res://images/sprites/clown_enemy/clown_walk_14.png",
-		"res://scripts/environmental_atmosphere.gd"
+		"res://scripts/environmental_atmosphere.gd",
+		"res://scripts/stage2_visual_effects.gd"
 	]
 	print("[STAGE 2 PIPELINE 3] RESOURCE_BATCH_BEGIN count=", resource_paths.size())
 	var resources_ready := await _await_stage2_resource_paths(resource_paths, "Stage 2 Pipeline 3")
@@ -6067,7 +6080,8 @@ func _start_stage2_mission_two_preload() -> void:
 		"res://images/universfield-slime-impact-352473.mp3",
 		"res://images/universfield-wet-squelch-impact-352302.mp3",
 		"res://images/clown_1_new.png", "res://images/sprites/clown_enemy/clown_walk_14.png",
-		"res://scripts/environmental_atmosphere.gd"
+		"res://scripts/environmental_atmosphere.gd",
+		"res://scripts/stage2_visual_effects.gd"
 	]
 	print("[STAGE 2 PIPELINE 2] RESOURCE_BATCH_BEGIN count=", resource_paths.size())
 	var resources_ready := await _await_stage2_resource_paths(resource_paths, "Stage 2 Pipeline 2")
@@ -7760,6 +7774,18 @@ func _process(delta: float) -> void:
 			if is_instance_valid(player) and active_camera.get_parent() == player:
 				active_camera.position.y = 256.0 - player.position.y
 			horror_atmosphere.call("follow_camera", active_camera.global_position)
+	if stage2_driving_active and is_instance_valid(stage2_visual_effects):
+		var police_position := stage2_police_root.global_position if is_instance_valid(stage2_police_root) else Vector2.ZERO
+		var police_active := is_instance_valid(stage2_police_root) and stage2_police_root.visible and not stage2_police_wrecked
+		var truck_position := stage2_truck_art.global_position if is_instance_valid(stage2_truck_art) else Vector2.ZERO
+		var truck_active := is_instance_valid(stage2_truck_art) and stage2_truck_art.visible
+		var wreck_positions: Array[Vector2] = []
+		if is_instance_valid(stage2_police_wreck_root):
+			wreck_positions.append(stage2_police_wreck_root.global_position)
+		for older_wreck in stage2_police_older_wreck_roots:
+			if is_instance_valid(older_wreck) and wreck_positions.size() < 2:
+				wreck_positions.append(older_wreck.global_position)
+		stage2_visual_effects.call("update_scene_state", police_position, police_active, wreck_positions, truck_position, truck_active)
 	# One authoritative post-update pass after physics, steering and encounter updates.
 	if stage2_driving_active:
 		_stage2_enforce_police_lane_invariant()
