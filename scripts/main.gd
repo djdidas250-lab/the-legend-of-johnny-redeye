@@ -3766,6 +3766,12 @@ func _stage2_vehicle_alpha_masks_overlap() -> bool:
 		return true
 	if is_instance_valid(stage2_police_front_wheel) and _stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_front_wheel, stage2_police_front_wheel.texture):
 		return true
+	for truck_wheel in [stage2_truck_rear_wheel, stage2_truck_front_wheel]:
+		if not is_instance_valid(truck_wheel):
+			continue
+		for police_wheel in [stage2_police_rear_wheel, stage2_police_front_wheel]:
+			if is_instance_valid(police_wheel) and _stage2_sprite_alpha_masks_overlap(truck_wheel, truck_wheel.texture, police_wheel, police_wheel.texture):
+				return true
 	return false
 
 
@@ -8035,10 +8041,9 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 	var current_overlap := false
 	var swept_overlap := false
 	if stage2_drive_lane_shift_active:
-		# Lane-entry recoil is decided by actual visible chassis/tire pixels.
-		# Do not let expanded rectangle bounds or a collision padding value
-		# decide the first-contact frame.
-		current_overlap = _stage2_vehicle_alpha_masks_overlap()
+		# Reuse the exact chassis/tire alpha result calculated above; no padded
+		# rectangle or second independent approximation decides lane-entry contact.
+		current_overlap = lane_entry_horizontal_contact
 	else:
 		current_overlap = current_truck.intersects(current_police)
 		if previous_truck.size != Vector2.ZERO and previous_police.size != Vector2.ZERO:
