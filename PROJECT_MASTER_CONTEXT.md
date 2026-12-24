@@ -2655,3 +2655,5 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Each of the four joins now uses a compact 80px maximum overlap (capped to half the narrower adjacent image) with a full-height smoothstep crossfade. Panorama width accounts for each overlap, removing the hard side-by-side vertical cuts while keeping the transition deliberately narrow to limit ghosting.
 - Added gameplay smoke-test assertions for all five source captures, compact overlap cap, smoothstep blending, and overlap-aware output width. Corrected the test's function-boundary newline literal.
 - No Stage One content, truck/police gameplay, clown logic, collision, audio, or workflows were intentionally changed. Android workflow/APK validation is pending for the seam-blending commits.
+
+- Follow-up compile-safety refinement: the per-join half-width cap explicitly casts the available-width division to `int` before adding the overlap to the typed integer array.
