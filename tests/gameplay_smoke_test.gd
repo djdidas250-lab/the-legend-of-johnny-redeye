@@ -968,7 +968,7 @@ func _ready() -> void:
 	if not _check(wreck_reset_valid, "Persistent wreck displacement must retain the original logical same-lane check and alpha-mask contact without a second rendered-centre gate that can suppress valid impacts."): return
 
 	var explosion_trigger_start := davy_script_text.find("func _stage2_trigger_police_explosion()")
-	var explosion_trigger_end := davy_script_text.find("\\nfunc ", explosion_trigger_start + 8)
+	var explosion_trigger_end := davy_script_text.find("\nfunc ", explosion_trigger_start + 8)
 	var explosion_trigger_source := davy_script_text.substr(explosion_trigger_start, explosion_trigger_end - explosion_trigger_start)
 	var wreck_lane_capture_valid := explosion_trigger_source.contains("impact_y = stage2_police_root.position.y") and explosion_trigger_source.contains("var nearest_lane_gap := INF") and explosion_trigger_source.contains("destruction_lane = candidate_lane") and explosion_trigger_source.contains("stage2_police_wreck_y = lane_positions[destruction_lane]")
 	if not _check(wreck_lane_capture_valid, "A police wreck must be assigned to the lane the car visibly occupies at impact, not a swerve's unfinished destination lane."): return
