@@ -5657,7 +5657,7 @@ func _show_stage_two_south_pelham_briefing() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true)
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true, 1.0, false, false)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(art)
 	_create_road_transition_briefing_panel(splash_layer, "South Pelham Road", "Final stretch. Make your way down South Pelham and link up with Al at Toke Cannabis.")
@@ -6602,7 +6602,7 @@ func _show_stage_two_mission_one_briefing() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true)
+	art.material = ENVIRONMENTAL_ATMOSPHERE.create_cutscene_atmosphere_material(true, 1.0, false, false)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash_layer.add_child(art)
 

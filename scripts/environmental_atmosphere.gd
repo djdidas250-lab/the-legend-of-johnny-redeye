@@ -114,7 +114,7 @@ static func create_background_grade_material(grade_strength: float = 0.30) -> Sh
     return grade
 
 
-static func create_cutscene_atmosphere_material(sword_glow: bool = false, grade_strength: float = 1.0, truck_headlights_glow: bool = false) -> ShaderMaterial:
+static func create_cutscene_atmosphere_material(sword_glow: bool = false, grade_strength: float = 1.0, truck_headlights_glow: bool = false, fog_enabled: bool = true) -> ShaderMaterial:
     # Apply the same cool night grade and low drifting mist to transition artwork.
     # The material is attached only to the full-screen background TextureRect;
     # briefing panels and all gameplay actors remain unaffected.
@@ -125,6 +125,7 @@ render_mode unshaded;
 uniform bool sword_glow_enabled = false;
 uniform float grade_strength = 1.0;
 uniform bool truck_headlights_glow_enabled = false;
+uniform bool fog_enabled = true;
 float luma(vec3 c) {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
@@ -150,7 +151,7 @@ void fragment() {
     float center = 0.70 + sin(UV.x * 2.2 + t * 0.31) * 0.035;
     float ground_edge = smoothstep(0.47, 0.59, UV.y);
     float top_edge = 1.0 - smoothstep(center, center + 0.25, UV.y);
-    float fog_alpha = ground_edge * top_edge * mix(0.035, 0.12, smoothstep(0.2, 0.86, cloud));
+    float fog_alpha = fog_enabled ? ground_edge * top_edge * mix(0.035, 0.12, smoothstep(0.2, 0.86, cloud)) : 0.0;
     if (sword_glow_enabled) {
         // Keep the burning carnival's original reds and firelight prominent;
         // the transition grade remains unchanged for every other cutscene.
@@ -212,6 +213,7 @@ void fragment() {
     material.set_shader_parameter("sword_glow_enabled", sword_glow)
     material.set_shader_parameter("grade_strength", grade_strength)
     material.set_shader_parameter("truck_headlights_glow_enabled", truck_headlights_glow)
+    material.set_shader_parameter("fog_enabled", fog_enabled)
     return material
 
 var _world_width := 960.0
