@@ -104,7 +104,13 @@ func _ready() -> void:
 	var lane_safety_start := davy_script_text.find("func _stage2_get_police_current_frame_texture()")
 	var lane_safety_end := davy_script_text.find("func _stage2_spawn_police_lane(", lane_safety_start)
 	var lane_safety_source := davy_script_text.substr(lane_safety_start, lane_safety_end - lane_safety_start)
-	if not _check(lane_safety_source.contains("func _stage2_police_is_behind_truck()") and lane_safety_source.contains("police_bounds.end.x <= truck_bounds.position.x - STAGE2_VEHICLE_CLEARANCE_PIXELS") and lane_safety_source.contains("func _stage2_police_has_fully_cleared_truck()") and lane_safety_source.contains("police_bounds.position.x >= truck_bounds.end.x + STAGE2_VEHICLE_CLEARANCE_PIXELS") and lane_safety_source.contains("func _stage2_begin_police_yield(truck_current_lane: int)") and lane_safety_source.contains("stage2_police_lane_index = safe_lane") and lane_safety_source.contains("func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int)"), "Stage Two lane arbitration must classify police-behind, alongside, and fully-ahead states using complete visible vehicle footprints."): return
+	var behind_check_start := lane_safety_source.find("func _stage2_police_is_behind_truck()")
+	var behind_check_end := lane_safety_source.find("\nfunc ", behind_check_start + 8)
+	var behind_check_source := lane_safety_source.substr(behind_check_start, behind_check_end - behind_check_start)
+	var ahead_check_start := lane_safety_source.find("func _stage2_police_has_fully_cleared_truck()")
+	var ahead_check_end := lane_safety_source.find("\nfunc ", ahead_check_start + 8)
+	var ahead_check_source := lane_safety_source.substr(ahead_check_start, ahead_check_end - ahead_check_start)
+	if not _check(behind_check_source.contains("police_bounds.end.x <= truck_bounds.position.x - STAGE2_VEHICLE_CLEARANCE_PIXELS") and ahead_check_source.contains("_stage2_texture_horizontal_contact_edge(truck_texture, true)") and ahead_check_source.contains("_stage2_texture_horizontal_contact_edge(police_texture, false)") and ahead_check_source.contains("bumper_gap >= STAGE2_VEHICLE_CLEARANCE_PIXELS") and not ahead_check_source.contains("_stage2_get_truck_vehicle_footprint()") and lane_safety_source.contains("func _stage2_begin_police_yield(truck_current_lane: int)") and lane_safety_source.contains("stage2_police_lane_index = safe_lane") and lane_safety_source.contains("func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int)"), "Stage Two arbitration must retain full-footprint behind detection and use opaque bumper-edge clearance for fully-ahead RAM eligibility."): return
 	var lane_request_start := davy_script_text.find("func _request_stage2_truck_lane_shift(action: String)")
 	var lane_request_end := davy_script_text.find("func _is_stage2_truck_fully_offscreen", lane_request_start)
 	var lane_request_source := davy_script_text.substr(lane_request_start, lane_request_end - lane_request_start)
