@@ -4332,16 +4332,27 @@ func _update_stage2_police_explosion_frame_alignment() -> void:
 func _stage2_trigger_police_explosion() -> void:
 	if stage2_police_wrecked:
 		return
-	# Snapshot the hit lane once. The logical police lane is never changed
-	# during the explosion or rubble lifecycle.
-	var destruction_lane := clampi(stage2_police_lane_index, 0, 2)
+	# Capture the lane the police car is actually occupying when it is hit.
+	# During a yield/swerve, stage2_police_lane_index already contains the
+	# destination lane while the sprite is still travelling from its old lane.
+	var lane_positions: Array[float] = _stage2_lane_y_positions()
+	var logical_lane := clampi(stage2_police_lane_index, 0, 2)
+	var impact_y := lane_positions[logical_lane]
+	if is_instance_valid(stage2_police_root):
+		impact_y = stage2_police_root.position.y
+	var destruction_lane := logical_lane
+	var nearest_lane_gap := INF
+	for candidate_lane in range(lane_positions.size()):
+		var lane_gap := absf(impact_y - lane_positions[candidate_lane])
+		if lane_gap < nearest_lane_gap:
+			nearest_lane_gap = lane_gap
+			destruction_lane = candidate_lane
 	stage2_police_wreck_lane_index = destruction_lane
 	stage2_police_wreck_impact_active = false
 	stage2_police_wreck_impact_elapsed = 0.0
 	stage2_police_wreck_impact_start_y = 0.0
 	stage2_police_wreck_impact_target_y = 0.0
 	stage2_police_wreck_impact_target_lane = destruction_lane
-	var lane_positions: Array[float] = _stage2_lane_y_positions()
 	stage2_police_wreck_y = lane_positions[destruction_lane]
 	stage2_police_destroy_elapsed = 0.0
 	stage2_police_destroy_start_x = stage2_police_screen_x
@@ -4788,16 +4799,6 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 			stage2_police_screen_x = move_toward(stage2_police_screen_x, engage_x, 300.0 * delta)
 
 
-func _stage2_wreck_and_truck_share_physical_lane(truck_center_y: float, wreck_center_y: float) -> bool:
-	# Lane IDs are gameplay state; collision must also respect the actual rendered
-	# vertical centres. This prevents a detached/reparented wreck from borrowing a
-	# stale lane ID and reacting to a truck in a different visible lane.
-	var bounds := _get_stage2_truck_lane_bounds(get_viewport_rect().size.y)
-	var lane_spacing := (bounds.y - bounds.x) * 0.5
-	var maximum_same_lane_gap := lane_spacing * 0.45
-	return absf(truck_center_y - wreck_center_y) <= maximum_same_lane_gap
-
-
 func _stage2_begin_wreck_impact_if_contact() -> bool:
 	if stage2_police_wreck_impact_active:
 		return false
@@ -4807,8 +4808,6 @@ func _stage2_begin_wreck_impact_if_contact() -> bool:
 		return false
 	var truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
 	if truck_lane != stage2_police_wreck_lane_index:
-		return false
-	if not _stage2_wreck_and_truck_share_physical_lane(stage2_truck_art.global_position.y, stage2_police_wreck_root.global_position.y):
 		return false
 	var frame_count := stage2_police_wreck_sprite.sprite_frames.get_frame_count("explosion")
 	if frame_count <= 0:
