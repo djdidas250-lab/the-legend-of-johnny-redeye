@@ -4540,9 +4540,9 @@ func _stage2_advance_police_screen_x(delta: float, truck_x: float) -> void:
 
 
 func _stage2_begin_wreck_impact_if_contact() -> bool:
-	if not stage2_police_wrecked or stage2_police_wreck_impact_active:
+	if stage2_police_wreck_impact_active:
 		return false
-	if not stage2_police_explosion_finished or not is_instance_valid(stage2_police_wreck_sprite) or not is_instance_valid(stage2_police_wreck_root):
+	if not is_instance_valid(stage2_police_wreck_sprite) or not is_instance_valid(stage2_police_wreck_root):
 		return false
 	if not is_instance_valid(stage2_truck_root) or not is_instance_valid(stage2_truck_art):
 		return false
