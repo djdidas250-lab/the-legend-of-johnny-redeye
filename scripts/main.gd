@@ -237,7 +237,8 @@ const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmospher
 const STAGE2_VISUAL_EFFECTS := preload("res://scripts/stage2_visual_effects.gd")
 # Both beams originate within the front headlamp assembly at the nose of the 1328x720 chassis artwork.
 # Keep the paired origins together; neither is the amber side marker or lower chrome bumper.
-const STAGE2_TRUCK_HEADLIGHT_UVS := [Vector2(0.966, 0.735), Vector2(0.966, 0.758)]
+# Preserve the original upper/front lamp origin; place the second beam at the separate lower front headlamp.
+const STAGE2_TRUCK_HEADLIGHT_UVS := [Vector2(0.916, 0.658), Vector2(0.966, 0.735)]
 
 const STREET_CANVAS_HEIGHT := 512.0
 # Stage One pursuers retain their physical speed while the 14-frame gait reaches
