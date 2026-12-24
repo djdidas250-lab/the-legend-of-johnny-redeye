@@ -979,6 +979,15 @@ func _ready() -> void:
 	var wreck_contact_independent_valid := wreck_contact_source.contains("is_instance_valid(stage2_police_wreck_sprite)") and wreck_contact_source.contains("is_instance_valid(stage2_police_wreck_root)") and not wreck_contact_source.contains("stage2_police_wrecked")
 	if not _check(persistent_wreck_respawn_valid and wreck_contact_independent_valid, "Police destruction completion must detach the old wreck, immediately respawn a fresh rear-approaching cruiser, and keep the prior wreck scrolling and collision-active independently until it exits the screen."): return
 
+	var alpha_mask_cache_start := davy_script_text.find("func _stage2_get_texture_alpha_mask(texture: Texture2D)")
+	var alpha_mask_cache_end := davy_script_text.find("\\nfunc ", alpha_mask_cache_start + 8)
+	var alpha_mask_cache_source := davy_script_text.substr(alpha_mask_cache_start, alpha_mask_cache_end - alpha_mask_cache_start)
+	var alpha_overlap_start := davy_script_text.find("func _stage2_sprite_alpha_masks_overlap_impl(")
+	var alpha_overlap_end := davy_script_text.find("\\nfunc ", alpha_overlap_start + 8)
+	var alpha_overlap_source := davy_script_text.substr(alpha_overlap_start, alpha_overlap_end - alpha_overlap_start)
+	var alpha_mask_cache_valid := davy_script_text.contains("var stage2_texture_alpha_mask_cache: Dictionary = {}") and alpha_mask_cache_source.contains("texture.get_image()") and alpha_mask_cache_source.contains("image.decompress()") and alpha_mask_cache_source.contains("stage2_texture_alpha_mask_cache[texture_id] = alpha_mask") and alpha_overlap_source.contains("_stage2_get_texture_alpha_mask(texture_a)") and alpha_overlap_source.contains("_stage2_get_texture_alpha_mask(texture_b)") and alpha_overlap_source.contains("mask_b[by * width_b + bx] != 0") and not alpha_overlap_source.contains("texture_b.get_image()") and not alpha_overlap_source.contains("image_b.get_pixel(")
+	if not _check(alpha_mask_cache_valid, "Stage Two opaque alpha masks for both collision textures must be generated once, cached, and reused for subsequent wreck-contact checks without repeated texture image extraction or per-pixel image reads."): return
+
 	var performance_diagnostics_valid := davy_script_text.contains("var stage2_perf_frame_max_ms := 0.0") and davy_script_text.contains("var stage2_perf_last_spawn_ms := 0.0") and davy_script_text.contains("var stage2_perf_alpha_calls := 0") and davy_script_text.contains("func _stage2_create_performance_overlay()") and davy_script_text.contains("func _stage2_update_performance_overlay(delta: float)") and davy_script_text.contains("func _stage2_sprite_alpha_masks_overlap_impl(") and davy_script_text.contains("stage2_perf_alpha_total_ms += elapsed_ms") and davy_script_text.contains("stage2_perf_last_glow_texture_ms =") and davy_script_text.contains("stage2_perf_overlay_layer.queue_free()")
 	if not _check(performance_diagnostics_valid, "Temporary Stage Two performance diagnostics must measure frame pacing, police spawn/glow creation, alpha-mask collision cost, and visible wreck count without changing gameplay logic."): return
 
