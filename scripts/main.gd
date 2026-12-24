@@ -3410,8 +3410,90 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 				CONNECT_ONE_SHOT
 			)
 			clown_visual.call("play_death")
+			_spawn_stage2_clown_impact_effect(Vector2(screen_x, clown_ground_y), clown_ground_y)
 			_play_stage2_clown_impact_sound()
 		stage2_drive_clowns[i] = encounter
+
+
+func _make_stage2_clown_splatter_particle_texture() -> Texture2D:
+	var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	for y in range(16):
+		for x in range(16):
+			var distance := Vector2(float(x) - 7.5, float(y) - 7.5).length() / 7.5
+			if distance <= 1.0:
+				var alpha := pow(1.0 - distance, 1.6)
+				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return ImageTexture.create_from_image(image)
+
+
+func _spawn_stage2_clown_impact_effect(impact_position: Vector2, ground_y: float) -> void:
+	if not is_instance_valid(stage2_drive_clown_layer):
+		return
+	# Keep the entire effect inside the existing Stage 2 road-actor layer so
+	# its ground depth sorts against the clown and truck exactly like gameplay.
+	var effect_root := Node2D.new()
+	effect_root.name = "Stage2ClownImpactEffect"
+	effect_root.position = impact_position
+	effect_root.z_index = _stage2_clown_depth_index(ground_y)
+	stage2_drive_clown_layer.add_child(effect_root)
+
+	# Irregular road-level splat: it appears immediately, then dries/fades out
+	# rather than leaving a permanent mark on the scrolling road.
+	var road_splat := Polygon2D.new()
+	road_splat.name = "RoadBloodSplat"
+	road_splat.polygon = PackedVector2Array([
+		Vector2(-18.0, -2.0), Vector2(-13.0, -8.0), Vector2(-6.0, -6.0),
+		Vector2(-2.0, -14.0), Vector2(4.0, -8.0), Vector2(12.0, -11.0),
+		Vector2(10.0, -3.0), Vector2(19.0, 1.0), Vector2(10.0, 5.0),
+		Vector2(7.0, 12.0), Vector2(0.0, 7.0), Vector2(-8.0, 11.0),
+		Vector2(-9.0, 4.0), Vector2(-19.0, 5.0)
+	])
+	road_splat.color = Color(0.30, 0.006, 0.022, 0.82)
+	effect_root.add_child(road_splat)
+	var splat_tween := effect_root.create_tween()
+	splat_tween.tween_property(road_splat, "modulate:a", 0.0, 1.05)
+	splat_tween.finished.connect(effect_root.queue_free)
+
+	# A compact one-shot particle burst carries the impact away from the
+	# truck's nose. The generated dot texture is tiny and cached by the engine.
+	var spray := CPUParticles2D.new()
+	spray.name = "BloodSpray"
+	spray.texture = _make_stage2_clown_splatter_particle_texture()
+	spray.amount = 16
+	spray.lifetime = 0.42
+	spray.one_shot = true
+	spray.explosiveness = 0.96
+	spray.direction = Vector2(-1.0, -0.12)
+	spray.spread = 78.0
+	spray.gravity = Vector2(0.0, 115.0)
+	spray.initial_velocity_min = 72.0
+	spray.initial_velocity_max = 168.0
+	spray.damping_min = 24.0
+	spray.damping_max = 62.0
+	spray.scale_amount_min = 0.24
+	spray.scale_amount_max = 0.58
+	spray.color = Color(0.48, 0.008, 0.028, 0.92)
+	spray.z_index = 1
+	effect_root.add_child(spray)
+	spray.finished.connect(spray.queue_free)
+	spray.emitting = true
+
+	# Two restrained foreground flecks sell the camera hit without covering
+	# the driving lanes. They remain in the same fixed-screen gameplay layer.
+	for fleck_index in range(2):
+		var fleck := Polygon2D.new()
+		fleck.name = "ForegroundBloodFleck_%d" % (fleck_index + 1)
+		var radius := 2.4 if fleck_index == 0 else 1.7
+		fleck.polygon = PackedVector2Array([
+			Vector2(-radius, -radius * 0.6), Vector2(radius * 0.7, -radius),
+			Vector2(radius, radius * 0.4), Vector2(-radius * 0.2, radius)
+		])
+		fleck.color = Color(0.42, 0.004, 0.022, 0.78)
+		fleck.position = Vector2(-22.0 - float(fleck_index) * 15.0, -18.0 + float(fleck_index) * 13.0)
+		effect_root.add_child(fleck)
+		var fleck_tween := effect_root.create_tween()
+		fleck_tween.tween_property(fleck, "modulate:a", 0.0, 0.34 + float(fleck_index) * 0.08)
 
 
 func _on_stage2_drive_clown_death_animation_finished(clown_visual: Sprite2D) -> void:

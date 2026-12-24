@@ -2621,3 +2621,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 ### 2026-12-24 — Build 2330 smoke-test correction
 - Build 2330 reached the core gameplay smoke test; script validation and startup passed. The sole reported assertion failure was a stale viewport test that still required the deleted Stage 2 road-reflection Sprite2D to exist and sit within the viewport.
 - Updated that test to continue checking the configured fixed-screen viewport width and height without requiring a road-sheen node. No production game code changed in this correction.
+
+
+### 2026-12-24 — Stage 2 clown-impact blood-splatter visual
+- Added a Stage 2-only impact treatment at the existing confirmed same-lane clown bumper collision. It creates an irregular deep-crimson road splat, a compact 16-particle one-shot spray (0.42-second lifetime), and two tiny foreground flecks that fade quickly. The road mark fades over 1.05 seconds and the effect node self-cleans; it is depth-sorted in the existing clown/road actor layer.
+- The effect is not triggered by near misses, cross-lane passes, or police collisions. It does not change collision bounds, lane arbitration, clown death animation, kill counters, impact audio, truck handling, wheel/axle calibration, police logic, or Stage One.
+- Regression coverage exercises the effect factory, verifies the one-shot particle/splat configuration and cleanup path, and checks that the spawn call remains inside the same-lane bumper-hit branch.
+- Android workflow validation and device visual review are pending; do not treat this as a preserved build until CI succeeds and the user confirms the appearance.
