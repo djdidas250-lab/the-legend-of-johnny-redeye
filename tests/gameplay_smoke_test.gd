@@ -985,6 +985,11 @@ func _ready() -> void:
 	var alpha_overlap_start := davy_script_text.find("func _stage2_sprite_alpha_masks_overlap_impl(")
 	var alpha_overlap_end := davy_script_text.find("\nfunc ", alpha_overlap_start + 8)
 	var alpha_overlap_source := davy_script_text.substr(alpha_overlap_start, alpha_overlap_end - alpha_overlap_start)
+	var preload_mask_start := davy_script_text.find("func _stage2_prewarm_vehicle_alpha_masks() -> bool:")
+	var preload_mask_end := davy_script_text.find("\\nfunc ", preload_mask_start + 8)
+	var preload_mask_source := davy_script_text.substr(preload_mask_start, preload_mask_end - preload_mask_start)
+	var mission_two_mask_preload_valid := mission_two_preload_block.contains("_stage2_prewarm_vehicle_alpha_masks()") and preload_mask_source.contains("stage2_truck_animation_frames.get(animation_name, [])") and preload_mask_source.contains("stage2_police_sprite_frames_cache.get(\"frames\")") and preload_mask_source.contains("stage2_police_explosion_frames_cache.get_frame_texture") and preload_mask_source.contains("_stage2_get_texture_alpha_mask(texture)") and preload_mask_source.contains("_make_stage2_police_light_glow_texture()")
+	if not _check(mission_two_mask_preload_valid, "Mission Two briefing must prebuild and cache truck, police and final-wreck alpha masks plus the reusable beacon glow texture before driving is revealed."): return
 	var alpha_mask_cache_valid := davy_script_text.contains("var stage2_texture_alpha_mask_cache: Dictionary = {}") and alpha_mask_cache_source.contains("texture.get_image()") and alpha_mask_cache_source.contains("image.decompress()") and alpha_mask_cache_source.contains("stage2_texture_alpha_mask_cache[texture_id] = alpha_mask") and alpha_overlap_source.contains("_stage2_get_texture_alpha_mask(texture_a)") and alpha_overlap_source.contains("_stage2_get_texture_alpha_mask(texture_b)") and alpha_overlap_source.contains("mask_b[by * width_b + bx] != 0") and not alpha_overlap_source.contains("texture_b.get_image()") and not alpha_overlap_source.contains("image_b.get_pixel(")
 	if not _check(alpha_mask_cache_valid, "Stage Two opaque alpha masks for both collision textures must be generated once, cached, and reused for subsequent wreck-contact checks without repeated texture image extraction or per-pixel image reads."): return
 
