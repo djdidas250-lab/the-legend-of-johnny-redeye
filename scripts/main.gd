@@ -393,6 +393,7 @@ enum Stage2PolicePhase {
 	HOLD_ENGAGEMENT,
 }
 
+var stage2_passing_lock := false
 var stage2_police_phase: int = Stage2PolicePhase.APPROACH_PASS
 var stage2_police_phase_timer := 0.0
 var stage2_police_screen_x := 0.0
@@ -3092,6 +3093,7 @@ func _create_stage2_driving_menu() -> void:
 
 
 func _clear_stage2_driving_layers() -> void:
+	_reset_stage2_encounter_transients()
 	stage2_driving_active = false
 	_stop_stage2_driving_start_cue()
 	if is_instance_valid(stage2_driving_music_player):
@@ -3808,6 +3810,18 @@ func _stage2_get_police_vehicle_footprint() -> Rect2:
 
 
 
+func _stage2_update_passing_lock() -> void:
+	# The lock begins when the encounter spawns. It remains active while the
+	# cruiser is behind or alongside and is released only after its full vehicle
+	# footprint clears the truck by the authored geometric clearance distance.
+	if stage2_police_wrecked or not is_instance_valid(stage2_police_root):
+		return
+	if _stage2_police_is_behind_truck():
+		stage2_passing_lock = true
+	elif _stage2_police_has_fully_cleared_truck():
+		stage2_passing_lock = false
+
+
 func _stage2_police_is_behind_truck() -> bool:
 	var truck_bounds := _stage2_get_truck_vehicle_footprint()
 	var police_bounds := _stage2_get_police_vehicle_footprint()
@@ -3858,6 +3872,8 @@ func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int) -> bool:
 
 
 func _stage2_spawn_police_lane(truck_lane: int) -> void:
+	_reset_stage2_encounter_transients()
+	stage2_passing_lock = true
 	stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
 	stage2_police_phase_timer = 0.0
 	stage2_police_wrecked = false
@@ -3892,7 +3908,8 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 	# complete wheel-inclusive footprints are NOT expected to be separated.
 	# The actual hit is still gated by opaque bumper-edge alignment below.
 	stage2_truck_ram_intent_active = (
-		police_on_screen
+		not stage2_passing_lock
+		and police_on_screen
 		and not stage2_police_lane_swerve_active
 		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
 	)
@@ -4182,7 +4199,7 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	return bumper_gap >= STAGE2_RAM_BUMPER_MIN_GAP and bumper_gap <= STAGE2_RAM_BUMPER_MAX_GAP and bumper_vertical_overlap >= 3.0
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
-	if not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
+	if stage2_passing_lock or not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
 		return
 	var truck_lane := clampi(stage2_truck_lane_index, 0, 2)
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
@@ -4235,7 +4252,7 @@ func _stage2_enforce_police_lane_invariant() -> void:
 	stage2_truck_lane_index = player_lane
 	stage2_police_lane_index = clampi(stage2_police_lane_index, 0, 2)
 
-	if stage2_truck_ram_intent_active:
+	if stage2_truck_ram_intent_active and not stage2_passing_lock:
 		var ram_police_y: float = lane_y[stage2_police_lane_index]
 		# A RAM request is only armed after the police is fully ahead. Keep the
 		# existing one-hit contact path, but never pull a still-passing car through
@@ -4448,6 +4465,7 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	_stage2_update_police_lane_swerve(delta)
 	_stage2_update_police_wheel_spin(delta)
 	_update_stage2_police_root_position()
+	_stage2_update_passing_lock()
 	# Both vehicle layers use viewport coordinates. Include the truck sprite's
 	# local X offset so phase targets are measured from its visible centre.
 	var truck_x := stage2_truck_root.position.x
@@ -4456,7 +4474,30 @@ func _update_stage2_police_encounter(delta: float) -> void:
 	_stage2_advance_police_screen_x(maxf(delta, 0.0), truck_x)
 
 
+func _reset_stage2_encounter_transients() -> void:
+	# Remove any temporary horizontal offsets before clearing their owners so
+	# encounter restart/teardown cannot strand the truck at a bumped X position.
+	var transient_x_offset := stage2_truck_lane_bump_x_offset + stage2_truck_ram_lunge_offset
+	if is_instance_valid(stage2_truck_root):
+		stage2_truck_root.position.x -= transient_x_offset
+	stage2_passing_lock = false
+	stage2_truck_collision_recoil_active = false
+	stage2_truck_lane_bump_active = false
+	stage2_truck_lane_bump_elapsed = 0.0
+	stage2_truck_lane_bump_x_offset = 0.0
+	stage2_truck_ram_lunge_active = false
+	stage2_truck_ram_lunge_elapsed = 0.0
+	stage2_truck_ram_lunge_offset = 0.0
+	stage2_truck_ram_intent_active = false
+	stage2_police_ram_hit_applied = false
+	# The pass/recoil depth override is derived, not persistent. Restore ordinary
+	# wheel-contact Y sorting; the normal depth arbiter may reapply it if needed.
+	if is_instance_valid(stage2_truck_root):
+		stage2_truck_root.z_index = clampi(roundi(stage2_truck_root.position.y + STAGE2_TRUCK_WHEEL_CONTACT_Y), -4096, 4096)
+
+
 func _clear_stage2_police_encounter(release_assets: bool = false) -> void:
+	_reset_stage2_encounter_transients()
 	stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
 	stage2_police_phase_timer = 0.0
 	stage2_police_wrecked = false
@@ -8022,6 +8063,7 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 	# a directional pose (especially swerve_down) from passing through the car.
 	if (
 		stage2_truck_ram_intent_active
+		and not stage2_passing_lock
 		and stage2_drive_lane_shift_active
 		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
 		and _stage2_lane_index_for_offset(stage2_drive_lane_target) == clampi(stage2_police_lane_index, 0, 2)
