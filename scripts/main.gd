@@ -7771,6 +7771,7 @@ func _process(delta: float) -> void:
 		# Scroll the world-anchored lights/fog with the panorama; keep camera-space
 		# leaf particles following the same virtual camera as Stage One.
 		horror_atmosphere.position.x = -stage2_drive_scroll
+		horror_atmosphere.call("update_stage2_scroll", stage2_drive_scroll)
 		horror_atmosphere.call("follow_camera", Vector2(stage2_drive_scroll, 0.0))
 	if is_instance_valid(horror_atmosphere):
 		var active_camera := get_viewport().get_camera_2d()
