@@ -799,6 +799,73 @@ func _ready() -> void:
 	var police_pose_offsets_valid := main_script_text.contains('rear_offset.x += wheel_diameter_local * 0.02') and main_script_text.contains('front_offset.x += wheel_diameter_local * 0.40') and main_script_text.contains('rear_offset += Vector2(wheel_diameter_local * 0.05, -wheel_diameter_local * 0.10)') and main_script_text.contains('front_offset.x -= wheel_diameter_local * 0.02') and main_script_text.contains('rear_offset.x -= wheel_diameter_local * 0.20') and main_script_text.contains('front_offset += Vector2(-wheel_diameter_local * 0.20, wheel_diameter_local * 0.10)') and main_script_text.contains('rear_offset.x += wheel_diameter_local * 0.02') and main_script_text.contains('front_offset += Vector2(-wheel_diameter_local * 0.05, -wheel_diameter_local * 0.02)') and not main_script_text.contains('front_offset.x -= wheel_diameter_local * 0.40') and not main_script_text.contains('rear_offset.x -= wheel_diameter_local * 0.40') and not main_script_text.contains('front_offset += Vector2(-wheel_diameter_local * 0.30, wheel_diameter_local * 0.10)')
 	if not _check(police_wheel_rig_source_valid and police_pose_offsets_valid, "Police wheel rig must preserve its chassis-local pivots and rolling while enforcing the latest swerve-down and swerve-up tire offsets."): return
 
+	# Phase B: passing is a geometric encounter lock, distinct from RAM intent.
+	var passing_updater_start := davy_script_text.find("func _stage2_update_passing_lock() -> void:")
+	var passing_updater_end := davy_script_text.find("\nfunc ", passing_updater_start + 8)
+	var passing_updater_source := davy_script_text.substr(passing_updater_start, passing_updater_end - passing_updater_start)
+	var reset_start := davy_script_text.find("func _reset_stage2_encounter_transients() -> void:")
+	var reset_end := davy_script_text.find("\nfunc ", reset_start + 8)
+	var reset_source := davy_script_text.substr(reset_start, reset_end - reset_start)
+	var ram_arm_start := davy_script_text.find("func _stage2_on_right_ram_swerve(")
+	var ram_arm_end := davy_script_text.find("\nfunc ", ram_arm_start + 8)
+	var ram_arm_source := davy_script_text.substr(ram_arm_start, ram_arm_end - ram_arm_start)
+	var overlap_guard_start := davy_script_text.find("func _stage2_guard_vehicle_overlap(")
+	var overlap_guard_end := davy_script_text.find("\nfunc ", overlap_guard_start + 8)
+	var overlap_guard_source := davy_script_text.substr(overlap_guard_start, overlap_guard_end - overlap_guard_start)
+	var ram_damage_start := davy_script_text.find("func _stage2_apply_ram_damage_if_aligned()")
+	var ram_damage_end := davy_script_text.find("\nfunc ", ram_damage_start + 8)
+	var ram_damage_source := davy_script_text.substr(ram_damage_start, ram_damage_end - ram_damage_start)
+	var invariant_start := davy_script_text.find("func _stage2_enforce_police_lane_invariant()")
+	var invariant_end := davy_script_text.find("\nfunc ", invariant_start + 8)
+	var invariant_source := davy_script_text.substr(invariant_start, invariant_end - invariant_start)
+	var passing_lock_guards_valid := davy_script_text.contains("var stage2_passing_lock := false") and passing_updater_start >= 0 and passing_updater_source.contains("_stage2_police_is_behind_truck()") and passing_updater_source.contains("_stage2_police_has_fully_cleared_truck()") and not passing_updater_source.contains("phase_timer") and ram_arm_source.contains("not stage2_passing_lock") and overlap_guard_source.contains("and not stage2_passing_lock") and ram_damage_source.contains("if stage2_passing_lock or not stage2_truck_ram_intent_active") and invariant_source.contains("if stage2_truck_ram_intent_active and not stage2_passing_lock")
+	if not _check(passing_lock_guards_valid, "Passing lock must be a separate state, remain active behind/alongside the cruiser, release only after geometric full clearance, and short-circuit every RAM entry point."): return
+	var reset_coverage_valid := reset_start >= 0 and reset_source.contains("stage2_passing_lock = false") and reset_source.contains("stage2_truck_collision_recoil_active = false") and reset_source.contains("stage2_truck_lane_bump_active = false") and reset_source.contains("stage2_truck_lane_bump_elapsed = 0.0") and reset_source.contains("stage2_truck_lane_bump_x_offset = 0.0") and reset_source.contains("stage2_truck_ram_lunge_active = false") and reset_source.contains("stage2_truck_ram_lunge_elapsed = 0.0") and reset_source.contains("stage2_truck_ram_lunge_offset = 0.0") and reset_source.contains("stage2_truck_ram_intent_active = false") and reset_source.contains("stage2_police_ram_hit_applied = false") and reset_source.contains("stage2_truck_root.z_index = clampi")
+	var clear_start := davy_script_text.find("func _clear_stage2_police_encounter(")
+	var clear_end := davy_script_text.find("\nfunc ", clear_start + 8)
+	var clear_source := davy_script_text.substr(clear_start, clear_end - clear_start)
+	var teardown_start := davy_script_text.find("func _clear_stage2_driving_layers()")
+	var teardown_end := davy_script_text.find("\nfunc ", teardown_start + 8)
+	var teardown_source := davy_script_text.substr(teardown_start, teardown_end - teardown_start)
+	var spawn_start := davy_script_text.find("func _stage2_spawn_police_lane(")
+	var spawn_end := davy_script_text.find("\nfunc ", spawn_start + 8)
+	var spawn_source := davy_script_text.substr(spawn_start, spawn_end - spawn_start)
+	reset_coverage_valid = reset_coverage_valid and clear_source.contains("_reset_stage2_encounter_transients()") and teardown_source.contains("_reset_stage2_encounter_transients()") and spawn_source.contains("_reset_stage2_encounter_transients()") and spawn_source.contains("stage2_passing_lock = true")
+	if not _check(reset_coverage_valid, "The shared transient reset must clear passing/recoil/bump/lunge/RAM/depth state on encounter clear, spawn/restart, and Stage 2 teardown."): return
+	# Exercise the reset helper against deliberately populated transient state.
+	var reset_test_root: Control = game.get("stage2_truck_root") as Control
+	var reset_test_x := reset_test_root.position.x if is_instance_valid(reset_test_root) else 0.0
+	if is_instance_valid(reset_test_root):
+		reset_test_root.position.x += 8.0
+	game.set("stage2_passing_lock", true)
+	game.set("stage2_truck_collision_recoil_active", true)
+	game.set("stage2_truck_lane_bump_active", true)
+	game.set("stage2_truck_lane_bump_elapsed", 0.12)
+	game.set("stage2_truck_lane_bump_x_offset", 5.0)
+	game.set("stage2_truck_ram_lunge_active", true)
+	game.set("stage2_truck_ram_lunge_elapsed", 0.08)
+	game.set("stage2_truck_ram_lunge_offset", 3.0)
+	game.set("stage2_truck_ram_intent_active", true)
+	game.set("stage2_police_ram_hit_applied", true)
+	game.call("_reset_stage2_encounter_transients")
+	var reset_state_is_clean := not bool(game.get("stage2_passing_lock")) and not bool(game.get("stage2_truck_collision_recoil_active")) and not bool(game.get("stage2_truck_lane_bump_active")) and is_zero_approx(float(game.get("stage2_truck_lane_bump_elapsed"))) and is_zero_approx(float(game.get("stage2_truck_lane_bump_x_offset"))) and not bool(game.get("stage2_truck_ram_lunge_active")) and is_zero_approx(float(game.get("stage2_truck_ram_lunge_elapsed"))) and is_zero_approx(float(game.get("stage2_truck_ram_lunge_offset"))) and not bool(game.get("stage2_truck_ram_intent_active")) and not bool(game.get("stage2_police_ram_hit_applied"))
+	if is_instance_valid(reset_test_root):
+		reset_state_is_clean = reset_state_is_clean and is_equal_approx(reset_test_root.position.x, reset_test_x)
+	if not _check(reset_state_is_clean, "The transient reset helper must clear every Phase B state and remove accumulated temporary truck X offsets."): return
+	game.set("stage2_passing_lock", true)
+	game.set("stage2_police_phase", 2)
+	game.set("stage2_police_wrecked", false)
+	game.set("stage2_truck_ram_intent_active", false)
+	game.call("_stage2_on_right_ram_swerve", 0)
+	if not _check(not bool(game.get("stage2_truck_ram_intent_active")) and not bool(game.get("stage2_truck_ram_lunge_active")), "A RAM input during passing_lock must remain a steering input only and must not arm RAM damage or lunge."): return
+	game.set("stage2_passing_lock", true)
+	game.set("stage2_truck_ram_intent_active", true)
+	game.set("stage2_police_ram_hit_applied", false)
+	var hp_before_locked_ram := int(game.get("stage2_police_hp"))
+	game.call("_stage2_apply_ram_damage_if_aligned")
+	if not _check(not bool(game.get("stage2_police_ram_hit_applied")) and int(game.get("stage2_police_hp")) == hp_before_locked_ram, "The RAM damage function must not award a hit while passing_lock is active, even if stale RAM intent is present."): return
+	game.call("_reset_stage2_encounter_transients")
+
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
