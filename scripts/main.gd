@@ -188,7 +188,7 @@ var STAGE2_DRIVING_START_CUE: AudioStream
 var STAGE2_TIRE_SCREECH_SOUND: AudioStream
 var STAGE2_CAR_COLLISION_SOUND: AudioStream
 var STAGE2_CLOWN_IMPACT_SOUNDS: Array[AudioStream] = []
-const STAGE2_DRIVING_MUSIC_DURATION := 82.0
+const STAGE2_DRIVING_MUSIC_DURATION := 55.2
 const STAGE2_DRIVING_MUSIC_CINEMATIC_VOLUME_DB := -17.0
 const STAGE_SELECT_IMAGE := preload("res://images/stage select screen.jpeg")
 const MAP_CHECKPOINT_MARKER := preload("res://images/map_checkpoint_x.svg")
