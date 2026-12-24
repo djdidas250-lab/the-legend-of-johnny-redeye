@@ -286,6 +286,15 @@ func _build_stage2_horizon_details() -> void:
         silhouette.z_index = 16
         add_child(silhouette)
 
+func update_stage2_scroll(scroll_offset: float) -> void:
+    if not _stage2_road_mode:
+        return
+    var moon := get_node_or_null("Stage2BloodMoonAtmosphere") as Sprite2D
+    if moon != null:
+        # The panorama scrolls at full speed; the moon drifts at only 8% of it.
+        moon.position.x = _viewport_width * 0.76 + scroll_offset * 0.92
+
+
 func _streetlight_specs() -> Array[Dictionary]:
     # Coordinates are measured against each supplied 512px-high panorama.
     # Small warm sources sit directly on the visible lamps and festoon bulbs.
