@@ -257,7 +257,13 @@ func prewarm_rendering() -> void:
         probe.scale = Vector2.ONE
         probe.modulate = Color(1.0, 1.0, 1.0, 0.001)
         warm_layer.add_child(probe)
-    await RenderingServer.frame_post_draw
+    # The headless CI renderer does not emit frame_post_draw reliably.
+    # Yield a process frame there so the gameplay smoke test cannot stall;
+    # on-device builds still wait for the actual rendered frame before cleanup.
+    if DisplayServer.get_name() == "headless":
+        await get_tree().process_frame
+    else:
+        await RenderingServer.frame_post_draw
     warm_layer.queue_free()
     await get_tree().process_frame
 
