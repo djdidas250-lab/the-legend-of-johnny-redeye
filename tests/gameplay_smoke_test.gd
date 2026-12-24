@@ -964,17 +964,14 @@ func _ready() -> void:
 	var persistent_wreck_start := davy_script_text.find("func _stage2_update_persistent_police_wreck(delta: float)")
 	var persistent_wreck_end := davy_script_text.find("\nfunc ", persistent_wreck_start + 8)
 	var persistent_wreck_source := davy_script_text.substr(persistent_wreck_start, persistent_wreck_end - persistent_wreck_start)
-	var wreck_reset_valid := wreck_contact_start >= 0 and wreck_contact_source.contains("_stage2_lane_index_for_offset(stage2_drive_lane)") and wreck_contact_source.contains("truck_lane != stage2_police_wreck_lane_index") and wreck_contact_source.contains("_stage2_wreck_and_truck_share_physical_lane(stage2_truck_art.global_position.y, stage2_police_wreck_root.global_position.y)") and wreck_contact_source.contains("_stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_wreck_sprite, rubble_texture)") and wreck_contact_source.contains("stage2_police_wreck_impact_target_y = lane_positions[target_lane]") and wreck_motion_source.contains("WRECK_IMPACT_SECONDS := 0.42") and wreck_motion_source.contains("_stage2_smootherstep(progress)") and wreck_motion_source.contains("stage2_police_wreck_lane_index = stage2_police_wreck_impact_target_lane") and persistent_wreck_source.contains("_stage2_begin_wreck_impact_if_contact()") and persistent_wreck_source.contains("_stage2_update_police_wreck_impact(delta)") and clear_source.contains("_reset_stage2_encounter_transients()") and reset_source.contains("stage2_police_wreck_impact_active = false") and reset_source.contains("stage2_police_wreck_impact_elapsed = 0.0")
-	if not _check(wreck_reset_valid, "A persistent police wreck must require both matching logical lane state and matching rendered vertical lane centres before opaque alpha contact can trigger its impact reaction."): return
-	var wreck_lane_positions: Array = game.call("_stage2_lane_y_positions")
-	var all_nine_lane_pairs_valid := wreck_lane_positions.size() == 3
-	for truck_lane_index in range(3):
-		for wreck_lane_index in range(3):
-			var expected_same_lane := truck_lane_index == wreck_lane_index
-			var physical_lane_match := bool(game.call("_stage2_wreck_and_truck_share_physical_lane", float(wreck_lane_positions[truck_lane_index]), float(wreck_lane_positions[wreck_lane_index])))
-			if physical_lane_match != expected_same_lane:
-				all_nine_lane_pairs_valid = false
-	if not _check(all_nine_lane_pairs_valid, "The physical wreck-contact gate must allow same-lane alignment and reject all six cross-lane combinations across the three driving lanes."): return
+	var wreck_reset_valid := wreck_contact_start >= 0 and wreck_contact_source.contains("_stage2_lane_index_for_offset(stage2_drive_lane)") and wreck_contact_source.contains("truck_lane != stage2_police_wreck_lane_index") and not wreck_contact_source.contains("_stage2_wreck_and_truck_share_physical_lane") and wreck_contact_source.contains("_stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_wreck_sprite, rubble_texture)") and wreck_contact_source.contains("stage2_police_wreck_impact_target_y = lane_positions[target_lane]") and wreck_motion_source.contains("WRECK_IMPACT_SECONDS := 0.42") and wreck_motion_source.contains("_stage2_smootherstep(progress)") and wreck_motion_source.contains("stage2_police_wreck_lane_index = stage2_police_wreck_impact_target_lane") and persistent_wreck_source.contains("_stage2_begin_wreck_impact_if_contact()") and persistent_wreck_source.contains("_stage2_update_police_wreck_impact(delta)") and clear_source.contains("_reset_stage2_encounter_transients()") and reset_source.contains("stage2_police_wreck_impact_active = false") and reset_source.contains("stage2_police_wreck_impact_elapsed = 0.0")
+	if not _check(wreck_reset_valid, "Persistent wreck displacement must retain the original logical same-lane check and alpha-mask contact without a second rendered-centre gate that can suppress valid impacts."): return
+
+	var explosion_trigger_start := davy_script_text.find("func _stage2_trigger_police_explosion()")
+	var explosion_trigger_end := davy_script_text.find("\\nfunc ", explosion_trigger_start + 8)
+	var explosion_trigger_source := davy_script_text.substr(explosion_trigger_start, explosion_trigger_end - explosion_trigger_start)
+	var wreck_lane_capture_valid := explosion_trigger_source.contains("impact_y = stage2_police_root.position.y") and explosion_trigger_source.contains("var nearest_lane_gap := INF") and explosion_trigger_source.contains("destruction_lane = candidate_lane") and explosion_trigger_source.contains("stage2_police_wreck_y = lane_positions[destruction_lane]")
+	if not _check(wreck_lane_capture_valid, "A police wreck must be assigned to the lane the car visibly occupies at impact, not a swerve's unfinished destination lane."): return
 
 
 	var police_respawn_start := davy_script_text.find("func _create_stage2_police_encounter(preserve_wreck: bool = false)")
