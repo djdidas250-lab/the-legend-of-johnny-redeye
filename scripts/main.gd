@@ -3213,7 +3213,7 @@ func _create_stage2_drive_clowns() -> void:
 	var viewport := get_viewport_rect().size
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	var road_scroll_limit := maxf(0.0, panorama_width - viewport.x)
-	var encounter_count := clampi(int(ceil(road_scroll_limit / 105.0)) + 2, 12, 22)
+	var encounter_count := clampi(int(ceil(road_scroll_limit / 105.0)) + 4, 12, 24)
 	if stage2_current_mission == 2:
 		# The previous four late-road encounters are now included in this
 		# preloaded full-road wave, preserving the total encounter density.
@@ -3324,7 +3324,8 @@ func _update_stage2_drive_clowns(delta: float, horizontal_travel: float = -1.0) 
 		# Pause their locomotion during the shared Stage One headbutt action and
 		# freeze world position entirely once the bumper collision starts.
 		if not already_hit and str(clown_visual.get("action_kind")) == "":
-			encounter["world_x"] = _stage2_clown_forward_world_x(float(encounter["world_x"]), delta)
+			if horizontal_travel < 0.0:
+				encounter["world_x"] = _stage2_clown_forward_world_x(float(encounter["world_x"]), delta)
 			clown_visual.set("walking", true)
 			clown_visual.call("advance_clown_walk_distance", clown_gait_distance)
 		var screen_x := float(encounter["world_x"]) - stage2_drive_scroll
