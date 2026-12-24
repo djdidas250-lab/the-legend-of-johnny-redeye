@@ -395,6 +395,8 @@ enum Stage2PolicePhase {
 
 # Encounter-owned guard: no RAM eligibility until the cruiser clears the truck footprint.
 var stage2_passing_lock := false
+# Latches the first confirmed full pass so later frame jitter cannot re-lock RAM.
+var stage2_police_pass_completed := false
 var stage2_police_phase: int = Stage2PolicePhase.APPROACH_PASS
 var stage2_police_phase_timer := 0.0
 var stage2_police_screen_x := 0.0
@@ -3812,15 +3814,20 @@ func _stage2_get_police_vehicle_footprint() -> Rect2:
 
 
 func _stage2_update_passing_lock() -> void:
-	# The lock begins when the encounter spawns. It remains active while the
-	# cruiser is behind or alongside and is released only after its full vehicle
-	# footprint clears the truck by the authored geometric clearance distance.
+	# Once full geometric clearance has been observed, latch the completed pass.
+	# This prevents later bounds jitter from re-locking RAM after the pass.
 	if stage2_police_wrecked or not is_instance_valid(stage2_police_root):
+		return
+	if stage2_police_pass_completed:
+		stage2_passing_lock = false
+		return
+	# Check full clearance first; this is the sole normal unlock condition.
+	if _stage2_police_has_fully_cleared_truck():
+		stage2_police_pass_completed = true
+		stage2_passing_lock = false
 		return
 	if _stage2_police_is_behind_truck():
 		stage2_passing_lock = true
-	elif _stage2_police_has_fully_cleared_truck():
-		stage2_passing_lock = false
 
 
 func _stage2_police_is_behind_truck() -> bool:
@@ -3875,6 +3882,7 @@ func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int) -> bool:
 func _stage2_spawn_police_lane(truck_lane: int) -> void:
 	_reset_stage2_encounter_transients()
 	stage2_passing_lock = true
+	stage2_police_pass_completed = false
 	stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
 	stage2_police_phase_timer = 0.0
 	stage2_police_wrecked = false
@@ -3909,7 +3917,8 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 	# complete wheel-inclusive footprints are NOT expected to be separated.
 	# The actual hit is still gated by opaque bumper-edge alignment below.
 	stage2_truck_ram_intent_active = (
-		not stage2_passing_lock
+		stage2_police_pass_completed
+		and not stage2_passing_lock
 		and police_on_screen
 		and not stage2_police_lane_swerve_active
 		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
@@ -4200,7 +4209,7 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	return bumper_gap >= STAGE2_RAM_BUMPER_MIN_GAP and bumper_gap <= STAGE2_RAM_BUMPER_MAX_GAP and bumper_vertical_overlap >= 3.0
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
-	if stage2_passing_lock or not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
+	if not stage2_police_pass_completed or stage2_passing_lock or not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
 		return
 	var truck_lane := clampi(stage2_truck_lane_index, 0, 2)
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
@@ -4465,14 +4474,15 @@ func _update_stage2_police_encounter(delta: float) -> void:
 		return
 	_stage2_update_police_lane_swerve(delta)
 	_stage2_update_police_wheel_spin(delta)
-	_update_stage2_police_root_position()
-	_stage2_update_passing_lock()
 	# Both vehicle layers use viewport coordinates. Include the truck sprite's
 	# local X offset so phase targets are measured from its visible centre.
 	var truck_x := stage2_truck_root.position.x
 	if is_instance_valid(stage2_truck_art):
 		truck_x += stage2_truck_art.position.x
 	_stage2_advance_police_screen_x(maxf(delta, 0.0), truck_x)
+	# Evaluate current-frame geometry after advancing and refreshing the police.
+	_update_stage2_police_root_position()
+	_stage2_update_passing_lock()
 
 
 func _reset_stage2_encounter_transients() -> void:
@@ -4492,6 +4502,7 @@ func _reset_stage2_encounter_transients() -> void:
 		stage2_drive_lane_shift_elapsed = 0.0
 		stage2_drive_lane_shift_active = false
 	stage2_passing_lock = false
+	stage2_police_pass_completed = false
 	stage2_truck_collision_recoil_active = false
 	stage2_truck_lane_bump_active = false
 	stage2_truck_lane_bump_elapsed = 0.0
