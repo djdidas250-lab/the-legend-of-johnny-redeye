@@ -3910,7 +3910,13 @@ func _stage2_sprite_alpha_masks_overlap_impl(sprite_a: Node2D, texture_a: Textur
 	# wreck texture even when only a narrow bumper strip could possibly touch.
 	var overlap_bounds := bounds_a.intersection(bounds_b)
 	var overlap_local_corners := PackedVector2Array()
-	for world_corner in overlap_bounds.get_corners():
+	var overlap_world_corners := [
+		overlap_bounds.position,
+		overlap_bounds.position + Vector2(overlap_bounds.size.x, 0.0),
+		overlap_bounds.position + overlap_bounds.size,
+		overlap_bounds.position + Vector2(0.0, overlap_bounds.size.y)
+	]
+	for world_corner in overlap_world_corners:
 		var local_corner := sprite_a.to_local(world_corner) + half_a - offset_a
 		if flip_a:
 			local_corner.x = texture_a.get_width() - local_corner.x
