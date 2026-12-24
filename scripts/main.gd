@@ -3882,12 +3882,14 @@ func _stage2_can_truck_enter_lane(target_lane: int, current_lane: int) -> bool:
 		return true
 	if _stage2_police_is_behind_truck():
 		return _stage2_begin_police_yield(current_lane)
-	# While the police is alongside, allow the truck to begin the lane change.
-	# The overlap guard handles the actual contact and recoil once the truck
-	# has visibly entered the police car's lane.
+	# Do not let a lane transition enter an alongside police car. The prior
+	# overlap/recoil response ran only after sprite overlap, allowing the truck
+	# to visually clip through the police before the reverse transition began.
+	# A fully cleared police car is safe to enter; otherwise reject the request.
 	if _stage2_police_has_fully_cleared_truck():
 		return true
-	return true
+	print("[STAGE2_PASS_BLOCK] truck_lane=", current_lane, " target_lane=", target_lane, " police_lane=", stage2_police_lane_index, " phase=", stage2_police_phase)
+	return false
 
 
 func _stage2_spawn_police_lane(truck_lane: int) -> void:
@@ -3924,6 +3926,7 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 		and stage2_police_screen_x <= get_viewport_rect().size.x
 	)
 	print("[PHASE_B_RAM_INPUT] completed=", stage2_police_pass_completed, " locked=", stage2_passing_lock, " phase=", stage2_police_phase, " police_swerve=", stage2_police_lane_swerve_active, " police_lane=", stage2_police_lane_index, " target_lane=", target_lane)
+	print("[STAGE2_RAM_ARM] armed=", stage2_police_pass_completed and not stage2_passing_lock and police_on_screen and not stage2_police_lane_swerve_active, " phase=", stage2_police_phase, " truck_lane=", target_lane, " police_lane=", stage2_police_lane_index)
 	# Arm only after the opaque chassis bumpers establish a completed pass.
 	# Actual destruction remains gated by opaque bumper-edge alignment.
 	stage2_truck_ram_intent_active = (
@@ -3931,7 +3934,6 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 		and not stage2_passing_lock
 		and police_on_screen
 		and not stage2_police_lane_swerve_active
-		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
 	)
 	stage2_police_ram_hit_applied = false
 	stage2_truck_ram_lunge_elapsed = 0.0
@@ -8097,7 +8099,6 @@ func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2
 		and stage2_police_pass_completed
 		and not stage2_passing_lock
 		and stage2_drive_lane_shift_active
-		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
 		and _stage2_lane_index_for_offset(stage2_drive_lane_target) == clampi(stage2_police_lane_index, 0, 2)
 	):
 		_stage2_apply_ram_damage_if_aligned()
@@ -8258,7 +8259,6 @@ func _request_stage2_truck_lane_shift(action: String) -> void:
 		action in ["ram_up", "ram_down"]
 		and stage2_truck_ram_intent_active
 		and stage2_truck_lane_index == stage2_police_lane_index
-		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
 	)
 	var alongside_police_contact_expected := (
 		requested_lane_index == stage2_police_lane_index
