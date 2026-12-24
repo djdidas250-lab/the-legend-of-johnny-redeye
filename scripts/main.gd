@@ -235,6 +235,8 @@ const WOODLAWN_PLAYGROUND_BRIEFING_IMAGE := preload("res://images/Woodlawn Enter
 const WOODLAWN_PLAYGROUND_IMAGE := preload("res://images/Woodlawn Park.png")
 const ENVIRONMENTAL_ATMOSPHERE := preload("res://scripts/environmental_atmosphere.gd")
 const STAGE2_VISUAL_EFFECTS := preload("res://scripts/stage2_visual_effects.gd")
+# Measured on the supplied 1328x720 truck chassis artwork (amber headlamp centre).
+const STAGE2_TRUCK_HEADLIGHT_UV := Vector2(0.916, 0.658)
 
 const STREET_CANVAS_HEIGHT := 512.0
 # Stage One pursuers retain their physical speed while the 14-frame gait reaches
@@ -2803,15 +2805,15 @@ func _setup_stage2_driving_atmosphere() -> void:
 	var panorama_width := viewport.y * float(stage2_blended_panorama.get_width()) / float(stage2_blended_panorama.get_height())
 	var atmosphere_street := "NEWLEAF CRESCENT" if stage2_current_mission == 1 else ("SOUTH PELHAM ROAD" if stage2_current_mission == 3 else "WOODLAWN PARK")
 	light_mask = 2
-	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.48)
+	material = ENVIRONMENTAL_ATMOSPHERE.create_background_grade_material(0.72)
 	horror_atmosphere = ENVIRONMENTAL_ATMOSPHERE.new()
 	horror_atmosphere.name = "Stage2PanoramaAtmosphere"
-	horror_atmosphere.call("configure", panorama_width, atmosphere_street, true)
+	horror_atmosphere.call("configure", panorama_width, atmosphere_street, true, viewport.x, viewport.y)
 	horror_atmosphere.position = Vector2(-stage2_drive_scroll, 0.0)
 	add_child(horror_atmosphere)
 	stage2_visual_effects = STAGE2_VISUAL_EFFECTS.new()
 	stage2_visual_effects.name = "Stage2CinematicVisualEffects"
-	stage2_visual_effects.call("configure", panorama_width, viewport.y)
+	stage2_visual_effects.call("configure", panorama_width, viewport.y, viewport.x)
 	var effects_parent: Node = stage2_truck_layer if is_instance_valid(stage2_truck_layer) else self
 	effects_parent.add_child(stage2_visual_effects)
 
@@ -7784,13 +7786,21 @@ func _process(delta: float) -> void:
 		var police_active := is_instance_valid(stage2_police_root) and stage2_police_root.visible and not stage2_police_wrecked
 		var truck_position := stage2_truck_art.global_position if is_instance_valid(stage2_truck_art) else Vector2.ZERO
 		var truck_active := is_instance_valid(stage2_truck_art) and stage2_truck_art.visible
+		var truck_headlight_position := truck_position
+		if is_instance_valid(stage2_truck_art) and stage2_truck_art.texture != null:
+			var truck_texture_size := Vector2(stage2_truck_art.texture.get_size())
+			var headlight_local := Vector2(
+				(STAGE2_TRUCK_HEADLIGHT_UV.x - 0.5) * truck_texture_size.x,
+				(STAGE2_TRUCK_HEADLIGHT_UV.y - 0.5) * truck_texture_size.y
+			)
+			truck_headlight_position = stage2_truck_art.to_global(headlight_local)
 		var wreck_positions: Array[Vector2] = []
 		if is_instance_valid(stage2_police_wreck_root):
 			wreck_positions.append(stage2_police_wreck_root.global_position)
 		for older_wreck in stage2_police_older_wreck_roots:
 			if is_instance_valid(older_wreck) and wreck_positions.size() < 2:
 				wreck_positions.append(older_wreck.global_position)
-		stage2_visual_effects.call("update_scene_state", police_position, police_active, wreck_positions, truck_position, truck_active, delta)
+		stage2_visual_effects.call("update_scene_state", police_position, police_active, wreck_positions, truck_position, truck_active, truck_headlight_position, delta)
 	# One authoritative post-update pass after physics, steering and encounter updates.
 	if stage2_driving_active:
 		_stage2_enforce_police_lane_invariant()
