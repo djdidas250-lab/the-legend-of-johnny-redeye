@@ -951,6 +951,19 @@ func _ready() -> void:
 	if not _check(not bool(game.get("stage2_police_ram_hit_applied")) and int(game.get("stage2_police_hp")) == hp_before_locked_ram, "The RAM damage function must not award a hit while passing_lock is active, even if stale RAM intent is present."): return
 	game.call("_reset_stage2_encounter_transients")
 
+
+	var wreck_contact_start := davy_script_text.find("func _stage2_begin_wreck_impact_if_contact()")
+	var wreck_contact_end := davy_script_text.find("\nfunc ", wreck_contact_start + 8)
+	var wreck_contact_source := davy_script_text.substr(wreck_contact_start, wreck_contact_end - wreck_contact_start)
+	var wreck_motion_start := davy_script_text.find("func _stage2_update_police_wreck_impact(delta: float)")
+	var wreck_motion_end := davy_script_text.find("\nfunc ", wreck_motion_start + 8)
+	var wreck_motion_source := davy_script_text.substr(wreck_motion_start, wreck_motion_end - wreck_motion_start)
+	var wreck_encounter_start := davy_script_text.find("func _update_stage2_police_encounter(delta: float)")
+	var wreck_encounter_end := davy_script_text.find("\nfunc ", wreck_encounter_start + 8)
+	var wreck_encounter_source := davy_script_text.substr(wreck_encounter_start, wreck_encounter_end - wreck_encounter_start)
+	var wreck_reset_valid := wreck_contact_start >= 0 and wreck_contact_source.contains("_stage2_lane_index_for_offset(stage2_drive_lane)") and wreck_contact_source.contains("truck_lane != stage2_police_wreck_lane_index") and wreck_contact_source.contains("_stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_explosion_sprite, rubble_texture)") and wreck_contact_source.contains("stage2_police_wreck_impact_target_y = lane_positions[target_lane]") and wreck_motion_source.contains("WRECK_IMPACT_SECONDS := 0.42") and wreck_motion_source.contains("_stage2_smootherstep(progress)") and wreck_motion_source.contains("stage2_police_wreck_lane_index = stage2_police_wreck_impact_target_lane") and wreck_encounter_source.contains("_stage2_begin_wreck_impact_if_contact()") and wreck_encounter_source.contains("_stage2_update_police_wreck_impact(delta)") and clear_source.contains("stage2_police_wreck_impact_active = false") and clear_source.contains("stage2_police_wreck_impact_elapsed = 0.0") and reset_source.contains("stage2_police_wreck_impact_active = false")
+	if not _check(wreck_reset_valid, "A persistent police wreck must only react to opaque truck contact in its current lane, slide smoothly into an adjacent lane once, continue scrolling, and reset all impact state on encounter teardown."): return
+
 	print("Gameplay smoke test passed.")
 	_cleanup_game_under_test()
 	get_tree().quit(0)
