@@ -4177,7 +4177,7 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var bumper_gap := police_rear_x - truck_front_x
 	var truck_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_visible)
 	var police_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_visible)
-	var bumper_vertical_overlap := minf(truck_visible_canvas.end.y, police_visible_canvas.end.y) - maxf(truck_visible_canvas.position.y, police_visible_canvas.position.y)
+	var bumper_vertical_overlap := minf(truck_edge_canvas.end.y, police_edge_canvas.end.y) - maxf(truck_edge_canvas.position.y, police_edge_canvas.position.y)
 	print("[STAGE2 RAM BUMPER CONTACT] lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_animation_name, "/", stage2_truck_animation_frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas, " bumper_gap=", bumper_gap, " vertical_overlap=", bumper_vertical_overlap)
 	return bumper_gap >= STAGE2_RAM_BUMPER_MIN_GAP and bumper_gap <= STAGE2_RAM_BUMPER_MAX_GAP and bumper_vertical_overlap >= 3.0
 
@@ -8015,19 +8015,28 @@ func _stage2_swept_vehicle_footprints_overlap_horizontally(previous_truck: Rect2
 func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:
 	if stage2_police_wrecked or stage2_truck_collision_recoil_active:
 		return
-	# During an explicitly armed RAM lane entry, the truck is meant to reach
-	# the police chassis bumper. Wheel-inclusive vehicle bounds can overlap
-	# before the authored bumper contact window, so do not convert that intended
-	# approach into recoil. This exception is limited to the active shift aimed
-	# at the police lane in HOLD_ENGAGEMENT; the damage path still requires the
-	# opaque front/rear bumper edges to align within the configured 0-8px gap.
+	# During an armed RAM, allow the short approach to the authored bumper
+	# window without letting wheel-only bounds trigger a false recoil. Once the
+	# two opaque chassis masks actually touch, however, a missed bumper-window
+	# check must fall through to the shared collision/recoil path. This prevents
+	# a directional pose (especially swerve_down) from passing through the car.
 	if (
 		stage2_truck_ram_intent_active
 		and stage2_drive_lane_shift_active
 		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
 		and _stage2_lane_index_for_offset(stage2_drive_lane_target) == clampi(stage2_police_lane_index, 0, 2)
 	):
-		return
+		_stage2_apply_ram_damage_if_aligned()
+		if stage2_police_wrecked:
+			return
+		var ram_chassis_overlap := _stage2_sprite_alpha_masks_overlap(
+			stage2_truck_art,
+			_stage2_get_truck_current_frame_texture(),
+			stage2_police_sprite,
+			_stage2_get_police_current_frame_texture()
+		)
+		if not ram_chassis_overlap:
+			return
 	# Sprite alpha-bound rectangles are taller than the usable lane gap. Do
 	# not treat their vertical overlap as contact when the vehicles occupy
 	# different lanes. During a lane transition, retain collision checking if
