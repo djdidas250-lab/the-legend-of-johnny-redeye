@@ -265,7 +265,7 @@ func update_scene_state(police_position: Vector2, police_active: bool, wreck_pos
     # Both measured front lamps get their own beam so steering never leaves one side dark.
     for i in range(_headlight_beams.size()):
         var beam := _headlight_beams[i]
-        beam.position = truck_headlight_positions[i] + Vector2(115.0, 0.0)
+        beam.position = truck_headlight_positions[i] + Vector2(230.0, 0.0)
         beam.visible = truck_active
     for i in range(_wreck_smoke.size()):
         var smoke := _wreck_smoke[i]
