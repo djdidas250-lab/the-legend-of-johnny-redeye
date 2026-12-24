@@ -225,7 +225,7 @@ var _lights: Array[PointLight2D] = []
 var _elapsed := 0.0
 
 func configure(world_width: float, street_name: String = "", stage2_road_mode: bool = false, viewport_width: float = 960.0, viewport_height: float = 540.0) -> void:
-    _world_width = maxf(world_width, 1.0)
+    _world_width = maxf(world_width, 1.0 if stage2_road_mode else 960.0)
     _viewport_width = maxf(viewport_width, 1.0)
     _viewport_height = maxf(viewport_height, 1.0)
     _street_name = street_name.to_upper()
