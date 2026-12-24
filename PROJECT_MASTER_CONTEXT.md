@@ -2664,3 +2664,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Added a gameplay smoke-test source contract requiring the calibrated 55.2-second value.
 - No other audio cues, fades, cinematic timing, driving speed, road scrolling, Stage One content, or Stage 2 gameplay systems were changed.
 - Android APK workflow verification is required before device testing; this change is not yet a preserved build.
+
+
+## 2026-12-24 — Correct Mission One music cutoff reference point
+- Supersedes the immediately preceding 55.2-second driving-speed calibration. The correct requirement is to stop Mission One's continuous driving soundtrack 45 seconds after the Golden Variety approach cinematic actually begins.
+- The timer is now inactive during road driving, resets immediately after `video.play()` starts the cinematic, and stops the soundtrack at 45.0 seconds of cinematic-relative elapsed time. The existing cinematic ducking level and independent cinematic sound cues are unchanged.
+- Updated gameplay smoke tests to assert the 45.0-second cinematic cutoff, timer reset at video playback, and no countdown during road driving.
+- No Stage One behavior, driving speed, road scrolling, cinematic video/cue timing, or unrelated audio was changed. Android workflow/APK validation is pending.
