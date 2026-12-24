@@ -801,7 +801,7 @@ func _ready() -> void:
 	var can_enter_end := main_script_text.find("\nfunc ", can_enter_start + 8)
 	var can_enter_source := main_script_text.substr(can_enter_start, can_enter_end - can_enter_start)
 	var rear_yield_arbitration_valid := yield_helper_start >= 0 and yield_helper_source.contains("candidate_lane != target_lane and candidate_lane != current_lane") and yield_helper_source.contains("stage2_police_lane_index = safe_lane") and can_enter_source.contains("_stage2_begin_police_yield(target_lane, current_lane)")
-	if not _check(rear_yield_arbitration_valid, "A rear-approaching police car must yield to a lane distinct from both the truck's requested lane and its currently occupied lane.")
+	if not _check(rear_yield_arbitration_valid, "A rear-approaching police car must yield to a lane distinct from both the truck's requested lane and its currently occupied lane."):
 		return
 	var saved_police_root: Node2D = game.get("stage2_police_root") as Node2D
 	var saved_police_sprite: AnimatedSprite2D = game.get("stage2_police_sprite") as AnimatedSprite2D
