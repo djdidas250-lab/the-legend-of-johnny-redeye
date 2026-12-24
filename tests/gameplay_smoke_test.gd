@@ -700,7 +700,7 @@ func _ready() -> void:
 	var clown_impact_spray := clown_impact_effect.get_node_or_null("BloodSpray") as CPUParticles2D if clown_impact_effect != null else null
 	var clown_impact_splat := clown_impact_effect.get_node_or_null("RoadBloodSplat") as Polygon2D if clown_impact_effect != null else null
 	var clown_impact_update_start := davy_script_text.find("func _update_stage2_drive_clowns(")
-	var clown_impact_update_end := davy_script_text.find("\\nfunc ", clown_impact_update_start + 8)
+	var clown_impact_update_end := davy_script_text.find("\nfunc ", clown_impact_update_start + 8)
 	var clown_impact_update_source := davy_script_text.substr(clown_impact_update_start, clown_impact_update_end - clown_impact_update_start)
 	if not _check(clown_impact_effect != null, "Stage Two clown impact effect factory must add its effect node to the prebuilt clown road layer."): return
 	if not _check(clown_impact_spray != null and clown_impact_spray.one_shot and clown_impact_spray.amount == 16 and clown_impact_spray.lifetime <= 0.5, "Stage Two clown impact spray must be a compact one-shot 16-particle burst under half a second."): return

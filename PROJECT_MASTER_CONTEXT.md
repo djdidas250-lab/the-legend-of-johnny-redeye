@@ -2628,3 +2628,9 @@ The user approved a staged implementation of the police-car attack redesign. The
 - The effect is not triggered by near misses, cross-lane passes, or police collisions. It does not change collision bounds, lane arbitration, clown death animation, kill counters, impact audio, truck handling, wheel/axle calibration, police logic, or Stage One.
 - Regression coverage exercises the effect factory, verifies the one-shot particle/splat configuration and cleanup path, and checks that the spawn call remains inside the same-lane bumper-hit branch.
 - Android workflow validation and device visual review are pending; do not treat this as a preserved build until CI succeeds and the user confirms the appearance.
+
+
+## 2026-12-24 — Build 2334 smoke-test diagnosis
+- Build #2334 (`51660901533`, commit `b3494076a1b46defc74153bca5587bf499d10015`) passed script validation and startup smoke test, then failed the core gameplay smoke test at the clown-impact spawn source assertion.
+- Root cause: the smoke test searched for the literal characters `\\nfunc ` rather than a newline followed by `func ` when extracting `_update_stage2_drive_clowns()`. This made the extracted source range invalid and caused a false-negative assertion; production clown-impact code was not changed.
+- Corrected the test boundary search to use the actual newline escape. Re-run the full Android workflow before treating the splatter implementation as validated or asking for device testing.
