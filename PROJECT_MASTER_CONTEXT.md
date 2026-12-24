@@ -2594,3 +2594,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - **Headlight correction:** the source point is measured from the amber headlamp on Truck chassis.png (UV 0.916, 0.658), transformed through the truck sprite's actual global transform, and used as the start of the forward beam. No wheel, axle, chassis scale, contact geometry, or vehicle z-index settings are changed.
 - **Regression coverage:** gameplay smoke tests now check actual viewport-based effect placement, the headlight's measured transformed origin, smoke activation/depth, and moon/tree placement within the opening view. Stage One atmosphere and gameplay code remain untouched.
 - **Status:** source correction prepared; Android workflow validation and on-device visual confirmation are pending. Do not treat this as a preserved build until CI passes and the user confirms the visuals.
+
+
+### 2026-12-24 — Stage 2 atmosphere simplification after device review
+- Removed the Stage 2 blood-red moon effect and its parallax update entirely.
+- Removed both Stage 2 road-mist layers and their shader/prewarm work; kept police emergency lighting, road sheen, wreck smoke, and the separate headlight treatment.
+- Replaced the single truck headlight beam with two beams anchored to the two measured front lamps in the chassis artwork (upper front lamp and lower bumper lamp). Both positions are transformed from the live chassis sprite each frame, so they follow the truck's lane-steering pose together.
+- Updated smoke tests to require no moon or Stage 2 road-mist nodes and to verify both headlight beams exist and remain visible. Stage 1 atmosphere and protected wheel/axle configuration remain unchanged.
