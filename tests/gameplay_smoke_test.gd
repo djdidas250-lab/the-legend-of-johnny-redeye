@@ -311,7 +311,8 @@ func _ready() -> void:
 	if not _check(viewport_coordinates_valid, "Stage Two road reflections must use the actual fixed-screen viewport dimensions, not panorama width or a forced 540px height."): return
 	var test_wreck_positions: Array[Vector2] = [Vector2(650.0, 300.0)]
 	var test_headlight_positions: Array[Vector2] = [Vector2(355.0, 308.0), Vector2(355.0, 320.0)]
-	stage2_fx_probe.call("update_scene_state", Vector2(700.0, 300.0), true, [Vector2(680.0, 290.0), Vector2(680.0, 300.0)], test_wreck_positions, Vector2(220.0, 280.0), true, test_headlight_positions, 0.016)
+	var test_police_headlight_positions: Array[Vector2] = [Vector2(680.0, 290.0), Vector2(680.0, 300.0)]
+	stage2_fx_probe.call("update_scene_state", Vector2(700.0, 300.0), true, test_police_headlight_positions, test_wreck_positions, Vector2(220.0, 280.0), true, test_headlight_positions, 0.016)
 	var smoke_probe := stage2_fx_probe.get_node_or_null("Stage2WreckSmokePool_0") as CPUParticles2D
 	var headlight_probe := stage2_fx_probe.get_node_or_null("Stage2TruckHeadlightBeam_0") as Sprite2D
 	var second_headlight_probe := stage2_fx_probe.get_node_or_null("Stage2TruckHeadlightBeam_1") as Sprite2D
