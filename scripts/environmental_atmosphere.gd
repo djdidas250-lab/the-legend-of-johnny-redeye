@@ -231,12 +231,60 @@ func configure(world_width: float, street_name: String = "", stage2_road_mode: b
     _build_streetlight_glows()
     _build_fire_glows()
     _build_amber_fire_glows()
+    if _stage2_road_mode:
+        _build_stage2_horizon_details()
     # Stage Two uses its own irregular road-mist controller. The old broad
     # full-width Stage One banks caused a flat pale strip on the driving road.
     if not _stage2_road_mode:
         _build_drifting_fog()
     _build_floating_embers()
     _build_falling_leaves()
+
+func _build_stage2_horizon_details() -> void:
+    # A restrained blood-red moon halo and distant tree silhouettes reinforce
+    # the night-pursuit mood without replacing or repainting supplied panorama art.
+    var moon_size := 160
+    var moon_image := Image.create(moon_size, moon_size, false, Image.FORMAT_RGBA8)
+    var moon_center := Vector2((moon_size - 1) * 0.5, (moon_size - 1) * 0.5)
+    for y in range(moon_size):
+        for x in range(moon_size):
+            var radius := Vector2(float(x), float(y)).distance_to(moon_center) / (float(moon_size) * 0.5)
+            var disk := 1.0 - smoothstep(0.34, 0.39, radius)
+            var halo := (1.0 - smoothstep(0.36, 1.0, radius)) * 0.20
+            var mottling := 0.92 + 0.08 * sin(float(x) * 0.11 + sin(float(y) * 0.09) * 2.0)
+            var alpha := maxf(disk * 0.72, halo)
+            moon_image.set_pixel(x, y, Color(0.68 * mottling, 0.025, 0.055, alpha))
+    var moon := Sprite2D.new()
+    moon.name = "Stage2BloodMoonAtmosphere"
+    moon.texture = ImageTexture.create_from_image(moon_image)
+    moon.centered = true
+    moon.position = Vector2(_world_width * 0.78, 96.0)
+    moon.scale = Vector2(1.10, 1.10)
+    moon.z_index = 8
+    moon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+    add_child(moon)
+
+    var tree_shape := PackedVector2Array([
+        Vector2(-8.0, 0.0), Vector2(-4.0, -20.0), Vector2(-12.0, -15.0),
+        Vector2(-5.0, -34.0), Vector2(-13.0, -29.0), Vector2(0.0, -66.0),
+        Vector2(13.0, -29.0), Vector2(5.0, -34.0), Vector2(12.0, -15.0),
+        Vector2(4.0, -20.0), Vector2(8.0, 0.0)
+    ])
+    var tree_positions := [
+        Vector2(_world_width * 0.08, 390.0),
+        Vector2(_world_width * 0.18, 374.0),
+        Vector2(_world_width * 0.89, 386.0),
+        Vector2(_world_width * 0.96, 398.0)
+    ]
+    for i in range(tree_positions.size()):
+        var silhouette := Polygon2D.new()
+        silhouette.name = "Stage2RoadsideSilhouette_%02d" % i
+        silhouette.polygon = tree_shape
+        silhouette.position = tree_positions[i]
+        silhouette.scale = Vector2.ONE * (0.82 + float(i % 3) * 0.16)
+        silhouette.color = Color(0.008, 0.014, 0.028, 0.66)
+        silhouette.z_index = 16
+        add_child(silhouette)
 
 func _streetlight_specs() -> Array[Dictionary]:
     # Coordinates are measured against each supplied 512px-high panorama.
