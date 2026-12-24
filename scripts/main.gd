@@ -3814,20 +3814,20 @@ func _stage2_get_police_vehicle_footprint() -> Rect2:
 
 
 func _stage2_update_passing_lock() -> void:
-	# Once full geometric clearance has been observed, latch the completed pass.
-	# This prevents later bounds jitter from re-locking RAM after the pass.
+	# Once the opaque facing chassis edges establish that the police is fully
+	# ahead, latch completion so later footprint jitter cannot re-lock RAM.
 	if stage2_police_wrecked or not is_instance_valid(stage2_police_root):
 		return
 	if stage2_police_pass_completed:
 		stage2_passing_lock = false
+		print("[PHASE_B_LOCK] completed=", stage2_police_pass_completed, " locked=", stage2_passing_lock, " phase=", stage2_police_phase, " clear=", _stage2_police_has_fully_cleared_truck())
 		return
-	# Check full clearance first; this is the sole normal unlock condition.
 	if _stage2_police_has_fully_cleared_truck():
 		stage2_police_pass_completed = true
 		stage2_passing_lock = false
-		return
-	if _stage2_police_is_behind_truck():
+	elif _stage2_police_is_behind_truck():
 		stage2_passing_lock = true
+	print("[PHASE_B_LOCK] completed=", stage2_police_pass_completed, " locked=", stage2_passing_lock, " phase=", stage2_police_phase, " clear=", _stage2_police_has_fully_cleared_truck())
 
 
 func _stage2_police_is_behind_truck() -> bool:
@@ -3839,11 +3839,22 @@ func _stage2_police_is_behind_truck() -> bool:
 
 
 func _stage2_police_has_fully_cleared_truck() -> bool:
-	var truck_bounds := _stage2_get_truck_vehicle_footprint()
-	var police_bounds := _stage2_get_police_vehicle_footprint()
-	if truck_bounds.size == Vector2.ZERO or police_bounds.size == Vector2.ZERO:
+	# The encounter's final HOLD_ENGAGEMENT position is authored from opaque
+	# bumper edges, not the larger wheel-inclusive vehicle footprints.
+	if not is_instance_valid(stage2_truck_art) or not is_instance_valid(stage2_police_sprite):
 		return false
-	return police_bounds.position.x >= truck_bounds.end.x + STAGE2_VEHICLE_CLEARANCE_PIXELS
+	var truck_texture := _stage2_get_truck_current_frame_texture()
+	var police_texture := _stage2_get_police_current_frame_texture()
+	var truck_edge := _stage2_texture_horizontal_contact_edge(truck_texture, true)
+	var police_edge := _stage2_texture_horizontal_contact_edge(police_texture, false)
+	if truck_edge.size == Vector2.ZERO or police_edge.size == Vector2.ZERO:
+		return false
+	var truck_edge_canvas := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_edge)
+	var police_edge_canvas := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_edge)
+	var bumper_gap := police_edge_canvas.position.x - truck_edge_canvas.end.x
+	var bumper_vertical_overlap := minf(truck_edge_canvas.end.y, police_edge_canvas.end.y) - maxf(truck_edge_canvas.position.y, police_edge_canvas.position.y)
+	print("[PHASE_B_LOCK] bumper_gap=", bumper_gap, " vertical_overlap=", bumper_vertical_overlap, " clearance_required=", STAGE2_VEHICLE_CLEARANCE_PIXELS)
+	return bumper_gap >= STAGE2_VEHICLE_CLEARANCE_PIXELS
 
 
 func _stage2_begin_police_yield(truck_current_lane: int) -> bool:
@@ -3912,10 +3923,9 @@ func _stage2_on_right_ram_swerve(target_lane: int) -> void:
 		and stage2_police_screen_x >= 0.0
 		and stage2_police_screen_x <= get_viewport_rect().size.x
 	)
-	# Arm the RAM as soon as the police enters HOLD_ENGAGEMENT. Its bumper
-	# target is deliberately only a few pixels ahead of the truck, so the
-	# complete wheel-inclusive footprints are NOT expected to be separated.
-	# The actual hit is still gated by opaque bumper-edge alignment below.
+	print("[PHASE_B_RAM_INPUT] completed=", stage2_police_pass_completed, " locked=", stage2_passing_lock, " phase=", stage2_police_phase, " police_swerve=", stage2_police_lane_swerve_active, " police_lane=", stage2_police_lane_index, " target_lane=", target_lane)
+	# Arm only after the opaque chassis bumpers establish a completed pass.
+	# Actual destruction remains gated by opaque bumper-edge alignment.
 	stage2_truck_ram_intent_active = (
 		stage2_police_pass_completed
 		and not stage2_passing_lock
@@ -4205,18 +4215,19 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var truck_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_visible)
 	var police_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_visible)
 	var bumper_vertical_overlap := minf(truck_edge_canvas.end.y, police_edge_canvas.end.y) - maxf(truck_edge_canvas.position.y, police_edge_canvas.position.y)
-	print("[STAGE2 RAM BUMPER CONTACT] lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_animation_name, "/", stage2_truck_animation_frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas, " bumper_gap=", bumper_gap, " vertical_overlap=", bumper_vertical_overlap)
+	print("[PHASE_B_RAM_CHECK] bumper_gap=", bumper_gap, " vertical_overlap=", bumper_vertical_overlap, " lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_animation_name, "/", stage2_truck_animation_frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas)
 	return bumper_gap >= STAGE2_RAM_BUMPER_MIN_GAP and bumper_gap <= STAGE2_RAM_BUMPER_MAX_GAP and bumper_vertical_overlap >= 3.0
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
+	print("[PHASE_B_RAM_CHECK] completed=", stage2_police_pass_completed, " locked=", stage2_passing_lock, " intent=", stage2_truck_ram_intent_active, " truck_lane=", stage2_truck_lane_index, " police_lane=", stage2_police_lane_index, " visual_lane=", _stage2_lane_index_for_offset(stage2_drive_lane), " shift_active=", stage2_drive_lane_shift_active, " phase=", stage2_police_phase)
 	if not stage2_police_pass_completed or stage2_passing_lock or not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
 		return
 	var truck_lane := clampi(stage2_truck_lane_index, 0, 2)
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
-	# Do not register the RAM until the truck has physically crossed into the
-	# police lane; the lane target alone must not cause an instant hit.
-	var visual_truck_lane := clampi(_stage2_lane_index_for_offset(stage2_drive_lane), 0, 2)
-	if truck_lane != police_lane or visual_truck_lane != police_lane or not _stage2_ram_contact_is_visually_aligned():
+	# The actual opaque bumper-edge test below includes canvas-space vertical
+	# overlap. Do not add a rounded interpolated-lane gate: it can reject a valid
+	# contact during either upward or downward lane transition.
+	if truck_lane != police_lane or not _stage2_ram_contact_is_visually_aligned():
 		return
 	var return_lane_offset := stage2_drive_lane_shift_start
 	stage2_police_ram_hit_applied = true
@@ -8078,13 +8089,12 @@ func _stage2_swept_vehicle_footprints_overlap_horizontally(previous_truck: Rect2
 func _stage2_guard_vehicle_overlap(previous_truck: Rect2, previous_police: Rect2) -> void:
 	if stage2_police_wrecked or stage2_truck_collision_recoil_active:
 		return
-	# During an armed RAM, allow the short approach to the authored bumper
-	# window without letting wheel-only bounds trigger a false recoil. Once the
-	# two opaque chassis masks actually touch, however, a missed bumper-window
-	# check must fall through to the shared collision/recoil path. This prevents
-	# a directional pose (especially swerve_down) from passing through the car.
+	# During a confirmed post-pass RAM, allow the short approach to the authored
+	# bumper window. A rounded interpolated-lane value must not veto the RAM;
+	# the actual alpha-mask contact below still owns ordinary collision/recoil.
 	if (
 		stage2_truck_ram_intent_active
+		and stage2_police_pass_completed
 		and not stage2_passing_lock
 		and stage2_drive_lane_shift_active
 		and stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT
