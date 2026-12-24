@@ -637,6 +637,14 @@ func _ready() -> void:
 	if not _check(ResourceLoader.exists("res://images/Yippee.mp3") and ResourceLoader.exists("res://images/universfield-character-fall-impact-352287.mp3") and ResourceLoader.exists("res://images/universfield-slime-impact-352473.mp3") and ResourceLoader.exists("res://images/universfield-wet-squelch-impact-352302.mp3"), "All four supplied Stage 2 audio assets must be packaged."): return
 	if not _check(stage_two_clown_layer != null and stage_two_clown_layer.get_parent() == game.get("stage2_truck_layer") and stage_two_clowns.size() >= 20 and stage_two_clowns.size() <= 34, "Stage 2 driving must place a dense stream of at least twelve clown enemies along the road beneath the truck layer."): return
 	if not _check(davy_script_text.contains('encounter_count = clampi(int(ceil(road_scroll_limit / 78.0)) + 8, 20, 34)'), "Mission Two must preserve its denser 16–30 enemy encounter stream."): return
+	var center_lane_clown_offsets_pass := true
+	var center_lane_clown_offsets: Array = []
+	for clown_index in range(stage_two_clowns.size()):
+		if clown_index % 6 in [2, 4]:
+			var clown_encounter: Dictionary = stage_two_clowns[clown_index]
+			center_lane_clown_offsets.append(float(clown_encounter.get("lane_offset", 999999.0)))
+			center_lane_clown_offsets_pass = center_lane_clown_offsets_pass and is_equal_approx(float(clown_encounter.get("lane_offset", 999999.0)), float(game.call("_stage2_lane_offset_for_index", 1)))
+	if not _check(davy_script_text.contains("var lane_offsets := [drive_lane_bounds.x, drive_lane_bounds.y, _stage2_lane_offset_for_index(1), drive_lane_bounds.x, _stage2_lane_offset_for_index(1), drive_lane_bounds.y]") and center_lane_clown_offsets.size() >= 2 and center_lane_clown_offsets_pass, "Stage Two center-lane clowns must use the exact same lane offset as the truck, including Mission Two’s asymmetric road boundaries."): return
 	if not _check(ResourceLoader.exists("res://images/Truck chassis.png") and ResourceLoader.exists("res://images/Chassis up.png") and ResourceLoader.exists("res://images/Chassis down.png") and ResourceLoader.exists("res://images/wheel.png") and ResourceLoader.exists("res://images/Wheel up.png") and ResourceLoader.exists("res://images/Wheel down.png") and davy_script_text.contains("STAGE2_TRUCK_CHASSIS_UP_TEXTURE") and davy_script_text.contains("STAGE2_TRUCK_CHASSIS_DOWN_TEXTURE") and davy_script_text.contains("STAGE2_TRUCK_WHEEL_UP_TEXTURE") and davy_script_text.contains("STAGE2_TRUCK_WHEEL_DOWN_TEXTURE"), "The Stage 2 truck rig must load the straight, upward, and downward chassis and wheel artwork."): return
 	var truck_animation := game.get_node_or_null("Stage2TemporaryTruckLayer/TemporaryPickupTruck/Stage2TruckChassis") as Sprite2D
 	var rear_axle := truck_animation.get_node_or_null("RearAxlePivot") as Marker2D if truck_animation != null else null
