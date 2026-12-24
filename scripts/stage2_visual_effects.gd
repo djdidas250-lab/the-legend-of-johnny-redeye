@@ -308,7 +308,7 @@ func update_scene_state(police_position: Vector2, police_active: bool, wreck_pos
     _headlight_beam.visible = truck_active
     for i in range(_wreck_smoke.size()):
         var smoke := _wreck_smoke[i]
-        var has_wreck := i < wreck_positions.size()
-        smoke.emitting = has_wreck
-        if has_wreck:
+        var smoke_has_wreck := i < wreck_positions.size()
+        smoke.emitting = smoke_has_wreck
+        if smoke_has_wreck:
             smoke.position = wreck_positions[i] + Vector2(0.0, -22.0)
