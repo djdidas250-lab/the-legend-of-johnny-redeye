@@ -2966,6 +2966,8 @@ func _run_stage2_pipeline_one_preload() -> void:
 	stage2_truck_lane_index = 1
 	_prepare_stage2_driving_scene()
 	_setup_stage2_driving_atmosphere()
+	if is_instance_valid(stage2_visual_effects):
+		await stage2_visual_effects.call("prewarm_rendering")
 	if is_instance_valid(horror_atmosphere):
 		horror_atmosphere.visible = false
 	stage2_pipeline_one_ready = _stage2_mission_one_scene_is_prepared()
@@ -5604,6 +5606,8 @@ func _start_stage2_south_pelham_preload() -> void:
 	_clear_stage2_drive_clowns()
 	_create_stage2_drive_clowns()
 	_setup_stage2_driving_atmosphere()
+	if is_instance_valid(stage2_visual_effects):
+		await stage2_visual_effects.call("prewarm_rendering")
 	if is_instance_valid(horror_atmosphere):
 		horror_atmosphere.visible = false
 	if is_instance_valid(stage2_drive_hud):
@@ -6150,6 +6154,8 @@ func _start_stage2_mission_two_preload() -> void:
 	stage2_blended_panorama = stage2_mission_two_panorama
 	_create_stage2_drive_clowns()
 	_setup_stage2_driving_atmosphere()
+	if is_instance_valid(stage2_visual_effects):
+		await stage2_visual_effects.call("prewarm_rendering")
 	if is_instance_valid(horror_atmosphere):
 		horror_atmosphere.visible = false
 	if not _stage2_prewarm_vehicle_alpha_masks():
