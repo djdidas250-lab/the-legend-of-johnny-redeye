@@ -882,13 +882,13 @@ func _ready() -> void:
 	var passing_swerve_start := davy_script_text.find("func _stage2_police_is_passing_truck() -> bool:")
 	var passing_swerve_end := davy_script_text.find("\nfunc ", passing_swerve_start + 8)
 	var passing_swerve_source := davy_script_text.substr(passing_swerve_start, passing_swerve_end - passing_swerve_start)
-	var lane_request_start := davy_script_text.find("func _request_stage2_truck_lane_shift(action: String) -> void:")
-	var lane_request_end := davy_script_text.find("\nfunc ", lane_request_start + 8)
-	var lane_request_source := davy_script_text.substr(lane_request_start, lane_request_end - lane_request_start)
+	var passing_lane_request_start := davy_script_text.find("func _request_stage2_truck_lane_shift(action: String) -> void:")
+	var passing_lane_request_end := davy_script_text.find("\nfunc ", passing_lane_request_start + 8)
+	var passing_lane_request_source := davy_script_text.substr(passing_lane_request_start, passing_lane_request_end - passing_lane_request_start)
 	var truck_visual_start := davy_script_text.find("func _stage2_update_truck_visual(delta: float) -> void:")
 	var truck_visual_end := davy_script_text.find("\nfunc ", truck_visual_start + 8)
 	var truck_visual_source := davy_script_text.substr(truck_visual_start, truck_visual_end - truck_visual_start)
-	var blocked_pass_swerve_valid := passing_swerve_start >= 0 and passing_swerve_source.contains("_stage2_police_is_behind_truck()") and passing_swerve_source.contains("_stage2_police_has_fully_cleared_truck()") and passing_swerve_source.contains("_stage2_vehicle_footprints_overlap_horizontally(truck_bounds, police_bounds)") and lane_request_source.contains("var police_is_passing := _stage2_police_is_passing_truck()") and lane_request_source.contains("_set_stage2_truck_steering_animation(1.0, 0.0)") and lane_request_source.contains("_set_stage2_truck_steering_animation(0.0, 1.0)") and truck_visual_source.contains("and not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active")
+	var blocked_pass_swerve_valid := passing_swerve_start >= 0 and passing_swerve_source.contains("_stage2_police_is_behind_truck()") and passing_swerve_source.contains("_stage2_police_has_fully_cleared_truck()") and passing_swerve_source.contains("_stage2_vehicle_footprints_overlap_horizontally(truck_bounds, police_bounds)") and passing_lane_request_source.contains("var police_is_passing := _stage2_police_is_passing_truck()") and passing_lane_request_source.contains("_set_stage2_truck_steering_animation(1.0, 0.0)") and passing_lane_request_source.contains("_set_stage2_truck_steering_animation(0.0, 1.0)") and truck_visual_source.contains("and not stage2_drive_lane_shift_active and not stage2_truck_lane_bump_active")
 	if not _check(blocked_pass_swerve_valid, "Blocked UP/DOWN inputs during the cruiser's horizontal pass must show the matching swerve pose without changing lane-entry or bumper-clearance eligibility."): return
 	var phase_b_debug_logs_valid := davy_script_text.contains("[PHASE_B_LOCK]") and davy_script_text.contains("[PHASE_B_RAM_INPUT]") and davy_script_text.contains("[PHASE_B_RAM_CHECK]") and ram_contact_source.contains("bumper_gap=") and ram_contact_source.contains("vertical_overlap=")
 	if not _check(phase_b_debug_logs_valid, "Temporary Phase B lock, input, damage, bumper-gap, and vertical-overlap diagnostics must be present for Android verification."): return
