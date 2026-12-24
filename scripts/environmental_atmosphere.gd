@@ -231,7 +231,10 @@ func configure(world_width: float, street_name: String = "", stage2_road_mode: b
     _build_streetlight_glows()
     _build_fire_glows()
     _build_amber_fire_glows()
-    _build_drifting_fog()
+    # Stage Two uses its own irregular road-mist controller. The old broad
+    # full-width Stage One banks caused a flat pale strip on the driving road.
+    if not _stage2_road_mode:
+        _build_drifting_fog()
     _build_floating_embers()
     _build_falling_leaves()
 
