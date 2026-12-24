@@ -4682,58 +4682,16 @@ func _update_stage2_police_encounter(delta: float) -> void:
 		_create_stage2_police_encounter(true)
 		return
 	stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + maxf(delta, 0.0), 0.22)
-		var destruction_duration := 12.0 / 7.5
-		if not stage2_police_explosion_finished or stage2_police_destroy_elapsed < destruction_duration:
-			# Keep the original forward slide running even if the explosion art
-			# finishes first; the brief wreck hold begins only after the slide ends.
-			stage2_police_destroy_elapsed += maxf(delta, 0.0)
-			var progress := clampf(stage2_police_destroy_elapsed / destruction_duration, 0.0, 1.0)
-			var accelerating_progress := (progress + 0.1 * progress * progress) / 1.1
-			stage2_police_screen_x = lerpf(stage2_police_destroy_start_x, get_viewport_rect().size.x - 120.0, accelerating_progress)
-			_update_stage2_police_root_position()
-			return
-		# Briefly hold the final charred frame before it becomes persistent rubble.
-		# The destruction slide has already completed; this pause only softens
-		# the visual handoff and does not change kill timing or the respawn path.
-		if stage2_police_rubble_hold_remaining > 0.0:
-			stage2_police_rubble_hold_remaining = maxf(0.0, stage2_police_rubble_hold_remaining - maxf(delta, 0.0))
-			_update_stage2_police_root_position()
-			return
-		# Keep the wreck's lane and road-contact Y pinned while it scrolls left.
-		if _stage2_update_police_wreck_impact(delta):
-			stage2_police_screen_x -= stage2_drive_speed * maxf(delta, 0.0)
-			_update_stage2_police_root_position()
-			return
-		stage2_police_screen_x -= stage2_drive_speed * maxf(delta, 0.0)
-		_update_stage2_police_root_position()
-		if _stage2_begin_wreck_impact_if_contact():
-			_stage2_update_police_wreck_impact(delta)
-			return
-		var rubble_half_width := 150.0
-		if is_instance_valid(stage2_police_explosion_sprite) and stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") > 0:
-			var last_frame := stage2_police_explosion_sprite.sprite_frames.get_frame_count("explosion") - 1
-			var rubble_texture := stage2_police_explosion_sprite.sprite_frames.get_frame_texture("explosion", last_frame)
-			if rubble_texture != null:
-				rubble_half_width = rubble_texture.get_width() * 0.5 * absf(stage2_police_explosion_sprite.scale.x)
-		if stage2_police_screen_x + rubble_half_width < 0.0:
-			_clear_stage2_police_encounter()
-			_create_stage2_police_encounter()
-		return
-	stage2_police_contact_bump_elapsed = minf(stage2_police_contact_bump_elapsed + maxf(delta, 0.0), 0.22)
 	if not is_instance_valid(stage2_police_root) or not is_instance_valid(stage2_police_sprite) or not is_instance_valid(stage2_truck_root):
 		return
 	_stage2_update_police_lane_swerve(delta)
 	_stage2_update_police_wheel_spin(delta)
-	# Both vehicle layers use viewport coordinates. Include the truck sprite's
-	# local X offset so phase targets are measured from its visible centre.
 	var truck_x := stage2_truck_root.position.x
 	if is_instance_valid(stage2_truck_art):
 		truck_x += stage2_truck_art.position.x
 	_stage2_advance_police_screen_x(maxf(delta, 0.0), truck_x)
-	# Evaluate current-frame geometry after advancing and refreshing the police.
 	_update_stage2_police_root_position()
 	_stage2_update_passing_lock()
-
 
 func _reset_stage2_encounter_transients() -> void:
 	# Remove any temporary horizontal offsets before clearing their owners so
