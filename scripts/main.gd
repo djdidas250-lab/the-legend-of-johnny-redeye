@@ -3122,6 +3122,10 @@ func _create_stage2_driving_menu() -> void:
 func _clear_stage2_driving_layers() -> void:
 	_reset_stage2_encounter_transients()
 	stage2_driving_active = false
+	if is_instance_valid(stage2_perf_overlay_layer):
+		stage2_perf_overlay_layer.queue_free()
+	stage2_perf_overlay_layer = null
+	stage2_perf_overlay_label = null
 	_stop_stage2_driving_start_cue()
 	if is_instance_valid(stage2_driving_music_player):
 		stage2_driving_music_player.stop()
@@ -3537,6 +3541,16 @@ func _make_stage2_police_explosion_frames() -> SpriteFrames:
 
 func _create_stage2_police_encounter(preserve_wreck: bool = false) -> void:
 	var stage2_spawn_profile_start_usec := Time.get_ticks_usec()
+	if not preserve_wreck:
+		stage2_perf_frame_samples = 0
+		stage2_perf_frame_total_ms = 0.0
+		stage2_perf_frame_max_ms = 0.0
+		stage2_perf_overlay_elapsed = 0.0
+		stage2_perf_last_spawn_ms = 0.0
+		stage2_perf_last_glow_texture_ms = 0.0
+		stage2_perf_alpha_calls = 0
+		stage2_perf_alpha_total_ms = 0.0
+		stage2_perf_alpha_max_ms = 0.0
 	if preserve_wreck:
 		_reset_stage2_encounter_transients()
 		stage2_police_phase = Stage2PolicePhase.APPROACH_PASS
