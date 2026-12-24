@@ -7785,7 +7785,7 @@ func _process(delta: float) -> void:
 		for older_wreck in stage2_police_older_wreck_roots:
 			if is_instance_valid(older_wreck) and wreck_positions.size() < 2:
 				wreck_positions.append(older_wreck.global_position)
-		stage2_visual_effects.call("update_scene_state", police_position, police_active, wreck_positions, truck_position, truck_active)
+		stage2_visual_effects.call("update_scene_state", police_position, police_active, wreck_positions, truck_position, truck_active, delta)
 	# One authoritative post-update pass after physics, steering and encounter updates.
 	if stage2_driving_active:
 		_stage2_enforce_police_lane_invariant()
