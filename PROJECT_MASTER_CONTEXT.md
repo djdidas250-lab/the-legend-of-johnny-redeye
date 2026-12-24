@@ -2634,3 +2634,10 @@ The user approved a staged implementation of the police-car attack redesign. The
 - Build #2334 (`51660901533`, commit `b3494076a1b46defc74153bca5587bf499d10015`) passed script validation and startup smoke test, then failed the core gameplay smoke test at the clown-impact spawn source assertion.
 - Root cause: the smoke test searched for the literal characters `\\nfunc ` rather than a newline followed by `func ` when extracting `_update_stage2_drive_clowns()`. This made the extracted source range invalid and caused a false-negative assertion; production clown-impact code was not changed.
 - Corrected the test boundary search to use the actual newline escape. Re-run the full Android workflow before treating the splatter implementation as validated or asking for device testing.
+
+
+## 2026-12-24 — Stage Two clown encounter coverage
+- Corrected the Stage Two clown movement model: when the driving update supplies measured road travel, living clowns now move only with the scrolling panorama. The independent 34px/s forward pursuit remains available solely for callers that omit a road-travel measurement. This removes the unintended double movement that caused the finite clown wave to be exhausted early.
+- Missions One and Three now add two encounters each using the existing full-road distribution; their final encounters remain positioned near the panorama's end. Mission Two's denser encounter formula is unchanged.
+- Added gameplay smoke-test contracts for the Mission One/Three count increase and the road-travel-versus-fallback movement rule. Stage One, lanes, collision windows, enemy actions, animations, and mission-two density are unchanged.
+- Android workflow and APK verification are pending. Do not ask for device testing until the latest full workflow succeeds and its APK artifact is confirmed.
