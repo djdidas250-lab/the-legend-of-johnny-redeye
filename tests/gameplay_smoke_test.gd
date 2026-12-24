@@ -259,7 +259,8 @@ func _ready() -> void:
 	var ram_intent_start := davy_script_text.find("func _stage2_on_right_ram_swerve(")
 	var ram_intent_end := davy_script_text.find("\nfunc ", ram_intent_start + 8)
 	var ram_intent_source := davy_script_text.substr(ram_intent_start, ram_intent_end - ram_intent_start)
-	if not _check(ram_intent_source.contains("stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT") and ram_intent_source.contains("not stage2_police_lane_swerve_active"), "RAM damage intent must only arm after the police completes its pass; RAM-button swerves during an approach/pass must remain eligible for the normal collision-and-recoil guard."): return
+	var ram_intent_eligibility_valid := ram_intent_source.contains("stage2_police_pass_completed") and ram_intent_source.contains("not stage2_passing_lock") and ram_intent_source.contains("not stage2_police_lane_swerve_active") and ram_intent_source.contains("stage2_truck_ram_intent_active = (") and not ram_intent_source.contains("stage2_police_phase == Stage2PolicePhase.HOLD_ENGAGEMENT") and not ram_intent_source.contains("stage2_police_phase == Stage2PolicePhase.APPROACH_PASS")
+	if not _check(ram_intent_eligibility_valid, "RAM damage intent must be gated by confirmed pass completion and a released passing lock, not by a specific police phase; approach/pass swerves must remain unarmed and eligible for normal collision/recoil."): return
 	var completion_start := davy_script_text.find("func _complete_stage2_truck_lane_shift()")
 	var completion_end := davy_script_text.find("\nfunc ", completion_start + 8)
 	var completion_source := davy_script_text.substr(completion_start, completion_end - completion_start)
