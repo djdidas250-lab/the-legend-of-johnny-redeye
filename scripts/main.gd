@@ -4216,20 +4216,38 @@ func _stage2_ram_contact_is_visually_aligned() -> bool:
 	var bumper_gap := police_rear_x - truck_front_x
 	var truck_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_truck_art, truck_visible)
 	var police_visible_canvas := _stage2_sprite_visible_canvas_bounds(stage2_police_sprite, police_visible)
-	var bumper_vertical_overlap := minf(truck_edge_canvas.end.y, police_edge_canvas.end.y) - maxf(truck_edge_canvas.position.y, police_edge_canvas.position.y)
-	print("[PHASE_B_RAM_CHECK] bumper_gap=", bumper_gap, " vertical_overlap=", bumper_vertical_overlap, " lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_animation_name, "/", stage2_truck_animation_frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas)
+	# Horizontal contact is measured from the opaque facing bumper edges.
+	# Vertical eligibility uses the full visible-alpha chassis bounds: the
+	# extreme one-pixel bumper columns can have different contours/heights even
+	# while the two actual vehicle bodies visibly overlap.
+	var bumper_vertical_overlap := minf(truck_visible_canvas.end.y, police_visible_canvas.end.y) - maxf(truck_visible_canvas.position.y, police_visible_canvas.position.y)
+	print("[PHASE_B_RAM_CHECK] bumper_gap=", bumper_gap, " vertical_overlap=", bumper_vertical_overlap, " lanes=", truck_lane, "/", police_lane, " truck_frame=", stage2_truck_animation_name, "/", stage2_truck_animation_frame, " police_frame=", stage2_police_sprite.animation, "/", stage2_police_sprite.frame, " truck_edge=", truck_edge_canvas, " police_edge=", police_edge_canvas, " truck_visible=", truck_visible_canvas, " police_visible=", police_visible_canvas, " truck_xy=", stage2_truck_art.global_position, " police_xy=", stage2_police_sprite.global_position)
 	return bumper_gap >= STAGE2_RAM_BUMPER_MIN_GAP and bumper_gap <= STAGE2_RAM_BUMPER_MAX_GAP and bumper_vertical_overlap >= 3.0
 
 func _stage2_apply_ram_damage_if_aligned() -> void:
 	print("[PHASE_B_RAM_CHECK] completed=", stage2_police_pass_completed, " locked=", stage2_passing_lock, " intent=", stage2_truck_ram_intent_active, " truck_lane=", stage2_truck_lane_index, " police_lane=", stage2_police_lane_index, " visual_lane=", _stage2_lane_index_for_offset(stage2_drive_lane), " shift_active=", stage2_drive_lane_shift_active, " phase=", stage2_police_phase)
-	if not stage2_police_pass_completed or stage2_passing_lock or not stage2_truck_ram_intent_active or stage2_police_wrecked or stage2_police_ram_hit_applied:
+	if not stage2_police_pass_completed:
+		print("[PHASE_B_RAM_CHECK] reject=pass_not_completed")
+		return
+	if stage2_passing_lock:
+		print("[PHASE_B_RAM_CHECK] reject=passing_lock")
+		return
+	if not stage2_truck_ram_intent_active:
+		print("[PHASE_B_RAM_CHECK] reject=ram_intent_inactive")
+		return
+	if stage2_police_wrecked:
+		print("[PHASE_B_RAM_CHECK] reject=already_wrecked")
+		return
+	if stage2_police_ram_hit_applied:
+		print("[PHASE_B_RAM_CHECK] reject=one_shot_already_applied")
 		return
 	var truck_lane := clampi(stage2_truck_lane_index, 0, 2)
 	var police_lane := clampi(stage2_police_lane_index, 0, 2)
-	# The actual opaque bumper-edge test below includes canvas-space vertical
-	# overlap. Do not add a rounded interpolated-lane gate: it can reject a valid
-	# contact during either upward or downward lane transition.
-	if truck_lane != police_lane or not _stage2_ram_contact_is_visually_aligned():
+	if truck_lane != police_lane:
+		print("[PHASE_B_RAM_CHECK] reject=logical_lane_mismatch truck_lane=", truck_lane, " police_lane=", police_lane)
+		return
+	if not _stage2_ram_contact_is_visually_aligned():
+		print("[PHASE_B_RAM_CHECK] reject=visual_contact_window")
 		return
 	var return_lane_offset := stage2_drive_lane_shift_start
 	stage2_police_ram_hit_applied = true
