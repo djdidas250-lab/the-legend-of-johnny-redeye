@@ -964,8 +964,28 @@ func _ready() -> void:
 	var persistent_wreck_start := davy_script_text.find("func _stage2_update_persistent_police_wreck(delta: float)")
 	var persistent_wreck_end := davy_script_text.find("\nfunc ", persistent_wreck_start + 8)
 	var persistent_wreck_source := davy_script_text.substr(persistent_wreck_start, persistent_wreck_end - persistent_wreck_start)
-	var wreck_reset_valid := wreck_contact_start >= 0 and wreck_contact_source.contains("_stage2_lane_index_for_offset(stage2_drive_lane)") and wreck_contact_source.contains("truck_lane != stage2_police_wreck_lane_index") and not wreck_contact_source.contains("_stage2_wreck_and_truck_share_physical_lane") and wreck_contact_source.contains("_stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_wreck_sprite, rubble_texture)") and wreck_contact_source.contains("stage2_police_wreck_impact_target_y = lane_positions[target_lane]") and wreck_motion_source.contains("WRECK_IMPACT_SECONDS := 0.42") and wreck_motion_source.contains("_stage2_smootherstep(progress)") and wreck_motion_source.contains("stage2_police_wreck_lane_index = stage2_police_wreck_impact_target_lane") and persistent_wreck_source.contains("_stage2_begin_wreck_impact_if_contact()") and persistent_wreck_source.contains("_stage2_update_police_wreck_impact(delta)") and clear_source.contains("_reset_stage2_encounter_transients()") and reset_source.contains("stage2_police_wreck_impact_active = false") and reset_source.contains("stage2_police_wreck_impact_elapsed = 0.0")
-	if not _check(wreck_reset_valid, "Persistent wreck displacement must retain the original logical same-lane check and alpha-mask contact without a second rendered-centre gate that can suppress valid impacts."): return
+	var rendered_lane_start := davy_script_text.find("func _stage2_truck_and_wreck_share_rendered_lane()")
+	var rendered_lane_end := davy_script_text.find("\nfunc ", rendered_lane_start + 8)
+	var rendered_lane_source := davy_script_text.substr(rendered_lane_start, rendered_lane_end - rendered_lane_start)
+	var rendered_lane_index_start := davy_script_text.find("func _stage2_rendered_lane_index_for_y(center_y: float)")
+	var rendered_lane_index_end := davy_script_text.find("\nfunc ", rendered_lane_index_start + 8)
+	var rendered_lane_index_source := davy_script_text.substr(rendered_lane_index_start, rendered_lane_index_end - rendered_lane_index_start)
+	var wreck_depth_start := davy_script_text.find("func _stage2_vehicle_depth_z_for_center_y(center_y: float)")
+	var wreck_depth_end := davy_script_text.find("\nfunc ", wreck_depth_start + 8)
+	var wreck_depth_source := davy_script_text.substr(wreck_depth_start, wreck_depth_end - wreck_depth_start)
+	var wreck_reset_valid := wreck_contact_start >= 0 and wreck_contact_source.contains("_stage2_truck_and_wreck_share_rendered_lane()") and not wreck_contact_source.contains("_stage2_lane_index_for_offset(stage2_drive_lane)") and wreck_contact_source.contains("_stage2_sprite_alpha_masks_overlap(stage2_truck_art, truck_texture, stage2_police_wreck_sprite, rubble_texture)") and wreck_contact_source.contains("stage2_police_wreck_impact_target_y = lane_positions[target_lane]") and rendered_lane_source.contains("stage2_truck_art.global_position.y") and rendered_lane_source.contains("stage2_police_wreck_root.global_position.y") and rendered_lane_source.contains("lane_spacing * 0.45") and rendered_lane_index_source.contains("_stage2_lane_y_positions()") and wreck_depth_source.contains("center_y - truck_visual_center_offset + STAGE2_TRUCK_WHEEL_CONTACT_Y") and wreck_motion_source.contains("WRECK_IMPACT_SECONDS := 0.42") and wreck_motion_source.contains("_stage2_smootherstep(progress)") and wreck_motion_source.contains("stage2_police_wreck_lane_index = stage2_police_wreck_impact_target_lane") and persistent_wreck_source.contains("_stage2_begin_wreck_impact_if_contact()") and persistent_wreck_source.contains("_stage2_update_police_wreck_impact(delta)") and persistent_wreck_source.contains("_stage2_update_persistent_wreck_depths()") and clear_source.contains("_reset_stage2_encounter_transients()") and reset_source.contains("stage2_police_wreck_impact_active = false") and reset_source.contains("stage2_police_wreck_impact_elapsed = 0.0")
+	if not _check(wreck_reset_valid, "Wreck impacts must require matching rendered lane centres before alpha-mask contact, and every persistent wreck must retain Y-derived depth ordering as it moves or detaches."): return
+	var vehicle_depth_sort_valid := davy_script_text.contains("stage2_truck_root.z_as_relative = false") and davy_script_text.contains("stage2_police_root.z_as_relative = false") and davy_script_text.contains("older_root.z_index = _stage2_vehicle_depth_z_for_center_y(older_root.global_position.y)") and davy_script_text.contains("stage2_police_wreck_root.z_index = _stage2_vehicle_depth_z_for_center_y(stage2_police_wreck_root.global_position.y)") and davy_script_text.contains("truck_art.z_index = 1") and davy_script_text.contains("truck_art.z_as_relative = true") and davy_script_text.contains("stage2_truck_rear_wheel.z_index = 1") and davy_script_text.contains("stage2_truck_rear_wheel.z_as_relative = true")
+	if not _check(vehicle_depth_sort_valid, "Truck, police cars and every detached wreck must use a shared absolute ground-depth sort while the calibrated truck chassis/wheel child z=1 relative layering remains unchanged."): return
+
+	var test_lane_y_positions: Array = game.call("_stage2_lane_y_positions")
+	var rendered_lane_mapping_valid := test_lane_y_positions.size() == 3
+	if rendered_lane_mapping_valid:
+		for lane_index in range(3):
+			if int(game.call("_stage2_rendered_lane_index_for_y", float(test_lane_y_positions[lane_index]))) != lane_index:
+				rendered_lane_mapping_valid = false
+				break
+	if not _check(rendered_lane_mapping_valid, "The rendered-lane resolver must map each of the three actual lane centre coordinates to its matching lane index."): return
 
 	var explosion_trigger_start := davy_script_text.find("func _stage2_trigger_police_explosion()")
 	var explosion_trigger_end := davy_script_text.find("\nfunc ", explosion_trigger_start + 8)
