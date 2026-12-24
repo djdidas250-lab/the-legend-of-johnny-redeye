@@ -4651,6 +4651,11 @@ func _reset_stage2_encounter_transients() -> void:
 	stage2_truck_ram_lunge_offset = 0.0
 	stage2_truck_ram_intent_active = false
 	stage2_police_ram_hit_applied = false
+	stage2_police_wreck_impact_active = false
+	stage2_police_wreck_impact_elapsed = 0.0
+	stage2_police_wreck_impact_start_y = 0.0
+	stage2_police_wreck_impact_target_y = 0.0
+	stage2_police_wreck_impact_target_lane = stage2_police_wreck_lane_index
 	# The pass/recoil depth override is derived, not persistent. Restore ordinary
 	# wheel-contact Y sorting; the normal depth arbiter may reapply it if needed.
 	if is_instance_valid(stage2_truck_root):
