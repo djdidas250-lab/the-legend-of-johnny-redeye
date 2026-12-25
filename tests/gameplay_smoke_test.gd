@@ -92,7 +92,7 @@ func _ready() -> void:
 	var stage_one_clear_call := matt_clear_block.find("_show_stage_one_clear_screen()", stage_one_identity_set)
 	if not _check(stage_one_phone_finish >= 0 and stage_one_identity_set > stage_one_phone_finish and stage_one_clear_call > stage_one_identity_set and not matt_clear_block.contains("_return_to_mission_select()"), "Stage One Clear must wait for the complete Johnny/Gil phone cinematic, explicitly select Stage One for the completed run, then show only its tally and bosses."): return
 	var stage_two_clear_start := davy_script_text.find("func _on_stage2_mission3_final_cinematic_finished()")
-	var stage_two_clear_end := davy_script_text.find("\\nfunc ", stage_two_clear_start + 8)
+	var stage_two_clear_end := davy_script_text.find("\nfunc ", stage_two_clear_start + 8)
 	var stage_two_clear_block := davy_script_text.substr(stage_two_clear_start, stage_two_clear_end - stage_two_clear_start)
 	var stage_two_identity_set := stage_two_clear_block.find("stage_clear_stage_number = 2")
 	var stage_two_clear_call := stage_two_clear_block.find("_show_stage_one_clear_screen()", stage_two_identity_set)
