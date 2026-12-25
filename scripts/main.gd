@@ -10427,6 +10427,8 @@ func _finish_mattijuana_encounter() -> void:
 		return
 	await _play_post_boss_phone_cinematic()
 	if is_inside_tree() and game_started:
+		# Stage Clear identity belongs to this completed run, never saved unlock progress.
+		stage_clear_stage_number = 1
 		_show_stage_one_clear_screen()
 
 
