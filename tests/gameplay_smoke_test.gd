@@ -87,7 +87,16 @@ func _ready() -> void:
 	var matt_clear_start := davy_script_text.find("func _finish_mattijuana_encounter()")
 	var matt_clear_end := davy_script_text.find("func _show_stage_one_clear_screen()", matt_clear_start)
 	var matt_clear_block := davy_script_text.substr(matt_clear_start, matt_clear_end - matt_clear_start)
-	if not _check(matt_clear_block.contains("_play_post_boss_phone_cinematic()") and matt_clear_block.contains("_show_stage_one_clear_screen()") and not matt_clear_block.contains("_return_to_mission_select()"), "Stage One Clear must appear only after the Mattijuana victory and complete Johnny/Gil phone cinematic, replacing the immediate Mission Select return."): return
+	var stage_one_phone_finish := matt_clear_block.find("_play_post_boss_phone_cinematic()")
+	var stage_one_identity_set := matt_clear_block.find("stage_clear_stage_number = 1", stage_one_phone_finish)
+	var stage_one_clear_call := matt_clear_block.find("_show_stage_one_clear_screen()", stage_one_identity_set)
+	if not _check(stage_one_phone_finish >= 0 and stage_one_identity_set > stage_one_phone_finish and stage_one_clear_call > stage_one_identity_set and not matt_clear_block.contains("_return_to_mission_select()"), "Stage One Clear must wait for the complete Johnny/Gil phone cinematic, explicitly select Stage One for the completed run, then show only its tally and bosses."): return
+	var stage_two_clear_start := davy_script_text.find("func _on_stage2_mission3_final_cinematic_finished()")
+	var stage_two_clear_end := davy_script_text.find("\\nfunc ", stage_two_clear_start + 8)
+	var stage_two_clear_block := davy_script_text.substr(stage_two_clear_start, stage_two_clear_end - stage_two_clear_start)
+	var stage_two_identity_set := stage_two_clear_block.find("stage_clear_stage_number = 2")
+	var stage_two_clear_call := stage_two_clear_block.find("_show_stage_one_clear_screen()", stage_two_identity_set)
+	if not _check(stage_two_identity_set >= 0 and stage_two_clear_call > stage_two_identity_set and stage_two_clear_block.contains("stage_two_clown_kill_count") and davy_script_text.contains("stage_clear_kill_total = stage_one_kill_count if stage_number == 1 else stage_two_clown_kill_count"), "Stage Two Clear must explicitly select Stage Two after its ending cinematic and use only the Stage Two clown tally, with pigs tallied separately."): return
 	if not _check(davy_script_text.contains("Stage2TruckChassis") and davy_script_text.contains("RearAxlePivot") and davy_script_text.contains("FrontAxlePivot") and davy_script_text.contains("STAGE2_TRUCK_WHEEL_TEXTURE") and not davy_script_text.contains("Truck animations.png") and not davy_script_text.contains("Truck Swirve.png"), "The new chassis and independent wheel artwork must fully replace the previous baked-wheel truck assets."): return
 	var mission_two_preload_start := davy_script_text.find("func _start_stage2_mission_two_preload()")
 	var mission_two_preload_end := davy_script_text.find("\nfunc ", mission_two_preload_start + 8)
